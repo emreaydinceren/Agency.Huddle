@@ -69,7 +69,11 @@ Message is being held for re-delivery rather than missed.
 `PromptAsync` one item at a time; one long-lived reader over `session.Events`
 accumulates `MessageChunk.Text` and completes the turn's
 `TaskCompletionSource` on `TurnCompleted`. Draining per turn would race the first
-chunk. The reply goes back out as an ordinary `postMessage`.
+chunk. The reply goes back out as an ordinary `postMessage`. Text that arrives after a
+tool call, thought or plan which followed earlier text starts a new segment: the
+accumulator inserts a blank line first (`SegmentSeparator`), so the live draft and the
+posted Message agree and read as separate paragraphs, while chunks of one segment
+concatenate exactly and the Turn's first text gets no leading separator.
 
 **An Agent creates a Room.** The model calls `mcp__team__create_room` → loopback
 HTTP → `AppToolServer` → `CreateRoomTool.InvokeAsync`, running on a Kestrel

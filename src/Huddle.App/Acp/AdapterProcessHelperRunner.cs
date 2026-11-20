@@ -8,8 +8,8 @@ namespace Agency.Huddle.App.Acp;
 
 /// <summary>
 /// The production <see cref="IHelperProcessRunner"/>: a fresh adapter process per call, no tool server, a reject-all
-/// permission handler, and the Helper's system prompt replacing the adapter's own (Helpers Spec §6.2). No test reaches
-/// this class; the manual page covers it.
+/// permission handler, and the Helper's system prompt replacing the adapter's own (Helpers Spec §6.2). The launch is
+/// covered by the manual page; only <see cref="PromptAsync"/>, which gathers the reply text, has a test.
 /// </summary>
 /// <param name="options">The bound <see cref="TeamOptions"/>, read for <c>Acp.TraceWire</c>.</param>
 /// <param name="loggerFactory">Handed to the launched host and its process launcher.</param>
@@ -51,10 +51,11 @@ internal sealed class AdapterProcessHelperRunner(IOptions<TeamOptions> options, 
     }
 
     /// <summary>Sends the prompt and collects the Turn's message text and last reported cost.</summary>
-    private static async Task<HelperTurn> PromptAsync(IAgentSession session, HelperPermissionHandler permissions, string prompt, CancellationToken cancellationToken)
+    internal static async Task<HelperTurn> PromptAsync(IAgentSession session, HelperPermissionHandler permissions, string prompt, CancellationToken cancellationToken)
     {
         StringBuilder text = new();
         UsageCost? cost = null;
+        bool breakPending = default;
         using CancellationTokenSource stopReading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task reader = Task.Run(
             async () =>
@@ -63,8 +64,11 @@ internal sealed class AdapterProcessHelperRunner(IOptions<TeamOptions> options, 
                 {
                     switch (agentEvent)
                     {
-                        case MessageChunk chunk:
-                            text.Append(chunk.Text);
+                        case MessageChunk { Text.Length: > 0 } chunk:
+                            text.Append(SegmentSeparator.Take(text, ref breakPending)).Append(chunk.Text);
+                            break;
+                        case ToolCallStarted or ToolCallUpdated or ThoughtChunk or PlanUpdated:
+                            breakPending = true;
                             break;
                         case UsageUpdated { Cost: not null } usage:
                             cost = usage.Cost;

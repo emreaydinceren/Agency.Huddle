@@ -2479,6 +2479,15 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
             this.activeTurn?.MarkActivity();
         }
 
+        if (agentEvent is ToolCallStarted or ToolCallUpdated or ThoughtChunk or PlanUpdated)
+        {
+            // Text that follows is a new segment, kept a paragraph apart from the text before.
+            lock (this.gate)
+            {
+                this.activeTurn?.MarkSegmentBreak();
+            }
+        }
+
         if (agentEvent is MessageChunk chunk)
         {
             await this.AppendAndPublishDeltaAsync(chunk.Text, ct).ConfigureAwait(false);
@@ -2511,7 +2520,7 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         }
 
         // ThoughtChunk, PlanUpdated, ModeChanged, UserMessageChunk, UnsupportedContent and
-        // UnknownUpdate are ignored.
+        // UnknownUpdate are otherwise ignored.
     }
 
     /// <summary>
@@ -2643,7 +2652,14 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
                 return;
             }
 
-            turn.Text.Append(text);
+            if (text.Length == 0)
+            {
+                return;
+            }
+
+            // Text arriving after a tool call, thought or plan that followed earlier text starts a new
+            // paragraph; the separator goes into the same Text the draft and the posted Message are cut from.
+            turn.Text.Append(turn.TakeSegmentSeparator()).Append(text);
 
             // The tail that could still become the silent token is held back; the rest streams as written.
             // Only the part not yet streamed is looked at, so a long reply is not copied again for every chunk.
@@ -2960,6 +2976,23 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         /// silent token is not, so this runs behind the text until the Turn ends. Read and written under the session's gate.
         /// </summary>
         public int StreamedLength { get; set; }
+
+        /// <summary>
+        /// Whether a tool call, thought or plan has arrived since the last text, so the next text starts a new
+        /// segment. Touched only by the event reader, which is the only caller of both members below.
+        /// </summary>
+        private bool segmentBreakPending;
+
+        /// <summary>Records that a non-text update arrived, so text that follows it is a new segment.</summary>
+        public void MarkSegmentBreak() => this.segmentBreakPending = true;
+
+        /// <summary>
+        /// What must precede the next text so that it is a paragraph apart from the text before it: nothing
+        /// within a segment or before the Turn's first text, otherwise enough newlines to leave one blank line.
+        /// Read and cleared under the session's gate, with the append it belongs to.
+        /// </summary>
+        /// <returns>The separator to insert, possibly empty.</returns>
+        public string TakeSegmentSeparator() => SegmentSeparator.Take(this.Text, ref this.segmentBreakPending);
 
         /// <summary>
         /// What this Turn keeps of its tool calls. Threading as <see cref="TurnToolCalls"/> describes:
