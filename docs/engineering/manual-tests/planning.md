@@ -73,6 +73,7 @@ is done. Within an area, tests run top to bottom — free tests first, paid test
 | 48 | [Turn Queue: a Turn cut off by a close or a kill runs again once, no reply twice, a waiting Question kept, a stopped Turn stays stopped, a Restart keeps what waits, the age limit, Don't answer and the held Mention](turn-queue.md) | 18 | 18 | 4.3h |
 | 49 | [Goldfish mode: a clean copy of an Agent takes one Room, the chip and Call Ruth back, the stamp, Mentions, the restart, the deny list and the spec review Task](goldfish.md) | 16 | 16 | 4.8h |
 | 50 | [Team Playbooks: the Playbooks tab, delivery to an Agent, the Turn notice and Project missions](team-playbooks.md) | 12 | 2 | 2.6h |
+| 51 | [Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image](chat-images.md) | 16 | 4 | 2.4h |
 
 💰 marks a test that spends real money. Estimates assume you already know the app; first time
 through, roughly double them.

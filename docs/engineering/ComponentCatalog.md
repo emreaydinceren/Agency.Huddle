@@ -996,6 +996,7 @@ Cancel and one primary button, drawn by [`DialogFooter`](#dialog-footer). A pick
 | `AgentProfileCard` | `Components/Shared/` | 3 sites |
 | `JobEditorDialog` | `Components/Jobs/` | 3 sites |
 | `FolderPickerDialog` | `Components/Shared/` | 2 sites |
+| `ChatImagePreviewDialog`, through `ChatImagePreview.OpenAsync` | `Components/Shared/` | 1 site (`MessageList`; no footer, a picture and its caption) |
 
 Open every dialog with `IDialogService.ShowAsync<T>` and the options from `HuddleDialogOptions`
 (`SmallForm`, `ShortPicker` or `Picker`, 32 uses). Pass an id or a snapshot: an open dialog
@@ -1111,7 +1112,7 @@ included, so read them as a ranking rather than an exact number of call sites.
 | `RoomLinkCopier` | 2 | Copying a Room's link, wording only |
 
 Browser code is an `export` in a `wwwroot/` module reached through `JsModule`, never a `window.*`
-global. The app's own scripts total about 2,370 lines (the vendored `lib/` bundles are not
+global. The app's own scripts total about 2,500 lines (the vendored `lib/` bundles are not
 counted). A module may also import another one: `pointer-drag.js` is reached only that way.
 
 | Module | Lines | What it does |
@@ -1128,7 +1129,8 @@ counted). A module may also import another one: `pointer-drag.js` is reached onl
 | `markdown-toolbar.js` | 88 | The toolbar's click, roving focus and keyboard behaviour, shared by the two editors above |
 | `sidebar.js` | 85 | Remembers which Right sidebar panels are collapsed |
 | `emoji-picker.js` | 78 | The avatar editor's emoji picker |
-| `scroll.js` | 43 | Scroll a Message into view |
+| `scroll.js` | 167 | Scroll a Message into view; for the list's pictures, stay at the bottom as they load, swap a failed one for its alt text and catch the click that opens the preview |
+| `chat-image-preview.js` | 30 | The chat image preview's Left and Right arrow keys |
 | `tabs.js` | 40 | Tab shortcuts (`Alt` based) |
 | `pointer-drag.js` | 41 | The one pointer drag (capture, move, release) and arrow-key step, imported by the two resize modules |
 | `feed.js` | 37 | The Feed list's scroll awareness |

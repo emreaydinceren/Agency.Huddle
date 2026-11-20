@@ -1,0 +1,139 @@
+@*
+    ChatImages spec 6.4: the large look at a picture of a Message, in an ordinary MudDialog (D-6). The caption ("alt - n of N") is under the picture, not in
+    the title: MudDialog hands TitleContent to its dialog instance once, so a title would not follow a step. Previous and next are drawn only when the
+    Message has several pictures, and disable at the ends (D-5). MudDialog has no arrow-key handling, and its focus trap decides where focus sits,
+    so Left and Right come from chat-image-preview.js (a document listener, attached while the dialog is open and removed in Dispose), which calls Step.
+    Escape, a click outside and the close button are MudDialog's. The dialog's parameters are frozen once it is open, so the model is state of its own,
+    built from the first Images and Index.
+*@
+@implements IDisposable
+@inject IJSRuntime JS
+
+<MudDialog Class="chat-image-dialog">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Image</MudText>
+        @if (this.OnToggle.HasDelegate)
+        {
+            @* The toggle sits in the title bar beside MudDialog's own close button (spec 6.7). *@
+            <span class="chat-image-dialog-toggle">
+                <ChatImagePreviewToggle @ref="this.toggle" ToSide="true" DisabledWhen="this.NoRoomBeside" OnToggle="this.OnToggle" />
+            </span>
+        }
+    </TitleContent>
+    <DialogContent>
+        <ChatImagePreviewBody Images="this.model.Images" Index="this.model.Index" OnStep="this.StepFromBody" />
+    </DialogContent>
+</MudDialog>
+
+@code {
+    /// <summary>How the preview opens: wide, full width, with the close button, closing on Escape and on a click outside (nothing typed is at risk).</summary>
+    internal static readonly DialogOptions Options = new()
+    {
+        FullWidth = true,
+        MaxWidth = MaxWidth.ExtraExtraLarge,
+        CloseButton = true,
+        CloseOnEscapeKey = true,
+        BackdropClick = true,
+    };
+
+    private ChatImagePreviewToggle? toggle;
+    private ChatImagePreviewModel model =new([new ChatImage(string.Empty, string.Empty)], 0);
+    private DotNetObjectReference<ChatImagePreviewDialog>? selfReference;
+    private readonly string attachToken = Guid.NewGuid().ToString("N");
+
+    /// <summary>The Message's pictures, in order, as the thumbnails wrote them.</summary>
+    [Parameter]
+    public IReadOnlyList<ChatImage> Images { get; set; } = [];
+
+    /// <summary>The picture to show first.</summary>
+    [Parameter]
+    public int Index { get; set; }
+
+    /// <summary>Raised with the new position after every step, so the host (which owns the position, spec 6.7) can carry it to the pane.</summary>
+    [Parameter]
+    public EventCallback<int> OnStepped { get; set; }
+
+    /// <summary>Raised when the Human asks for the pane beside the chat. The host closes this dialog and opens the pane. When unset the toggle is not drawn.</summary>
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    /// <summary>Whether the chat panel has room for the pane, asked each time the dialog repaints. Unset reads as "no room".</summary>
+    [Parameter]
+    public Func<bool>? CanShowBesideNow { get; set; }
+
+    /// <summary>
+    /// Repaints the toggle, so it follows a change of the panel's width. MudDialog hands the title to its instance once, so repainting the
+    /// dialog would not reach it: the toggle is a component of its own and repaints itself. Called by the host.
+    /// </summary>
+    internal void Refresh() => this.toggle?.Refresh();
+
+    /// <summary>Whether the host says the chat panel has no room for the pane right now; the toggle asks it on every render.</summary>
+    private bool NoRoomBeside() => !(this.CanShowBesideNow?.Invoke() ?? false);
+
+    /// <summary>Takes a step button press from the body and steps the dialog's own position.</summary>
+    /// <param name="direction">1 for Next, -1 for Previous.</param>
+    private void StepFromBody(int direction) => this.Step(direction);
+
+    /// <summary>Steps one picture on (<paramref name="direction"/> 1) or back (-1), and stops at the ends. Called by the Previous and Next buttons and by the arrow keys through <c>chat-image-preview.js</c>.</summary>
+    /// <param name="direction">1 for the next picture, -1 for the previous one; any other value does nothing.</param>
+    [JSInvokable]
+    public void Step(int direction)
+    {
+        ChatImagePreviewModel next = direction switch
+        {
+            1 => this.model.Next(),
+            -1 => this.model.Previous(),
+            _ => this.model,
+        };
+        if (!ReferenceEquals(next, this.model))
+        {
+            this.model = next;
+            _ = RendererDispatch.Repaint(this.InvokeAsync, this.StateHasChanged);
+            _ = this.OnStepped.InvokeAsync(next.Index);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        if (this.Images.Count > 0)
+        {
+            this.model = new ChatImagePreviewModel(this.Images, this.Index);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            this.selfReference = DotNetObjectReference.Create(this);
+            _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.ChatImagePreview, "attach", this.selfReference, this.attachToken);
+        }
+    }
+
+    /// <summary>Removes the arrow-key listener and releases the reference the script held.</summary>
+    public void Dispose()
+    {
+        if (this.selfReference is not null)
+        {
+            _ = this.DetachAsync();
+        }
+
+        this.selfReference?.Dispose();
+    }
+
+    /// <summary>Asks the script to remove this dialog's own arrow-key listener (by its token, so a newer dialog's listener stays).</summary>
+    private async Task DetachAsync()
+    {
+        try
+        {
+            _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.ChatImagePreview, "detach", this.attachToken);
+        }
+        catch (InvalidOperationException)
+        {
+            // The runtime refuses JavaScript calls at this moment (the circuit is being torn down, or the page is static); the
+            // listener goes with the page, so there is nothing left to remove.
+        }
+    }
+}

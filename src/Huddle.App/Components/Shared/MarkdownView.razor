@@ -58,6 +58,6 @@
     };
 
     private string Html => this.From is null
-        ? MarkdownRenderer.Render(this.Markdown, this.Tasks, this.Library, noteLibrary: null, from: null, this.Mentions, this.TaskText)
-        : MarkdownRenderer.Render(this.Markdown, this.Tasks, library: null, this.Library as ILibraryNoteResolver, this.From, this.Mentions, this.TaskText);
+        ? MarkdownRenderer.Render(this.Markdown, this.Tasks, this.Library, noteLibrary: null, from: null, this.Mentions, this.TaskText, chatImages: !this.TaskText)
+        :MarkdownRenderer.Render(this.Markdown, this.Tasks, library: null, this.Library as ILibraryNoteResolver, this.From, this.Mentions, this.TaskText);
 }

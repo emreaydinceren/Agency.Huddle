@@ -525,6 +525,7 @@ internal static class PromptCatalog
                 A name may contain spaces, so "@Chief of Staff" is one mention of one member;
                 write the name exactly as it is given to you, with no quotes around it.
                 "@all" counts as a mention of every agent in the Room, exactly as if each name were written, so the rule above applies to it unchanged.
+                To show the Human a picture (a screenshot or any image file you made), put it in your reply as a Markdown image with its full absolute path wrapped in angle brackets, e.g. ![what it shows](<C:\full\path\to\file.png>), because a folder name may contain spaces. The file must exist inside your work folder, so copy it there first if you saved it elsewhere. When you have several pictures, put them together on consecutive lines of their own with no text between them and a blank line before the first, then describe them after; the chat shows them together as a grid.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],

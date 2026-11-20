@@ -63,7 +63,7 @@ public static partial class MarkdownRenderer
     /// <param name="tasks">The resolver for candidate Task ids, or <see langword="null"/> to link none.</param>
     /// <param name="library">The resolver for chat-text paths, or <see langword="null"/> to link none.</param>
     public static string ToHtml(string markdown, ITaskReferenceResolver? tasks, ILibraryReferenceResolver? library) =>
-        MarkdownRenderer.Render(markdown, tasks, library, noteLibrary: null, from: null, mentions: null);
+        MarkdownRenderer.Render(markdown, tasks, library, noteLibrary: null, from: null, mentions: null, chatImages: true);
 
     /// <summary>
     /// Renders <paramref name="markdown"/> to HTML as the three-argument overload does, additionally wrapping
@@ -81,7 +81,7 @@ public static partial class MarkdownRenderer
     /// <param name="library">The resolver for chat-text paths, or <see langword="null"/> to link none.</param>
     /// <param name="mentions">The Room's mentionable handles and the Human's own, or <see langword="null"/> to mark none.</param>
     public static string ToHtml(string markdown, ITaskReferenceResolver? tasks, ILibraryReferenceResolver? library, MentionMarks? mentions) =>
-        MarkdownRenderer.Render(markdown, tasks, library, noteLibrary: null, from: null, mentions);
+        MarkdownRenderer.Render(markdown, tasks, library, noteLibrary: null, from: null, mentions, chatImages: true);
 
     /// <summary>
     /// Renders <paramref name="markdown"/> to HTML as the two-argument overload does, additionally linking
@@ -119,7 +119,8 @@ public static partial class MarkdownRenderer
     /// <param name="from">The Library note <paramref name="markdown"/> was read from, or <see langword="null"/> outside a note.</param>
     /// <param name="mentions">The handles to draw as Mention pills, or <see langword="null"/> to mark none.</param>
     /// <param name="fullPathsInEvidence">Whether a bare path in a <c>## Evidence</c> section shows in full (a Task's Description).</param>
-    internal static string Render(string markdown, ITaskReferenceResolver? tasks, ILibraryReferenceResolver? library, ILibraryNoteResolver? noteLibrary, LibraryPath? from, MentionMarks? mentions, bool fullPathsInEvidence = false)
+    /// <param name="chatImages">Whether images are chat images - resolved to the Library, lazy, in a button and grouped into grids. Only a chat Message is; a Task's text is not (chat images spec §5).</param>
+    internal static string Render(string markdown, ITaskReferenceResolver? tasks, ILibraryReferenceResolver? library, ILibraryNoteResolver? noteLibrary, LibraryPath? from, MentionMarks? mentions, bool fullPathsInEvidence = false, bool chatImages = false)
     {
         // An unguessable per-render marker, not something a note's own authored text could ever contain: only
         // an image href this call itself resolved through RewriteRelativeLinks carries it, so IsSafe can trust
@@ -146,22 +147,12 @@ public static partial class MarkdownRenderer
 
         if (noteLibrary is not null && from is not null)
         {
-            foreach ((HeadingBlock block, string id) in MarkdownOutline.IdsFor(document))
-            {
-                block.GetAttributes().Id = id;
-            }
-
-            MarkdownRenderer.RewriteRelativeLinks(document, noteLibrary, from, trustToken);
-            MarkdownRenderer.LinkWikiLinks(document, noteLibrary, from, markdown);
+            MarkdownRenderer.LinkNote(document, noteLibrary, from, markdown, trustToken);
         }
 
         if (library is not null)
         {
-            MarkdownRenderer.LinkLibraryPaths(document, library, markdown);
-            if (fullPathsInEvidence)
-            {
-                MarkdownRenderer.ShowFullPathsInEvidence(document);
-            }
+            MarkdownRenderer.LinkChatText(document, renderer, library, markdown, trustToken, fullPathsInEvidence, chatImages);
         }
 
         // Last, so a Task, Library or Room link written over the same characters wins and the Mention inside it
@@ -175,6 +166,52 @@ public static partial class MarkdownRenderer
         renderer.Render(document);
 
         return writer.ToString();
+    }
+
+    /// <summary>Links the paths written in chat or Task text and, for a chat Message, turns its images into chat images.</summary>
+    /// <param name="document">The parsed Markdown document, mutated in place.</param>
+    /// <param name="renderer">The renderer the chat image writers are added to.</param>
+    /// <param name="library">The resolver for chat-text paths.</param>
+    /// <param name="markdown">The raw text <paramref name="document"/> was parsed from.</param>
+    /// <param name="trustToken">This render call's marker.</param>
+    /// <param name="fullPathsInEvidence">Whether a bare path in a <c>## Evidence</c> section shows in full.</param>
+    /// <param name="chatImages">Whether images are chat images; see <see cref="Render"/>.</param>
+    private static void LinkChatText(MarkdownDocument document, Markdig.Renderers.HtmlRenderer renderer, ILibraryReferenceResolver library, string markdown, string trustToken, bool fullPathsInEvidence, bool chatImages)
+    {
+        if (chatImages)
+        {
+            MarkdownRenderer.ResolveImagePaths(document, library, trustToken, markdown);
+        }
+
+        MarkdownRenderer.LinkLibraryPaths(document, library, markdown);
+        if (fullPathsInEvidence)
+        {
+            MarkdownRenderer.ShowFullPathsInEvidence(document);
+        }
+
+        if (chatImages)
+        {
+            renderer.ObjectRenderers.Insert(0, new ChatImageInlineRenderer());
+            renderer.ObjectRenderers.Insert(0, new ChatImageGroupBlockRenderer());
+            MarkdownRenderer.MarkChatImages(document, trustToken);
+        }
+    }
+
+    /// <summary>Gives a Library note's headings their ids and links its relative links and wikilinks.</summary>
+    /// <param name="document">The parsed Markdown document, mutated in place.</param>
+    /// <param name="noteLibrary">The resolver for wikilinks and relative links.</param>
+    /// <param name="from">The Library note the text was read from.</param>
+    /// <param name="markdown">The raw text <paramref name="document"/> was parsed from.</param>
+    /// <param name="trustToken">This render call's marker.</param>
+    private static void LinkNote(MarkdownDocument document, ILibraryNoteResolver noteLibrary, LibraryPath from, string markdown, string trustToken)
+    {
+        foreach ((HeadingBlock block, string id) in MarkdownOutline.IdsFor(document))
+        {
+            block.GetAttributes().Id = id;
+        }
+
+        MarkdownRenderer.RewriteRelativeLinks(document, noteLibrary, from, trustToken);
+        MarkdownRenderer.LinkWikiLinks(document, noteLibrary, from, markdown);
     }
 
     /// <summary>
@@ -431,6 +468,65 @@ public static partial class MarkdownRenderer
                 link.GetAttributes().AddClass("library-ref-missing");
             }
         }
+    }
+
+    /// <summary>
+    /// Rewrites the destination of each image (<c>![alt](C:\path\shot.png)</c>) written in chat to a
+    /// <c>/library-files/</c> href, in place, when <see cref="ILibraryReferenceResolver.ResolvePath"/> maps it into a
+    /// Library root and the file exists. The href is prefixed with <paramref name="trustToken"/> exactly as
+    /// <see cref="RewriteRelativeLinks"/> does for notes, so <see cref="RewriteUrl"/> admits it. An image the resolver
+    /// declines, or whose file is missing, keeps its URL and falls to <see cref="IsSafe"/> as before. Non-image links
+    /// are never touched. The links are materialised into a list first, since the walk mutates the tree.
+    /// </summary>
+    /// <param name="document">The parsed Markdown document, mutated in place.</param>
+    /// <param name="library">The resolver for chat-text paths.</param>
+    /// <param name="trustToken">This render call's marker; see <see cref="RewriteUrl"/>.</param>
+    /// <param name="markdown">The raw text <paramref name="document"/> was parsed from; the destination is read from it, see <see cref="RawDestinationOf"/>.</param>
+    private static void ResolveImagePaths(MarkdownDocument document, ILibraryReferenceResolver library, string trustToken, string markdown)
+    {
+        foreach (LinkInline link in document.Descendants<LinkInline>().ToList())
+        {
+            if (!link.IsImage || link.Url is null)
+            {
+                continue;
+            }
+
+            LibraryReference? reference = library.ResolvePath(MarkdownRenderer.RawDestinationOf(link, markdown));
+            if (reference is { Exists: true })
+            {
+                link.Url = string.Concat(trustToken, MarkdownRenderer.BuildLibraryFilesHref(reference.RootId, reference.RelativePath));
+                if (reference.Size is not null)
+                {
+                    link.SetData(MarkdownRenderer.ImageSizeKey, reference.Size);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The destination of <paramref name="link"/> exactly as written in <paramref name="markdown"/>, without one pair of
+    /// enclosing angle brackets. CommonMark turns a backslash before punctuation into the punctuation alone, so the parsed
+    /// <see cref="LinkInline.Url"/> of <c>C:\work\.shots\a.png</c> is <c>C:\work.shots\a.png</c>; a Windows path is never an escape.
+    /// Falls back to the parsed address when the link has no usable source span (a reference-style link, say).
+    /// </summary>
+    /// <param name="link">The image link.</param>
+    /// <param name="markdown">The raw text the document was parsed from.</param>
+    private static string RawDestinationOf(LinkInline link, string markdown)
+    {
+        string parsed = link.Url ?? string.Empty;
+        SourceSpan span = link.UrlSpan;
+        if (span.Start < 0 || span.End < span.Start || span.End >= markdown.Length)
+        {
+            return parsed;
+        }
+
+        ReadOnlySpan<char> raw = markdown.AsSpan(span.Start, span.Length).Trim();
+        if (raw.Length >= 2 && raw[0] == '<' && raw[^1] == '>')
+        {
+            raw = raw[1..^1];
+        }
+
+        return raw.Length > 0 ? raw.ToString() : parsed;
     }
 
     /// <summary>Whether <paramref name="link"/> was already marked as a Task, Room or Team reference by an earlier pass.</summary>
