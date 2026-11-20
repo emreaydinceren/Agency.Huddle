@@ -432,6 +432,12 @@
     white-space: nowrap;
 }
 
+/* "Add all suggested" sits at the end of the Roles sub-heading, level with its text. */
+.build-team-subhead .role-picker-add-all {
+    align-self: center;
+    margin-inline-start: auto;
+}
+
 .build-team-subhead .chip-meta::before {
     content: "\00b7\00a0";
 }

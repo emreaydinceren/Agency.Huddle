@@ -490,6 +490,55 @@ public sealed class BuildTeamTests
         Assert.Empty(cut.FindAll(".build-team-hire .role-suggested"));
     }
 
+    /// <summary>One press of "Add all suggested" drafts every role the type's template defines, each with a distinct Name; a second press finds nothing left, so the button goes and no draft is added.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_DraftsEverySuggestedRoleOnce()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.Empty(cut.FindAll(".roster-card"));
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.Equal(["Bookkeeper", "Tutor"], cut.FindAll(".roster-card .roster-title").Select(title => title.TextContent.Trim()).Order(StringComparer.Ordinal));
+        Assert.Equal(2, cut.FindAll(".roster-card .roster-name").Select(name => name.TextContent.Trim()).Distinct(StringComparer.Ordinal).Count());
+        Assert.Empty(cut.FindAll(".role-picker-add-all"));
+        Assert.Equal("2 Agents drafted", cut.FindAll("ol.build-stepper > li")[2].QuerySelector(".build-step-detail")?.TextContent.Trim());
+    }
+
+    /// <summary>With one suggested role already drafted, "Add all suggested" drafts only the missing one.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_SkipsAlreadyDraftedRoles()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Tutor']").ClickAsync());
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.Equal(["Bookkeeper", "Tutor"], cut.FindAll(".roster-card .roster-title").Select(title => title.TextContent.Trim()).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The Blank Team suggests no role, so the Hire step draws no "Add all suggested" button.</summary>
+    [Fact]
+    public async Task Hire_BlankTeam_HasNoAddAllSuggestedButton()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+
+        Assert.Empty(cut.FindAll(".role-picker-add-all"));
+        Assert.NotEmpty(cut.FindAll(".build-team-hire .role-card"));
+    }
+
     /// <summary>Add puts a draft Agent for the role on the roster with a Name, the step strip counts it, and the role can be added again.</summary>
     [Fact]
     public async Task Hire_AddingARole_PutsADraftAgentOnTheRoster()
@@ -2009,7 +2058,8 @@ public sealed class BuildTeamTests
         /// <param name="managedJob">Whether to add Type 97, whose manager is the pool's Bookkeeper by job and which offers two processes, one with onboarding steps.</param>
         /// <param name="tutorSuggestedName">A Name the pool's Tutor suggests for itself, or <see langword="null"/> for none.</param>
         /// <param name="extraJobs">How many more pool jobs, after Tutor and Bookkeeper, to add, so the roles run past one screen.</param>
-        public Fixture(int typeCount, bool filterTypes = false, bool managedJob = false, string? tutorSuggestedName = null, int extraJobs = 0)
+        /// <param name="twoSuggested">Whether to add Type 96, whose template defines both pool jobs, the Bookkeeper and the Tutor, as roles.</param>
+        public Fixture(int typeCount, bool filterTypes = false, bool managedJob = false, string? tutorSuggestedName = null, int extraJobs = 0, bool twoSuggested = false)
         {
             string extraJobsJson = string.Concat(Enumerable.Range(1, extraJobs).Select(i => $", {{ \"id\": \"extra{i:D2}\", \"title\": \"Extra {i:D2}\", \"description\": \"Does extra work.\" }}"));
             string tutorNames = tutorSuggestedName is null ? string.Empty : $", \"suggestedNames\": [ \"{tutorSuggestedName}\" ]";
@@ -2034,6 +2084,17 @@ public sealed class BuildTeamTests
                 builtins["t99/team-type.json"] = Manifest("t99", "Books", 99, """{ "id": "bookkeeper", "title": "Bookkeeper", "candidate": "candidates/books.md", "manager": true, "required": true }""");
                 builtins["t99/candidates/books.md"] = "---\ntitle: Bookkeeper\nconsult_when: receipts\n---\nYou keep books.";
                 builtins["t99/processes/flow.md"] = "# Flow";
+            }
+
+            if (twoSuggested)
+            {
+                builtins["t96/team-type.json"] = """
+                    { "schemaVersion": 1, "id": "t96", "version": "1.0.0", "displayName": "Type 96", "order": 96,
+                      "workspace": { "kind": "none", "label": "None", "required": false },
+                      "processes": [{ "id": "flow", "file": "processes/flow.md", "default": true }],
+                      "roles": [{ "id": "bookkeeper", "job": "bookkeeper", "manager": true, "required": true }, { "id": "tutor", "job": "tutor" }] }
+                    """;
+                builtins["t96/processes/flow.md"] = "# Flow";
             }
 
             if (managedJob)
@@ -2064,7 +2125,7 @@ public sealed class BuildTeamTests
 
             // With the pool behind it the catalog pads every type with the pool jobs it does not list, as Pooled roles,
             // which the team type filter must not count as the type's own. Left off otherwise, so the other tests keep the roles they list.
-            this.Types = filterTypes || managedJob
+            this.Types = filterTypes || managedJob || twoSuggested
                 ? new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins, this.Pool)
                 : new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
             FakeSkillAvailability packs = new();

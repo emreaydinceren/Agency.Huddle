@@ -168,7 +168,7 @@
                on the Team; its roles open in RolePickerDialog from the roster's "Add an Agent" tile. *@
             @if (!this.MembersOnly)
             {
-                <RolePicker SuggestedTypeId="@this.selected.Id" TakenRoleIds="@this.TakenRoleIds" OnAdd="this.AddDraftAsync" />
+                <RolePicker SuggestedTypeId="@this.selected.Id" TakenRoleIds="@this.TakenRoleIds" OnAdd="this.AddDraftAsync" OnAddAllSuggested="this.AddSuggestedAsync" />
             }
             <div class="build-team-roster">
                 <div class="build-team-subhead">
@@ -1037,6 +1037,20 @@
         string[] free = [.. choices.Where(choice => !taken.Contains(choice, StringComparer.OrdinalIgnoreCase)
             && !string.Equals(choice, current, StringComparison.OrdinalIgnoreCase))];
         return free.Length > 0 ? free[Random.Shared.Next(free.Length)] : AgentNamePool.Pick(Random.Shared, taken, current);
+    }
+
+    /// <summary>Drafts an Agent for each suggested role the roster has none for, one after another, exactly as pressing each role's Add would.</summary>
+    /// <param name="roleIds">The suggested role ids that had no draft when the button was pressed.</param>
+    private async Task AddSuggestedAsync(IReadOnlyList<string> roleIds)
+    {
+        foreach (string roleId in roleIds)
+        {
+            // A role drafted meanwhile (a second press, or its own Add) is skipped, so no role is drafted twice.
+            if (!this.TakenRoleIds.Contains(roleId, StringComparer.Ordinal))
+            {
+                await this.AddDraftAsync(roleId);
+            }
+        }
     }
 
     /// <summary>Adds an Agent for the role to the draft roster, with a free Name.</summary>

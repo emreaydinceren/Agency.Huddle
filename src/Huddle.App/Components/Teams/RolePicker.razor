@@ -23,6 +23,11 @@
     <div class="build-team-subhead">
         <MudText Typo="Typo.subtitle2" HtmlTag="h3">Roles</MudText>
         <span class="chip-meta build-team-roles-subtitle">@Plural.Of(this.Pool.Jobs.Count + this.CustomRoles.Roles.Count, "role", "roles") available</span>
+        @if (this.OnAddAllSuggested.HasDelegate && this.UntakenSuggestedIds.Count > 0)
+        {
+            <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.GroupAdd" Class="role-picker-add-all"
+                          OnClick="this.AddAllSuggestedAsync">Add all suggested</ActionButton>
+        }
     </div>
     @if (this.Intro is not null)
     {
@@ -98,6 +103,13 @@
     [Parameter]
     public EventCallback<string> OnAdd { get; set; }
 
+    /// <summary>
+    /// Raised with the ids of the suggested roles the roster has no Agent for yet when "Add all suggested" is pressed. The button is
+    /// drawn only when this has a handler and at least one such role remains.
+    /// </summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<string>> OnAddAllSuggested { get; set; }
+
     /// <summary>How many role cards show before "Show all": a dozen cards with the "Add a role" tile, which fills whole rows at two, three, four or six columns, so the grid never ends on a gap and no card is cut.</summary>
     private const int CollapsedRoleLimit = 11;
 
@@ -150,6 +162,12 @@
 
     /// <summary>The role cards drawn now: all of them once shown in full, otherwise the first <see cref="CollapsedRoleLimit"/>.</summary>
     private IReadOnlyList<RoleEntry> VisibleRoleEntries => this.allRolesShown ? this.RoleEntries : [.. this.RoleEntries.Take(CollapsedRoleLimit)];
+
+    /// <summary>The ids of the type's suggested roles that the roster has no Agent for, in the order the cards are drawn.</summary>
+    private IReadOnlyList<string> UntakenSuggestedIds => [.. this.RoleEntries.Where(entry => entry.Suggested && !this.IsTaken(entry.Id)).Select(static entry => entry.Id)];
+
+    /// <summary>Hands the suggested roles still missing from the roster to the caller, to add as if each Add were pressed.</summary>
+    private Task AddAllSuggestedAsync() => this.OnAddAllSuggested.InvokeAsync(this.UntakenSuggestedIds);
 
     /// <summary>Whether any role card shows under the current filter, so a type that defines nothing hireable here can say so.</summary>
     private bool AnyRoleShown => this.Pool.Jobs.Any(job => this.ShowsRole(job.Id)) || this.CustomRoles.Roles.Any(role => this.ShowsRole(role.Id));
