@@ -184,7 +184,7 @@ public sealed class ChatOnboardingPosterTests
         Assert.Empty(setup.Posts);
     }
 
-    /// <summary>T20: onboarding lands in the manager's one-to-one scoped to the Team, as the Human and unMentioned, not in the Team Room and not at the root.</summary>
+    /// <summary>T20: onboarding lands in the manager's one-to-one scoped to the Team, as Huddle and not the Human, Mentioning the manager once so it is woken once, not in the Team Room and not at the root.</summary>
     [Fact]
     public async Task PostToTeamOneToOneAsync_PostsInTeamScopedOneToOne_NotRoot()
     {
@@ -200,9 +200,10 @@ public sealed class ChatOnboardingPosterTests
         Assert.NotEqual(teamRoom.Id, post.Room.Id);
         Assert.Equal("Marketing", post.Room.Team);
         Assert.Equal(SortedIds(KnownIds.Human, setup.Nova.Id), SortedMembers(post));
-        Assert.Equal(KnownIds.Human, post.Message.SenderId);
-        Assert.Equal("Welcome aboard.", post.Message.Text);
-        Assert.Empty(post.Mentions);
+        Assert.Equal(KnownIds.Huddle, post.Message.SenderId);
+        Assert.NotEqual(KnownIds.Human, post.Message.SenderId);
+        Assert.Equal("@Nova Welcome aboard.", post.Message.Text);
+        Assert.Equal(setup.Nova.Id, Assert.Single(post.Mentions).Id);
         Assert.Null(await setup.Directory.FindRoomWithExactMembersAsync(KnownIds.Human, setup.Nova.Id, null, null, ct));
     }
 
