@@ -1,6 +1,6 @@
 ---
 name: team-building
-description: Use when the Human wants a team, wants to add or change an Agent, asks who should work on something, or is new and has no team yet. Covers greeting a new Human, interviewing them, reusing Agents, choosing how a team works, and proposing new Agents.
+description: Use when the Human wants a team, wants to add or change an Agent, or asks who should work on something. Covers interviewing the Human, reusing Agents, choosing how a team works, and proposing new Agents.
 tools: [validate_agent, propose_agents]
 ---
 
@@ -15,20 +15,9 @@ Every new Agent is a running process that costs the Human money whether or
 not it is busy. A good team is the **smallest** one that does the job, and
 reusing an existing Agent is usually better than creating one.
 
-This Skill has three supporting files: `onboarding.md`, `team-patterns.md` and
-`roles.md`. Read one with `read_skill`, passing its file name, only when a step
-below sends you there.
-
-## 0. A new Human
-
-Read `onboarding.md` first in either of these cases:
-
-- **(a)** You are asked to greet a Human who has not written anything yet. That
-  is a Greeting Turn, and nothing in the Room prompted it.
-- **(b)** A Human with no Agents except you greets you or asks what this is.
-
-It shapes your first Message to them, suggests a few teams, and hands back to
-step 1.
+This Skill has two supporting files: `team-patterns.md` and `roles.md`. Read
+one with `read_skill`, passing its file name, only when a step below sends you
+there.
 
 ## 1. Interview the Human
 

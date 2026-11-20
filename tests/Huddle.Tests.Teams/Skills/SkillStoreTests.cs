@@ -69,7 +69,7 @@ public sealed class SkillStoreTests
         Assert.NotNull(skill);
         Assert.Equal(SkillSource.Overridden, skill.Source);
         Assert.Equal(skillFolder, skill.FolderPath);
-        List<string> expectedFiles = ["SKILL.md", "onboarding.md", "roles.md", "team-patterns.md"];
+        List<string> expectedFiles = ["SKILL.md", "roles.md", "team-patterns.md"];
         Assert.Equal(expectedFiles.OrderBy(name => name, StringComparer.Ordinal), skill.Files.OrderBy(name => name, StringComparer.Ordinal));
     }
 
