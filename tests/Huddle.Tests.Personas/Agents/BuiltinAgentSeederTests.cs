@@ -91,11 +91,11 @@ public sealed class BuiltinAgentSeederTests
     }
 
     /// <summary>
-    /// Issue 560: a blank install's Chief of Staff is created on Opus at medium effort, both stored
+    /// Issue 560: a blank install's Chief of Staff is created on Sonnet at medium effort, both stored
     /// before any turn runs.
     /// </summary>
     [Fact]
-    public async Task Start_EmptyLibrary_StoresOpusAtMediumBeforeAnyTurn()
+    public async Task Start_EmptyLibrary_StoresSonnetAtMediumBeforeAnyTurn()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TempDataDir dataDir = new();
@@ -105,16 +105,16 @@ public sealed class BuiltinAgentSeederTests
         await seeder.StartAsync(ct);
 
         Persona? chief = personas.Get("Chief of Staff");
-        Assert.Equal("opus", chief?.Model);
+        Assert.Equal("sonnet", chief?.Model);
         Assert.Equal("medium", chief?.Effort);
     }
 
     /// <summary>
     /// Issue 560: a Chief of Staff still on the old seeded default (haiku, no effort) is moved to
-    /// opus at medium on start-up, and its Work Mode and file text are preserved.
+    /// sonnet at medium on start-up, and its Work Mode and file text are preserved.
     /// </summary>
     [Fact]
-    public async Task Start_ChiefOnOldDefault_MovesToOpusAtMedium()
+    public async Task Start_ChiefOnOldDefault_MovesToSonnetAtMedium()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TempDataDir dataDir = new();
@@ -128,7 +128,7 @@ public sealed class BuiltinAgentSeederTests
         await seeder.StartAsync(ct);
 
         Persona? chief = personas.Get("Chief of Staff");
-        Assert.Equal("opus", chief?.Model);
+        Assert.Equal("sonnet", chief?.Model);
         Assert.Equal("medium", chief?.Effort);
         Assert.Equal("plan", chief?.WorkMode);
         Assert.Equal(before, File.ReadAllText(personas.PathFor("Chief of Staff")));
@@ -173,7 +173,7 @@ public sealed class BuiltinAgentSeederTests
                 "You are the Chief.", model: "haiku");
             await new BuiltinAgentSeeder(first, NullLogger<BuiltinAgentSeeder>.Instance).StartAsync(ct);
             Persona moved = first.Get("Chief of Staff") ?? throw new InvalidOperationException("Chief missing.");
-            Assert.Equal("opus", moved.Model);
+            Assert.Equal("sonnet", moved.Model);
             _ = first.Update("Chief of Staff", moved.Text, "haiku", null, moved.WorkMode);
         }
 

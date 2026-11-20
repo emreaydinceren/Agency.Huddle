@@ -5,8 +5,9 @@ using Agency.Huddle.App.Services;
 namespace Agency.Huddle.App.Teams;
 
 /// <summary>
-/// Posts as the Human: the onboarding prompt into the manager's one-to-one scoped to the Team, the cadence prompt into the
-/// Team Room, and the cadence fallback into the manager's root one-to-one.
+/// Posts the onboarding prompt as Huddle (ADR-0065) into the manager's one-to-one scoped to the Team, Mentioning the manager so
+/// it still gets its one Turn; the cadence prompt into the Team Room and the cadence fallback into the manager's root one-to-one
+/// stay posts as the Human, because a Human post is what resets a spent Room Budget.
 /// </summary>
 /// <param name="chat">Finds or creates the Room and posts the Message.</param>
 /// <param name="directory">Resolves the manager's user.</param>
@@ -52,8 +53,20 @@ internal sealed class ChatOnboardingPoster(ChatService chat, ITeamDirectory dire
 
         try
         {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
             Room room = await chat.EnsureTeamOneToOneAsync(team, manager, FeedActor.Huddle, ct).ConfigureAwait(false);
-            _ = await chat.PostAsync(room.Id, KnownIds.Human, text, ct: ct).ConfigureAwait(false);
+            if (chat.GetBudget(room.Id).Exhausted)
+            {
+                // A Huddle post spends and resets no Budget (ADR-0065), so into a spent Room the Turn it owes would be refused.
+                return false;
+            }
+
+            // Huddle posts as itself (ADR-0052 amendment 2026-11-20); only a Mention wakes the manager from a Huddle Message.
+            _ = await chat.PostAsHuddleAsync(room.Id, $"@{manager.Name} {text}", ct).ConfigureAwait(false);
             return true;
         }
         catch (ChatException)

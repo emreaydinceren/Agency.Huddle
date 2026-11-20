@@ -1089,14 +1089,15 @@ loads, but nothing enforces it.
 A role names a **tier** (strongest, balanced or fast), never a model. Huddle picks
 an adapter that is available, preferring one that keeps a role on a different
 vendor from the role it must differ from, and then looks for the model with
-`Team:Teams:Tiers:<adapter>:<tier>` in your configuration. With no entry for that adapter and tier, the adapter's default model is used, and Build a team and an approved Proposal store that default model on the hire. A
+`Team:Teams:Tiers:<adapter>:<tier>`. Huddle ships these for the Claude adapter: strongest is
+Opus, balanced is Sonnet and fast is Haiku; an entry in your own configuration replaces the shipped one for
+that adapter and tier. With no entry for that adapter and tier, the adapter's default model is used, and Build a team and an approved Proposal store that default model on the hire. A
 mapped model the adapter does not list is ignored in the same way.
 
-The Chief of Staff is not hired for a role. A new install creates it on **Opus** at
-**medium** effort, so its first Greeting is billed on Opus: about 0.33 USD when last measured, against under
-0.01 USD on Haiku. An
+The Chief of Staff is not hired for a role. A new install creates it on **Sonnet** at
+**medium** effort, so its first Greeting is billed on Sonnet. An
 install whose Chief of Staff was still on the earlier default, Haiku with no effort, moves
-to Opus at medium once, at the next start. A model or effort you chose stays, and you can
+to Sonnet at medium once, at the next start. A model or effort you chose stays, and you can
 change it on the Chief of Staff's card at any time.
 
 ### Running an Agent on Haiku

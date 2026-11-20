@@ -23,8 +23,9 @@ internal interface IOnboardingPoster
     Task<bool> PostToTeamAsync(string team, string recipientName, string text, CancellationToken ct);
 
     /// <summary>
-    /// Posts <paramref name="text"/> as the Human in the manager's one-to-one scoped to <paramref name="team"/>, the Room the
-    /// Team page's Message button opens, creating it when it does not exist.
+    /// Posts <paramref name="text"/> as Huddle in the manager's one-to-one scoped to <paramref name="team"/>, the Room the
+    /// Team page's Message button opens, creating it when it does not exist. The text opens with a Mention of the manager, which
+    /// is what wakes it from a Huddle Message.
     /// </summary>
     /// <param name="team">The Team being onboarded.</param>
     /// <param name="managerName">The manager Agent's Name.</param>
