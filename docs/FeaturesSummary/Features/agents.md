@@ -11,11 +11,15 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## Create and shape an Agent
 
-- **Add one in a click.** **New agent** on the **Agents** page starts with an unused first name and
-  a random avatar colour, and you change whatever you like.
+- **Add one from a Team's Agents tab.** **Add an Agent** is the first tile on the roster, and it offers three
+  choices: **From roles catalog**, **From other teams** and **From scratch**. **From scratch** opens a blank
+  **New agent** card with an unused first name and a random avatar colour, and you change whatever you like.
 - **Write its instructions in plain Markdown.** Each Agent is a file you can edit in Huddle or in
   any text editor. Huddle notices a hand edit within half a second.
-- **See what went wrong.** A file Huddle can't read is listed under **Files that didn't load**.
+- **See what went wrong.** A file Huddle can't read is listed under **Files that didn't load**, at the top of a
+  Team's **Agents** tab.
+- **Find one anywhere.** Agents live in Teams and have no page of their own, so press `Ctrl+K` and search for the
+  name.
 - **Rename safely.** A rename carries the Agent's avatar, Tasks and saved Views with it.
 
 ## Choose how it thinks and how much it may do
@@ -114,8 +118,23 @@ can't match yours.
 | **Restart** | Every Room starts a fresh conversation, with catch-up | Rooms, transcripts and personal Memory |
 | **Remove**, after a confirmation | The definition file, Model, Effort, Work mode, avatar and browser profile, with every site it was signed in to, are deleted, and the Agent goes offline | Rooms, transcripts and its `work/` folder. Tasks keep its name but no longer wake anyone |
 
-An Edit card has no **Teams** field. To add an Agent to a Team, edit the `teams:` line in the card's text.
-To take it off, use **Remove from team** on the Team's **Agents** tab.
+An Edit card has no **Teams** field. To add an Agent to a Team, use **Add an Agent** > **From other teams** on that
+Team's **Agents** tab. The Agent joins this Team and stays in its others. To take it off, use **Remove from team**
+on the same tab.
+
+### Adding an Agent to a Team
+
+On a Team's **Agents** tab, **Add an Agent** is the first tile on the roster. Point at it, tab to it or tap it for
+three choices:
+
+| Choice | What it does |
+| --- | --- |
+| **From roles catalog** | Opens a window of Roles with the **Team types** filter. **Add** on a Role puts a new draft on the roster |
+| **From other teams** | Lists every Agent not on this Team, grouped by Team, with Agents in no Team under **No team**. Pick one and it goes on the roster as **New** |
+| **From scratch** | Opens a blank **New agent** card. **Save draft** puts it on the roster, and **Save changes** hires it |
+
+Closing a window adds nobody, and nothing is saved until **Save changes**. A **Message** button on a member's roster
+card opens this Team's one-to-one with them. A Team with no Agents shows **No Agents**.
 
 ### Status badges
 

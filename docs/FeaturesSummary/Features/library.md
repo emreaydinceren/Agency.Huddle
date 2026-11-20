@@ -11,7 +11,7 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## Browse your files
 
-Select **Library** in the Activity bar and the folders and files of every root appear in the left sidebar, with a
+Select the **Library** icon (an open book) in the Activity bar and the folders and files of every root appear in the left sidebar, with a
 search box, **New note** and **New folder** above them. Select a file and its page opens in a tab, showing only
 the document, so the page keeps all its room for reading and writing.
 
@@ -73,7 +73,8 @@ on `/`. Huddle reads these and writes nothing back.
 
 ### Managing roots
 
-- **Pin a folder** in **Settings > Library**, which can also hide the built-in roots.
+- **Pin a folder** in **Settings > Library**, which can also hide the built-in roots. Give the folder a **Name** and
+  a **Path**, then choose **Add**.
 - **Where it's saved.** Pinned folders are in `library-roots.json`, created the first time you add, remove or
   hide a root. Hand edits to it are read only at startup.
 - **Start over.** **Reset pinned folders** deletes the file and returns to the configured list.

@@ -22,6 +22,8 @@ resolved.
 - **Expand** a card for a preview.
 - **Stay current** with a live "↑ n new items" pill.
 
+The cards sit in a centred reading column, so lines stay short.
+
 ## See what Helpers did
 
 A Helper's gate change appears as a Notification with its reason. If a Helper pauses at its cap or keeps
@@ -101,6 +103,8 @@ you**.
 | A Team or Project reached its spend cap | A Notification asking whether to let it spend another amount. It leaves **Needs you** when you answer, or change the level or cap |
 | A Team rename that could not finish | A Notification with the reason |
 | You turned an Agent's account connectors or browser on or off | An Activity card, so there is a record |
+| A Team was archived | An Activity card, "Team *Name* archived" |
+| A Task or Sprint went ahead under **Run inside the Team** | An Activity card naming the Task that merged into main without your Accept, or the Sprint approved without you |
 
 The Memory Tidy list stays in the Library under the **Memory backups** root.
 

@@ -35,14 +35,15 @@ Finance Tracker. Every spend or signature waits for you. Only the Household Mana
 
 | Tab | What's there |
 | --- | --- |
-| **Members** | Role cards and the roster |
-| **Files** | The Library, scoped to this Team |
-| **Tasks** | A List or Board with one swimlane per Project |
+| **Agents** | The roster, with **Add an Agent** first |
+| **Library** | The Library, scoped to this Team |
 | **Process** | The Team's rules, gates and Needs You level, on a Team with a `_team.md` file |
-| **Playbooks** | The Manager and Member Playbooks that tell Agents how to work |
+| **Manager playbook** | The Playbook that tells the Team's manager how to work |
+| **Agent playbook** | The Playbook that tells the other Agents how to work |
 | **Details** | Type, name, purpose, Library folder and archive |
 
-A Project's page has **Files** and **Tasks**, and its own **Spent** total. Any ordinary sub-folder of a Team folder is a
+A Team's Tasks are in the sidebar's **TASKS** section, which lists the Team's Task Views. A Project's page has
+**Library** and **Tasks** tabs, and its own **Spent** total. Any ordinary sub-folder of a Team folder is a
 Project.
 
 In the **Teams** sidebar, the open Team's card has a selector to switch to another Team. Below it, the Team and its
@@ -106,14 +107,15 @@ On the **Agents** tab, nothing changes until **Save changes**:
 
 | Control | What it does |
 | --- | --- |
-| **Add** on a role | Puts a new draft on the roster |
+| **Add an Agent** | The first tile on the roster. **From roles catalog** puts a new draft for a Role on the roster, **From other teams** adds an existing Agent, and **From scratch** opens a blank **New agent** card |
 | **Edit** on a member | Opens their Agent card, which saves at once |
-| **Message** | Opens this Team's one-to-one, once the member has connected at least once |
+| **Message** | On a member's roster card. Opens this Team's one-to-one, once the member has connected at least once |
 | **Remove** | **Remove from team** keeps the Agent. **Delete agent** deletes it, and Huddle asks first when saving |
 | **Manager** | Picks from members and drafts in a manager role |
 
-Taking an Agent off a Team restarts it, and it loses its conversation memory. To add an Agent who already
-exists, add the Team to the `teams:` line on its card.
+**From other teams** lists every Agent not on this Team, grouped by Team, with Agents in no Team under **No team**. The
+Agent joins this Team and stays in its others. Taking an Agent off a Team restarts it, and it loses its conversation
+memory. Files that didn't load are listed at the top of the tab, and a Team with no Agents shows **No Agents**.
 
 > [!CAUTION]
 > Close any open Agent Edit card before changing members. A card saves its whole text, so saving one that was
@@ -121,7 +123,7 @@ exists, add the Team to the `teams:` line on its card.
 
 ### Projects
 
-Use **New project** in a Team's More (⋮) menu or its **Files** tab, or create a folder directly inside the
+Use **New project** in a Team's More (⋮) menu or its **Library** tab, or create a folder directly inside the
 Team folder. The names `memory`, `raw` and `outputs` are excluded, along with any name starting with `_` or
 `.`. A Project has no members of its own, so the Team works it, and there is no separate record.
 
@@ -230,6 +232,7 @@ itself.
 | A hire says the Team is full | A [hire limit](#hire-limits) was reached |
 | The Chief of Staff says a role cannot be hired yet | A Skill or Pack the role needs isn't ready. Set it up, or ask for a role it lists as ready |
 | A Team still appears after you removed everyone | Removing members never deletes the folder. It shows **No Agents** |
+| An Agent isn't on the Team's roster | Use **Add an Agent** > **From other teams**. An Agent whose file didn't load is listed at the top of the tab |
 | A rename was refused | The name breaks the name rules, is taken, or is an old name that stays reserved. Pick another |
 | The Feed says a rename is stuck | A step could not finish, such as a file held open. Close what holds it, and the rename finishes at the next start |
 | Restore was refused | Something now has that name. Rename one of them, then restore |
