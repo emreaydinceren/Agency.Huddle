@@ -24,9 +24,9 @@ A Team's process has two parts:
 A Playbook tells a Team's Agents how to work, in any kind of work: how they ask you, when they write to everyone, how
 a manager triages and runs a mission. Your process then holds only what is special to that kind of work.
 
-A Team has two Playbooks. Every member reads the **Member Playbook**, and the manager also reads the **Manager
+A Team has two Playbooks. Every Agent reads the **Agent Playbook**, and the manager also reads the **Manager
 Playbook**. Both are read in full at the start of every session, and an edit reaches a running Agent at its next
-Turn. The Team page's **Playbooks** tab shows both.
+Turn. The Team page has a **Manager playbook** tab and an **Agent playbook** tab.
 
 - **Use the default.** Huddle ships one of each. Change it for every Team on the default in **Settings > Prompts**.
 - **Customize for one Team.** **Customize for this Team** copies the default into a file for that Team and opens it
@@ -53,7 +53,12 @@ Project with its **Needs You level...** action. See [Needs you and the Human gat
 | `checks-before-merge` | Evidence that the Team's check command passed, before an Agent's `git merge` or `git push` |
 | `spec-approved-before-build` | An approved parent spec Task before a Task moves to In Progress |
 | `failing-test-before-fix` | Evidence of a failing run and then a passing one, before a bug Task moves to Needs You or Done |
-| `blockers-done-before-start` | Every Task it is blocked by Done, Cancelled, Duplicate or Rejected, before a Task moves to In Progress, Needs You or Done |
+| `blockers-done-before-start` | Every Task it is blocked by Done, Cancelled, Duplicate or Rejected, before a Task moves to In Progress, Needs You or Done. On in every built-in process |
+| `one-in-progress-per-assignee` | No second In Progress Task for the same person, Agent or you, counted across every Team. Needs you doesn't count and unassigned Tasks are never limited. On in every built-in process |
+
+A Team can also keep to **One Task at a time in each Project**. It's off by default: switch it on in the Team's
+**Process** tab. A Project can override it on its own **Process** tab with **Inherit**, **One at a time** or
+**Parallel**.
 
 Only you can override a gate, with **Move anyway** on the Task, and the override is logged.
 
@@ -69,7 +74,8 @@ it in a headless browser (see [Checking a web page](#checking-a-web-page)).
 ## Keep everyone informed
 
 - **Digests** post on a schedule in the Team Room.
-- **Manager wake-ups** tell the manager about Task changes.
+- **Manager wake-ups** tell the manager about Task changes that start, stop, finish or reopen work, or change who
+  does it or what it is. Changes to rank, priority, tags, dates, Sprint or parent wake no one.
 - **Blocked work** resumes: the assignee of a blocked Task is woken once its last blocker finishes.
 
 ## Improve with retrospectives
@@ -93,7 +99,8 @@ how Sprints work.
 
 ### Playbooks in depth
 
-A locked **Huddle rules** panel sits above each Playbook. It holds the mechanics Huddle enforces, such as what counts
+A locked **Huddle rules** panel sits above each Playbook. The Manager Playbook tells the manager to rank the Team's
+backlog and the Agent Playbook tells Agents to take their next Task from `next_task`. It holds the mechanics Huddle enforces, such as what counts
 as Evidence and how a review works, and it is always sent and can't be edited. A Playbook is long text that every
 Agent reads every session, so keep a customized one short: the tab warns when it is over the limit, and Agents read
 only the first part. Agents can't edit a Playbook; they propose a change in a retro, or ask you.
@@ -108,6 +115,7 @@ yours. Only you start a Project; the manager suggests one when a request is too 
 | Line | What it sets |
 | --- | --- |
 | `gates:` | The gates the Team enforces |
+| `oneInProgressPerProject:` | Whether the Team keeps to one In Progress Task in each Project |
 | `checkCommand:` | The command whose passing Evidence the merge gate looks for |
 | `wip:` | A limit on work in progress |
 | `digest:` | When a digest runs, such as `digest: { every: 1, unit: 'days' }` |

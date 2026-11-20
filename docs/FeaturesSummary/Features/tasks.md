@@ -32,6 +32,17 @@ Open **All Tasks**, **My Tasks** or any View you've saved, then shape it:
 Changes save to the View as you make them, so there is no Save button. Dates read naturally, such as
 "Today" or "Fri", and overdue dates stand out with a warning icon.
 
+## Put the work in order
+
+Give a Task a **rank** to say what your Team handles first. Rank 1 is first, a Task with no rank comes after the
+ranked ones, and cards show `Rank N`. Set it in the Task window, or drag a card up or down within its Board column.
+A View can sort by it. Rank orders one Team's backlog.
+
+The **Task order** panel in the Right sidebar turns rank, priority and blockers into a working order for the Team's
+open Tasks. **Started** Tasks come first, then **Next**: the first Task that can start now. A Task that blocks
+another is listed just ahead of it, and each Task says why it sits where it does. Agents read the same order with
+their `next_task` tool.
+
 ## Read and edit
 
 Click a row or card to read the Task in the Right sidebar. **Edit** opens it in its own tab, with a
@@ -50,11 +61,17 @@ costs you the trail.
 
 ## Let Tasks wake Agents
 
-- **A change wakes the Agent it concerns.** It gets a Message in the Task's Room, and changes within
-  5 seconds are combined.
+- **A change that matters wakes the assignee and the Team's manager.** They get a Message in the Task's Room, and
+  changes within 5 seconds are combined. Changing the assignee, title, description, blockers or Action, moving the Task to another Team or
+  Project, or starting, stopping, finishing or reopening the work counts. Rank, priority, tags, dates, Sprint, parent
+  and the Human gate wake no one.
+- **A comment wakes only who it mentions.** Type `@Name` to wake an Agent, the assignee included. With no Mention, nobody wakes.
 - **A blocked Task wakes its assignee** once its last blocker finishes (Done, Cancelled, Duplicate or Rejected).
-- **A blocked Task waits.** In a Team with the `blockers-done-before-start` gate, a Task cannot move to In Progress,
-  Needs You or Done while a blocker is open. A blocker in Needs You still blocks.
+- **A blocked Task waits.** With the `blockers-done-before-start` gate, which every built-in Team process has, a Task
+  cannot move to In Progress, Needs You or Done while a blocker is open. A blocker in Needs You still blocks.
+- **One Task at a time.** With the `one-in-progress-per-assignee` gate, nobody, Agent or you, can have two Tasks In
+  Progress. Tasks in Needs you don't count, and unassigned Tasks are never limited. A Team can also keep to one
+  In Progress Task in each Project. See [Running a Team](running-a-team.md#turn-on-gates).
 - **Runaway hand-offs stop.** Each Task allows 10 Agent-made wake-ups, then you choose
   **Allow 10 more**.
 
@@ -92,6 +109,7 @@ creator: You
 assignee: Nova
 tags:
   - billing
+rank: 10
 due_date: 2026-10-15
 ---
 Draft the October invoice run and check it against last month.
@@ -113,6 +131,7 @@ form `- time | author | kind | text`. The kind is `event` (a change Huddle logge
 | `title` | One line, 1 to 200 characters |
 | `priority` | Low, Medium, High or Urgent |
 | `assignee` | An Agent or you, with one at most |
+| `rank` | Optional whole number, 1 or more. 1 is handled first, and ranked Tasks come before unranked ones. Gaps and ties are fine, and Huddle never renumbers, so leave room such as 10, 20, 30 |
 | `origin` | The Room the Task was created from, if any |
 | `start_date`, `due_date` | `yyyy-MM-dd` |
 | `## Timeline` | Huddle adds lines and never edits old ones. Evidence is an `evidence` entry here |
@@ -139,19 +158,26 @@ Closing hides a Task from active Views and doesn't change its status. Huddle nev
 | --- | --- |
 | **New task** | A new file with a `created` line, defaulting to Backlog and Medium |
 | Edit any field | One `event` line on the Timeline, such as `status: To Do → In Progress` |
-| Drag a card | Saves immediately |
+| Drag a card to another column | Changes the status and saves immediately |
+| Drag a card up or down in its column | Sets its rank and saves immediately |
 | Change Team or Project | Moves the file and logs `moved: A → B`. A new Project name creates the folder |
 | **Close task** or **Reopen** | Moves the file in or out of `_closed/` |
 | **Make a copy** | Opens an unsaved `Copy of …` of the Task as last saved |
 
 If someone else changed the same Task while you were editing, Huddle merges different fields silently and
-asks **Keep mine** or **Take theirs** for a field you both changed. If the Task is assigned to an Agent, the
-button reads **Save & notify {Name}**.
+asks **Keep mine** or **Take theirs** for a field you both changed. If your change would wake the assignee, the
+button reads **Save & notify {Name}**. When nothing would wake, it reads plain **Save**.
 
 ### Who gets woken, and where
 
 An Agent is woken with a Message in the first of these that fits: the Task's origin Room, a Room with exactly
 you, the creator and the assignee, or a new Room.
+
+Besides the assignee, Huddle wakes the Team's manager, unless the manager made the change, is the assignee, or is you.
+Both wake when work starts, stops, finishes or is reopened, and when the assignee, title, description, blockers or
+Action change or the Task moves to another Team or Project. A change that only orders, labels or schedules the work
+(rank, priority, tags, dates, Sprint, parent, the Human gate) wakes no one, and neither does filing away a Task nobody
+started, such as Backlog to Cancelled. A comment wakes only the Agents it mentions with `@Name`.
 
 Nobody is woken for their own changes, for Tasks assigned to you, or for assignees that aren't known Agents.
 The Task panel warns you first, such as "Nova is offline, so this change won't reach them."
@@ -171,8 +197,8 @@ for a Task entering a review state.
 | Evidence | An **Evidence** chip, the command, its exit code (green for 0, red otherwise), where the tool call was logged, and any note. A remark with no command shows just the note |
 | Event | A change Huddle logged, such as `created` or `status: To Do → In Progress` |
 
-- **Comments save at once.** A comment doesn't save or discard edits you have pending on the edit page, and it wakes
-  the Task's assignee like any other change.
+- **Comments save at once.** A comment doesn't save or discard edits you have pending on the edit page. It wakes only
+  the Agents it mentions with `@Name`, the assignee included.
 - **Nothing is edited or deleted**, by you or an Agent. Only an edit to the file in another program can change a
   Timeline line.
 - **Where it shows.** The read-only panel and the edit page of a saved Task both end with the Timeline and the
@@ -244,9 +270,9 @@ An uploaded file goes under `raw/Tasks/`. A Task that links to a file also appea
 
 | Symptom | Cause and fix |
 | --- | --- |
-| A Task didn't wake its assignee | The assignee is you, made the change, is offline or no longer exists, or the wake budget is spent. Use **Allow 10 more**, or **Wake** on its Notification after a restart |
+| A Task didn't wake its assignee | The change was only rank, priority, tags, dates, Sprint, parent or the Human gate, or a comment without an `@Mention`. Otherwise the assignee is you, made the change, is offline or no longer exists, or the wake budget is spent. Use **Allow 10 more**, or **Wake** on its Notification after a restart |
 | A Task is missing from every View | It's under **Tasks that didn't load**, or in `_closed/` while the View shows Active |
-| A Task wouldn't move, naming a gate | Add the Evidence it asks for, or use **Move anyway** in the Task panel |
+| A Task wouldn't move, naming a gate | Add the Evidence it asks for, finish the blocker or the person's other In Progress Task, or use **Move anyway** in the Task panel |
 | A hand-edited status went back | A gate refused it, and the Timeline says so |
 | An Agent's Task landed in a Project nobody named | It was asked for in that Project's Room. Change the Project on the Task |
 | A comment won't save | It's empty or over 4,000 characters |

@@ -22,7 +22,7 @@ These are the tools you'll use every day.
 | **Agents** | Create AI teammates, write their instructions, and choose their model and how much they may do | [Agents](Features/agents.md) |
 | **Rooms and chat** | Talk with one Agent or many, reference files and Tasks, and watch the work as it happens. A Message you sent isn't lost when Huddle restarts | [Rooms and chat](Features/rooms-and-chat.md) |
 | **Teams and Projects** | Hire a whole Team from a template, organise its work into Projects, and rename or archive either | [Teams and Projects](Features/teams-and-projects.md) |
-| **Tasks** | Track work on Lists and Boards, have changes wake the right Agent, and keep comments and Evidence on a Task's timeline | [Tasks](Features/tasks.md) |
+| **Tasks** | Track work on Lists and Boards, rank the backlog and see which Task is next, wake only the Agent a change concerns, and keep comments and Evidence on a Task's timeline | [Tasks](Features/tasks.md) |
 | **Library** | Browse your files and keep linked Markdown notes, Obsidian-style | [Library](Features/library.md) |
 | **Needs you and the Human gate** | See everything waiting on you, decide before work leaves the Team, and set how much waits for you with the Needs You level | [Needs you and the Human gate](Features/needs-you-and-human-gate.md) |
 | **Second Brain and Memory** | Give Agents lasting facts, shared rules and a tidy place for everything, kept in order by a weekly Memory Tidy | [Second Brain and Memory](Features/second-brain-and-memory.md) |
@@ -75,10 +75,15 @@ Reach for these as your setup grows.
   [User Guide](../Huddle.UserGuide.md#after-huddle-restarts)
 - **Keep Memory tidy for you.** Weekly, Memory Tidy merges, shortens and removes stale files, copies each file first
   and lists every change in the Feed. [User Guide](../Huddle.UserGuide.md#memory-tidy)
-- **Tell a Team how to work.** Every Team has a Manager Playbook and a Member Playbook on its **Playbooks** tab.
+- **Tell a Team how to work.** Every Team has a Manager Playbook and an Agent Playbook, each on its own tab.
   Agents read them every session. Customize either for one Team, or change the default in **Settings > Prompts**.
   Give a Project a goal by assigning a Task to the manager, who keeps it as a mission.
   [Running a Team](Features/running-a-team.md#give-a-team-its-playbooks)
+- **Rank the backlog and see what's next.** Give a Task a rank, or drag its card within a Board column. The **Task
+  order** panel lists the Team's Tasks in the order to work them, and each Agent works one Task In Progress at a time.
+  [Tasks](Features/tasks.md)
+- **Wake only who needs it.** A change to a Task wakes the assignee and the manager only when it changes something they
+  act on, and a comment wakes only the Agents it @-mentions. [Tasks](Features/tasks.md)
 - **Rename a Team or Project.** Use **Rename team...** or **Rename project...**. Its folder, Rooms, Tasks and links
   move with it, and Agents are told once. [Teams and Projects](Features/teams-and-projects.md)
 

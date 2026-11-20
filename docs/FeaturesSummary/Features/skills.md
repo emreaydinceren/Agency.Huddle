@@ -25,6 +25,11 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 Assign a Skill on an Agent's card. You can override a built-in Skill file by file and restore it later.
 
+The card's **Skills** section is one list with a **Search Skills** box, in two groups. **On this computer** holds the
+Skills you can tick now, including ones Huddle copies in when you save. **Needs setup first** holds Skills your AI tool
+has not fetched yet. It stays folded until you open it or search, and each Skill in it has **Copy prompt**. A count of
+the ticked Skills sits under the list.
+
 ## Write your own
 
 Create `Skills/<name>/SKILL.md`, then assign it to an Agent.
