@@ -7,19 +7,23 @@ namespace Agency.Huddle.App.Library;
 /// The real <see cref="ILibraryReferenceResolver"/>/<see cref="ILibraryNoteResolver"/> (Spec §6.6, Task 9.3):
 /// resolves an absolute path, a wikilink or a relative Markdown link to a <see cref="LibraryReference"/>.
 /// <see cref="ResolvePath"/> stays cheap by construction (D9 item 39): <see cref="LibraryPathResolver.TryResolveAbsolute"/>
-/// plus one existence check, and it never builds the wikilink index. There is no per-render cache: a cache would
-/// keep a stale <c>Exists</c> for a file created after the first render.
+/// plus one existence check, and it never builds the wikilink index. There is no cache for a note or any other file: a cache
+/// would keep a stale <c>Exists</c> for a file created after the first render. An image path is the one exception, answered by
+/// <see cref="ImageSizeCache"/> for a few seconds (<see cref="ImageSizeCache.Ttl"/>), so a burst of re-renders does not touch the
+/// disk; a deleted or created image is noticed within that time.
 /// </summary>
 /// <param name="paths">Resolves and classifies paths inside the Library's roots.</param>
 /// <param name="index">Resolves wikilinks against a root's cached file list, when available.</param>
 /// <param name="options">The bound <see cref="TeamOptions"/>, for <see cref="LibraryOptions.Enabled"/>.</param>
-internal sealed partial class LibraryReferenceResolver(LibraryPathResolver paths, WikiLinkIndex index, IOptions<TeamOptions> options) : ILibraryNoteResolver
+/// <param name="timeProvider">The clock the image answers' time to live runs on; <see cref="TimeProvider.System"/> when <see langword="null"/>.</param>
+internal sealed partial class LibraryReferenceResolver(LibraryPathResolver paths, WikiLinkIndex index, IOptions<TeamOptions> options, TimeProvider? timeProvider = null) : ILibraryNoteResolver
 {
     private static readonly char[] FragmentOrQuery = ['#', '?'];
 
     private readonly LibraryPathResolver paths = paths;
     private readonly WikiLinkIndex index = index;
     private readonly IOptions<TeamOptions> options = options;
+    private readonly ImageSizeCache sizes = new(timeProvider);
 
     /// <summary>Matches a URI scheme prefix (<c>http:</c>, <c>mailto:</c>, a drive letter like <c>C:</c>): none of
     /// these are a relative Library link, and <see cref="Uri.TryCreate(string, UriKind, out Uri?)"/> with
@@ -43,14 +47,21 @@ internal sealed partial class LibraryReferenceResolver(LibraryPathResolver paths
             return null;
         }
 
-        bool exists = File.Exists(resolved.FullPath) || Directory.Exists(resolved.FullPath);
+        // An image path is answered by the cache (existence and size, with no disk access inside its time to live); anything else
+        // is one plain existence check. Only an image can be re-rendered on every streamed token, so only an image needs the cache.
+        bool isImage = LibraryFileKinds.HasImageExtension(resolved.FullPath);
+        ImageSizeCache.Probe probe = isImage
+            ? this.sizes.Look(resolved.FullPath)
+            : new ImageSizeCache.Probe(File.Exists(resolved.FullPath) || Directory.Exists(resolved.FullPath), null);
+        bool exists = probe.Exists;
         if (!exists && this.paths.TryResolveForRead(resolved.Root.Id, resolved.RelativePath, out LibraryPath? readable, out _) && readable.Archived)
         {
             // A file that moved with its archived Team still opens, read-only, from the Archive twin.
             return new LibraryReference(readable.Root.Id, readable.RelativePath, Exists: true);
         }
 
-        return new LibraryReference(resolved.Root.Id, resolved.RelativePath, exists);
+        // The size is read only for an image that exists as a file, and only its header; a note or folder gets none.
+        return new LibraryReference(resolved.Root.Id, resolved.RelativePath, exists, Size: probe.Size);
     }
 
     /// <inheritdoc/>

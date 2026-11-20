@@ -223,6 +223,64 @@ public sealed class MessageListJumpTests
         cut.WaitForAssertion(() => Assert.Equal(expected, MessageListJumpTests.TargetsJumpedTo(ctx)));
     }
 
+    /// <summary>A second click on a picture while a preview is open opens nothing more: one dialog stays on screen and the second call returns at once (ChatImages spec 6.4).</summary>
+    [Fact]
+    public async Task OpenImagePreviewAsync_WhilePreviewOpen_IgnoresTheSecondClick()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = MessageListJumpTests.NewContext(factory);
+        IRenderedComponent<MudBlazor.MudDialogProvider> provider = ctx.Render<MudBlazor.MudDialogProvider>();
+        IRenderedComponent<MessageList> cut = ctx.Render<MessageList>(parameters => parameters
+            .Add(p => p.Messages, [MessageListJumpTests.Human("m-1", "hello")])
+            .Add(p => p.HumanIds, [MessageListJumpTests.HumanId]));
+        Agency.Huddle.App.Components.ChatImage[] images = [new("/library-files/docs/a.png", "a"), new("/library-files/docs/b.png", "b")];
+
+        Task first = cut.InvokeAsync(() => cut.Instance.OpenImagePreviewAsync(images, 0));
+        provider.WaitForAssertion(() => Assert.Single(provider.FindAll(".chat-image-dialog")));
+        Task second = cut.InvokeAsync(() => cut.Instance.OpenImagePreviewAsync(images, 1));
+
+        await second.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        Assert.Single(provider.FindAll(".chat-image-dialog"));
+        Assert.Equal("/library-files/docs/a.png", provider.Find(".chat-image-preview-image").GetAttribute("src"));
+        Assert.False(first.IsCompleted);
+    }
+
+    /// <summary>
+    /// Inside the Room's preview host with room beside the chat, a click opens the pane (no dialog), and a click on a picture of another Message
+    /// while it is open moves the pane to that picture instead of stacking a second one; focus goes back only when the pane closes (ChatImages spec 6.7).
+    /// </summary>
+    [Fact]
+    public async Task OpenImagePreviewAsync_InsideAHost_OpensThePane_AndASecondClickMovesIt()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = MessageListJumpTests.NewContext(factory);
+        IRenderedComponent<MudBlazor.MudDialogProvider> provider = ctx.Render<MudBlazor.MudDialogProvider>();
+        IRenderedComponent<ChatImagePreviewHost> host = ctx.Render<ChatImagePreviewHost>(parameters => parameters
+            .AddChildContent<MessageList>(list => list
+                .Add(p => p.Messages, [MessageListJumpTests.Human("m-1", "hello")])
+                .Add(p => p.HumanIds, [MessageListJumpTests.HumanId])));
+        await host.InvokeAsync(() => host.Instance.OnPanelWidth(1500));
+        IRenderedComponent<MessageList> list = host.FindComponent<MessageList>();
+        Agency.Huddle.App.Components.ChatImage[] images = [new("/library-files/docs/a.png", "a"), new("/library-files/docs/b.png", "b")];
+        Agency.Huddle.App.Components.ChatImage[] other = [new("/library-files/docs/x.png", "x")];
+
+        Task first = host.InvokeAsync(() => list.Instance.OpenImagePreviewAsync(images, 1));
+        host.WaitForAssertion(() => Assert.Equal("/library-files/docs/b.png", host.Find(".chat-image-pane .chat-image-preview-image").GetAttribute("src")));
+        await host.InvokeAsync(() => list.Instance.OpenImagePreviewAsync(other, 0));
+
+        Assert.Single(host.FindAll(".chat-image-pane"));
+        Assert.Equal("/library-files/docs/x.png", host.Find(".chat-image-pane .chat-image-preview-image").GetAttribute("src"));
+        Assert.Empty(provider.FindAll(".chat-image-dialog"));
+        Assert.False(first.IsCompleted);
+        Assert.Equal(0, MessageListJumpTests.Calls(ctx, "focusImageOpener"));
+
+        await host.Find(".chat-image-pane-close").ClickAsync();
+        await first.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+
+        Assert.Empty(host.FindAll(".chat-image-pane"));
+        Assert.Equal(1, MessageListJumpTests.Calls(ctx, "focusImageOpener"));
+    }
+
     /// <summary>How many times the script <paramref name="identifier"/> was invoked.</summary>
     /// <param name="ctx">The context whose recorded invocations to count.</param>
     /// <param name="identifier">The script name.</param>

@@ -974,3 +974,21 @@ so, and names its [Roadmap](roadmap.md) item or its ADR. Back to the hub: [Huddl
     a post into a different Room by the same Agent carries no "· goldfish" and reads as the Agent's own.
   - **Goldfish mode refuses while `Team:Acp:MaxConcurrentTurns` is above 1** (D-20, E-16). A setting raised during an open
     possession lets it go on; the next `goldfish` call refuses.
+- **Images in chat have these limits** ([spec](../Huddle.ChatImages-Specifications.md) §6.1, §6.3, Q-2).
+  - **EXIF orientation is ignored for the reserved size.** The `width` and `height` come from the file header, so a
+    photo stored sideways with an orientation tag reserves a box of the wrong shape until it loads, and the list can
+    shift by the difference. Screenshots carry no such tag.
+  - **An `https://` image in a Message still renders (Q-2, open).** The renderer's link check admits `https:` for an
+    image as it does for a link, so an Agent can make the Human's browser fetch any address, which reveals the
+    Human's address to that host. The images feature wraps such an image in the same lazy button and the preview can
+    open it; it did not change what is admitted.
+  - **An Agent must write an absolute Library path for the image to show.** A relative path is not resolved in chat,
+    and neither is a path whose file does not exist when the Message renders; both are drawn as the muted
+    alt-text placeholder from the start (no `img`, so no request). The Agents' chat rules tell them to write the
+    absolute path in angle brackets and to group the pictures on consecutive lines with no text between them
+    (spec D-8), because a live Agent otherwise replies with bare file names or a heading before each picture
+    (four stacked pictures, no grid); the prompt is a request, not a guarantee. A path with a space (an Agent
+    called `Chief of Staff`) only parses inside angle brackets.
+  - **A picture's existence is remembered for 2 seconds.** The chat render answers "does the file exist, and how big"
+    from a short cache, so a file deleted or created within the last 2 seconds can show the old answer until the
+    next render after that. A Task's Description, comment or Evidence never shows a picture this way (spec D-11).

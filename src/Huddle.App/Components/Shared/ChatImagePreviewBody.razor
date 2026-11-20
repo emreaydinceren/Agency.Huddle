@@ -1,0 +1,65 @@
+@*
+    ChatImages spec 6.4 and 6.7: the picture, its caption and the two step buttons, drawn the same in the dialog and in the pane beside the chat.
+    It holds no position of its own: the caller owns the index and answers OnStep. Previous and next are drawn only for 2 or more pictures and
+    disable at the ends (D-5). A picture that fails to load is replaced by its alt text in the muted missing style (the list's own swap does
+    the same for a thumbnail), and every failed address is remembered so a later render or step does not retry it.
+*@
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="chat-image-preview">
+    @if (this.model.HasSeveral)
+    {
+        <ActionIconButton Icon="@Icons.Material.Filled.ChevronLeft" Label="Previous image" Class="chat-image-previous"
+                          Disabled="@(!this.model.CanPrevious)" OnClick="@(() => this.StepAsync(-1))" />
+    }
+    @if (this.failed.Contains(this.model.Current.Src))
+    {
+        <span class="chat-image-missing chat-image-preview-missing">@(this.model.Current.Alt.Length == 0 ? "Image unavailable" : this.model.Current.Alt)</span>
+    }
+    else
+    {
+        <img class="chat-image-preview-image" src="@this.model.Current.Src" alt="@this.model.Current.Alt" @onerror="this.OnImageError" />
+    }
+    @if (this.model.HasSeveral)
+    {
+        <ActionIconButton Icon="@Icons.Material.Filled.ChevronRight" Label="Next image" Class="chat-image-next"
+                          Disabled="@(!this.model.CanNext)" OnClick="@(() => this.StepAsync(1))" />
+    }
+</div>
+@if (this.model.Caption.Length > 0)
+{
+    <MudText Typo="Typo.body2" Class="chat-image-caption" role="status">@this.model.Caption</MudText>
+}
+
+@code {
+    private ChatImagePreviewModel model = new([new ChatImage(string.Empty, string.Empty)], 0);
+    private readonly HashSet<string> failed = new(StringComparer.Ordinal);
+
+    /// <summary>The Message's pictures, in order, as the thumbnails wrote them.</summary>
+    [Parameter]
+    public IReadOnlyList<ChatImage> Images { get; set; } = [];
+
+    /// <summary>The picture shown; held inside the list.</summary>
+    [Parameter]
+    public int Index { get; set; }
+
+    /// <summary>Raised with 1 (Next) or -1 (Previous) when a step button is pressed.</summary>
+    [Parameter]
+    public EventCallback<int> OnStep { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (this.Images.Count > 0)
+        {
+            this.model = new ChatImagePreviewModel(this.Images, this.Index);
+        }
+    }
+
+    /// <summary>Tells the caller a step button was pressed.</summary>
+    /// <param name="direction">1 for Next, -1 for Previous.</param>
+    private Task StepAsync(int direction) => this.OnStep.InvokeAsync(direction);
+
+    /// <summary>Remembers that the picture shown failed to load, so stepping away and back shows its alt text instead of asking again.</summary>
+    private void OnImageError() => this.failed.Add(this.model.Current.Src);
+}

@@ -1,0 +1,63 @@
+@*
+    ChatImages spec 6.7: the preview drawn as a pane inside the chat panel, to the right of the Messages and the Composer (not a panel of the
+    right sidebar). It keeps no state: the host owns the pictures and the position, and this raises OnIndexChanged, OnToggle and OnClose.
+    The Left, Right and Escape keys come from chat-image-preview.js through the host (a listener on the chat panel that acts only for a
+    key pressed inside this pane or on a picture's button). The root takes focus after a step that lands on an end, because the step
+    button just pressed has disabled itself and a disabled control drops the keyboard.
+*@
+@using Microsoft.AspNetCore.Components.Web
+
+<aside class="chat-image-pane" aria-label="Image preview" tabindex="-1" @ref="this.root">
+    <div class="chat-image-pane-header">
+        <MudText Typo="Typo.subtitle2" Class="chat-image-pane-title">Image</MudText>
+        <ChatImagePreviewToggle ToSide="false" OnToggle="this.OnToggle" />
+        <ActionIconButton Icon="@ActionIcons.Close" Label="Close image preview" Tooltip="Close" Class="chat-image-pane-close"
+                          OnClick="@(() => this.OnClose.InvokeAsync())" />
+    </div>
+    <ChatImagePreviewBody Images="this.Images" Index="this.Index" OnStep="this.StepAsync" />
+</aside>
+
+@code {
+    private ElementReference root;
+    private bool refocus;
+
+    /// <summary>The Message's pictures, in order.</summary>
+    [Parameter]
+    public IReadOnlyList<ChatImage> Images { get; set; } = [];
+
+    /// <summary>The picture shown.</summary>
+    [Parameter]
+    public int Index { get; set; }
+
+    /// <summary>Raised with the new position when a step button moves it.</summary>
+    [Parameter]
+    public EventCallback<int> OnIndexChanged { get; set; }
+
+    /// <summary>Raised when the Human asks for the dialog.</summary>
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    /// <summary>Raised when the Human closes the pane.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (this.refocus)
+        {
+            this.refocus = false;
+            _ = await BrowserCall.TryAsync(() => this.root.FocusAsync());
+        }
+    }
+
+    /// <summary>Moves the position one step and tells the host; when that lands on an end, focus is parked on the pane after the render.</summary>
+    /// <param name="direction">1 for Next, -1 for Previous.</param>
+    private async Task StepAsync(int direction)
+    {
+        ChatImagePreviewModel current = new(this.Images, this.Index);
+        ChatImagePreviewModel next = direction > 0 ? current.Next() : current.Previous();
+        this.refocus = !next.CanPrevious || !next.CanNext;
+        await this.OnIndexChanged.InvokeAsync(next.Index);
+    }
+}

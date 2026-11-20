@@ -90,6 +90,9 @@ else
                 <Notice Severity="NoticeLevel.Error" Class="rename-error">@this.renameError</Notice>
             }
         </div>
+        @* The chat panel below the header: the Transcript, the notices and the Composer are the left column, and a clicked picture's preview
+           pane is the right one when there is room (ChatImages spec 6.7). A change of RoomId ends the preview; the children stay mounted. *@
+        <ChatImagePreviewHost RoomId="@this.room.Id">
         <MessageList
             @key="this.room.Id"
             Messages="this.messages"
@@ -263,6 +266,7 @@ else
             </Notice>
         }
         <Composer RoomId="@this.room.Id" RoomName="@this.room.Name" />
+        </ChatImagePreviewHost>
     </MudStack>
 }
 

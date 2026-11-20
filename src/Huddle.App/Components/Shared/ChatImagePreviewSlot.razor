@@ -1,0 +1,20 @@
+@*
+    ChatImages spec 6.7: the place in the chat panel where the pane is drawn. It exists so the host can change what is open without repainting
+    its own ChildContent: the host's markup never changes, and only this small component repaints when the pane opens, steps or closes, so
+    the Transcript is not re-rendered for it.
+*@
+
+@if (this.Host?.PaneModel is { } pane)
+{
+    <ChatImagePreviewPane Images="pane.Images" Index="pane.Index" OnIndexChanged="this.Host.SetIndex"
+                          OnToggle="this.Host.ToggleFromPaneAsync" OnClose="this.Host.CloseAsync" />
+}
+
+@code {
+    /// <summary>The host that owns the open preview.</summary>
+    [Parameter]
+    public ChatImagePreviewHost? Host { get; set; }
+
+    /// <summary>Repaints the slot. Called by the host when the pane opens, steps, or closes.</summary>
+    internal void Refresh() => _ = RendererDispatch.Repaint(this.InvokeAsync, this.StateHasChanged);
+}
