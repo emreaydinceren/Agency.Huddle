@@ -16,7 +16,7 @@ namespace Agency.Huddle.App.Agents;
 /// <remarks>
 /// Runs regardless of <c>Team:Acp:Enabled</c> - writing a file is free; only starting a session
 /// spends. An existing Chief's model and effort are left alone, with one exception: a Chief still on
-/// the old seeded default (model <c>haiku</c>, no effort) is moved once to <c>opus</c> at <c>medium</c>
+/// the old seeded default (model <c>haiku</c>, no effort) is moved once to <c>sonnet</c> at <c>medium</c>
 /// (issue 560); a marker file in the data folder makes that happen once. Never reverts an edit: only an absent marker, or an untouched earlier shipped version (see <see cref="BuiltinAgentVersions"/>), triggers a write, and the check runs
 /// once, at startup, never on <c>PersonaRemoved</c> (Spec §6.12 Constraints). A failed write -
 /// no free (Name, Alias) pair within <see cref="MaxFreeNameAttempts"/> attempts, or
@@ -44,11 +44,10 @@ internal sealed class BuiltinAgentSeeder(
     /// <summary>
     /// The model a newly created Chief of Staff starts on, in the id the Model picker stores for the
     /// Claude Adapter. The owner decided (2026-11-14, issue 560) that the Chief of Staff, the Human's
-    /// front door, runs on Opus at medium effort. The first-launch greeting therefore costs more than
-    /// it did on Haiku (0.33 USD on the account default, under 0.01 USD on Haiku). The Human can change
-    /// or clear it afterwards.
+    /// front door, runs at medium effort, first on Opus and, from 2026-11-20, on Sonnet, so the
+    /// first-launch greeting is billed on Sonnet. The Human can change or clear it afterwards.
     /// </summary>
-    private const string DefaultModel = "opus";
+    private const string DefaultModel = "sonnet";
 
     /// <summary>The effort a newly created Chief of Staff starts on, in the id the Effort picker stores (issue 560).</summary>
     private const string DefaultEffort = "medium";
@@ -166,7 +165,7 @@ internal sealed class BuiltinAgentSeeder(
 
     /// <summary>
     /// Moves an existing Chief of Staff from the old seeded default (model <c>haiku</c>, no effort) to
-    /// <c>opus</c> at <c>medium</c>, once (issue 560). A Chief with any other model or an effort is the
+    /// <c>sonnet</c> at <c>medium</c>, once (issue 560). A Chief with any other model or an effort is the
     /// Human's choice and stays. The marker file is written whether or not anything moved, so a later
     /// start never moves it again; its absence is the only trigger. Work Mode is preserved.
     /// </summary>
@@ -188,7 +187,7 @@ internal sealed class BuiltinAgentSeeder(
                 _ = personas.Update(name, persona.Text, DefaultModel, DefaultEffort, persona.WorkMode);
                 if (logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Moved the Chief of Staff '{Name}' from the old default model to Opus at medium effort.", name);
+                    logger.LogInformation("Moved the Chief of Staff '{Name}' from the old default model to Sonnet at medium effort.", name);
                 }
             }
 
