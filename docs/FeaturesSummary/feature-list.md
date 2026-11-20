@@ -1,6 +1,6 @@
 # Agency.Huddle feature list
 
-What Huddle does **today**, on `main` at `087a65f1` (PR #751, 2026-11-20). It is built
+What Huddle does **today**, on `main` at `35c5fcd5` (PR #756, 2026-11-20). It is built
 from the feature log (`private/feature-logs/Prs-Feature.md`, not in the public mirror), but each entry describes the
 feature as it works now, after every later PR that changed it, not as it first shipped.
 
@@ -320,6 +320,18 @@ waiting after a restart. PRs: #656.
 Agent is busy, or that waited through a restart, is answered in one Turn and one reply. A group
 Room answers each Mention on its own, and a command such as `@nova /compact` ends the group.
 PRs: #658.
+
+**5.19 Pictures in chat.** An image a Message links shows in the Room, scaled to the Message's width and never
+taller than a set share of the screen, with its description as the tooltip. Two or more together on consecutive lines
+form a grid of equal, cropped tiles. It shows only for a Library file named by its absolute path (a relative path, or
+a file that does not exist, draws the description in grey text, and a path with a space needs angle brackets); the
+Agents' chat rules ask them to write it that way and to keep the pictures together. A click opens the picture in a
+preview: a pane beside the Messages when the chat is about 860 pixels wide or more without the Members panel, otherwise
+a window, switchable with **Show in front** or **Show beside the chat** and remembered in the browser. The arrow buttons
+or Left and Right keys step through the Message's pictures ("3 of 4"), and Escape closes it. The size comes from the
+file header, so the list does not jump when a picture loads, and only pictures near the screen are fetched. A Task's
+description, comments and Evidence show no pictures. An `https://` picture still shows, which discloses the Human's
+address to that host. EXIF orientation is ignored for the reserved size. PRs: #756.
 
 ## 6. What Agents can do from a chat
 

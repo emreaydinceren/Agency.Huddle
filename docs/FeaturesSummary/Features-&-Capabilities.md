@@ -79,6 +79,8 @@ Reach for these as your setup grows.
   Agents read them every session. Customize either for one Team, or change the default in **Settings > Prompts**.
   Give a Project a goal by assigning a Task to the manager, who keeps it as a mission.
   [Running a Team](Features/running-a-team.md#give-a-team-its-playbooks)
+- **See pictures in the chat.** A screenshot an Agent took shows in the Room, several together form a grid, and a click
+  opens one larger beside the chat or in front. [Rooms and chat](Features/rooms-and-chat.md#pictures-in-a-message)
 - **Rank the backlog and see what's next.** Give a Task a rank, or drag its card within a Board column. The **Task
   order** panel lists the Team's Tasks in the order to work them, and each Agent works one Task In Progress at a time.
   [Tasks](Features/tasks.md)
