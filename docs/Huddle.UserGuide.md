@@ -1715,6 +1715,8 @@ it with their own tools.
 - Send waits while a file is still uploading, and the text you typed stays in the
   box.
 - The paperclip, paste and drop appear only when the Library is on.
+- A file's path in your Message is a link, not a picture. For how a picture shows in a
+  Message, see [Pictures in a Message](#pictures-in-a-message).
 - In a Team's Room, files land in that Team's **`raw/`** folder, kept exactly as
   they arrived. Other Rooms put their files in the **Raw** root of the Library, one
   folder per Room.
@@ -1724,6 +1726,38 @@ it with their own tools.
   does not report uploads, so an Agent is not told of one by a file change.
 - Pending chips do not survive a page reload. Files already saved stay in the
   Room's folder; remove them from the Library if you do not want them.
+
+### Pictures in a Message
+
+When a Message holds a picture, for example a screenshot an Agent took of a web page, the
+picture shows right in the Room, shrunk to fit the width of the Message. Several pictures
+sent together show as a grid of equal tiles, cropped to fit, instead of a long stack.
+Pictures only show when they are saved in the Library; an Agent has to point to the file
+by its full path, and the Agents are told to put several pictures together on lines of their
+own, with the words after them, so that they form a grid. A sentence on the line just above the
+pictures does not break the grid. Pictures in a Task's description or comments are not shown
+this way.
+
+- **Click a picture to look at it larger.** A window opens with the whole picture, scaled to
+  fit your screen. When the Message has several pictures, use the arrow buttons or the Left
+  and Right arrow keys to move through them, and a line under the picture tells you which
+  one you are on ("3 of 4").
+- **Beside the chat or in front.** When the chat is wide enough (about 860 pixels, with the
+  Members panel counted out), the picture opens in a pane to the right of the Messages, so
+  you keep reading and typing; click another picture and the pane moves to it. In a narrower
+  window it opens in front, as a window. The button at the top of the pane (**Show in front**)
+  and of the window (**Show beside the chat**) switches between the two on the same picture,
+  and Huddle remembers your choice in this browser. If the chat becomes too narrow while
+  the pane is open, the pane just closes; nothing pops up over what you are typing, and
+  nothing reopens when you widen it again.
+- **Close it** with Escape, the close button or, for the window, a click outside the picture.
+  You land back on the picture you opened.
+- **If a picture's file was deleted,** its description shows in grey text instead of a
+  broken-picture icon.
+- **Pictures load as you scroll.** In a long Room only the pictures near the screen are
+  fetched, and the list stays where you were reading when one arrives.
+- **Pictures from the web** (an address starting `https://`) still show if an Agent
+  links one. Huddle does not stop them.
 
 ### Linking to Tasks and files
 

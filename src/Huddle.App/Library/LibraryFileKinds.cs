@@ -167,6 +167,14 @@ internal static class LibraryFileKinds
         return null;
     }
 
+    /// <summary>Whether <paramref name="fileName"/> carries a PNG, JPEG, GIF or WebP extension.</summary>
+    /// <param name="fileName">The candidate file name or path.</param>
+    internal static bool HasImageExtension(string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        return IsImageExtension(Path.GetExtension(fileName));
+    }
+
     /// <summary>Checks if the extension is an image extension.</summary>
     private static bool IsImageExtension(string extension)
     {
