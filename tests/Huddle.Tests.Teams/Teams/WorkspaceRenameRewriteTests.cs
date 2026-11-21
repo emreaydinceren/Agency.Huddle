@@ -43,6 +43,19 @@ public sealed class WorkspaceRenameRewriteTests : IDisposable
         Assert.Empty(rewrite.TeamsTouched(Rename()));
     }
 
+    /// <summary>A Team whose workspace is its own folder (Build a team's default) keeps pointing at its own folder after a rename.</summary>
+    [Fact]
+    public async Task RunAsync_WorkspaceIsTheOldTeamFolder_PointsAtTheNewTeamFolder()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeTeamFolders folders = FoldersWith(this.OldFolder);
+        WorkspaceRenameRewrite rewrite = new(folders, this.dir.Options());
+
+        await rewrite.RunAsync(Rename(), ct);
+
+        Assert.Equal(Path.GetFullPath(this.NewFolder), folders.ReadResult?.Workspace);
+    }
+
     /// <summary>A workspace outside the old folder, even one that shares its leading characters, is left as it is.</summary>
     [Fact]
     public async Task RunAsync_WorkspaceOutsideOldFolder_Untouched()

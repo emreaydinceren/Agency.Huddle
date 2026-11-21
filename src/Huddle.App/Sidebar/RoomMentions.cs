@@ -16,8 +16,12 @@ internal static class RoomMentions
     /// </summary>
     /// <param name="messages">The Room's Messages, oldest first.</param>
     /// <param name="kind">The kind to collect.</param>
+    /// <param name="dataDir">
+    /// The current data folder. A file key may be stored relative to it or as an absolute path; with this set, every file
+    /// mention is keyed by its absolute path so both forms of one file merge and the panel resolves it.
+    /// </param>
     /// <returns>The mentions, newest mention first.</returns>
-    internal static IReadOnlyList<RoomMention> Collect(IReadOnlyList<ChatMessage> messages, ReferenceKind kind)
+    internal static IReadOnlyList<RoomMention> Collect(IReadOnlyList<ChatMessage> messages, ReferenceKind kind, string? dataDir = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
 
@@ -30,8 +34,11 @@ internal static class RoomMentions
             ChatMessage message = messages[index];
             HashSet<string> seenInMessage = new(comparer);
 
-            foreach ((string key, string label) in RoomMentions.Mentions(message, kind))
+            foreach ((string storedKey, string label) in RoomMentions.Mentions(message, kind))
             {
+                string key = kind == ReferenceKind.LibraryFile && dataDir is not null
+                    ? LibraryReferenceKeys.ToAbsolutePath(storedKey, dataDir)
+                    : storedKey;
                 if (!seenInMessage.Add(key))
                 {
                     continue;

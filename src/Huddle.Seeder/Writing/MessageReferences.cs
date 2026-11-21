@@ -1,3 +1,4 @@
+using Agency.Huddle.App.References;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.Contracts;
@@ -113,7 +114,7 @@ internal static partial class MessageReferences
     /// <summary>
     /// The body text of a Library file token: its file name as a link to the file's Library address (<c>?library=</c> root id, then the
     /// path below the root), so a message never prints the machine path and the link works on a copied data folder. The reference
-    /// stored beside it keeps the absolute path, the only key the app resolves.
+    /// stored beside it is the path below the data folder (<c>LibraryReferenceKeys.ToStoredKey</c>), so a copied data folder still resolves it.
     /// </summary>
     /// <param name="relativePath">The path below the data folder, using <c>/</c>; its first segment is a built-in root's folder.</param>
     /// <returns>The Markdown link.</returns>
@@ -189,14 +190,14 @@ internal static partial class MessageReferences
             {
                 string path = LibraryPath(dataDir, value);
                 output.Append(LibraryLink(value));
-                return new MessageReference(ReferenceKind.LibraryFile, path, Path.GetFileName(path));
+                return new MessageReference(ReferenceKind.LibraryFile, LibraryReferenceKeys.ToStoredKey(path, dataDir), Path.GetFileName(path));
             }
 
             case "upload":
             {
                 string path = Path.Combine(UploadFolder(dataDir, room, roomIds[room.Key]), value);
                 output.Append('`').Append(path).Append('`');
-                return new MessageReference(ReferenceKind.LibraryFile, path, value);
+                return new MessageReference(ReferenceKind.LibraryFile, LibraryReferenceKeys.ToStoredKey(path, dataDir), value);
             }
 
             case "room":

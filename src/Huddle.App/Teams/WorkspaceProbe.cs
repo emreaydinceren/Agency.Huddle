@@ -28,6 +28,53 @@ internal static class WorkspaceProbe
         }
     }
 
+    /// <summary>The folder Huddle creates for a Team: <c>{teamsRoot}/{team}</c>, the name the Team folder is created under.</summary>
+    /// <param name="teamsRoot">The Teams folder.</param>
+    /// <param name="team">The Team's name.</param>
+    /// <returns>The absolute path, or <see langword="null"/> when the name cannot form a path.</returns>
+    internal static string? TeamFolderOf(string teamsRoot, string team)
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(team) ? null : Path.GetFullPath(Path.Combine(teamsRoot, team.Trim()));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            // A name the file system cannot hold has no folder.
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether a workspace path is the Team's own folder. A Team whose workspace is its own folder has no separate
+    /// workspace: Build a team fills it in as the default, and every reader treats it exactly like none.
+    /// </summary>
+    /// <param name="path">The workspace path.</param>
+    /// <param name="teamsRoot">The Teams folder.</param>
+    /// <param name="team">The Team's name.</param>
+    /// <returns><see langword="true"/> when they name one folder, by the file system's own case rules.</returns>
+    internal static bool IsTeamFolder(string path, string teamsRoot, string team)
+    {
+        string? own = TeamFolderOf(teamsRoot, team);
+        if (own is null || string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Trim())),
+                Path.TrimEndingDirectorySeparator(own),
+                Library.PathContainment.Comparison);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            // An unusable path is not the Team's folder; StateOf reports it as unreadable.
+            return false;
+        }
+    }
+
     /// <summary>Classifies a workspace path: a <c>.git</c> folder or file at its root means a repository.</summary>
     /// <param name="path">The workspace path.</param>
     /// <returns>The state; <see cref="WorkspaceState.Unreadable"/> when the path does not exist, is not a folder or cannot be listed.</returns>

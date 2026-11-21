@@ -973,12 +973,16 @@ To set up the Team:
 2. **Set the Team name.** It starts as the type's name; a name an existing Team has is
    refused.
 3. **Set What it's for.** It starts as the type's description.
-4. **Set the Library folder**, if the Team works in a folder or repository outside Huddle. It
-   starts empty, and whatever you put here becomes the Team's
-   [workspace](#teams-with-a-workspace). Leave it empty for a Team that has none, such as a
-   Household. A type that needs one, such as **Development Team**, asks for it before you can go
-   on, and a folder you type must exist. The folder button at the end of the field opens a folder
-   picker: walk the folders, or type a path and press Enter, then press **Select**.
+4. **Set the Library folder.** It starts as the Team's own folder under Huddle's Teams folder
+   (for a Team named Home, the `Teams/Home` folder in Huddle's data folder), and follows the
+   Team name as you type it until you edit the folder yourself or pick one with the folder
+   button. That folder is created when you press **Approve & hire**, and a Team that keeps it
+   works as if it had no separate [workspace](#teams-with-a-workspace). To work in a folder or
+   repository outside Huddle, type or pick it instead: it becomes the Team's workspace, and
+   a folder you type must exist. Clear the field to leave it empty. A type that needs a
+   repository of its own, such as **Development Team**, starts empty and asks you to choose one
+   before you can go on. The folder button at the end of the field opens a folder picker: walk
+   the folders, or type a path and press Enter, then press **Select**.
 5. **Choose the Process**, if the type offers more than one. It starts on the type's default, and
    becomes the Team's `AGENTS.md`.
 
@@ -2057,6 +2061,8 @@ Team's code repository, for example. For those Teams the real work lives in the 
 follows its own conventions: specs and decisions in the repository, its own `AGENTS.md` or
 `CLAUDE.md` for rules about the code. The Team's `outputs/` then holds only what isn't part of
 that work, such as status reports and meeting prep. Agents are told which applies to each Team.
+A Team whose Library folder is its own Huddle folder, the default when you build a Team, has
+no separate workspace and works as usual.
 Huddle does not restrict what Agents write in the workspace.
 
 ### Seeing what an Agent reads

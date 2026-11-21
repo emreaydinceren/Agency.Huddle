@@ -109,7 +109,7 @@ internal sealed class ReferenceFixture : IDisposable
     /// <param name="catalog">A Team catalog to use instead of <see cref="Catalog"/>, or null.</param>
     /// <returns>The snapshotter.</returns>
     public ReferenceSnapshotter Snapshotter(ITeamCatalog? catalog = null) =>
-        new(this.Resolver(catalog), NullLogger<ReferenceSnapshotter>.Instance);
+        new(this.Resolver(catalog), this.Options, NullLogger<ReferenceSnapshotter>.Instance);
 
     /// <summary>Builds a chat service over this fixture's directory and a file transcript store.</summary>
     /// <param name="snapshotter">The snapshotter to give it, or null for none.</param>
