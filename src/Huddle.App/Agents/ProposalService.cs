@@ -70,7 +70,7 @@ internal sealed partial class ProposalService(
 
         if (refusal is not null)
         {
-            var overLimitText = ProposalService.ComposeOverLimitText(refusal, proposal.Candidates.Count, mention);
+            var overLimitText = ProposalService.ComposeOverLimitText(refusal, mention);
             await this.PostOutcomeAsync(roomId, overLimitText, ct).ConfigureAwait(false);
             ProposalService.LogOverLimit(logger, roomId, proposal.Id, refusal.Kind, refusal.Used, refusal.Limit, proposal.Candidates.Count);
             return new ProposalOutcome(ProposalOutcomeKind.OverLimit, [], [], overLimitText);
@@ -270,13 +270,10 @@ internal sealed partial class ProposalService(
 
     /// <summary>Composes the OverLimit outcome text: nothing was attempted because the Proposal would have exceeded the limit.</summary>
     /// <param name="refusal">The limit that refused, naming its kind, Team, usage and value.</param>
-    /// <param name="addCount">How many Candidates this Proposal would have added.</param>
     /// <param name="mention">The proposer's Mention token, or <see langword="null"/> to omit it.</param>
-    private static string ComposeOverLimitText(HireRefusal refusal, int addCount, string? mention)
+    private static string ComposeOverLimitText(HireRefusal refusal, string? mention)
     {
-        var body = refusal.Kind == HireLimitKind.PerTeam
-            ? $"Approved, but nothing was created: Team {refusal.Team} has {refusal.Used} Agents, the limit is {refusal.Limit} per Team, and this Proposal adds {addCount}."
-            : $"Approved, but nothing was created: {refusal.Used} live processes are running, the limit is {refusal.Limit} live processes, and this Proposal adds {addCount}.";
+        var body = $"Approved, but nothing was created: {HireRefusalText.Describe(refusal)}";
         return mention is null ? body : $"{body} {mention}";
     }
 

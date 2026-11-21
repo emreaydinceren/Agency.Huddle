@@ -142,7 +142,7 @@ public sealed class HireServiceDraftTests : IDisposable
         string? two = limited.CheckDrafts("Garden", [Draft("Ada"), Draft("Cy")]);
         string? one = limited.CheckDrafts("Garden", [Draft("Ada")]);
 
-        Assert.Equal("Team 'Garden' is full: 0 of 2 Agents.", tooMany);
+        Assert.Equal("Team 'Garden' holds at most 2 Agents; hiring 3 would make 3.", tooMany);
         Assert.Null(two);
         Assert.Null(one);
         Assert.Empty(this.personas.Entries);

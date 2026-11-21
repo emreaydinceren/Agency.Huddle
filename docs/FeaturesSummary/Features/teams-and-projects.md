@@ -209,7 +209,6 @@ A hire past either limit is refused with a plain sentence. A value of zero turns
 | Health Admin | Appointments, vaccinations, prescriptions and forms. Needs `email:read` |
 | Schedule Keeper | The family calendar and renewals |
 | Finance Tracker | Bills, subscriptions and spending against the budget |
-| Comparison Shopper | Quotes and prices for a big purchase or renewal |
 | Retro Agent | The monthly retro. Without one, the manager runs it |
 
 The default process has these family rules:

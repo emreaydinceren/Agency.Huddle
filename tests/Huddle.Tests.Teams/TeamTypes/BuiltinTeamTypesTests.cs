@@ -73,6 +73,17 @@ public sealed class BuiltinTeamTypesTests
         Assert.Equal(catalog.Types.Count, catalog.Types.Select(static type => type.Order).Distinct().Count());
     }
 
+    /// <summary>The roles a type lists itself (the ones Build a team marks Suggested) fit the default per-Team limit, so "Add all suggested" never drafts a roster that Approve then refuses.</summary>
+    /// <param name="typeId">The type id.</param>
+    [Theory]
+    [MemberData(nameof(TypeIds))]
+    public void Type_SuggestedRosterFitsTheDefaultTeamLimit(string typeId)
+    {
+        int suggested = BuiltinManifests.Load(typeId).Roles.Count;
+
+        Assert.InRange(suggested, 1, new Agency.Huddle.App.Acp.AcpOptions().MaxAgentsPerTeam);
+    }
+
     /// <summary>Every shipped type has a name and a description from the pool, one manager, every coverage step covered, and no role without a job.</summary>
     /// <param name="typeId">The type id.</param>
     [Theory]

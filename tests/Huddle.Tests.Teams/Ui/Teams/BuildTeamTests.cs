@@ -718,6 +718,84 @@ public sealed class BuildTeamTests
         Assert.Equal(["Bookkeeper", "Tutor"], cut.FindAll(".roster-card .roster-title").Select(title => title.TextContent.Trim()).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>With room for one Agent and two suggested roles, "Add all suggested" drafts the manager's role only and says one was left out; every Add is then off with the reason shown.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_StopsAtTheTeamLimitManagerFirst()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 1;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".roster-card")));
+        Assert.Equal("Bookkeeper", cut.Find(".roster-card .roster-title").TextContent.Trim());
+        Assert.Equal("1 of 2 suggested Agents added; a Team holds at most 1.", cut.Find(".build-team-left-out").TextContent.Trim());
+        const string Reason = "A Team holds at most 1 Agent, and this roster has 1 Agent. Remove one to add another.";
+        Assert.Equal(Reason, cut.Find(".role-picker-blocked").TextContent.Trim());
+        Assert.True(cut.Find("[aria-label='Add Tutor']").HasAttribute("disabled"));
+        Assert.Equal(Reason, cut.Find("[aria-label='Add Tutor']").GetAttribute("title"));
+        Assert.True(cut.Find(".role-picker-add-all").HasAttribute("disabled"));
+    }
+
+    /// <summary>When the manager's role is listed after another suggested role and only one Agent fits, "Add all suggested" drafts the manager, not the first-listed role.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_ManagerListedLast_IsStillDraftedWhenOnlyOneFits()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 1;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t95");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".roster-card")));
+        Assert.Equal("Tutor", cut.Find(".roster-card .roster-title").TextContent.Trim());
+    }
+
+    /// <summary>A limit of zero means no limit: "Add all suggested" drafts every role, with no notice and nothing disabled.</summary>
+    [Fact]
+    public async Task Hire_TeamLimitZero_AddsEverythingAndDisablesNothing()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 0;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.Empty(cut.FindAll(".build-team-left-out"));
+        Assert.Empty(cut.FindAll(".role-picker-blocked"));
+        Assert.False(cut.Find("[aria-label='Add Tutor']").HasAttribute("disabled"));
+    }
+
+    /// <summary>A roster that is over the limit (the setting was lowered while drafting) keeps Approve off and says why, so the hire is never called.</summary>
+    [Fact]
+    public async Task Approve_RosterOverTheTeamLimit_IsBlockedWithTheReason()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 2;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.False(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
+
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 1;
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Gardens"));
+
+        Assert.True(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
+        Assert.Equal("A Team holds at most 1 Agent, and this roster has 2 Agents. Remove 1 to continue.", cut.Find(".build-team-approve-hint").TextContent.Trim());
+        Assert.Empty(fixture.Personas.Entries);
+    }
+
     /// <summary>The Blank Team suggests no role, so the Hire step draws no "Add all suggested" button.</summary>
     [Fact]
     public async Task Hire_BlankTeam_HasNoAddAllSuggestedButton()
@@ -2256,6 +2334,7 @@ public sealed class BuildTeamTests
         {
             string extraJobsJson = string.Concat(Enumerable.Range(1, extraJobs).Select(i => $", {{ \"id\": \"extra{i:D2}\", \"title\": \"Extra {i:D2}\", \"description\": \"Does extra work.\" }}"));
             string tutorNames = tutorSuggestedName is null ? string.Empty : $", \"suggestedNames\": [ \"{tutorSuggestedName}\" ]";
+            this.Settings = this.dir.Options();
             this.Personas = this.dir.CreatePersonaStore();
             this.Catalog = new FakeTeamCatalog();
             Dictionary<string, string> builtins = new(StringComparer.Ordinal);
@@ -2288,6 +2367,15 @@ public sealed class BuildTeamTests
                       "roles": [{ "id": "bookkeeper", "job": "bookkeeper", "manager": true, "required": true }, { "id": "tutor", "job": "tutor" }] }
                     """;
                 builtins["t96/processes/flow.md"] = "# Flow";
+
+                // Type 95 lists the Bookkeeper first and makes the Tutor, listed last, its manager.
+                builtins["t95/team-type.json"] = """
+                    { "schemaVersion": 1, "id": "t95", "version": "1.0.0", "displayName": "Type 95", "order": 95,
+                      "workspace": { "kind": "none", "label": "None", "required": false },
+                      "processes": [{ "id": "flow", "file": "processes/flow.md", "default": true }],
+                      "roles": [{ "id": "bookkeeper", "job": "bookkeeper" }, { "id": "tutor", "job": "tutor", "manager": true, "required": true }] }
+                    """;
+                builtins["t95/processes/flow.md"] = "# Flow";
             }
 
             if (managedJob)
@@ -2339,6 +2427,9 @@ public sealed class BuildTeamTests
                 new TeamOnboarding(this.Folders, new FakePromptSource(), this.Poster));
             this.Membership = new TeamMembership(this.Personas, this.Catalog, this.Folders, this.Types);
         }
+
+        /// <summary>The options the page reads, on this fixture's data folder, so a test can set <c>MaxAgentsPerTeam</c> before or while the page shows.</summary>
+        public IOptions<TeamOptions> Settings { get; }
 
         /// <summary>The start gate the hire service waits on.</summary>
         public FakeStartGate Gate { get; } = new();
@@ -2417,7 +2508,7 @@ public sealed class BuildTeamTests
             ctx.Services.AddSingleton<ITeamCatalog>(this.Catalog);
             ctx.Services.AddSingleton(this.Types);
             ctx.Services.AddSingleton(this.Personas);
-            ctx.Services.AddSingleton(this.dir.Options());
+            ctx.Services.AddSingleton(this.Settings);
             ctx.Services.AddSingleton(this.Roles);
             ctx.Services.AddSingleton(this.Pool);
             ctx.Services.AddSingleton<IAvatarLibraryLoader>(this.Library);

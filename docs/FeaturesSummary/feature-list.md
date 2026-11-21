@@ -429,7 +429,8 @@ then #154.
 
 **7.7 Household team.** The `household` type runs a family's whole home. The Household Manager
 is the only required role; School Liaison, Meal Planner, Home Keeper, Health Admin, Schedule
-Keeper, Finance Tracker, Comparison Shopper and Retro Agent are optional. Its
+Keeper, Finance Tracker and Retro Agent are optional (eight Agents with the manager, the
+default Team limit). Its
 household-basics process gives every job one owner, opens one Task per occurrence of a
 recurring chore, gates every spend or signature behind the Human, and runs a weekly check-in
 and a 28-day retro. A role whose connector (such as `email:read`) is not listed in

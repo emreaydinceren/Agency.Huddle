@@ -177,7 +177,7 @@ public sealed class HireServiceTests
         HireResult result = service.Hire(Request("Jane"));
 
         Assert.False(result.Ok);
-        Assert.Equal("Team 'Web Team' is full: 3 of 3 Agents.", result.Error);
+        Assert.Equal("Team 'Web Team' has 3 of 3 Agents; hiring 1 would make 4.", result.Error);
         Assert.Empty(personas.Entries);
         Assert.False(File.Exists(Path.Combine(dir.Path, "Agents", "Jane", "Jane.md")));
     }

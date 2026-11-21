@@ -1008,6 +1008,10 @@ roles, then the rest of the hiring pool. To fill the roster:
    takes the draft off the roster.
 3. **Check the manager.** The team type's manager role carries a **Manager** badge.
 
+A Team holds at most 8 Agents by default (`Team:Acp:MaxAgentsPerTeam`), and the roster stops there.
+**Add all suggested** drafts only as many roles as fit, the manager first, and says how many it
+left out; at the limit every **Add** is off, with the reason beside it. Remove a draft to make room.
+
 A dashed ring around a draft's avatar means the Agent is not hired yet; nothing is
 hired until you approve. An Agent who already exists has a solid ring.
 
@@ -1480,7 +1484,6 @@ checks each draft and leads the weekly check-in. Add the roles your family needs
 | Health Admin | Appointments, vaccinations, prescriptions and health forms. Needs `email:read`. |
 | Schedule Keeper | The family calendar and the renewals list: passports, insurance, car, memberships. |
 | Finance Tracker | Bills, subscriptions and spending against the household budget. |
-| Comparison Shopper | Quotes and prices for a big purchase or a renewal. |
 | Retro Agent | The monthly retro, on a different vendor from the manager. Without one, the manager runs it. |
 
 The default process, household basics, keeps a few family rules:
@@ -3043,7 +3046,7 @@ Helpers run on an Adapter, so they do nothing while `Team:Acp:Enabled` is false;
 | Delete in the Library says the Recycle Bin isn't available | The file is on a network or removable drive. Delete it in your file manager. |
 | A new Skill doesn't show | Check **Settings › Skills › Problems**. The `name` must match the folder name. |
 | A Team type I wrote is missing from the Team type list | Check **Settings › Team Types › Problems** for the file and reason, fix it, then select **Reload**. |
-| **Approve & hire** is disabled | The team details are not complete, or the roster has no Agent; the hint beside the button says which. |
+| **Approve & hire** is disabled | The team details are not complete, the roster has no Agent, or it holds more Agents than a Team may; the hint beside the button says which. |
 | A hire says a Team is full, or that agent processes are running | A hire limit was reached; see [Hire limits](#hire-limits). |
 | A Task would not move, with a message naming a gate | The Team's process has that gate on. Add the Evidence it asks for, or use **Move anyway** in the Task panel. |
 | An Agent's `git push` was denied | The Team's `checks-before-merge` gate wants an Evidence line showing the `checkCommand` passing. The reason is in the log, not shown to the Agent. |

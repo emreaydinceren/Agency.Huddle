@@ -153,7 +153,7 @@ public sealed class ProposeAgentsToolTests
 
         var result = await tool.InvokeAsync(arguments, ct);
 
-        Assert.Equal("Team Alpha has 6 Agents and the limit is 8 per Team; propose at most 2.", result);
+        Assert.Equal("Team 'Alpha' has 6 of 8 Agents; hiring 3 would make 9. Propose at most 2.", result);
         Assert.Null(fixture.Proposals.Get(room.Id));
     }
 
@@ -176,7 +176,7 @@ public sealed class ProposeAgentsToolTests
 
         var result = await tool.InvokeAsync(arguments, ct);
 
-        Assert.Equal("14 live processes are running and the limit is 16 live processes; propose at most 2.", result);
+        Assert.Equal("14 of 16 agent processes are running; hiring 3 would make 17. Propose at most 2.", result);
         Assert.Null(fixture.Proposals.Get(room.Id));
     }
 

@@ -17,7 +17,7 @@ public sealed class BuiltinHouseholdTypeTests
     /// <summary>The optional roles that draft household work: one per Team, none a manager, each covering generate.</summary>
     public static TheoryData<string> GeneratorRoleIds =>
     [
-        "school-liaison", "meal-planner", "home-keeper", "health-admin", "schedule-keeper", "finance-tracker", "comparison-shopper",
+        "school-liaison", "meal-planner", "home-keeper", "health-admin", "schedule-keeper", "finance-tracker",
     ];
 
     /// <summary>The two jobs added to the hiring pool for the Household type.</summary>
@@ -60,7 +60,7 @@ public sealed class BuiltinHouseholdTypeTests
 
         Assert.Equal(1, manifest.SchemaVersion);
         Assert.Equal("household", manifest.Id);
-        Assert.Equal("1.1.0", manifest.Version);
+        Assert.Equal("1.2.0", manifest.Version);
         Assert.Equal("Household", manifest.DisplayName);
         Assert.Equal(20, manifest.Order);
         Assert.Equal(WorkspaceKind.None, manifest.Workspace.Kind);
@@ -78,7 +78,7 @@ public sealed class BuiltinHouseholdTypeTests
         Assert.Equal(
             [
                 "household-manager", "school-liaison", "meal-planner", "home-keeper", "health-admin", "schedule-keeper", "finance-tracker",
-                "comparison-shopper", "retro-agent",
+                "retro-agent",
             ],
             manifest.Roles.Select(static r => r.Id).ToList());
     }
@@ -199,7 +199,7 @@ public sealed class BuiltinHouseholdTypeTests
         Assert.Empty(document.MissingSections);
         Assert.True(TeamFile.TryParse(text, out TeamFile? file));
         ProcessSettings settings = file.Process;
-        Assert.Equal("household-basics@1.4.0", settings.Template);
+        Assert.Equal("household-basics@1.5.0", settings.Template);
         Assert.Equal([GateId.BlockersDoneBeforeStart, GateId.OneInProgressPerAssignee], settings.Gates);
         Assert.Empty(settings.UnknownGates);
         Assert.Equal(new DigestCadence(7, CadenceUnit.Days), settings.DigestSchedule());

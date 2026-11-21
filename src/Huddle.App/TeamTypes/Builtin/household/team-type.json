@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "household",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "order": 20,
   "workspace": {
     "kind": "none",
@@ -73,14 +73,6 @@
     {
       "id": "finance-tracker",
       "job": "finance-tracker",
-      "maxPerTeam": 1,
-      "covers": [
-        "generate"
-      ]
-    },
-    {
-      "id": "comparison-shopper",
-      "job": "comparison-shopper",
       "maxPerTeam": 1,
       "covers": [
         "generate"
