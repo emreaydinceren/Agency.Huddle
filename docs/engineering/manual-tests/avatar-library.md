@@ -247,10 +247,10 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- `hair` reads `126 of 126` (every picture has a hair colour tag, the shaved heads included), and `air` reads `0 of 126`: a word that only appears in the middle of a token (`hair`) does not match.
+- `hair` reads `113 of 126` (every picture but the 13 shaved heads, which have no hair tag at all), and `air` reads `0 of 126`: a word that only appears in the middle of a token (`hair`) does not match.
 - `man`, `woman` and `wo` each read `0 of 126`: a picture's gender is never searchable.
 - `no` reads `50 of 126`: it finds the pictures with the `no-glasses` tag, because `-` splits the token.
-- `blond` reads `18 of 126`, the pictures with `blonde hair`, because it is the start of `blonde`. `BLOND` gives the same `18 of 126`.
+- `blond` reads `17 of 126`, the pictures with `blonde hair`, because it is the start of `blonde`. `BLOND` gives the same `17 of 126`.
 - The grid changes roughly 200 ms after you stop typing, not on every keystroke.
 
 **Fail if — any of these**
@@ -268,7 +268,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- The dialog is open, unfiltered. The tag cloud starts `glasses`, `no-glasses`, `black hair`, and `mustache` is the 8th chip, between `long hair` and `blue glasses`.
+- The dialog is open, unfiltered. The tag cloud starts `glasses`, `no-glasses`, `short hair`, and `mustache` is the 8th chip, between `long hair` and `blue glasses`.
 
 **Steps**
 
@@ -465,8 +465,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- Before **Show all**, the cloud shows 12 tags, the most frequent first, then alphabetical: `glasses`, `no-glasses`, `black hair`, `brown hair`, `short hair`, `medium hair`, `long hair`, `mustache`, `blue glasses`, `red glasses`, `silver glasses`, `beige top`. The button reads **Show all (23)**.
-- After **Show all**, all 23 tags are shown, ending `white top`, `beard`, `goatee`, `red hair`, `bald`, and the button reads **Show fewer**.
+- Before **Show all**, the cloud shows 12 tags, the most frequent first, then alphabetical: `glasses`, `no-glasses`, `short hair`, `black hair`, `brown hair`, `medium hair`, `long hair`, `mustache`, `blue glasses`, `red glasses`, `silver glasses`, `beige top`. The button reads **Show all (23)**.
+- After **Show all**, all 23 tags are shown, ending `white top`, `blonde hair`, `beard`, `goatee`, `red hair`, `bald`, and the button reads **Show fewer**.
 - There is no **Professions** cloud: the tag cloud is the only chip cloud.
 - The tag chosen in step 3 remains visible after the cloud is collapsed, at the left with an X, because a selected tag is shown beyond the cap.
 

@@ -413,8 +413,11 @@ LOOK = ("skin", "hair_color", "hair_length", "glasses", "facial_hair", "outfit")
 
 
 def look(a):
-    """What the accessible name says: no two avatars may share it (BundledAvatarLibraryTests)."""
-    return tuple(a[k] for k in LOOK)
+    """What the accessible name says: no two avatars may share it (BundledAvatarLibraryTests).
+
+    A bald avatar's hair colour is not tagged, so it is left out of the look as well.
+    """
+    return tuple(None if k == "hair_color" and a["hair_length"] == "bald" else a[k] for k in LOOK)
 
 
 def make_distinct(avatars):
@@ -477,7 +480,8 @@ def record(i, a):
     bald = a["hair_length"] == "bald"
     tags = [
         f"skin-{tone}",  # no gender tag: gender_presentation is data for drawing a fitting name, never a filter
-        "bald" if bald else f"{a['hair_length']} hair", f"{a['hair_color']} hair",
+        # A bald head has no hair to colour: a hair colour chip must not find it (its brows and beard keep the colour).
+        *(["bald"] if bald else [f"{a['hair_length']} hair", f"{a['hair_color']} hair"]),
         f"{a['outfit']} top",
         "glasses" if has_glasses else "no-glasses",
     ]

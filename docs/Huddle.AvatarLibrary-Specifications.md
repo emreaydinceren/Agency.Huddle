@@ -365,7 +365,7 @@ upload button. It appears only in the **An image** choice, and only when a libra
 |  Search      [ type a tag, for example beard ............... ]   |
 |                                                                  |
 |  Tags                                                            |
-|  (glasses) (no-glasses) (black hair) (brown hair) (short hair)   |
+|  (glasses) (no-glasses) (short hair) (black hair) (brown hair)   |
 |  (medium hair) (long hair) (mustache) (blue glasses)             |
 |  (red glasses) (silver glasses) (beige top)     Show all (23)    |
 |                                                                  |
@@ -389,8 +389,8 @@ unselected chips follow and have not moved, hidden or changed (D-5).
 |  Search      [ long ......................................... ]   |
 |                                                                  |
 |  Tags                                                            |
-|  [black hair x] [glasses x] (no-glasses) (brown hair)            |
-|  (short hair) (medium hair) (long hair) ...     Show all (23)    |
+|  [black hair x] [glasses x] (no-glasses) (short hair)            |
+|  (brown hair) (medium hair) (long hair) ...     Show all (23)    |
 |                                                                  |
 |  3 of 126                                          [ Clear all ] |
 | ---------------------------------------------------------------- |

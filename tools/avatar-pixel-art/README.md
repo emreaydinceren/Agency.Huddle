@@ -36,8 +36,8 @@ Gender is the `gender_presentation` field and never a tag: the app does not show
 it, and reads it only to give a picture drawn for a new Agent a first name that fits
 (`src/Huddle.App/Agents/NameGenders.json`). Each facial-hair feature is its own tag, so the picker's `mustache` chip finds every face with one:
 a full beard is tagged `beard` and `mustache`, a goatee and mustache `goatee` and `mustache`. A bald
-man is shaved, with no hair on his head at all. He is tagged `bald` instead of a hair length, and
-keeps his hair colour tag for his brows and facial hair.
+man is shaved, with no hair on his head at all. He is tagged `bald` instead of a hair length and a
+hair colour, so a hair colour chip never finds him; his brows and facial hair still take the colour.
 
 The counts are exact (largest remainder), and who gets which value is a shuffle seeded by `SEED`,
 so every run writes byte-identical files. A last pass (`repair`) swaps glasses or hair colour

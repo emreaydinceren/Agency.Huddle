@@ -113,6 +113,23 @@ public sealed class BundledAvatarLibraryTests
         Assert.Empty(problems);
     }
 
+    /// <summary>
+    /// A shipped bald avatar has no hair tag at all, so filtering by a hair colour or length never shows a shaved
+    /// head; the library does hold bald avatars, so the check is not vacuous.
+    /// </summary>
+    [Fact]
+    public async Task BundledBaldAvatars_HaveNoHairTag()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        AvatarLibraryLoadResult result = await LoadAsync(ct);
+        Assert.NotNull(result.Catalog);
+
+        LibraryAvatar[] bald = [.. result.Catalog.All.Where(static avatar => avatar.Tags.Contains("bald", StringComparer.Ordinal))];
+
+        Assert.NotEmpty(bald);
+        Assert.All(bald, static avatar => Assert.DoesNotContain(avatar.Tags, static tag => tag.EndsWith(" hair", StringComparison.Ordinal)));
+    }
+
     /// <summary>The folder holds exactly the pictures the index names: no orphan file the picker can never show, and none missing.</summary>
     [Fact]
     public async Task BundledFolder_HoldsExactlyTheIndexedPictures()
