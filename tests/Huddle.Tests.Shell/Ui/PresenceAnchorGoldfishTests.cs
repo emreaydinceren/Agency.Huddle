@@ -218,7 +218,7 @@ public sealed class PresenceAnchorGoldfishTests
         Assert.Contains("mask-image: url(", CssText.RuleBodyLoose(css, ".agent-dot.presence-glyph-fish::after", false), StringComparison.Ordinal); // contains-ok: haystack is one rule of the stylesheet source
     }
 
-    /// <summary>The three callers pass the Agent's name to the anchor, and only the ProfileCard asks for the badge alone.</summary>
+    /// <summary>The three callers pass the Agent's name to the anchor, and every anchor the ProfileCard draws is badge-only while the other two have none.</summary>
     [Fact]
     public void Callers_PassAgentName_AndOnlyProfileCardIsBadgeOnly()
     {
@@ -227,7 +227,10 @@ public sealed class PresenceAnchorGoldfishTests
         string members = File.ReadAllText(RepoPaths.App("Components", "Sidebar", "MembersPanel.razor"));
 
         Assert.All([label, card, members], source => Assert.Contains("AgentName=", source, StringComparison.Ordinal)); // contains-ok: each caller source must spell the parameter
-        Assert.Equal([0, 2, 0], new[] { label, card, members }.Select(source => CssText.CountOccurrences(source, "BadgeOnly=\"true\"")));
+        int cardAnchors = CssText.CountOccurrences(card, "<PresenceAnchor");
+        Assert.True(cardAnchors > 0);
+        Assert.Equal(cardAnchors, CssText.CountOccurrences(card, "BadgeOnly=\"true\""));
+        Assert.Equal([0, 0], new[] { label, members }.Select(source => CssText.CountOccurrences(source, "BadgeOnly=\"true\"")));
     }
 
     /// <summary>design-system.md names the fish symbol, the ring exception and the avatar label.</summary>
