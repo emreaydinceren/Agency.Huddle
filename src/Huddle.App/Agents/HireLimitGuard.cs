@@ -39,13 +39,13 @@ internal sealed class HireLimitGuard
             HireLimitResult perTeam = HireLimits.Check(members, team.Value, 0, acp.MaxAgentsPerTeam, 0);
             if (!perTeam.Allowed)
             {
-                return new HireRefusal(HireLimitKind.PerTeam, team.Key, members, perTeam.Limit);
+                return new HireRefusal(HireLimitKind.PerTeam, team.Key, members, perTeam.Limit, team.Value);
             }
         }
 
         int live = this.liveProcesses();
         HireLimitResult liveResult = HireLimits.Check(0, candidates.Count, live, 0, acp.MaxLiveProcesses);
-        return liveResult.Allowed ? null : new HireRefusal(HireLimitKind.LiveProcesses, null, live, liveResult.Limit);
+        return liveResult.Allowed ? null : new HireRefusal(HireLimitKind.LiveProcesses, null, live, liveResult.Limit, candidates.Count);
     }
 
     /// <summary>Finds the limit with the least room left, for the Proposal card's headroom line; a tie goes to the per-Team limit.</summary>

@@ -174,8 +174,6 @@ internal sealed class ProposeAgentsTool(
     /// <param name="refusal">The refusal <see cref="HireLimitGuard"/> returned.</param>
     private static string DescribeHireLimit(HireRefusal refusal)
     {
-        return refusal.Kind == HireLimitKind.PerTeam
-            ? $"Team {refusal.Team} has {refusal.Used} Agents and the limit is {refusal.Limit} per Team; propose at most {refusal.Fits}."
-            : $"{refusal.Used} live processes are running and the limit is {refusal.Limit} live processes; propose at most {refusal.Fits}.";
+        return $"{HireRefusalText.Describe(refusal)} Propose at most {refusal.Fits}.";
     }
 }

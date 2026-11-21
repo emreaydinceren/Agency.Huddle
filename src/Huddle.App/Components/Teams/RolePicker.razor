@@ -26,9 +26,14 @@
         @if (this.OnAddAllSuggested.HasDelegate && this.UntakenSuggestedIds.Count > 0)
         {
             <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.GroupAdd" Class="role-picker-add-all"
+                          Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason"
                           OnClick="this.AddAllSuggestedAsync">Add all suggested</ActionButton>
         }
     </div>
+    @if (this.AddBlockedReason is not null)
+    {
+        <MudText Typo="Typo.body2" Class="build-team-intro role-picker-blocked" role="status">@this.AddBlockedReason</MudText>
+    }
     @if (this.Intro is not null)
     {
         <MudText Typo="Typo.body2" Class="build-team-intro build-team-roles-intro">@this.Intro</MudText>
@@ -62,12 +67,12 @@
         {
             @if (entry.Custom)
             {
-                <RoleCard @key="entry.Id" RoleId="@entry.Id" Title="@entry.Title" Description="@entry.Description" Custom="true" Taken="@this.IsTaken(entry.Id)"
+                <RoleCard @key="entry.Id" RoleId="@entry.Id" Title="@entry.Title" Description="@entry.Description" Custom="true" Taken="@this.IsTaken(entry.Id)" AddDisabledReason="@this.AddBlockedReason"
                           OnAdd="this.OnAdd" OnEdit="this.EditRoleAsync" OnDelete="this.DeleteRoleAsync" />
             }
             else
             {
-                <RoleCard @key="entry.Id" RoleId="@entry.Id" Title="@entry.Title" Description="@entry.Description" Suggested="@entry.Suggested" Taken="@this.IsTaken(entry.Id)" OnAdd="this.OnAdd" />
+                <RoleCard @key="entry.Id" RoleId="@entry.Id" Title="@entry.Title" Description="@entry.Description" Suggested="@entry.Suggested" Taken="@this.IsTaken(entry.Id)" AddDisabledReason="@this.AddBlockedReason" OnAdd="this.OnAdd" />
             }
         }
     </div>
@@ -90,6 +95,10 @@
     /// <summary>The ids of the roles the roster already has an Agent for; their cards show a check.</summary>
     [Parameter]
     public IReadOnlyCollection<string> TakenRoleIds { get; set; } = [];
+
+    /// <summary>Why no role can be added now (the roster is at the Team's Agent limit); every Add, and "Add all suggested", is disabled and the reason shown. <see langword="null"/> when adding is allowed.</summary>
+    [Parameter]
+    public string? AddBlockedReason { get; set; }
 
     /// <summary>Whether to offer the cloud of team types that narrows the roles.</summary>
     [Parameter]

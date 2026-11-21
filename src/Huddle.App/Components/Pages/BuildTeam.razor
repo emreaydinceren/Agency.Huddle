@@ -15,6 +15,7 @@
 @using Agency.Huddle.App.TeamTypes
 @using Agency.Huddle.App.Teams
 @using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Options
 @inject TeamTypeCatalog Types
 @inject ITeamCatalog Catalog
 @inject PersonaStore Personas
@@ -37,6 +38,7 @@
 @inject IAgentGateway Gateway
 @inject PersonaHealth Health
 @inject IRemoteAccessState RemoteAccess
+@inject IOptions<TeamOptions> Limits
 @implements IDisposable
 
 @*
@@ -168,7 +170,11 @@
                on the Team; its roles open in RolePickerDialog from the roster's "Add an Agent" tile. *@
             @if (!this.MembersOnly)
             {
-                <RolePicker SuggestedTypeId="@this.selected.Id" TakenRoleIds="@this.TakenRoleIds" OnAdd="this.AddDraftAsync" OnAddAllSuggested="this.AddSuggestedAsync" />
+                <RolePicker SuggestedTypeId="@this.selected.Id" TakenRoleIds="@this.TakenRoleIds" AddBlockedReason="@this.AddBlockedReason" OnAdd="this.AddDraftAsync" OnAddAllSuggested="this.AddSuggestedAsync" />
+            }
+            @if (this.leftOutNotice is not null)
+            {
+                <Notice Severity="NoticeLevel.Info" Kind="NoticeKind.Consequence" Class="build-team-left-out">@this.leftOutNotice</Notice>
             }
             <div class="build-team-roster">
                 <div class="build-team-subhead">
@@ -193,9 +199,9 @@
                                     <span class="role-add-label">Add an Agent</span>
                                 </button>
                                 <div class="roster-add-choices" role="group" aria-label="Add an Agent from">
-                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddMemberAsync" Class="roster-add-catalog">From roles catalog</ActionButton>
-                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromTeamsAsync" Class="roster-add-teams">From other teams</ActionButton>
-                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromScratchAsync" Class="roster-add-scratch">From scratch</ActionButton>
+                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddMemberAsync" Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason" Class="roster-add-catalog">From roles catalog</ActionButton>
+                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromTeamsAsync" Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason" Class="roster-add-teams">From other teams</ActionButton>
+                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromScratchAsync" Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason" Class="roster-add-scratch">From scratch</ActionButton>
                                 </div>
                             </div>
                         }
@@ -426,6 +432,25 @@
     private string PurposeLine => string.Join(' ', this.purpose.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private int KeptCount => this.drafts.Count(draft => !this.IsGoing(draft.Key));
+
+    /// <summary>The most Agents one Team may hold (<c>Team:Acp:MaxAgentsPerTeam</c>); zero or less means no limit.</summary>
+    private int MaxAgents => this.Limits.Value.Acp.MaxAgentsPerTeam;
+
+    /// <summary>How many more Agents the roster can take before the Team's limit; unbounded when the limit is off. Members of an existing Team count.</summary>
+    private int RosterRoom => this.MaxAgents > 0 ? Math.Max(0, this.MaxAgents - this.KeptCount) : int.MaxValue;
+
+    /// <summary>The reason no Agent can be added now, or <see langword="null"/> while the roster has room.</summary>
+    private string? AddBlockedReason => this.RosterRoom == 0
+        ? $"A Team holds at most {Plural.Of(this.MaxAgents, "Agent", "Agents")}, and this roster has {Plural.Of(this.KeptCount, "Agent", "Agents")}. Remove one to add another."
+        : null;
+
+    /// <summary>The line that stops Approve when the roster is past the limit (the setting was lowered while drafting, or the Team already held more), or <see langword="null"/>.</summary>
+    private string? OverCapHint => this.MaxAgents > 0 && this.KeptCount > this.MaxAgents
+        ? $"A Team holds at most {Plural.Of(this.MaxAgents, "Agent", "Agents")}, and this roster has {Plural.Of(this.KeptCount, "Agent", "Agents")}. Remove {this.KeptCount - this.MaxAgents} to continue."
+        : null;
+
+    /// <summary>What "Add all suggested" left out for want of room, or <see langword="null"/> when it left none out.</summary>
+    private string? leftOutNotice;
 
     private string RosterSummary
     {
@@ -660,6 +685,11 @@
             if (!this.MembersOnly && !this.DetailsReady)
             {
                 return "Finish the team details first.";
+            }
+
+            if (this.OverCapHint is { } overCap)
+            {
+                return overCap;
             }
 
             if (this.KeptCount == 0)
@@ -958,7 +988,7 @@
     private async Task AddFromTeamsAsync()
     {
         this.addChoicesOpen = false;
-        if (this.Team is not { } team)
+        if (this.AddBlockedReason is not null || this.Team is not { } team)
         {
             return;
         }
@@ -982,6 +1012,11 @@
     private async Task AddFromScratchAsync()
     {
         this.addChoicesOpen = false;
+        if (this.AddBlockedReason is not null)
+        {
+            return;
+        }
+
         DialogParameters parameters = new()
         {
             [nameof(AgentProfileCard.Mode)] = AgentProfileCardMode.Create,
@@ -1005,6 +1040,11 @@
     private async Task AddMemberAsync()
     {
         this.addChoicesOpen = false;
+        if (this.AddBlockedReason is not null)
+        {
+            return;
+        }
+
         DialogParameters<RolePickerDialog> parameters = new()
         {
             { x => x.SuggestedTypeId, this.selected?.Id },
@@ -1043,7 +1083,11 @@
     /// <param name="roleIds">The suggested role ids that had no draft when the button was pressed.</param>
     private async Task AddSuggestedAsync(IReadOnlyList<string> roleIds)
     {
-        foreach (string roleId in roleIds)
+        // The manager's role first, so the cap never leaves a Team without one; the others keep the order the cards are drawn in.
+        List<string> missing = [.. roleIds.Where(this.IsManagerRole), .. roleIds.Where(roleId => !this.IsManagerRole(roleId))];
+        missing.RemoveAll(roleId => this.TakenRoleIds.Contains(roleId, StringComparer.Ordinal));
+        int room = this.RosterRoom;
+        foreach (string roleId in missing.Take(room))
         {
             // A role drafted meanwhile (a second press, or its own Add) is skipped, so no role is drafted twice.
             if (!this.TakenRoleIds.Contains(roleId, StringComparer.Ordinal))
@@ -1051,12 +1095,23 @@
                 await this.AddDraftAsync(roleId);
             }
         }
+
+        // Set after the adds, which clear any earlier notice.
+        this.leftOutNotice = missing.Count > room
+            ? $"{room} of {missing.Count} suggested Agents added; a Team holds at most {this.MaxAgents}."
+            : null;
     }
 
     /// <summary>Adds an Agent for the role to the draft roster, with a free Name.</summary>
     /// <param name="roleId">The pressed card's role id: a pool job's, or a custom role's.</param>
     private async Task AddDraftAsync(string roleId)
     {
+        this.leftOutNotice = null;
+        if (this.AddBlockedReason is not null)
+        {
+            return;
+        }
+
         DraftMember? draft = null;
         if (this.CustomRoles.Find(roleId) is { } custom)
         {

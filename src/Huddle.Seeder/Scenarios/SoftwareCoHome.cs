@@ -32,10 +32,10 @@ internal static class SoftwareCoHome
     private const string Admin = "Family Admin";
     private const string Events = "Holidays and Events";
 
-    /// <summary>The Team: typed <c>household@1.1.0</c>, managed by Hattie, every member in a role of that version (SEED-HOME-8).</summary>
+    /// <summary>The Team: typed <c>household@1.2.0</c>, managed by Hattie, every member in a role of that version (SEED-HOME-8).</summary>
     internal static SeedTeam Definition { get; } = new(Team, [Kids, Meals, Maintenance, Admin, Events])
     {
-        TeamType = "household@1.1.0",
+        TeamType = "household@1.2.0",
         Manager = "Hattie",
         Owns = "Everything that keeps the household running: school, meals, the house, paperwork and family events.",
     };
@@ -67,7 +67,7 @@ internal static class SoftwareCoHome
         {
             Gender = SeedGender.Woman,
             AvatarFile = "pixel-avatar_tan_f_11.png",
-            Role = "household/household-manager@1.1.0",
+            Role = "household/household-manager@1.2.0",
         },
         new(
             "Theo",
@@ -92,7 +92,7 @@ internal static class SoftwareCoHome
         {
             Gender = SeedGender.Man,
             AvatarFile = "pixel-avatar_tan_m_14.png",
-            Role = "household/meal-planner@1.1.0",
+            Role = "household/meal-planner@1.2.0",
         },
         new(
             "Ravi",
@@ -115,7 +115,7 @@ internal static class SoftwareCoHome
         {
             Gender = SeedGender.Man,
             AvatarFile = "pixel-avatar_tan_m_20.png",
-            Role = "household/home-keeper@1.1.0",
+            Role = "household/home-keeper@1.2.0",
         },
         new(
             "Iris",
@@ -139,7 +139,7 @@ internal static class SoftwareCoHome
         {
             Gender = SeedGender.Woman,
             AvatarFile = "pixel-avatar_dark_f_01.png",
-            Role = "household/schedule-keeper@1.1.0",
+            Role = "household/schedule-keeper@1.2.0",
         },
     ];
 

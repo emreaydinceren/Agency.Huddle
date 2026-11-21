@@ -138,7 +138,7 @@ public sealed class ProposalServiceTests
         Assert.Empty(outcome.Created);
         Assert.Empty(outcome.Failed);
         Assert.Equal(
-            "Approved, but nothing was created: 7 live processes are running, the limit is 8 live processes, and this Proposal adds 3. @Chief of Staff",
+            "Approved, but nothing was created: 7 of 8 agent processes are running; hiring 3 would make 10. @Chief of Staff",
             outcome.PostedText);
         Assert.False(File.Exists(fixture.Personas.Paths.DefinitionFile("Vera")));
         Assert.False(File.Exists(fixture.Personas.Paths.DefinitionFile("Quill")));
@@ -165,7 +165,7 @@ public sealed class ProposalServiceTests
 
         Assert.Equal(ProposalOutcomeKind.OverLimit, refused.Kind);
         Assert.Equal(
-            "Approved, but nothing was created: Team Alpha has 8 Agents, the limit is 8 per Team, and this Proposal adds 1. @Chief of Staff",
+            "Approved, but nothing was created: Team 'Alpha' has 8 of 8 Agents; hiring 1 would make 9. @Chief of Staff",
             refused.PostedText);
         Assert.False(File.Exists(fixture.Personas.Paths.DefinitionFile("Vera")));
 
