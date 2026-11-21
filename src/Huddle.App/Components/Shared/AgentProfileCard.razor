@@ -1789,23 +1789,10 @@
     private async Task SaveDraftAsync()
     {
         string draftName = this.name.Trim();
-        if (draftName.Length == 0)
+        string? refusal = DraftNameCheck.Refusal(draftName, this.Human, this.Personas.Entries.Select(static entry => entry.Name).Concat(this.TakenNames));
+        if (refusal is not null)
         {
-            this.error = "An Agent needs a Name.";
-            return;
-        }
-
-        if (this.Human.Matches(draftName))
-        {
-            this.error = $"'{draftName}' is your own name. Choose another for this Agent.";
-            return;
-        }
-
-        bool taken = this.Personas.Entries.Select(static entry => entry.Name).Concat(this.TakenNames)
-            .Any(existing => string.Equals(existing, draftName, StringComparison.OrdinalIgnoreCase));
-        if (taken)
-        {
-            this.error = "An Agent with that Name exists.";
+            this.error = refusal;
             return;
         }
 

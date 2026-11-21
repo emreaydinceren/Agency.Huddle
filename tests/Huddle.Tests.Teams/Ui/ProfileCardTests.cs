@@ -417,6 +417,54 @@ public sealed class ProfileCardTests
         Assert.Empty(cut.FindAll("button"));
     }
 
+    /// <summary>Without <c>OnRename</c> the name is plain text, so the popover and Settings cards look and behave as they did.</summary>
+    [Fact]
+    public async Task OnRename_NotSet_NameIsPlainText()
+    {
+        await using MudBunitContext ctx = new();
+
+        var cut = RenderIt(ctx, Plain);
+
+        Assert.Equal("span", cut.Find(".roster-name").TagName, ignoreCase: true);
+        Assert.Empty(cut.FindAll(".roster-name-button"));
+    }
+
+    /// <summary>With <c>OnRename</c> set the name is a button that hands the trimmed text to the callback; a refusal keeps the field open and shows it.</summary>
+    [Fact]
+    public async Task OnRename_Set_ClickOpensAFieldAndAnEnterOffersTheTrimmedName()
+    {
+        await using MudBunitContext ctx = new();
+        List<string> offered = [];
+        var cut = RenderIt(ctx, Plain, parameters => parameters.Add(p => p.OnRename, name =>
+        {
+            offered.Add(name);
+            return "Nope.";
+        }));
+
+        await cut.InvokeAsync(() => cut.Find("button.roster-name").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").InputAsync("  Bea "));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" }));
+
+        Assert.Equal(["Bea"], offered);
+        Assert.Equal("Nope.", cut.Find(".mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>With <c>OnAvatarEdit</c> the avatar is a quiet button: named for the Agent, no spelled-out edit button beside it, and a click raises the callback.</summary>
+    [Fact]
+    public async Task OnAvatarEdit_Set_DrawsAQuietButton_WhichRaisesTheCallback()
+    {
+        await using MudBunitContext ctx = new();
+        int clicks = 0;
+
+        var cut = RenderIt(ctx, Plain, parameters => parameters.Add(p => p.OnAvatarEdit, EventCallback.Factory.Create(this, () => clicks++)));
+        await cut.InvokeAsync(() => cut.Find("button.roster-avatar-button").ClickAsync());
+
+        Assert.Equal("Change avatar for Ada", cut.Find("button.roster-avatar-button").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".avatar-edit-column"));
+        Assert.Equal(1, clicks);
+    }
+
     /// <summary>A profile with a sign-in warning draws it as its own line, with a "Check again" button only when a callback is given, and the button is off while checking.</summary>
     [Fact]
     public async Task SignInWarning_DrawsItsLine_AndCheckAgainOnlyWithACallback()

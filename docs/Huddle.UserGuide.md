@@ -1005,7 +1005,9 @@ roles, then the rest of the hiring pool. To fill the roster:
    role is covered. Press **Add** again for a second Agent in the same role.
 2. **Adjust each draft card.** **Re-roll** draws another name and avatar. **Edit** opens
    the Agent card, saved with **Save draft**; it changes only the draft. **Remove**
-   takes the draft off the roster.
+   takes the draft off the roster. To change just the name or the picture, click a
+   draft's name or avatar on the card: type a new name and press Enter, or pick another
+   avatar and choose **Apply**.
 3. **Check the manager.** The team type's manager role carries a **Manager** badge.
 
 A Team holds at most 8 Agents by default (`Team:Acp:MaxAgentsPerTeam`), and the roster stops there.

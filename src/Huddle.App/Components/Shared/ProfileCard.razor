@@ -25,6 +25,17 @@
                 <ActionButton OnClick="@(() => this.OnAvatarClick.InvokeAsync())">Edit avatar…</ActionButton>
             </div>
         }
+        else if (this.OnAvatarEdit.HasDelegate)
+        {
+            @* Editable in place (a new draft on Build a team): the avatar looks as it does at rest and is a button; only hover and
+               keyboard focus show the small edit badge, and there is no text button beside it. *@
+            <PresenceAnchor AgentName="@profile.Name" BadgeOnly="true" Cue="@(profile.State is { } quietCueState ? PresenceCue.From(quietCueState) : null)">
+                <button type="button" class="agent-profile-card-avatar roster-avatar-button" aria-label="@($"Change avatar for {profile.Name}")" title="Change avatar" @onclick="this.OnAvatarEdit">
+                    <span class="roster-avatar-ring"><AgentAvatar Name="@profile.Name" Avatar="@profile.Avatar" PendingImage="@profile.PendingImage" PendingImageExtension="@profile.PendingImageExtension" Class="roster-avatar" /></span>
+                    <MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Class="agent-profile-card-avatar-edit" />
+                </button>
+            </PresenceAnchor>
+        }
         else
         {
             <PresenceAnchor AgentName="@profile.Name" BadgeOnly="true" Cue="@(profile.State is { } cueState ? PresenceCue.From(cueState) : null)">
@@ -32,7 +43,23 @@
             </PresenceAnchor>
         }
         <span class="roster-card-who">
-            <span class="roster-name">@profile.Name</span>
+            @if (this.renaming)
+            {
+                @* The name is replaced by a field at its own size (the house inline rename, as the Room title); Enter commits, Escape
+                   cancels, and a blur commits a valid name or else puts the old one back. *@
+                <TextField @ref="this.renameField" Value="@this.editingName" ValueChanged="this.OnRenameInput" Immediate="true" AutoFocus="true"
+                           Class="title-inline-edit roster-name-edit" AriaLabel="@($"Name of {profile.Name}")"
+                           Error="@(this.renameError is not null)" ErrorText="@this.renameError"
+                           OnKeyDown="this.OnRenameKeyDown" OnBlur="this.OnRenameBlur" />
+            }
+            else if (this.OnRename is not null)
+            {
+                <button type="button" class="roster-name roster-name-button" aria-label="@($"Rename {profile.Name}")" title="Rename" @onclick="this.BeginRename">@profile.Name</button>
+            }
+            else
+            {
+                <span class="roster-name">@profile.Name</span>
+            }
             <span class="roster-title">@profile.Title</span>
         </span>
         @if (this.Manager)
@@ -148,6 +175,20 @@
     [Parameter]
     public EventCallback OnAvatarClick { get; set; }
 
+    /// <summary>
+    /// When set, the avatar is a quiet button that invokes this: it looks as it does at rest and shows only a small edit badge on hover
+    /// or focus. Unlike <see cref="OnAvatarClick"/> it draws no "Edit avatar…" button.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnAvatarEdit { get; set; }
+
+    /// <summary>
+    /// When set, the name can be edited in place: clicking it swaps it for a text field. The callback gets the trimmed new name and
+    /// returns why it is refused, or <see langword="null"/> when it took it; a refusal keeps the field open on Enter.
+    /// </summary>
+    [Parameter]
+    public Func<string, string?>? OnRename { get; set; }
+
     /// <summary>When set, the sign-in warning draws a "Check again" button that invokes this.</summary>
     [Parameter]
     public EventCallback OnCheckSignIn { get; set; }
@@ -159,6 +200,85 @@
     /// <summary>Extra classes appended to the root.</summary>
     [Parameter]
     public string? Class { get; set; }
+
+    private TextField? renameField;
+    private bool renaming;
+    private bool selectPending;
+    private string editingName = string.Empty;
+    private string? renameError;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (this.OnRename is null)
+        {
+            this.renaming = false;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (this.selectPending && this.renameField is not null)
+        {
+            this.selectPending = false;
+            await this.renameField.SelectAsync();
+        }
+    }
+
+    /// <summary>Swaps the name for the field, holding the current name with its text selected.</summary>
+    private void BeginRename()
+    {
+        this.editingName = this.Profile?.Name ?? string.Empty;
+        this.renameError = null;
+        this.renaming = true;
+        this.selectPending = true;
+    }
+
+    /// <summary>Holds what is typed and drops a refusal the Human is now answering.</summary>
+    /// <param name="value">The text in the field.</param>
+    private void OnRenameInput(string value)
+    {
+        this.editingName = value;
+        this.renameError = null;
+    }
+
+    /// <summary>Enter commits, Escape cancels; any other key is typing.</summary>
+    /// <param name="e">The key pressed.</param>
+    private void OnRenameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            this.CommitRename(false);
+        }
+        else if (e.Key == "Escape")
+        {
+            this.renaming = false;
+        }
+    }
+
+    /// <summary>A blur commits a valid name and otherwise puts the old one back, so a refusal never traps the focus.</summary>
+    private void OnRenameBlur() => this.CommitRename(true);
+
+    /// <summary>Offers the typed name to <see cref="OnRename"/>; a refusal either shows under the field or, on a blur, cancels the edit.</summary>
+    /// <param name="cancelOnRefusal">True on a blur.</param>
+    private void CommitRename(bool cancelOnRefusal)
+    {
+        if (!this.renaming || this.OnRename is not { } rename)
+        {
+            return;
+        }
+
+        string? refusal = rename(this.editingName.Trim());
+        if (refusal is null || cancelOnRefusal)
+        {
+            this.renaming = false;
+            this.renameError = null;
+            return;
+        }
+
+        this.renameError = refusal;
+    }
 
     /// <summary>The root's class list: the base class, the state classes and the caller's.</summary>
     private string CardClass
