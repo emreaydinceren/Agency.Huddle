@@ -59,6 +59,9 @@ internal sealed class FakeTeamFolders : ITeamFolders
         return this.ProjectResult;
     }
 
+    /// <summary>The team file the last <see cref="CreateTeam"/> call was given, or <see langword="null"/> before one.</summary>
+    public TeamFile? CreatedFile { get; private set; }
+
     /// <summary>What <see cref="CreateTeam"/> returns. Set it before the code under test calls.</summary>
     public TeamCreateResult CreateTeamResult { get; set; } = new(TeamCreateOutcome.Created, null);
 
@@ -80,6 +83,7 @@ internal sealed class FakeTeamFolders : ITeamFolders
         lock (this.gate)
         {
             this.calls.Add($"CreateTeam:{team}");
+            this.CreatedFile = file;
         }
 
         return this.CreateTeamResult;

@@ -122,7 +122,7 @@ public sealed class SeedRefreshTests
             Teams = [.. plan.Teams.Select(t => new TeamSummary(t.Name, t.Projects, [], true))],
         };
         ReferenceResolver resolver = new(tasks, new TaskIdAllocator(options), directory, catalog, RoleFixtures.Types(typesDir), new LibraryReferenceResolver(library.Resolver, library.Index, options), options);
-        ReferenceSnapshotter snapshotter = new(resolver, NullLogger<ReferenceSnapshotter>.Instance);
+        ReferenceSnapshotter snapshotter = new(resolver, options, NullLogger<ReferenceSnapshotter>.Instance);
         FileChatStore chat = new(options, NullLogger<FileChatStore>.Instance);
 
         List<MessageReference> unavailable = [];
@@ -140,7 +140,7 @@ public sealed class SeedRefreshTests
                 }
 
                 IReadOnlyList<MessageReference> stored = message.References ?? [];
-                MessageReference[] gone = [.. stored.Where(r => r.Kind == ReferenceKind.LibraryFile && !File.Exists(r.Key))];
+                MessageReference[] gone = [.. stored.Where(r => r.Kind == ReferenceKind.LibraryFile && !File.Exists(LibraryReferenceKeys.ToAbsolutePath(r.Key, seed.DataDir)))];
                 unavailable.AddRange(gone);
                 renamed += stored.Count(r => r.Kind == ReferenceKind.Task && plan.Tasks.First(t => t.Id == r.Key).FormerTitle is not null);
 
@@ -148,7 +148,8 @@ public sealed class SeedRefreshTests
                 // find it; its stored reference must still be a file that resolves, and the rest must match exactly.
                 HashSet<string> scanned = new(expected.Where(r => r.Kind == ReferenceKind.LibraryFile).Select(r => r.Key), StringComparer.OrdinalIgnoreCase);
                 MessageReference[] linked = [.. stored.Except(gone).Where(r => r.Kind == ReferenceKind.LibraryFile && !scanned.Contains(r.Key))];
-                Assert.All(linked, r => Assert.True(library.Resolver.TryResolveAbsolute(r.Key, out _), r.Key));
+                Assert.All(linked, r => Assert.True(library.Resolver.TryResolveAbsolute(LibraryReferenceKeys.ToAbsolutePath(r.Key, seed.DataDir), out _), r.Key));
+                Assert.All(stored.Where(r => r.Kind == ReferenceKind.LibraryFile), r => Assert.False(Path.IsPathRooted(r.Key), r.Key));
                 Assert.Equal(expected.Select(r => ReferenceKey(r, plan)), stored.Except(gone).Except(linked).Select(r => ReferenceKey(r, plan)));
             }
         }
@@ -245,7 +246,7 @@ public sealed class SeedRefreshTests
             ChatMessage citing = Assert.Single(messages, m => m.Text.Contains("`" + path + "`", StringComparison.Ordinal));
             // contains-ok: Message prose, not markup: pins the code span the upload flow appends after a blank line.
             Assert.Contains("\n\n`", citing.Text, StringComparison.Ordinal);
-            Assert.Contains(citing.References ?? [], r => r.Kind == ReferenceKind.LibraryFile && r.Key == path && r.Label == upload.FileName);
+            Assert.Contains(citing.References ?? [], r => r.Kind == ReferenceKind.LibraryFile && r.Key == LibraryReferenceKeys.ToStoredKey(path, seed.DataDir) && r.Label == upload.FileName);
         }
 
         Assert.All(plan.Uploads.Where(u => u.FileName.EndsWith(".png", StringComparison.Ordinal)), u => Assert.Equal(".png", AvatarImage.SniffExtension(u.Content)));

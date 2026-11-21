@@ -38,7 +38,7 @@
 @inject IAgentGateway Gateway
 @inject PersonaHealth Health
 @inject IRemoteAccessState RemoteAccess
-@inject IOptions<TeamOptions> Limits
+@inject IOptions<TeamOptions> TeamConfig
 @implements IDisposable
 
 @*
@@ -105,7 +105,7 @@
 
     @if (this.selected is not null)
     {
-        <section class="build-team-section build-team-details" aria-labelledby="build-team-details-heading">
+        <section id="@DetailsSectionId" class="build-team-section build-team-details" aria-labelledby="build-team-details-heading">
             <div class="build-team-section-head">
                 @if (!this.EditMode)
                 {
@@ -434,7 +434,7 @@
     private int KeptCount => this.drafts.Count(draft => !this.IsGoing(draft.Key));
 
     /// <summary>The most Agents one Team may hold (<c>Team:Acp:MaxAgentsPerTeam</c>); zero or less means no limit.</summary>
-    private int MaxAgents => this.Limits.Value.Acp.MaxAgentsPerTeam;
+    private int MaxAgents => this.TeamConfig.Value.Acp.MaxAgentsPerTeam;
 
     /// <summary>How many more Agents the roster can take before the Team's limit; unbounded when the limit is off. Members of an existing Team count.</summary>
     private int RosterRoom => this.MaxAgents > 0 ? Math.Max(0, this.MaxAgents - this.KeptCount) : int.MaxValue;
@@ -591,9 +591,18 @@
     private const string ExistsMessage = "A Team with that name exists.";
     private const string LibraryFolderLabel = "Library folder";
 
+    /// <summary>The id of the Team details section, the target of the scroll that follows choosing a type.</summary>
+    private const string DetailsSectionId = "build-team-details";
+
+    /// <summary>Set by <see cref="Pick"/> when a type is chosen, consumed by the next render to scroll Team details into view.</summary>
+    private bool scrollToDetails;
+
     private string name = string.Empty;
     private string purpose = string.Empty;
     private string workspace = string.Empty;
+
+    /// <summary>Whether the Human has typed in the Library folder or picked one; until then it follows the Team name.</summary>
+    private bool workspaceTouched;
 
     /// <summary>The process a new Team starts with; offered as a choice only when its type has more than one.</summary>
     private string? processId;
@@ -655,7 +664,29 @@
                     : null;
             }
 
-            return Directory.Exists(trimmed) ? null : "That folder does not exist.";
+            return Directory.Exists(trimmed) || this.IsDefaultWorkspace(trimmed) ? null : "That folder does not exist.";
+        }
+    }
+
+    /// <summary>The Teams folder, where Huddle creates each Team's own folder.</summary>
+    private string TeamsRoot => Path.GetFullPath(Path.Combine(this.TeamConfig.Value.DataDir, this.TeamConfig.Value.Teams.Dir));
+
+    /// <summary>
+    /// The Library folder a new Team starts with: its own folder, which Approve &amp; hire creates. Empty when editing, when the type
+    /// requires a repository of its own, and while there is no usable name.
+    /// </summary>
+    private string DefaultWorkspace =>
+        this.EditMode || this.selected is { Workspace.Required: true } ? string.Empty : WorkspaceProbe.TeamFolderOf(this.TeamsRoot, this.TrimmedName) ?? string.Empty;
+
+    /// <summary>Whether <paramref name="path"/> is the Team's own folder, which is allowed before it exists.</summary>
+    private bool IsDefaultWorkspace(string path) => this.DefaultWorkspace.Length > 0 && WorkspaceProbe.IsTeamFolder(path, this.TeamsRoot, this.TrimmedName);
+
+    /// <summary>Makes the Library folder the Team's own folder under the current name, unless the Human has chosen one.</summary>
+    private void FollowName()
+    {
+        if (!this.workspaceTouched && !this.EditMode)
+        {
+            this.workspace = this.DefaultWorkspace;
         }
     }
 
@@ -768,6 +799,18 @@
     }
 
     /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!this.scrollToDetails)
+        {
+            return;
+        }
+
+        this.scrollToDetails = false;
+        _ = await BrowserCall.InvokeAsync<bool>(this.JS, JsModule.Scroll, "intoView", DetailsSectionId, new { block = "start", smooth = true, focus = ".build-team-name input" });
+    }
+
+    /// <inheritdoc />
     protected override void OnParametersSet()
     {
         if (this.Team is { } team)
@@ -873,9 +916,10 @@
             role?.Manager ?? false, entry.Name, string.Empty, [], this.Avatars.Get(entry.Name), [], null, null, null, skills, identity?.Packs ?? [], persona.Adapter, persona.Model, persona.Effort, [], Existing: true);
     }
 
-    /// <summary>Starts the details from the chosen type: its name and description, unless the Human has already typed their own; the Library folder starts empty, because whatever it holds becomes the Team's workspace, and the process starts on the type's default.</summary>
+    /// <summary>Starts the details from the chosen type: its name and description, unless the Human has already typed their own; the Library folder starts as the Team's own folder (empty for a type that requires a repository), and the process starts on the type's default.</summary>
     private void ApplyDefaults()
     {
+        this.workspaceTouched = false;
         this.workspace = string.Empty;
         this.processId = this.selected?.Processes.FirstOrDefault(static process => process.Default)?.Id ?? this.selected?.Processes.FirstOrDefault()?.Id;
         bool blank = this.selected is { } chosen && IsBlank(chosen);
@@ -888,6 +932,8 @@
         {
             this.purpose = blank ? string.Empty : this.selected?.Description ?? string.Empty;
         }
+
+        this.FollowName();
     }
 
     /// <summary>Opens the folder picker at the folder typed so far and, when one is chosen, puts it in the field.</summary>
@@ -904,6 +950,7 @@
         if (result is { Canceled: false, Data: string folder })
         {
             this.workspace = folder;
+            this.workspaceTouched = true;
         }
     }
 
@@ -1551,6 +1598,12 @@
             return;
         }
 
+        if (this.IsDefaultWorkspace(workspaceFolder))
+        {
+            // The Team's own folder is the workspace it was given by default; it is made with the Team, not asked of the Human.
+            _ = Directory.CreateDirectory(workspaceFolder);
+        }
+
         // Before the hires, so each Agent's first session already reads the Team's AGENTS.md.
         _ = this.Hiring.ProvisionProcess(team, this.processId);
         DraftHireResult result = this.Hiring.HireDrafts(team, hires);
@@ -1696,6 +1749,7 @@
     {
         this.name = value ?? string.Empty;
         this.nameEdited = true;
+        this.FollowName();
     }
 
     private void OnPurposeChanged(string? value)
@@ -1704,7 +1758,12 @@
         this.purposeEdited = true;
     }
 
-    private void OnWorkspaceChanged(string? value) => this.workspace = value ?? string.Empty;
+    /// <summary>Takes what the Human typed; from now on the folder no longer follows the Team name, and clearing it keeps it empty.</summary>
+    private void OnWorkspaceChanged(string? value)
+    {
+        this.workspace = value ?? string.Empty;
+        this.workspaceTouched = true;
+    }
 
     private void OnProcessChanged(string value) => this.processId = value;
 
@@ -1767,6 +1826,7 @@
 
         bool same = string.Equals(this.selected?.Id, typeId, StringComparison.Ordinal);
         this.selected = same ? null : this.FindType(typeId);
+        this.scrollToDetails = this.selected is not null;
         this.ApplyDefaults();
         this.Navigation.NavigateTo(this.Navigation.GetUriWithQueryParameter("type", same ? null : typeId), replace: true);
     }

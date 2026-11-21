@@ -25,13 +25,19 @@ const scroll = {
     },
     // Scrolls the element with this id into the middle of the view (the Pack card a "ready" snackbar's Show points at,
     // Skill Packs spec 6.9.9). Returns false when no element has the id.
-    intoView(id) {
+    // Optional second argument { block, smooth, focus }: block defaults to "center"; smooth animates the scroll; focus is a selector
+    // inside the element whose match takes focus without scrolling again (Build a team's Team name after a type is picked).
+    intoView(id, options) {
         const el = document.getElementById(id);
         if (!el) {
             return false;
         }
 
-        el.scrollIntoView({ block: "center" });
+        el.scrollIntoView({ block: options?.block ?? "center", behavior: options?.smooth ? "smooth" : "auto" });
+        if (options?.focus) {
+            el.querySelector(options.focus)?.focus({ preventScroll: true });
+        }
+
         return true;
     },
     // True when the list is scrolled to within 4 px of its bottom, in its own coordinates.

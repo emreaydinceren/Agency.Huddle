@@ -181,16 +181,17 @@ internal sealed class ReferenceResolver(
     }
 
     /// <summary>Asks the Library whether a path names an existing file; null when the Library is off, or when it does not and the drop flag is set.</summary>
-    /// <param name="key">The absolute path.</param>
+    /// <param name="storedKey">The key as stored: an absolute path, or a path below the data folder.</param>
     /// <param name="dropMissing">True to return null for a missing file instead of a gone reference.</param>
     /// <returns>The resolved or gone file, or null.</returns>
-    private ResolvedReference? ResolveFile(string key, bool dropMissing)
+    private ResolvedReference? ResolveFile(string storedKey, bool dropMissing)
     {
         if (!options.Value.Library.Enabled)
         {
             return null;
         }
 
+        string key = LibraryReferenceKeys.ToAbsolutePath(storedKey, options.Value.DataDir);
         LibraryReference? reference = library.ResolvePath(key);
         if (reference is not { Exists: true } && renames is not null)
         {
@@ -207,6 +208,6 @@ internal sealed class ReferenceResolver(
             return new ResolvedLibraryFile(key, Path.GetFileName(key));
         }
 
-        return dropMissing ? null : new GoneReference(ReferenceKind.LibraryFile, key);
+        return dropMissing ? null : new GoneReference(ReferenceKind.LibraryFile, storedKey);
     }
 }
