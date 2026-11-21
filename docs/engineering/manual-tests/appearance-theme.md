@@ -159,7 +159,7 @@ If the path shown differs from `<repo>\src\Huddle.App\App_Data\appearance.json`,
 - The picker holds exactly eight Themes in two lists, in this order, and draws no group heading and no `High contrast` group:
   - **Light theme** — `Lumen Light`, `Fluent Light`, `Nordic Light`, `Cobalt Soft Light`
   - **Dark theme** — `Lumen Dark`, `Fluent Dark`, `Nordic Dark`, `Cobalt Soft Dark`
-- `Lumen Light` is **first** in `Light theme`. Three call sites read `BuiltIn[0]` to mean "the default Theme", so a Theme appearing above it is a real defect, not a cosmetic one.
+- `Lumen Light` is **first** in `Light theme` (the skin files' `order`). The order no longer picks the default: that is `ThemeCatalog.DefaultLightId`, Nordic Light.
 - None of the removed VS Code ports (`Dark Modern`, `Light+`, `Solarized Dark`, `Monokai`, `Abyss`, `Dark High Contrast` and the rest) is listed.
 - **There is no light/dark/system control.** Besides the intro paragraph, the picker and the credit line, the panel holds only: the accent picker (`Accent for <Theme>`, always shown, with `Reset` once the Theme has a customization), the credit line, the `Open the Theme lab` link (Development only), the `Licences` disclosure, the selection-file path, and the closing paragraph `Your own avatar is set on the Profile tab.` with its `Profile` link. There is no `Your avatar` section and no second file path.
 
@@ -170,7 +170,7 @@ If the path shown differs from `<repo>\src\Huddle.App\App_Data\appearance.json`,
 - The list shows no Themes, or throws -> the catalog failed to enumerate.
 - A Theme appears in the wrong list — a light Theme under `Dark theme`, or the reverse -> `ThemeGroup` and the palette disagree.
 - A `High contrast` heading, or any VS Code port, appears -> the 2026-10-17 removal was reverted; see ADR-0016.
-- A Theme appears above `Lumen Light` -> `BuiltIn[0]` no longer means the default Theme, which silently changes the fallback for an unknown id.
+- A Theme appears above `Lumen Light` -> a skin file's `order` changed; check that it was meant to.
 
 **Inconclusive if**
 
@@ -255,7 +255,7 @@ If DevTools was opened AFTER the selection, redo it: clear the Network panel, se
 
 - With `"theme": "lumen-dark"` in the file, the picker marks `Lumen Dark` selected and the page is dark.
 - With `"theme": "nordic-light"` in the file, it marks `Nordic Light` and the page is light, on Nordic Light's own birch ground (`#f6f6f1`).
-- With no file, it marks `Lumen Light` — the catalog's default entry — and the page is light.
+- With no file, it marks `Nordic Light` and `Cobalt Soft Dark` — the default pair — and the page is Nordic Light.
 - The file value, the marked row and the page's colours agree in every case, at every moment after the page has settled.
 
 **Fail if — any of these**
@@ -378,7 +378,7 @@ If the second browser shows light, first check the file still says `"theme": "lu
 
 **Pass if — all of these**
 
-- In every case the application renders normally on the default Theme, `Lumen Light`, with no crash and no blank page.
+- In every case the application renders normally on the default Theme, `Nordic Light`, with no crash and no blank page.
 - The picker marks `Lumen Light` selected in every case.
 - NOTHING is reported anywhere on the Appearance tab for any of these cases — this is the documented behaviour, not a gap in this test.
 - The console carries a warning for each bad `theme` (the app re-resolves the file on every start, every watcher rebuild and every save, and logs each time, so a second copy of the same line is expected, not a failure), reading `Appearance file '<path>' selects theme 'dracula', which is not a known theme; the default theme is used instead and the file is left unchanged.` (the quoted value is the one in the file: `Lumen-Dark`, an empty string, or `42`)
@@ -420,7 +420,7 @@ For the numeric/null case, the log line may quote the raw JSON rather than a str
 5. Run `type <data>\appearance.json` and confirm it is exactly the broken text you wrote.
 6. Repeat steps 2 to 5 with a top-level array: set the file to `[]`, save, wait 2 seconds, and check the same three things (page and picker, console, file).
 7. Put the broken text `{"theme":"lumen-light",` back, then stop the app (`P-STOP`) and start it again with [`P-LAUNCH-FREE`](common.md#p-launch-free). Do not run a reset: the broken file must stay.
-8. Open http://localhost:5100/settings/appearance. Observe the application: it is on the default Theme, `Lumen Light`, and the picker marks `Lumen Light`. Read the console from the start of the launch.
+8. Open http://localhost:5100/settings/appearance. Observe the application: it is on the default Theme, `Nordic Light`, and the picker marks `Nordic Light`. Read the console from the start of the launch.
 9. Run `type <data>\appearance.json` again and confirm it is still exactly the broken text.
 10. Now test the mid-write race: put a valid file back (`{ "theme": "lumen-dark" }`), open it in your editor, and press Ctrl+S repeatedly - ten saves in about five seconds - while watching the open /settings/appearance page.
 11. Watch for any flicker of the picker's marked row back to `Lumen Light`.
@@ -633,7 +633,7 @@ If both windows are in the same browser process and one is backgrounded, the bro
 **Pass if — all of these**
 
 - No page load happens, and the page does not flicker or repaint repeatedly.
-- The file still reads `{ "theme": "lumen-dark" }`, OR it reads `{}` with the picker back on `Lumen Light` and the page light. Both are correct: MudBlazor's single-selection list clears the selection when the selected row is clicked again, and the store reads a cleared selection as "no Theme chosen", which resolves to the catalog default. Record which branch you saw.
+- The file still reads `{ "theme": "lumen-dark" }`, OR it reads `{}` with the picker back on `Nordic Light` and the page light. Both are correct: MudBlazor's single-selection list clears the selection when the selected row is clicked again, and the store reads a cleared selection as "no Theme chosen", which resolves to the catalog default. Record which branch you saw.
 - No error banner, no console error.
 
 **Fail if — any of these**
@@ -981,8 +981,8 @@ If the Appearance tab will not render, this is INCONCLUSIVE, not a failure; re-r
 **Pass if — all of these**
 
 - The button is the right-most thing in the top bar. Its icon is a moon and its tooltip reads `Switch to dark theme` while the page is light.
-- After the first click the page is dark (Lumen Dark), the icon is a sun and the tooltip reads `Switch to light theme`.
-- After the first click the file holds `"theme": "lumen-dark"` together with `"lightTheme": "lumen-light"` and `"darkTheme": "lumen-dark"`. After the second click `theme` is `lumen-light` again and the other two keys are unchanged.
+- Before any click the page is Nordic Light. After the first click the page is dark (Cobalt Soft Dark), the icon is a sun and the tooltip reads `Switch to light theme`.
+- After the first click the file holds `"theme": "cobalt-soft-dark"` together with `"lightTheme": "nordic-light"` and `"darkTheme": "cobalt-soft-dark"`. After the second click `theme` is `nordic-light` again and the other two keys are unchanged.
 - No page load happens on a click, and a hard reload paints the right mode from the first frame with no flash of the other one.
 
 **Fail if — any of these**
@@ -1045,16 +1045,16 @@ If the page is still loading, wait five seconds, press F5 and read again.
 1. In `Dark theme` click `Nordic Dark`. Look at the page colours, the mode button's tooltip and `<data>\appearance.json`.
 2. Click the mode button. Look at the page, both lists and the file.
 3. While dark, click `Cobalt Soft Dark` in `Dark theme`. Look at the page.
-4. While dark, click `Nordic Light` in `Light theme`. Look at the page and the file.
+4. While dark, click `Lumen Light` in `Light theme`. Look at the page and the file.
 5. Click the mode button.
 
 **Pass if — all of these**
 
-- Step 1: the page stays light and the tooltip still reads `Switch to dark theme`; the file gains `"darkTheme": "nordic-dark"` and `theme` is absent or `lumen-light`.
-- Step 2: the page turns Nordic Dark's fjord slate ground (`#161a1d`); `Lumen Light` and `Nordic Dark` are the marked rows.
+- Step 1: the page stays light and the tooltip still reads `Switch to dark theme`; the file gains `"darkTheme": "nordic-dark"` and `theme` is absent or `nordic-light`.
+- Step 2: the page turns Nordic Dark's fjord slate ground (`#161a1d`); `Nordic Light` and `Nordic Dark` are the marked rows.
 - Step 3: the page repaints at once to Cobalt Soft Dark's deep navy ground (`#0e1220`) and `theme` becomes `cobalt-soft-dark`.
-- Step 4: the page stays dark, and the file now holds `"lightTheme": "nordic-light"` with `theme` still `cobalt-soft-dark`.
-- Step 5: the page becomes Nordic Light's birch ground (`#f6f6f1`).
+- Step 4: the page stays dark, and the file now holds `"lightTheme": "lumen-light"` with `theme` still `cobalt-soft-dark`.
+- Step 5: the page becomes Lumen Light's white ground (`#ffffff`).
 
 **Fail if — any of these**
 
@@ -1085,9 +1085,9 @@ If a click on a row does nothing at all, check APPEARANCETHEME-04 first.
 
 **Pass if — all of these**
 
-- Step 1: the page repaints to Nordic Dark by itself, `Nordic Dark` is marked in `Dark theme`, `Lumen Light` in `Light theme`, and the tooltip reads `Switch to light theme`.
-- Step 2: the first click goes to Lumen Light, the second back to Nordic Dark. The file keeps `"dark": "light"` and `"note"`, and gains `"lightTheme": "lumen-light"` and `"darkTheme": "nordic-dark"`.
-- Step 3: the console carries two warnings naming `lightTheme` ... `not a known Light theme` and `darkTheme` ... `not a known Dark theme`; the lists mark `Lumen Light` and `Lumen Dark`.
+- Step 1: the page repaints to Nordic Dark by itself, `Nordic Dark` is marked in `Dark theme`, `Nordic Light` (the default) in `Light theme`, and the tooltip reads `Switch to light theme`.
+- Step 2: the first click goes to Nordic Light, the second back to Nordic Dark. The file keeps `"dark": "light"` and `"note"`, and gains `"lightTheme": "nordic-light"` and `"darkTheme": "nordic-dark"`.
+- Step 3: the console carries two warnings naming `lightTheme` ... `not a known Light theme` and `darkTheme` ... `not a known Dark theme`; the lists mark `Lumen Light` and `Cobalt Soft Dark` (the dark default).
 - Step 4: the file is exactly as hand-written in step 3 — the warnings never rewrite it.
 
 **Fail if — any of these**

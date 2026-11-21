@@ -263,7 +263,7 @@ Startup, configuration and first-run state — [area file](startup-config.md)
 | [STARTUPCONFIG-07](startup-config.md#startupconfig-07--open-room-on-one-known-agent-reuses-its-room-two-agents-create-one-new-named-room) |  | Active |  |  |
 | [STARTUPCONFIG-08](startup-config.md#startupconfig-08--agents-lists-personas-only--pipe-clients-never-appear-there) |  | Active |  | Retired 2026-11-18 (Agents page removed): skip. |
 | [STARTUPCONFIG-09](startup-config.md#startupconfig-09--settings-prompts-tab-on-a-first-run-says-promptsjson-is-absent-and-offers-nothing-to-save-or-reset) |  | Active |  |  |
-| [STARTUPCONFIG-10](startup-config.md#startupconfig-10--appearance-tab-on-a-first-run-reads-lumen-light-picking-a-dark-theme-writes-appearancejson-and-applies-immediately-with-no-reload) |  | Active |  |  |
+| [STARTUPCONFIG-10](startup-config.md#startupconfig-10--appearance-tab-on-a-first-run-reads-nordic-light-picking-a-dark-theme-writes-appearancejson-and-applies-immediately-with-no-reload) |  | Active |  |  |
 | [STARTUPCONFIG-11](startup-config.md#startupconfig-11--rooms-and-transcripts-survive-a-restart-drafts-and-the-budget-do-not) |  | Active |  |  |
 | [STARTUPCONFIG-12](startup-config.md#startupconfig-12--deleting-app_data-while-running-fails-stopping-first-makes-the-clean-slate-reliable) |  | Active |  |  |
 | [STARTUPCONFIG-13](startup-config.md#startupconfig-13--team__agentmessagebudget1-pauses-the-room-after-one-agent-reply-and-shows-the-continue-prompt) |  | Active |  |  |

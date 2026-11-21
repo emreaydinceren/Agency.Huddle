@@ -1304,7 +1304,7 @@ OpenClaw's own word is kept wherever Huddle has no clash. In interface copy, a p
   than spanning both, and choosing it chooses the mode
   ([ADR-0017](../adr/0017-a-theme-is-a-palette-not-a-pair.md)). It fills only that slot;
   the other keeps MudBlazor's defaults and is never rendered. Eight ship built in, the
-  Lumen (the default), Fluent, Nordic and Cobalt Soft pairs (lumen-light, lumen-dark and so on,
+  Lumen, Fluent, Nordic and Cobalt Soft pairs, defaulting to Nordic Light and Cobalt Soft Dark (lumen-light, lumen-dark and so on,
   mapped from the approved mockup directions). The Huddle pair, the Custom Accent Themes and
   seventeen Visual Studio Code ports shipped until 2026-10-17 — see
   [ADR-0058](../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md) and

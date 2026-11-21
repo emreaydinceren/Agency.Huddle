@@ -602,8 +602,8 @@ with realistic Teams, Agents, Rooms, Tasks and Library notes:
 An agent starts the `huddle-seed` entry in `.claude/launch.json` with the built-in
 browser's `preview_start` instead of starting the server itself. Then check:
 
-- **Themes:** Lumen Light and Lumen Dark (the default pair; the top bar's toggle), then
-  **Fluent Light**, **Nordic Dark** and **Cobalt Soft Dark** (Settings, Appearance), five in
+- **Themes:** Nordic Light and Cobalt Soft Dark (the default pair; the top bar's toggle), then
+  **Lumen Light**, **Fluent Light** and **Nordic Dark** (Settings, Appearance), five in
   all. Always the same ones, so every checker opens the same ones. The rules are relationships,
   so "the lines are in order and the second cues are present" means the same thing in all five.
 - **Width:** the full window and a narrow one; the page fills its pane and scrolls inside.
@@ -614,7 +614,7 @@ browser's `preview_start` instead of starting the server itself. Then check:
 - **Sizes:** run the text census, `tools/text-census/text-census.js`, on the changed
   screen (see its [README](../../tools/text-census/README.md)). Nothing renders under 11px,
   and no size appears that the type table doesn't list.
-- **Contrast:** the census's `failures` list is empty in Lumen Light and in Lumen Dark.
+- **Contrast:** the census's `failures` list is empty in Nordic Light and in Cobalt Soft Dark.
   Every accent-coloured word and every chip label reaches 4.5:1.
 - **Lines and fills:** lines are in ladder order against Ground (Line < Field
   ≤ Chrome), and a washed shape has a Line. The text census's `lines` report gives each
@@ -622,7 +622,7 @@ browser's `preview_start` instead of starting the server itself. Then check:
 - **Second cues:** switch to greyscale (DevTools › Rendering › Emulate vision
   deficiencies › Achromatopsia). Every state, priority and presence still reads.
 - **Position across Tabs:** switch to a sibling page; the title doesn't move.
-- **Dark-mode edges:** cards and tiles are still visibly bordered in Lumen Dark.
+- **Dark-mode edges:** cards and tiles are still visibly bordered in Cobalt Soft Dark.
 - **Hierarchy:** the item's name is the largest text in its container.
 
 **Then update what the next reader relies on, in the same commit:**

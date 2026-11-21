@@ -11,9 +11,9 @@
     which is what a theme picker wants, and its options are all in the markup from the first render.
     There are two lists, Light theme and Dark theme, and no group headings inside them.
 
-    The grouping is ThemeCatalog.Grouped's, computed once there rather than here, because
-    ThemeCatalog.BuiltIn's ORDER is load-bearing - three call sites read BuiltIn[0] as "the default
-    theme" - so the picker must never be tempted to reorder the catalog to group it.
+    The grouping is ThemeCatalog.Grouped's, computed once there rather than here. The default Theme
+    is ThemeCatalog.Default (named by DefaultLightId), not the catalog's first entry, so neither order
+    decides what a first run shows.
 
     MudBlazor's MudThemeProvider lives in the render tree (MainLayout.razor), so choosing a theme here
     applies immediately through that component's own parameters - no page reload, no <head> to
@@ -152,7 +152,7 @@
     }
 
     /// <summary>The Theme being shown, which the accent control belongs to: the stored selection, or the catalog's default.</summary>
-    private ThemeDescriptor ShownTheme => ThemeCatalog.Find(this.AppearanceStore.Current.ThemeId) ?? ThemeCatalog.BuiltIn[0];
+    private ThemeDescriptor ShownTheme => ThemeCatalog.Find(this.AppearanceStore.Current.ThemeId) ?? ThemeCatalog.Default;
 
     /// <summary>The accent control's label, naming the Theme it will change.</summary>
     private string AccentLabel => $"Accent for {this.ShownTheme.Label}";

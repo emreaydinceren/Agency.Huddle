@@ -407,7 +407,7 @@ File: [`docs/engineering/manual-tests/startup-config.md`](startup-config.md#star
 
 ### STARTUPCONFIG-10 — Appearance tab on a first run reads Lumen Light; picking a dark Theme writes appearance.json and applies immediately, with no reload
 
-File: [`docs/engineering/manual-tests/startup-config.md`](startup-config.md#startupconfig-10--appearance-tab-on-a-first-run-reads-lumen-light-picking-a-dark-theme-writes-appearancejson-and-applies-immediately-with-no-reload)
+File: [`docs/engineering/manual-tests/startup-config.md`](startup-config.md#startupconfig-10--appearance-tab-on-a-first-run-reads-nordic-light-picking-a-dark-theme-writes-appearancejson-and-applies-immediately-with-no-reload)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

@@ -327,7 +327,7 @@ internal sealed partial class AppearanceStore : IDisposable
         lock (this.watched.Gate)
         {
             var document = this.ReadDocumentFromDisk();
-            var shownMode = (FindTheme(this.BuildSettings(document).ThemeId) ?? ThemeCatalog.BuiltIn[0]).Mode;
+            var shownMode = (FindTheme(this.BuildSettings(document).ThemeId) ?? ThemeCatalog.Default).Mode;
 
             document[chosen.Mode == ThemeMode.Dark ? "darkTheme" : "lightTheme"] = chosen.Id;
             if (shownMode == chosen.Mode)
@@ -353,7 +353,7 @@ internal sealed partial class AppearanceStore : IDisposable
         {
             var document = this.ReadDocumentFromDisk();
             var settings = this.BuildSettings(document);
-            var shown = FindTheme(settings.ThemeId) ?? ThemeCatalog.BuiltIn[0];
+            var shown = FindTheme(settings.ThemeId) ?? ThemeCatalog.Default;
 
             // Record the theme being left as its mode's choice first, so a file that predates the pair
             // (only "theme" set) still toggles back to it.
@@ -398,8 +398,10 @@ internal sealed partial class AppearanceStore : IDisposable
     private static string? ReplacementFor(string themeId) =>
         themeId switch
         {
-            "huddle" or "custom-accent" => ThemeCatalog.DefaultLightId,
-            "huddle-dark" or "custom-accent-dark" => ThemeCatalog.DefaultDarkId,
+            // Lumen by name, not the current default: these ids were retired onto Lumen, and a later change of default moves
+            // no stored choice.
+            "huddle" or "custom-accent" => "lumen-light",
+            "huddle-dark" or "custom-accent-dark" => "lumen-dark",
             _ => null,
         };
 
@@ -510,7 +512,7 @@ internal sealed partial class AppearanceStore : IDisposable
             }
         }
 
-        var active = FindTheme(themeId) ?? ThemeCatalog.BuiltIn[0];
+        var active = FindTheme(themeId) ?? ThemeCatalog.Default;
         var lightThemeId = this.ReadPreferred(document, "lightTheme", ThemeMode.Light, active);
         var darkThemeId = this.ReadPreferred(document, "darkTheme", ThemeMode.Dark, active);
 

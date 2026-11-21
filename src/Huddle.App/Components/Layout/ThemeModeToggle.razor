@@ -13,7 +13,7 @@
 
 @code {
     /// <summary>Whether the theme being shown is a dark one.</summary>
-    private bool ShowingDark => (ThemeCatalog.BuiltIn.FirstOrDefault(theme => string.Equals(theme.Id, this.AppearanceStore.Current.ThemeId, StringComparison.Ordinal)) ?? ThemeCatalog.BuiltIn[0]).Mode == ThemeMode.Dark;
+    private bool ShowingDark => (ThemeCatalog.Find(this.AppearanceStore.Current.ThemeId) ?? ThemeCatalog.Default).Mode == ThemeMode.Dark;
 
     private string Label => this.ShowingDark ? "Switch to light theme" : "Switch to dark theme";
 

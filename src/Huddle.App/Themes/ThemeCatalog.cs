@@ -15,11 +15,14 @@ namespace Agency.Huddle.App.Themes;
 /// </summary>
 internal static class ThemeCatalog
 {
-    /// <summary>The Light Theme the mode toggle and the Appearance tab fall back to when the Human has chosen none: Lumen Light, <see cref="BuiltIn"/>'s first entry.</summary>
-    public const string DefaultLightId = "lumen-light";
+    /// <summary>
+    /// The Light Theme shown on a first run, and the one the mode toggle and the Appearance tab fall back to when the Human has
+    /// chosen none: Nordic Light. A Human's saved choice always wins over it, and changing it moves no stored choice.
+    /// </summary>
+    public const string DefaultLightId = "nordic-light";
 
-    /// <summary>The Dark Theme the mode toggle and the Appearance tab fall back to when the Human has chosen none: Lumen Dark.</summary>
-    public const string DefaultDarkId = "lumen-dark";
+    /// <summary>The Dark Theme the mode toggle and the Appearance tab fall back to when the Human has chosen none: Cobalt Soft Dark.</summary>
+    public const string DefaultDarkId = "cobalt-soft-dark";
 
     /// <summary>The most customized descriptors kept at once; past this the cache starts over, so editing a colour live cannot grow it without bound.</summary>
     private const int ResolvedLimit = 64;
@@ -31,15 +34,12 @@ internal static class ThemeCatalog
     /// Every theme built into this application. Each carries exactly one palette and the
     /// <see cref="ThemeMode"/> naming it, so selecting a theme selects light or dark with it
     /// (<c>docs/adr/0017-a-theme-is-a-palette-not-a-pair.md</c>).
-    /// Lumen Light (<see cref="DefaultLightId"/>) is deliberately first: three call sites read
-    /// <c>BuiltIn[0]</c> to mean "the default theme" - <c>MainLayout</c>'s field initialiser, its
-    /// <c>FindDescriptor</c> fallback for an id that names nothing, and the Appearance tab's
-    /// <c>SelectedThemeId</c> - so an insertion must never go before it.
+    /// The first entry is not the default: the default is <see cref="Default"/>, named by <see cref="DefaultLightId"/>, so
+    /// the order can change without changing what a first run shows.
     /// </summary>
     /// <remarks>
-    /// This order is not the picker's order. The picker groups by <see cref="ThemeDescriptor.Group"/>
-    /// and only orders within a group, precisely so that grouping can be changed without moving
-    /// <c>BuiltIn[0]</c>. The order here is each skin file's <c>order</c>.
+    /// This order is not the picker's order either. The picker groups by <see cref="ThemeDescriptor.Group"/>
+    /// and only orders within a group. The order here is each skin file's <c>order</c>.
     /// </remarks>
     public static IReadOnlyList<ThemeDescriptor> BuiltIn { get; } = [.. SkinLoader.LoadAll().Select(static skin => ThemeDescriptor.From(skin))];
 
@@ -54,6 +54,12 @@ internal static class ThemeCatalog
             .Select(group => new ThemeGrouping(group, [.. BuiltIn.Where(descriptor => descriptor.Group == group)]))
             .Where(grouping => grouping.Themes.Count > 0),
     ];
+
+    /// <summary>
+    /// The Theme shown when none is selected, or the stored one names no entry: the <see cref="DefaultLightId"/> entry. Declared
+    /// after <see cref="BuiltIn"/> because static initialisers run in text order. A missing id fails at start-up, not on a render.
+    /// </summary>
+    public static ThemeDescriptor Default { get; } = BuiltIn.Single(static theme => string.Equals(theme.Id, DefaultLightId, StringComparison.Ordinal));
 
     /// <summary>The catalog entry named <paramref name="themeId"/>, or <see langword="null"/> when it is <see langword="null"/> or names none.</summary>
     /// <param name="themeId">The theme id to look up.</param>
