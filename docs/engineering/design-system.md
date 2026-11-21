@@ -1363,7 +1363,7 @@ below.
 - [ ] The text census (`tools/text-census/`) shows no size under 11px and no contrast
       failure; see
       [After: check it in the running app](UXDesignGuidelines.md#working-on-a-ui-change).
-- [ ] [Huddle.UserGuide.md](../Huddle.UserGuide.md) is updated if a Human sees the change,
+- [ ] The user guide page for the feature (under `docs/UserGuide/`, routed from [Huddle.UserGuide.md](../Huddle.UserGuide.md)) is updated if a Human sees the change,
       and [wireframes.md](wireframes.md) if a container changed shape.
 
 ## Known gaps

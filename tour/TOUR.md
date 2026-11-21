@@ -62,7 +62,7 @@ Paths are from the clone's root.
 | For | Read |
 | --- | --- |
 | What Huddle can do, in one page | `docs/FeaturesSummary/Features-&-Capabilities.md`, then the linked pages in `docs/FeaturesSummary/Features/` |
-| How anything works, step by step | `docs/Huddle.UserGuide.md` (search it by heading rather than reading it whole) |
+| How anything works, step by step | `docs/Huddle.UserGuide.md` routes to one page per topic under `docs/UserGuide/`; open the one you need |
 | What a kind of Team contains | `src/Huddle.App/TeamTypes/Builtin/<type>/team-type.json` (its roles and processes), and the "Household teams" and "Running a Team" sections of the User Guide |
 | Installing | The User Guide's "Install" section |
 | What it deliberately won't do | "What Huddle doesn't do yet" in the Features page |

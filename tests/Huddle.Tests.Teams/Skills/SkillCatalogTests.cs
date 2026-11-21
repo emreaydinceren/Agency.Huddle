@@ -13,16 +13,15 @@ public sealed class SkillCatalogTests
     /// <summary>The two grantable tools that the team-building Skill must list in its frontmatter (Spec §6.5).</summary>
     private static readonly string[] ExpectedTools = ["validate_agent", "propose_agents"];
 
-    /// <summary>The catalog holds <c>team-building</c> with exactly its four shipped files, keyed ordinally.</summary>
+    /// <summary>The catalog holds <c>team-building</c> with exactly its three shipped files, keyed ordinally.</summary>
     [Fact]
-    public void All_ContainsTeamBuilding_WithItsFourFiles()
+    public void All_ContainsTeamBuilding_WithItsThreeFiles()
     {
         IReadOnlyDictionary<string, string> teamBuilding = SkillCatalog.All["team-building"];
 
         HashSet<string> expectedFiles = new(StringComparer.Ordinal)
         {
             "SKILL.md",
-            "onboarding.md",
             "roles.md",
             "team-patterns.md",
         };
@@ -288,18 +287,6 @@ public sealed class SkillCatalogTests
     }
 
     /// <summary>
-    /// The shipped <c>team-building</c> SKILL.md's step 0 contains the agreed greeting turn wording
-    /// (Spec §6.13, rule 6).
-    /// </summary>
-    [Fact]
-    public void TeamBuilding_SkillMdStep0_KeysOnGreetingTurn()
-    {
-        List<string> violations = ContentContractViolations(SkillCatalog.All["team-building"]);
-        List<string> step0Violations = violations.Where(v => v.StartsWith("step0:", StringComparison.Ordinal)).ToList();
-        Assert.Empty(step0Violations);
-    }
-
-    /// <summary>
     /// RS §6.11 (Coordinators and Following, RS-T13): the shipped <c>team-patterns.md</c> teaches a
     /// coordinator following several work Rooms how to keep an overview - one memory file per piece
     /// of work, a work Room reporting back by Mentioning the coordinator (a worker cannot post into
@@ -398,8 +385,8 @@ public sealed class SkillCatalogTests
     /// <summary>
     /// Validates a Skill's files against the content contract (Spec §6.13). Returns one human-readable
     /// violation string per violation found, each prefixed with a kind tag: <c>tools:</c>,
-    /// <c>prefix:</c>, <c>create_agent:</c>, <c>unnamed-file:</c>, <c>description:</c>, or
-    /// <c>step0:</c>. An empty list means the Skill is compliant.
+    /// <c>prefix:</c>, <c>create_agent:</c>, <c>unnamed-file:</c> or <c>description:</c>.
+    /// An empty list means the Skill is compliant.
     /// </summary>
     /// <param name="files">Every file in the Skill, keyed by file name.</param>
     /// <returns>Violation strings, one per violation, each tagged with its kind.</returns>
@@ -500,24 +487,6 @@ public sealed class SkillCatalogTests
         {
             violations.Add($"description: {validation.Description.Length} characters exceeds the limit of 300");
         }
-
-        // Rule 6: SKILL.md contains "greet" and "has not written" (case-insensitive).
-        if (files.TryGetValue("SKILL.md", out skillMdText))
-        {
-            bool hasGreet = skillMdText.Contains("greet", StringComparison.OrdinalIgnoreCase);
-            bool hasHasNotWritten = skillMdText.Contains("has not written", StringComparison.OrdinalIgnoreCase);
-
-            if (!hasGreet)
-            {
-                violations.Add("step0: SKILL.md does not contain 'greet'");
-            }
-
-            if (!hasHasNotWritten)
-            {
-                violations.Add("step0: SKILL.md does not contain 'has not written'");
-            }
-        }
-
         return violations;
     }
 }

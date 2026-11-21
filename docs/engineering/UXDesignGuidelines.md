@@ -496,7 +496,7 @@ the catalog above.
 | [Testing.md](../../agents/Testing.md) | What a test must pin, proving it can fail, shared helpers | Guidance | Before you write any test |
 | [CSharpPrinciples.md](../../agents/CSharpPrinciples.md) | House C# style, including every `@code` block | **Yes** | Whenever you write C# in a component |
 | [Huddle.Tabs-Specifications.md](../Huddle.Tabs-Specifications.md) | The Tab, group and pane model | Spec | Before you add a page or change navigation |
-| [Huddle.UserGuide.md](../Huddle.UserGuide.md) | What a Human is told about each feature | Must match the UI | After any change a Human can see |
+| [Huddle.UserGuide.md](../Huddle.UserGuide.md) and its topic pages under `docs/UserGuide/` | What a Human is told about each feature | Must match the UI | After any change a Human can see |
 | [known-limits.md](known-limits.md) | What is deliberately absent | Reference | Before you "fix" something that looks missing |
 | [manual-tests.md](manual-tests.md) | By-hand tests per feature | Reference | After a change, for its feature |
 | The feature's spec | Its behaviour and open points, routed from [Index.md](../Index.md) §2 | Spec | Before you change a feature's UI |
@@ -629,7 +629,7 @@ browser's `preview_start` instead of starting the server itself. Then check:
 
 - [wireframes.md](wireframes.md), figure and table together, per
   [obligation 2](#two-obligations-for-anyone-changing-the-ui).
-- [Huddle.UserGuide.md](../Huddle.UserGuide.md) if a Human sees the change.
+- The user guide page for the feature, under `docs/UserGuide/` (routed from [Huddle.UserGuide.md](../Huddle.UserGuide.md)), if a Human sees the change.
 - This page's [catalog](#reusable-parts-catalog) if you added, renamed or removed a
   shared component, helper or utility class.
 - [Index.md](../Index.md) if you added, renamed or deleted a page under `docs/`.

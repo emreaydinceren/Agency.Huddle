@@ -1,7 +1,7 @@
 # Running a Team
 
 Give a Team a written way of working, with checks that hold even when you aren't watching. For
-step-by-step help, see the [User Guide](../../Huddle.UserGuide.md#running-a-team).
+step-by-step help, see the [User Guide](../../UserGuide/team-process.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

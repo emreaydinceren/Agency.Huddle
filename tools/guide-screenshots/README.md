@@ -6,17 +6,21 @@ seeded app, so they can be retaken when the screens change rather than redrawn b
 Each image is a crop of a 1440 x 900 window in Huddle Light, taken at twice the pixel
 density, with numbered callouts burned in. The callouts are placed from the live page's
 element boxes, so they follow a layout change. The numbers match the numbered legend under
-each image in `docs/Huddle.UserGuide.md`; if you add, remove or reorder a callout here,
+each image in the user guide pages under `docs/UserGuide/`; if you add, remove or reorder a callout here,
 change that legend in the same commit.
 
 | Image | Shows |
 | --- | --- |
-| `sidebar.png` | The Activity bar and the sidebar's Chats view, with Grace selected |
+| `sidebar.png` | The Activity bar and the sidebar's Rooms view, with the Needs you card and Grace selected |
 | `tab-strip.png` | Two kept tabs (one hovered) and a preview tab |
 | `tab-menu.png` | A tab's More (⋮) menu, open |
-| `room.png` | The Room with Grace |
-| `board-card.png` | PLAT-0002 on the Platform board |
+| `room.png` | The Room with Grace, with the Right sidebar open |
+| `board-card.png` | PLAT-0002 on the Platform board, hovered so its More (⋮) shows |
 | `build-team.png` | Build a team, step 1 |
+
+Take them from a fresh seed, so the Needs you card and the overdue date on PLAT-0002 are there:
+`dotnet run --project src/Huddle.Seeder -- --root C:\seeds\huddle\guide-shots`, then run the app with
+`-Seed -SeedRoot C:\seeds\huddle\guide-shots`. The seed uses the mock adapter, so nothing is spent.
 
 ## How to run
 

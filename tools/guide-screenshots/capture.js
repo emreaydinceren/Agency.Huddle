@@ -97,7 +97,11 @@ async function annotate(page, raw, clip, pad, marks, file) {
 </div></body></html>`;
   await page.setViewportSize({ width: Math.ceil(width), height: Math.ceil(height) });
   await page.setContent(html);
-  await page.locator('#shot').screenshot({ path: path.join(OUT, file), scale: 'device' });
+  // The annotator is a background tab while the app pages are open, so an element screenshot can wait forever for
+  // it to be "stable"; a clipped page screenshot of the front tab does not wait.
+  await page.bringToFront();
+  await page.locator('#shot img').evaluate((img) => img.decode());
+  await page.screenshot({ path: path.join(OUT, file), clip: { x: 0, y: 0, width, height }, scale: 'device' });
   console.log(`wrote ${file} (${marks.length} callouts)`);
 }
 
@@ -130,26 +134,30 @@ async function main() {
   const aria = (page, label) => page.locator(`[aria-label="${label}"]`).first();
   const tab = (page, name) => page.locator('.tab-item').filter({ hasText: name }).first();
 
-  // 1. The Activity bar and the sidebar, on its Chats view. The bar's callouts sit in the left band, the
-  // sidebar's in the right one.
+  // 1. The Activity bar and the sidebar, on its Rooms view. The bar's callouts sit in the left band, the
+  // sidebar's in the right one. The seed has Rooms and Tasks waiting, so the Needs you card is drawn; New room is
+  // below the fold of a 900px window, so it has no callout and the guide names it in prose.
   let page = await open(context, '/');
   await nav(page, 'Grace').click();
   await page.waitForTimeout(800);
   const drawer = await page.locator('.mud-drawer').first().boundingBox();
-  const view = (name) => page.locator(`button[data-view="${name}"]`);
-  // The Needs you card is drawn only while a Room waits, so it has no callout: the guide explains it in prose.
+  const bar = page.locator('nav.activity-bar');
+  const view = (name) => bar.locator(`button[data-view="${name}"]`);
+  const sidebar = page.locator('#sidebar-views');
   await shot(page, annotator, 'sidebar.png', { x: 0, y: drawer.y, width: drawer.width, height: VIEWPORT.height - drawer.y }, { left: 44, right: 44 }, [
-    { n: 1, target: view('Chats'), at: 'left', bx: 'left' },
-    { n: 2, target: view('Teams'), at: 'left', bx: 'left' },
-    { n: 3, target: view('Agents'), at: 'left', bx: 'left' },
-    { n: 4, target: view('Tasks'), at: 'left', bx: 'left' },
-    { n: 5, target: view('Library'), at: 'left', bx: 'left' },
-    { n: 6, target: aria(page, 'Archived chats'), at: 'left', bx: 'left' },
-    { n: 7, target: aria(page, 'Settings'), at: 'left', bx: 'left' },
-    { n: 8, target: aria(page, 'Toggle Rooms'), at: 'right', bx: 'right' },
-    { n: 9, target: aria(page, 'Room actions'), at: 'right', bx: 'right' },
-    { n: 10, target: nav(page, 'Show all (13)'), at: 'right', bx: 'right' },
-    { n: 11, target: nav(page, 'New chat'), at: 'right', bx: 'right' },
+    { n: 1, target: bar.locator('[aria-label="Feed"]').first(), at: 'left', bx: 'left' },
+    { n: 2, target: bar.locator('.activity-bar-shortcut').first(), at: 'left', bx: 'left' },
+    { n: 3, target: view('Rooms'), at: 'left', bx: 'left' },
+    { n: 4, target: view('Teams'), at: 'left', bx: 'left' },
+    { n: 5, target: view('Tasks'), at: 'left', bx: 'left' },
+    { n: 6, target: view('Library'), at: 'left', bx: 'left' },
+    { n: 7, target: view('Scheduled'), at: 'left', bx: 'left' },
+    { n: 8, target: bar.locator('[aria-label="Archived"]').first(), at: 'left', bx: 'left' },
+    { n: 9, target: bar.locator('[aria-label="Settings"]').first(), at: 'left', bx: 'left' },
+    { n: 10, target: sidebar.locator('.needs-you-card').first(), at: 'right', bx: 'right' },
+    { n: 11, target: sidebar.locator('.mud-toggle-group').first(), at: 'right', bx: 'right' },
+    { n: 12, target: aria(page, 'Toggle All'), at: 'right', bx: 'right' },
+    { n: 13, target: aria(page, 'Actions for Grace'), at: 'right', bx: 'right' },
   ]);
 
   // 2. The tab strip: two kept tabs and a preview tab, with the middle one hovered.
@@ -194,37 +202,41 @@ async function main() {
   await page.waitForTimeout(1000);
   const main = await page.locator('.mud-main-content').first().boundingBox();
   await shot(page, annotator, 'room.png', { x: main.x, y: 0, width: VIEWPORT.width - main.x, height: VIEWPORT.height }, {}, [
-    { n: 1, target: page.locator('h1,h2,h3,h4,h5,h6').filter({ hasText: /^Grace$/ }).first(), at: 'bottom', dy: 30 },
-    { n: 2, target: page.locator('[aria-label*="ename"]').first(), at: 'bottom', dy: 30 },
-    { n: 3, target: page.locator('[aria-label*="link" i]').first(), at: 'bottom', dy: 30 },
-    { n: 4, target: page.getByText(/member/).first(), at: 'bottom', dy: 30 },
-    { n: 5, target: page.locator('[aria-label*="nvite" i]').first(), at: 'bottom', dx: -10, dy: 30 },
-    { n: 6, target: aria(page, 'Show right sidebar'), at: 'left', dx: -40 },
-    { n: 7, target: page.getByText('Today', { exact: true }).last(), at: 'right', dx: 60 },
-    { n: 8, target: page.locator('.mud-avatar').filter({ hasText: 'GR' }).last(), at: 'left', dx: -40 },
-    { n: 9, target: page.locator('a[href^="/tasks/item/"]').last(), at: 'bottom', dy: 30 },
-    { n: 10, target: page.locator('textarea').first(), at: 'left', dx: -40 },
-    { n: 11, target: page.locator('[aria-label*="ttach" i]').first(), at: 'top', dy: -30 },
-    { n: 12, target: page.locator('[aria-label*="end" i]').last(), at: 'top', dx: 20, dy: -40 },
+    { n: 1, target: page.locator('h1.page-header-h1').filter({ hasText: /^Grace$/ }).first(), at: 'bottom', dy: 30 },
+    { n: 2, target: aria(page, 'Rename room'), at: 'bottom', dy: 30 },
+    { n: 3, target: aria(page, 'Copy link to this Room'), at: 'bottom', dy: 30 },
+    { n: 4, target: page.locator('.room-members-label').first(), at: 'bottom', dy: 30 },
+    { n: 5, target: aria(page, 'Invite agent'), at: 'bottom', dx: -10, dy: 30 },
+    { n: 6, target: page.locator('[aria-label$="right sidebar"]').first(), at: 'bottom', dx: -30, dy: 30 },
+    { n: 7, target: page.locator('.day-separator').last(), at: 'right', dx: 60 },
+    { n: 8, target: page.locator('.message-row:not(.human) .mud-avatar').last(), at: 'left', dx: -40 },
+    { n: 9, target: page.locator('.message-row a[href^="/tasks/item/"]').last(), at: 'bottom', dy: 30 },
+    { n: 10, target: page.locator('textarea.composer-input').first(), at: 'left', dx: -40 },
+    { n: 11, target: aria(page, 'Attach files'), at: 'top', dy: -30 },
+    { n: 12, target: aria(page, 'Send message'), at: 'top', dx: 20, dy: -40 },
   ]);
   await page.close();
 
   // 5. A Board card.
   page = await open(context, '/tasks/platform-board');
-  const card = page.locator('.task-card').filter({ hasText: 'PLAT-0002' }).first();
+  // Match on the id element: another card's "Blocked by PLAT-0002" line also contains the text.
+  const card = page.locator('.task-card').filter({ has: page.locator('.task-card-id', { hasText: /^PLAT-0002$/ }) }).first();
+  // The card's More (⋮) button shows only on hover, so hover the card before the shot.
+  await card.hover();
+  await page.waitForTimeout(300);
   const cardBox = await card.boundingBox();
   const lane = page.getByText('In Progress', { exact: true }).first();
   const laneBox = await lane.boundingBox();
   const clipCard = { x: cardBox.x - 10, y: laneBox.y - 10, width: cardBox.width + 20, height: (cardBox.y + cardBox.height + 10) - (laneBox.y - 10) };
   await shot(page, annotator, 'board-card.png', clipCard, { left: 44, right: 44 }, [
     { n: 1, target: lane.locator('xpath=..'), at: 'left', bx: 'left' },
-    { n: 2, target: card.getByText('PLAT-0002'), at: 'left', bx: 'left' },
+    { n: 2, target: card.locator('.task-card-id'), at: 'left', bx: 'left' },
     { n: 3, target: card.getByText('High'), at: 'right', bx: 'right' },
     { n: 4, target: aria(page, 'Actions for PLAT-0002'), at: 'right', bx: 'right', dy: -28 },
     { n: 5, target: card.getByText('Implement pagination for list endpoints'), at: 'left', bx: 'left' },
-    { n: 6, target: card.getByText('api', { exact: true }), at: 'left', bx: 'left' },
+    { n: 6, target: card.locator('.task-tag').first(), at: 'left', bx: 'left' },
     { n: 7, target: card.locator('.mud-avatar').first(), at: 'left', bx: 'left' },
-    { n: 8, target: card.getByText('Oct 13'), at: 'right', bx: 'right' },
+    { n: 8, target: card.locator('.task-card-field-due-date'), at: 'right', bx: 'right' },
   ]);
   await page.close();
 
@@ -232,14 +244,14 @@ async function main() {
   page = await open(context, '/teams/build');
   await page.evaluate(() => document.activeElement?.blur());
   const mb = await page.locator('.mud-main-content').first().boundingBox();
-  await shot(page, annotator, 'build-team.png', { x: mb.x, y: 0, width: VIEWPORT.width - mb.x, height: 465 }, {}, [
+  await shot(page, annotator, 'build-team.png', { x: mb.x, y: 0, width: VIEWPORT.width - mb.x, height: 465 }, { bottom: 36 }, [
     { n: 1, target: page.getByText('Choose one', { exact: true }), at: 'bottom', dy: 22 },
     { n: 2, target: page.getByText(/^name and what it.s for$/), at: 'bottom', dy: 22 },
     { n: 3, target: page.getByText('add the roles'), at: 'bottom', dy: 22 },
     { n: 4, target: page.getByText('only you'), at: 'bottom', dy: 22 },
     { n: 5, target: page.getByText('Blank Team', { exact: true }), at: 'right', dx: -16 },
     { n: 6, target: page.getByText('Development Team', { exact: true }), at: 'right', dx: -16 },
-    { n: 7, target: page.getByText('Manager + 7 roles'), at: 'right', dx: 36 },
+    { n: 7, target: page.getByText('Manager + 7 roles').first(), at: 'bottom', by: 'bottom' },
   ]);
   await page.close();
 

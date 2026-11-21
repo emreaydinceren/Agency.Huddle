@@ -1,7 +1,7 @@
 # Remote access
 
 Use Huddle from your phone or another computer, when you choose to. For step-by-step help, see the
-[User Guide](../../Huddle.UserGuide.md#using-huddle-from-another-device).
+[User Guide](../../UserGuide/remote-access.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 
@@ -35,7 +35,7 @@ devices are refused until you turn it off in **Settings > Remote access** and re
 ## If you're locked out
 
 The `huddle auth-token` and `huddle devices` commands work from the computer running Huddle. See
-[If you are locked out](../../Huddle.UserGuide.md#if-you-are-locked-out).
+[If you are locked out](../../UserGuide/remote-access.md#if-you-are-locked-out).
 
 ## Good to know
 

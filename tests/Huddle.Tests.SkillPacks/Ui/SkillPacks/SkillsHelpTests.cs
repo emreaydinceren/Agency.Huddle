@@ -76,9 +76,9 @@ public sealed partial class SkillsHelpTests : IDisposable
     [InlineData("sources", "The Sources tab")]
     public void SkillsHelpText_IsInTheUserGuide(string view, string heading)
     {
-        string guide = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "Huddle.UserGuide.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
-        int start = guide.IndexOf($"### {heading}\n", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"The User Guide has no '{heading}' subsection.");
+        string guide = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "UserGuide", "skills.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        int start = guide.IndexOf($"## {heading}\n", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"The User Guide's Skills page has no '{heading}' section.");
         int end = guide.IndexOf("\n#", start + 4, StringComparison.Ordinal);
         string subsection = guide[start..(end < 0 ? guide.Length : end)];
         string help = SkillGuide.HelpFor(view).Replace("\r\n", "\n", StringComparison.Ordinal);

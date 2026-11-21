@@ -2,7 +2,7 @@
 
 A **Task** is a piece of work you and your Agents can track together. Each one is a Markdown file
 you own. For step-by-step help, see the
-[User Guide](../../Huddle.UserGuide.md#tracking-work-with-tasks).
+[User Guide](../../UserGuide/tasks.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

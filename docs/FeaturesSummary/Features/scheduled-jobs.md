@@ -1,7 +1,7 @@
 # Scheduled Jobs
 
 A **Job** is an instruction that runs on a timetable, for you or for one Agent. For step-by-step help,
-see the [User Guide](../../Huddle.UserGuide.md#scheduling-jobs).
+see the [User Guide](../../UserGuide/scheduling-jobs.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

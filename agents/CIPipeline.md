@@ -83,7 +83,7 @@ vulnerable-dependency scan, build, test and the smoke test. The job still runs a
 success, which is why the skip lives in its steps and not in a `paths-ignore` or a job-level
 `if:`: either of those leaves a required check that never reports green. Four pages are
 exceptions because tests read them (`docs/Huddle.EngineeringGuide.md`,
-`docs/engineering/rules.md`, `docs/engineering/design-system.md`, `docs/Huddle.UserGuide.md`), so
+`docs/engineering/rules.md`, `docs/engineering/design-system.md`, `docs/UserGuide/skills.md`), so
 touching one runs the full job. The list is `DOCS_READ_BY_TESTS` in that step. A test you add
 that reads a file under `docs/` adds the file there. Anything the step cannot read cleanly (no
 diff base, an empty diff, a git error) also runs the full job.
