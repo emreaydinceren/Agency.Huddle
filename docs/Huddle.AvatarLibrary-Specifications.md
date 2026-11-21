@@ -77,7 +77,7 @@ They open a dialog, narrow the library's pictures to a handful, and click one.
 | L12 | Filters leave nothing | The grid says **No avatars match** and the Clear all button stays |
 | L13 | `Team:AvatarLibrary:Dir` is set to a folder that is missing or has no `master.json` | No **Choose from library** button anywhere. (Unset uses the bundled library.) |
 | L14 | `master.json` is malformed | The dialog opens, shows **The avatar library could not be read**, and a warning is logged |
-| L15 | A screen-reader user tabs to a picture | It announces, for example, *fair man, short hair, black hair, black top, red glasses, beard* |
+| L15 | A screen-reader user tabs to a picture | It announces, for example, *fair skin, short hair, black hair, black top, red glasses, goatee*: never a gender |
 | L16 | The dialog is closed | The parsed catalogue is no longer reachable (R-1) |
 
 ## 3. Non-goals
@@ -88,9 +88,11 @@ They open a dialog, narrow the library's pictures to a handful, and click one.
   prepared to 256 × 256 beforehand (§5.3). The app only checks them.
 - **Referencing library files from `avatars.json`.** Rejected in D-1.
 - **Showing a tag as text on a picture,** including as a tooltip or `title`.
-- **A gender filter,** or a filter on hair, outfit and background colour as separate controls.
-  `man`, `woman` and `bg-*` are searchable by the text box only. Adding a control later needs no
-  schema change.
+- **Gender in the picker, in any form.** A picture's gender is never shown, announced or filtered
+  on: no control, no tag chip, and the text box does not match `man` or `woman` (§6.5). Its only
+  use is to give a picture drawn for a new Agent a first name that fits it (§5.4).
+- **A filter on hair, outfit and background colour as separate controls.** `bg-*` is searchable by
+  the text box only. Adding a control later needs no schema change.
 - **Remembering the last filters** between openings.
 - **A new Avatar kind.** `Avatar(Label, Image, Background)` is unchanged (ADR-0019).
 
@@ -127,7 +129,7 @@ field (hair, glasses, outfit, colours, counts, notes) is ignored and may change 
 | --- | --- |
 | `avatars[].file` | The image's bare file name in the same folder |
 | `avatars[].skin_tone` | `fair`, `light`, `tan`, `brown`, `dark` → skin group (§6.4); the accessible name |
-| `avatars[].gender_presentation` | `man` or `woman`; the accessible name |
+| `avatars[].gender_presentation` | `man` or `woman`; only to fit a drawn Agent's first name to the picture (§5.4). Never shown or filtered on |
 | `avatars[].tags` | The tag chips; the text box; the accessible name |
 
 There is no `profession` field. A library that still has one is read as usual and the field is
@@ -153,9 +155,24 @@ PNG, 256 × 256, with a transparent background, each well under `AvatarImage.Max
 the whole bundled library is about 150 KB. Each picture is 32 × 32 pixel art scaled 8 times with
 nearest-neighbour. `tools/avatar-pixel-art/generate.py` writes every PNG and `master.json` from
 code, byte-identically on every run: three avatars for each gender × skin × outfit colour, with
-hair colour (blonde, brown, black, red) weighted by skin, and hair length (short, medium, long),
-glasses and, for men, a mustache or beard spread by fixed ratios. Its README says how to change the
+hair colour (blonde, brown, black, red) weighted by skin, and hair length (short, medium, long, and
+for men a shaved head), glasses and, for men, facial hair (a mustache, a full beard with one, a goatee,
+or a goatee with a mustache) spread by fixed ratios. Its README says how to change the
 set.
+
+The bundled tags carry no gender word. A library of your own may still tag `man` or `woman`: the
+picker ignores those tags everywhere.
+
+### 5.4 A drawn picture gets a fitting name
+
+When **Build a team** drafts an Agent, it draws the library picture first and then the first Name,
+so the Name fits the picture: a role's own suggested names that fit come first, then the shared
+pool's. `src/Huddle.App/Agents/NameGenders.json` sorts every name the app suggests (the shared pool
+and every hiring-pool suggestion) into `woman`, `man` and `either`. A name fits a picture when its
+group is the picture's `gender_presentation` or `either` (Deniz, Sam, Wren and the like fit both). A
+picture with no or another gender, a name in no group, and a draft with no library picture take any
+name. Rerolling a draft draws both again, picture first. Choosing a picture or typing a Name by hand
+is never checked: the fit only steers the random draw.
 
 History: the first bundled library (2026-10-10) was 324 illustrated pictures (35 MB) cropped from
 generated grid images kept outside the repository, so it could not be regenerated. It was replaced
@@ -240,7 +257,7 @@ only if **all three** hold:
 | Control | Rule |
 | --- | --- |
 | Skin | `Skin` is null, or the avatar's group equals it |
-| Text | Split into words on whitespace. Each word must be a **prefix** of some token of any of the avatar's tags. Tokens are split on whitespace and `-`, so `no` finds `no-glasses` and `blond` finds `blonde hair`, while `man` does not find `woman`. Ordinal, ignore case. An empty box passes everyone |
+| Text | Split into words on whitespace. Each word must be a **prefix** of some token of any of the avatar's tags. Tokens are split on whitespace and `-`, so `no` finds `no-glasses` and `blond` finds `blonde hair`. A `man` or `woman` tag is not searched at all, so neither word, nor `wo`, filters by gender. Ordinal, ignore case. An empty box passes everyone |
 | Tags | The avatar carries **every** selected tag (AND) |
 
 Tags AND because each additional tag is meant to narrow.
@@ -253,7 +270,7 @@ There is no profession cloud.
 
 | Cloud | Pool | Order |
 | --- | --- | --- |
-| Tags | The records' tags, **minus** blank ones, `skin-*`, `bg-*`, `man` and `woman` (`AvatarTags.IsDescriptive`; 21 in the bundled library). There is no profession-slug exclusion, so a library of your own whose tags include a former profession slug, such as `gardener`, shows it as an ordinary tag | Most frequent first, then alphabetical |
+| Tags | The records' tags, **minus** blank ones, `skin-*`, `bg-*`, `man` and `woman` (`AvatarTags.IsDescriptive`; 23 in the bundled library). There is no profession-slug exclusion, so a library of your own whose tags include a former profession slug, such as `gardener`, shows it as an ordinary tag | Most frequent first, then alphabetical |
 
 - **Selected chips float to the far left**, in the order they were selected, each with an **X** that
   switches it off. Unselected chips follow in the order above.
@@ -277,13 +294,13 @@ all**; then the grid.
 - **The grid** shows the first 48 results with **Show more** (48 at a time). Any change to a filter
   resets it to 48 and scrolls it to the top.
 - **A thumbnail** is a `<button>` containing an `<img>` of the library file at `/avatar-library/<file>`
-  with `alt=""`, and an `aria-label` (`LibraryAvatar.AccessibleName`): the **raw** `skin_tone` and
-  the `gender_presentation`, then the descriptive tags (the tag cloud's rule, §6.5) in record order,
-  joined with `, `. For example `fair man, short hair, black hair, black top, red glasses, beard`,
-  never `Light man, …`. Parts are trimmed and blank ones left out, a tag repeated in another case is
-  read once, a hyphen is read as a space (`no glasses`), and a bare `glasses` is dropped when a tag
-  such as `red glasses` already says it. With no skin or gender it is the tags alone; with nothing at
-  all, the file name without its extension. No `title`, no caption, no tooltip.
+  with `alt=""`, and an `aria-label` (`LibraryAvatar.AccessibleName`): the **raw** `skin_tone`
+  followed by `skin`, then the descriptive tags (the tag cloud's rule, §6.5) in record order, joined
+  with `, `. For example `fair skin, short hair, black hair, black top, red glasses, goatee`, never
+  `Light skin, …` and never a gender: `gender_presentation` is not read aloud. Parts are trimmed and
+  blank ones left out, a tag repeated in another case is read once, a hyphen is read as a space
+  (`no glasses`), and a bare `glasses` is dropped when a tag such as `red glasses` already says it.
+  With no skin it is the tags alone; with nothing at all, the file name without its extension. No `title`, no caption, no tooltip.
 - Result is `DialogResult.Ok(fileName)`; cancelling returns `DialogResult.Cancel()`.
 - **Nested dialog.** From `AgentProfileCard`, which is itself a `MudDialog`, this opens a second dialog
   above it. Confirm the stack's focus and Escape behaviour in task 6 before relying on it. From
@@ -348,9 +365,9 @@ upload button. It appears only in the **An image** choice, and only when a libra
 |  Search      [ type a tag, for example beard ............... ]   |
 |                                                                  |
 |  Tags                                                            |
-|  (glasses) (short hair) (no-glasses) (black hair) (brown hair)   |
-|  (medium hair) (long hair) (blue glasses) (red glasses)          |
-|  (silver glasses) (beard) (beige top)           Show all (21)    |
+|  (glasses) (no-glasses) (black hair) (brown hair) (short hair)   |
+|  (medium hair) (long hair) (mustache) (blue glasses)             |
+|  (red glasses) (silver glasses) (beige top)     Show all (23)    |
 |                                                                  |
 |  126 of 126                                        [ Clear all ] |
 | ---------------------------------------------------------------- |
@@ -372,10 +389,10 @@ unselected chips follow and have not moved, hidden or changed (D-5).
 |  Search      [ long ......................................... ]   |
 |                                                                  |
 |  Tags                                                            |
-|  [black hair x] [glasses x] (short hair) (no-glasses)            |
-|  (brown hair) (medium hair) (long hair) ...     Show all (21)    |
+|  [black hair x] [glasses x] (no-glasses) (brown hair)            |
+|  (short hair) (medium hair) (long hair) ...     Show all (23)    |
 |                                                                  |
-|  4 of 126                                          [ Clear all ] |
+|  3 of 126                                          [ Clear all ] |
 | ---------------------------------------------------------------- |
 |  (o) {o} (o) (o)                                                 |
 +------------------------------------------------------------------+

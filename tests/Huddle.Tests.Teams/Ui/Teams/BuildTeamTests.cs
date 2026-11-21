@@ -2258,6 +2258,26 @@ public sealed class BuildTeamTests
         Assert.NotEqual("Sam", drafted, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>A role whose only suggested Name is a man's name, drawn a picture of a woman, is not named that: the Name fits the picture, and the same role with a man's picture keeps its suggestion.</summary>
+    [Theory]
+    [InlineData("woman", false)]
+    [InlineData("man", true)]
+    public async Task Hire_SuggestedNameAgainstDrawnPicture_NameFitsThePicture(string pictureGender, bool keepsSuggestion)
+    {
+        using Fixture fixture = new(typeCount: 3, tutorSuggestedName: "Omar");
+        fixture.Library.Gender = pictureGender;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Tutor']").ClickAsync());
+
+        string drafted = cut.Find(".roster-name").TextContent.Trim();
+        Assert.Equal(keepsSuggestion, string.Equals("Omar", drafted, StringComparison.Ordinal));
+        Assert.True(AgentNamePool.Fits(drafted, pictureGender), drafted);
+    }
+
     /// <summary>
     /// The Human's Alias is skipped too. The pool is arranged so the Human's Alias is the only free pool Name (every
     /// other Name belongs to an Agent), which makes the draw deterministic: the unfixed draw can only return the Alias,
@@ -2301,10 +2321,13 @@ public sealed class BuildTeamTests
     {
         public List<string> Reads { get; } = [];
 
+        /// <summary>The gender every picture of the library shows.</summary>
+        public string Gender { get; set; } = "man";
+
         public Task<AvatarLibraryLoadResult> LoadAsync(CancellationToken cancellationToken)
         {
             string[] files = ["lib-1.png", "lib-2.png", "lib-3.png"];
-            AvatarCatalog catalog = new(files.Select(static file => new LibraryAvatar(file, "fair", "man", [])));
+            AvatarCatalog catalog = new(files.Select(file => new LibraryAvatar(file, "fair", this.Gender, [])));
             return Task.FromResult(new AvatarLibraryLoadResult(catalog, 0, false));
         }
 
