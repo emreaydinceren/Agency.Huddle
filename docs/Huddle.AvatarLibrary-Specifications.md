@@ -13,7 +13,7 @@ ADR-0019 already built, so nothing downstream of the picker changes.
 
 > [!NOTE]
 > **The bundled library changed on 2026-11-11.** It was 324 illustrated people across about 40
-> professions. It is now 126 pixel-art people, all with the one profession `Pixel Avatar`, written
+> professions. It is now 252 pixel-art people, all with the one profession `Pixel Avatar`, written
 > by `tools/avatar-pixel-art/generate.py` (§5.3). The picker did not change then, and the use cases
 > and mocks kept the professions of the illustrated set until the next note.
 
@@ -63,7 +63,7 @@ They open a dialog, narrow the library's pictures to a handful, and click one.
 
 | # | Situation | What happens |
 | --- | --- | --- |
-| L1 | The Human clicks an Agent's avatar to open the **Avatar** window, chooses **An image**, and presses **Choose from library** | A dialog opens over the Avatar window showing the first 48 of the library's pictures (126 in the bundled one) and the filters |
+| L1 | The Human clicks an Agent's avatar to open the **Avatar** window, chooses **An image**, and presses **Choose from library** | A dialog opens over the Avatar window showing the first 48 of the library's pictures (252 in the bundled one) and the filters |
 | L2 | They press **Tan** | Only avatars whose `skin_tone` is `tan` or `brown` remain |
 | L3 | They type `blond` | Only avatars with a tag word starting `blond` remain (`blonde hair`) |
 | L4 | *Removed 2026-11-12* | Pressed a profession chip; there are no professions |
@@ -100,7 +100,7 @@ They open a dialog, narrow the library's pictures to a handful, and click one.
 
 ```text
 Team:AvatarLibrary:Dir ──► folder ├─ master.json            read when the dialog opens, then dropped
-                                  └─ <name>.png × 126       served as-is, never held in memory
+                                  └─ <name>.png × 252       served as-is, never held in memory
 
  AvatarEditorDialog (from AgentProfileCard) / Appearance.razor
         │  "Choose from library"   (only if AvatarLibraryLocator.IsConfigured)
@@ -142,9 +142,9 @@ shorter accessible name (§6.6).
 
 | `skin_tone` | Group | Count today |
 | --- | --- | --- |
-| `fair`, `light` | **Light** | 42 (all `fair`) |
-| `tan`, `brown` | **Tan** | 42 (all `tan`) |
-| `dark` | **Dark** | 42 |
+| `fair`, `light` | **Light** | 84 (all `fair`) |
+| `tan`, `brown` | **Tan** | 84 (all `tan`) |
+| `dark` | **Dark** | 84 |
 
 The mapping lives in code (`SkinGroups`), not in `master.json`. An unrecognised or missing
 `skin_tone` belongs to no group, so it appears only under **All**.
@@ -152,11 +152,12 @@ The mapping lives in code (`SkinGroups`), not in `master.json`. An unrecognised 
 ### 5.3 Images
 
 PNG, 256 × 256, with a transparent background, each well under `AvatarImage.MaxBytes` (512 000);
-the whole bundled library is about 150 KB. Each picture is 32 × 32 pixel art scaled 8 times with
+the whole bundled library is about 300 KB. Each picture is 32 × 32 pixel art scaled 8 times with
 nearest-neighbour. `tools/avatar-pixel-art/generate.py` writes every PNG and `master.json` from
-code, byte-identically on every run: three avatars for each gender × skin × outfit colour, with
-hair colour (blonde, brown, black, red) weighted by skin, and hair length (short, medium, long, and
-for men a shaved head), glasses and, for men, facial hair (a mustache, a full beard with one, a goatee,
+code, byte-identically on every run: six for each gender × skin × outfit colour (252), dealt so that every hair colour the skin allows
+appears in each hair length (short, medium, long) with and without glasses, per gender and skin, and
+for men a shaved head with and without glasses; the rest is weighted by skin (hair colour: blonde,
+brown, black, red), with glasses and, for men, facial hair (a mustache, a full beard with one, a goatee,
 or a goatee with a mustache) spread by fixed ratios. Its README says how to change the
 set.
 
@@ -357,7 +358,7 @@ upload button. It appears only in the **An image** choice, and only when a libra
 +------------------------------------------------------------------+
 ```
 
-**M2 — Just opened, nothing chosen.** The dialog, 126 results, 48 shown.
+**M2 — Just opened, nothing chosen.** The dialog, 252 results, 48 shown.
 
 ```text
 +- Choose an avatar ------------------------------------------- X -+
@@ -365,11 +366,11 @@ upload button. It appears only in the **An image** choice, and only when a libra
 |  Search      [ type a tag, for example beard ............... ]   |
 |                                                                  |
 |  Tags                                                            |
-|  (glasses) (no-glasses) (black hair) (brown hair) (short hair)   |
-|  (medium hair) (long hair) (mustache) (blue glasses)             |
-|  (red glasses) (silver glasses) (beige top)     Show all (23)    |
+|  (glasses) (no-glasses) (short hair) (black hair) (long hair)    |
+|  (medium hair) (brown hair) (mustache) (blonde hair)             |
+|  (blue glasses) (red glasses) (silver glasses)  Show all (23)    |
 |                                                                  |
-|  126 of 126                                        [ Clear all ] |
+|  252 of 252                                        [ Clear all ] |
 | ---------------------------------------------------------------- |
 |  (o) (o) (o) (o) (o) (o) (o) (o) (o) (o) (o) (o)                 |
 |  (o) (o) (o) (o) (o) (o) (o) (o) (o) (o) (o) (o)                 |
@@ -389,10 +390,10 @@ unselected chips follow and have not moved, hidden or changed (D-5).
 |  Search      [ long ......................................... ]   |
 |                                                                  |
 |  Tags                                                            |
-|  [black hair x] [glasses x] (no-glasses) (brown hair)            |
-|  (short hair) (medium hair) (long hair) ...     Show all (23)    |
+|  [black hair x] [glasses x] (no-glasses) (short hair)            |
+|  (long hair) (medium hair) (brown hair) ...     Show all (23)    |
 |                                                                  |
-|  3 of 126                                          [ Clear all ] |
+|  3 of 252                                          [ Clear all ] |
 | ---------------------------------------------------------------- |
 |  (o) {o} (o) (o)                                                 |
 +------------------------------------------------------------------+
@@ -401,7 +402,7 @@ unselected chips follow and have not moved, hidden or changed (D-5).
 **M4 — Nothing matches.** The chips and **Clear all** stay, so the Human can undo.
 
 ```text
-|  0 of 126                                          [ Clear all ] |
+|  0 of 252                                          [ Clear all ] |
 | ---------------------------------------------------------------- |
 |                     No avatars match.                            |
 |             Remove a chip or press Clear all.                    |
@@ -506,7 +507,7 @@ to update.
 ## 9. Open items
 
 None blocking. To confirm at build time: the nested-dialog behaviour (6.6, task 6). The tag cloud
-cap, first set at 40, is 12 since the pixel-art library (21 tags).
+cap, first set at 40, is 12 since the pixel-art library (23 tags).
 
 ## 10. Decisions
 

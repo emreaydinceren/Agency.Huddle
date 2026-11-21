@@ -4802,7 +4802,7 @@ File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avat
 
 ### AVATARLIB-03 — The button appears only under **An image**, and the dialog opens at 48 of 126 (L1, M1, M2)
 
-File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-126-l1-m1-m2)
+File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-252-l1-m1-m2)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -4942,7 +4942,7 @@ File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avat
 
 ### AVATARLIB-24 — Real library, first look: 126 pictures, each the right size and shape
 
-File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-24--real-library-first-look-126-pictures-each-the-right-size-and-shape)
+File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-24--real-library-first-look-252-pictures-each-the-right-size-and-shape)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
