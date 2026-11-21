@@ -71,6 +71,23 @@ public sealed class QuestionCardTests
         Assert.Equal(4, cut.FindAll("button[aria-pressed]").Count);
     }
 
+    /// <summary>A Question's options sit side by side in a row that wraps, the way a terminal lists choices, rather than one per line.</summary>
+    [Fact]
+    public async Task Options_AreARowThatWraps()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        using Fixture fixture = await Fixture.CreateAsync(ct);
+        (Room room, User coach) = await fixture.RoomWithCoachAsync(ct);
+        _ = fixture.Questions.TryPut(Fixture.Card(room, coach, new Question("Which day?", ["Sunday", "Saturday", "Friday evening"], QuestionKind.SingleSelect)));
+        await using MudBunitContext ctx = new();
+        fixture.RegisterInto(ctx);
+
+        IRenderedComponent<QuestionCard> cut = RenderCard(ctx, room.Id);
+
+        IElement options = cut.Find(".question-card-options");
+        Assert.Equal((true, true), (options.ClassList.Contains("flex-row"), options.ClassList.Contains("flex-wrap")));
+    }
+
     /// <summary>§6.7: Send is disabled until every single select has a choice and every multi select has at least one.</summary>
     [Fact]
     public async Task Send_DisabledUntilEveryQuestionIsAnswered()

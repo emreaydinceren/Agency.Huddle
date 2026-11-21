@@ -243,6 +243,7 @@
             </div>
         </div>
     }
+    @this.Footer
 </div>
 
 @code {
@@ -288,6 +289,13 @@
     /// </summary>
     [Parameter]
     public IReadOnlyCollection<string> StoppingAgentIds { get; set; } = [];
+
+    /// <summary>
+    /// What the Room shows after the last Draft, inside the scrolling list: a card about the exchange just above it (the
+    /// Question card), which scrolls with the Transcript instead of taking height from it.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Footer { get; set; }
 
     /// <summary>Raised when the Human clicks Stop beside a live Draft.</summary>
     [Parameter]

@@ -628,8 +628,9 @@ card's rules lived in `ElicitationCard.razor.css`, and Blazor's CSS isolation st
 HTML elements written in the component's own markup, so `::deep .elicitation-card` (a `MudPaper` root with
 Mud components inside) compiled to a selector with no scoped ancestor and never matched: the card had no
 height limit, and a form of eight fields was taller than the window and pushed Send and the composer off the
-page. Its rules are now in `app.css` (capped at half the window, the fields scroll, the actions stay in view),
-the scoped file is gone, and `MudBlazorImplementation.md` already said to do this. Second, **pre-existing**:
+page. Its rules are now in `app.css`, the scoped file is gone (the card was then capped at half the window with
+its fields scrolling inside it; since 2026-11-21 both cards sit at the end of the Transcript and scroll with it,
+so the cap and the inner scroll are gone), and `MudBlazorImplementation.md` already said to do this. Second, **pre-existing**:
 the Room's own column had no `min-height: 0`, so a Transcript taller than the window grew the column past it,
 `.main-column` clipped the top, and `.message-list` never got a bounded height to scroll in, so the header and
 every earlier Message were unreachable by the Human. It now shrinks and the message list scrolls

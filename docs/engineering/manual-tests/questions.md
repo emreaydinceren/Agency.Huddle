@@ -37,7 +37,8 @@ Run [`P-BUILD`](common.md#p-build) then `P-LAUNCH-PAID` from [Common procedures]
    the card offers no `low` for Haiku, leave Effort on `Model default` and note it in the result.
 2. The tool is offered to **every** Agent, so no Skill is needed. An Agent's tool descriptions are
    read when its session starts: an Agent started before this build must be restarted from its card.
-3. "The card" means the panel headed *"<Name> is asking"* between the Transcript and the composer.
+3. "The card" means the panel headed *"<Name> is asking"* at the end of the Transcript, under the last
+   Message; it scrolls with the conversation.
    "The framing" is the sentence the asker writes in the same Turn, saying why it is asking. **Two
    different cards carry that header**, and `AdvertiseElicitation` defaults to `true`, so the model may
    reach for either (`systemPrompt.askHuman` says `AskUserQuestion` also works,

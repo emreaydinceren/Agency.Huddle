@@ -38,33 +38,33 @@ public sealed class RoomLayoutSourceTests
     }
 
     /// <summary>
-    /// The Elicitation card is capped at half the window, so a long form cannot push Send, Skip and the
-    /// composer off the page.
+    /// The Elicitation card sits at the end of the Transcript and scrolls with it, so neither the card nor its fields is a
+    /// scroll box of its own: the 50vh cap and the inner scroll belonged to the strip above the Composer, where a long
+    /// form would have pushed the Composer off the page.
     /// </summary>
     [Fact]
-    public void AppCss_ElicitationCard_IsCappedAtHalfTheWindow()
+    public void AppCss_ElicitationCard_HasNoHeightCapOrInnerScroll()
     {
-        string body = CssText.RuleBody(CssText.AppCss(CssNewlines.AsIs), ".elicitation-card");
+        string css = CssText.StripComments(CssText.AppCss(CssNewlines.AsIs));
+        string fields = CssText.RuleBody(css, ".elicitation-card-fields");
 
-        Assert.Contains("max-height: 50vh;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("display: flex;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("flex-direction: column;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.DoesNotMatch(@"\.elicitation-card\s*\{[^}]*max-height", css);
+        Assert.DoesNotContain("overflow-y", fields, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
     /// <summary>
-    /// The fields scroll inside the capped card while the actions stay in view. <c>min-height: 0</c> is
-    /// what lets the flex child shrink below its content and scroll instead of overflowing the card.
+    /// An Elicitation card's fields are set off from each other by the same hairline as the Question card's Questions, and its
+    /// Send and Dismiss are the same right-aligned strip on the Transcript's wash.
     /// </summary>
     [Fact]
-    public void AppCss_ElicitationCard_FieldsScrollAndActionsStayPut()
+    public void AppCss_ElicitationCard_HairlineBetweenFieldsAndActionStrip()
     {
         string css = CssText.AppCss(CssNewlines.AsIs);
-        string fields = CssText.RuleBody(css, ".elicitation-card-fields");
-        string actions = CssText.RuleBody(css, ".elicitation-card .agent-card-actions");
+        string actions = CssText.RuleBodyInList(css, ".elicitation-card .agent-card-actions");
 
-        Assert.Contains("overflow-y: auto;", fields, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("min-height: 0;", fields, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("flex: 0 0 auto;", actions, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("border-top: 1px solid var(--ink-line);", CssText.RuleBody(css, ".elicitation-card-field + .elicitation-card-field"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("justify-content: flex-end;", actions, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("width: 100%;", CssText.RuleBodyInList(css, ".message-list > .mud-paper.elicitation-card"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
     /// <summary>
@@ -145,6 +145,42 @@ public sealed class RoomLayoutSourceTests
 
         Assert.Contains("margin-top: 12px;", CssText.RuleBody(css, ".question-card-question"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
         Assert.Contains("flex: 1 1 auto;", CssText.RuleBody(css, ".question-card-rank-label"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
+    /// <summary>
+    /// A hairline in the Transcript's line colour separates one Question from the next, and the card, now at the end of the
+    /// Transcript, fills the list's padded 760px column instead of keeping the 48px inset it has between strips.
+    /// </summary>
+    [Fact]
+    public void AppCss_QuestionCard_HairlineBetweenQuestionsAndFullColumnInTranscript()
+    {
+        string css = CssText.AppCss(CssNewlines.AsIs);
+
+        Assert.Contains("border-top: 1px solid var(--ink-line);", CssText.RuleBody(css, ".question-card-question + .question-card-question"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("width: 100%;", CssText.RuleBodyInList(css, ".message-list > .mud-paper.question-card"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
+    /// <summary>
+    /// An 18px Team mark (a room row's scope, the Feed's Team chip) takes the inner radius step: the card radius is a third
+    /// of its side and drew it as a circle, which reads as a person.
+    /// </summary>
+    [Fact]
+    public void AppCss_SmallTeamAvatar_TakesTheInnerRadius()
+    {
+        string css = CssText.AppCss(CssNewlines.AsIs);
+
+        Assert.Contains("border-radius: var(--hu-radius-inner);", CssText.RuleBodyInList(css, ".mud-avatar.avatar-square.room-scope-avatar:not(.avatar-sharp)"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("border-radius: var(--hu-radius-inner);", CssText.RuleBodyInList(css, ".mud-avatar.avatar-square.feed-team-avatar:not(.avatar-sharp)"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
+    /// <summary>The Question card's Send and Dismiss are a right-aligned footer strip on the Transcript's wash, not a left-aligned row like the options.</summary>
+    [Fact]
+    public void AppCss_QuestionCardActions_AreARightAlignedTintedStrip()
+    {
+        string body = CssText.RuleBodyInList(CssText.AppCss(CssNewlines.AsIs), ".question-card .agent-card-actions");
+
+        Assert.Contains("justify-content: flex-end;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("background: var(--ink-wash);", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
     /// <summary>

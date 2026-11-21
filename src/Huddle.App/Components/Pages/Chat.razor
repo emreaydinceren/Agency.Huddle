@@ -105,7 +105,20 @@ else
             RoomId="@this.room.Id"
             TargetMessageId="@this.Message"
             OnJumped="this.OnJumpedAsync"
-            OnStop="this.StopDraftAsync" />
+            OnStop="this.StopDraftAsync">
+            <Footer>
+                @* Questions an Agent is waiting on (Questions spec §6.7), at the end of the Transcript: it is about the exchange
+                   just above it, and a card of several Questions is tall, so it scrolls with the Transcript rather than taking
+                   height from it between the list and the Composer. A component with its own RoomEvents subscriptions, and the
+                   same leading-@ RoomId rule as ProposalCard. *@
+                <QuestionCard RoomId="@this.room.Id" />
+                @* Forms an Agent's tool asked the Human to fill in (elicitation bridge, E-5): AskUserQuestion, the refusal
+                   dialog, an MCP server's form. Every waiting card of the Room, in arrival order, at the end of the Transcript
+                   for the same reason as the Question card. Same leading-@ RoomId rule - a missing @ passes the literal text
+                   and fails only on screen. *@
+                <ElicitationCard RoomId="@this.room.Id" />
+            </Footer>
+        </MessageList>
         @* Same slot as the budget prompt below, and for the same reason: this is the thing you need
            to read before the composer, not after. Rendered inline rather than as a component for the
            same reason the budget prompt is - a string Parameter missing its leading @ passes the
@@ -158,15 +171,6 @@ else
         <SprintProposalCard RoomId="@this.room.Id" />
         @* Changes a retro agent proposed (RT-5), shown in the proposer's room; Accept makes the edit. *@
         <RetroProposalCard RoomId="@this.room.Id" />
-        @* Questions an Agent is waiting on (Questions spec §6.7), beside the Proposal for the same
-           reason: it is about the exchange just above it. A component with its own RoomEvents
-           subscriptions, and the same leading-@ RoomId rule as ProposalCard. *@
-        <QuestionCard RoomId="@this.room.Id" />
-        @* Forms an Agent's tool asked the Human to fill in (elicitation bridge, E-5): AskUserQuestion, the
-           refusal dialog, an MCP server's form. Every waiting card of the Room, in arrival order, from a
-           component with its own RoomEvents subscription, and the same leading-@ RoomId rule as
-           ProposalCard and QuestionCard - a missing @ passes the literal text and fails only on screen. *@
-        <ElicitationCard RoomId="@this.room.Id" />
         @* Messages waiting for an Agent that is busy, offline or held (Turn Queue spec §5.9, C14). A component with its own
            RoomEvents subscription, and the same leading-@ RoomId rule as the cards above. The Agents with a Draft are passed in:
            a Draft has its own Stop, so those rows offer no Don't answer. *@
