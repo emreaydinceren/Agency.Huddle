@@ -755,7 +755,7 @@ stray URL.
 > the Team by Team, *No team* last; the one picked joins on save (the Team is added to its `teams:` line) and keeps
 > its other Teams. *From scratch* opens a blank New agent card (`AgentProfileCard` as a draft, no Teams field) whose
 > draft is hired into the Team on save. The Agents page is gone, so these are how an existing Agent joins a Team. It shows the role
-> cards (220px wide, two scrolling rows in `.role-grid`; the description clamps to three lines; Add is a small
+> cards (220px wide, two scrolling rows in `.role-grid`; the whole description shows, unclamped; every card is as tall as the tallest; Add is a small
 > outlined button at the bottom left with *Suggested* to its right) and a roster of the members (a 40px
 > avatar carrying the presence badge, no status dot beside the name; the name at 14px/600, the role at 13px, *Member*,
 > *New* or *1 skill* as meta text; Edit, Message and a Remove menu with *Remove from Team* and *Delete Agent* on
