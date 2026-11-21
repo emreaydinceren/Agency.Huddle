@@ -4,6 +4,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -2305,6 +2306,219 @@ public sealed class BuildTeamTests
         string drafted = cut.Find(".roster-name").TextContent.Trim();
         Assert.NotEqual(humanAlias, drafted, StringComparer.OrdinalIgnoreCase);
         Assert.Matches(@"^.+ \d+$", drafted);
+    }
+
+    /// <summary>Drafts one Agent per role named, on a blank Team called Garden, and returns the page.</summary>
+    private static async Task<IRenderedComponent<ContainerFragment>> RenderWithDraftsAsync(MudBunitContext ctx, params string[] roles)
+    {
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        foreach (string role in roles)
+        {
+            await cut.InvokeAsync(() => cut.Find($"[aria-label='Add {role}']").ClickAsync());
+        }
+
+        return cut;
+    }
+
+    /// <summary>Opens the first draft's name editor, types <paramref name="typed"/> and presses <paramref name="key"/> in the field.</summary>
+    private static async Task RenameFirstAsync(IRenderedComponent<ContainerFragment> cut, string typed, string key)
+    {
+        await cut.InvokeAsync(() => cut.Find(".roster-name-button").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").InputAsync(typed));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new KeyboardEventArgs { Key = key }));
+    }
+
+    /// <summary>At rest a new draft's name is a button that says "Rename"; clicking it swaps it for a field holding the name, and the avatar is a quiet button, not the Settings pair of pencil and text button.</summary>
+    [Fact]
+    public async Task Roster_NewDraftName_IsAButtonThatOpensAField()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name").TextContent.Trim();
+
+        IElement button = cut.Find("button.roster-name");
+        Assert.Equal($"Rename {name}", button.GetAttribute("aria-label"));
+        Assert.Equal("Rename", button.GetAttribute("title"));
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+        Assert.Empty(cut.FindAll(".avatar-edit-column"));
+        await cut.InvokeAsync(() => button.ClickAsync());
+
+        Assert.Equal(name, cut.Find(".roster-name-edit input").GetAttribute("value"));
+        Assert.Empty(cut.FindAll("button.roster-name"));
+    }
+
+    /// <summary>Enter with a new name renames the draft: the card shows it and the field is gone.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_EnterKeepsTheNewName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+
+        await RenameFirstAsync(cut, "  Zelda Quill ", "Enter");
+
+        Assert.Equal("Zelda Quill", cut.Find(".roster-name").TextContent.Trim());
+        Assert.Equal("Rename Zelda Quill", cut.Find("button.roster-name").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>Escape cancels the edit and the old name stays.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_EscapeRestoresTheOldName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "Zelda Quill", "Escape");
+
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>A blur with a valid name commits it, as Enter does.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_BlurCommitsAValidName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        await cut.InvokeAsync(() => cut.Find(".roster-name-button").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").InputAsync("Zelda Quill"));
+
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").BlurAsync());
+
+        Assert.Equal("Zelda Quill", cut.Find(".roster-name").TextContent.Trim());
+    }
+
+    /// <summary>A blank name is refused on Enter with "An Agent needs a Name.", the field stays open, and a blur then puts the old name back.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_BlankIsRefused_AndBlurCancels()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name-button").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "   ", "Enter");
+
+        Assert.Equal("An Agent needs a Name.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").BlurAsync());
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>The Human's own name is refused with the Agent card's wording, and the draft keeps its name.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_TheHumansOwnNameIsRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.ExtraServices = services => services.AddSingleton<IHumanIdentity>(new AliasedHumanIdentity("Zed Human"));
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name-button").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "zed human", "Enter");
+
+        Assert.Equal("'zed human' is your own name. Choose another for this Agent.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+    }
+
+    /// <summary>A name an existing Agent already has is refused, ignoring case.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_AnExistingAgentsNameIsRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        _ = fixture.Personas.Add(new PersonaIdentity("Taken Name", "Other", "taken", Teams: []), "You are other.");
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name-button").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "TAKEN name", "Enter");
+
+        Assert.Equal("An Agent with that Name exists.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+    }
+
+    /// <summary>Another draft's name is refused too, so two drafts cannot end up with one name.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_AnotherDraftsNameIsRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper", "Tutor");
+        string[] names = [.. cut.FindAll("button.roster-name").Select(static button => button.TextContent.Trim())];
+
+        await RenameFirstAsync(cut, names[1].ToUpperInvariant(), "Enter");
+
+        Assert.Equal("An Agent with that Name exists.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>A member who already exists on the Team has no rename control: renaming a hired Agent is another operation.</summary>
+    [Fact]
+    public async Task Roster_ExistingMember_HasNoRenameOrAvatarControl()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.Personas.Add(new PersonaIdentity("Ada", "Lead", "ada", Teams: ["Garden"], Role: new RoleRef("t01", "tutor", "1.0.0")), "You lead.", "sonnet", "high");
+        fixture.Catalog.Teams = [new TeamSummary("Garden", [], ["Ada"], true) { TeamType = new VersionedRef("t01", "1.0.0"), Manager = "Ada" }];
+        fixture.Folders.UpdateResult = true;
+        fixture.Folders.ReadResult = new TeamFile(new VersionedRef("t01", "1.0.0"), "Ada", null, null, string.Empty);
+        await using MudBunitContext ctx = fixture.NewContext();
+        AddProfiles(ctx, new FakeModelCatalog());
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Garden");
+
+        Assert.Equal("Ada", Assert.Single(cut.FindAll(".roster-name")).TextContent.Trim());
+        Assert.Empty(cut.FindAll("button.roster-name"));
+        Assert.Empty(cut.FindAll(".roster-avatar-button"));
+    }
+
+    /// <summary>A new draft's avatar is a button named for the Agent that opens the avatar editor, holding what it picks until Approve.</summary>
+    [Fact]
+    public async Task Roster_NewDraftAvatar_OpensTheAvatarEditor()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        AvatarLibraryPickSupport.RegisterUnconfigured(ctx.Services);
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name").TextContent.Trim();
+
+        IElement avatar = cut.Find("button.roster-avatar-button");
+        Assert.Equal($"Change avatar for {name}", avatar.GetAttribute("aria-label"));
+        Assert.Equal("Change avatar", avatar.GetAttribute("title"));
+        Assert.Empty(cut.FindComponents<AvatarEditorDialog>());
+        await AgentProfileCardTestSupport.ClickAsync(cut, () => cut.Find("button.roster-avatar-button"));
+
+        cut.WaitForElement(AgentProfileCardTestSupport.EditorDialog);
+        Assert.Single(cut.FindComponents<AvatarEditorDialog>());
+        Assert.Equal("Written when you save the agent.", cut.Find(".avatar-editor-dialog .mud-typography-caption").TextContent.Trim());
+    }
+
+    /// <summary>Cancelling the avatar editor leaves the draft as it was.</summary>
+    [Fact]
+    public async Task Roster_NewDraftAvatar_CancelChangesNothing()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        AvatarLibraryPickSupport.RegisterUnconfigured(ctx.Services);
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string before = cut.Find(".roster-card .agent-avatar, .roster-card .roster-avatar").OuterHtml;
+        await AgentProfileCardTestSupport.ClickAsync(cut, () => cut.Find("button.roster-avatar-button"));
+        cut.WaitForElement(AgentProfileCardTestSupport.EditorDialog);
+
+        await AgentProfileCardTestSupport.ClickButtonAsync(cut, "Cancel");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<AvatarEditorDialog>()));
+        Assert.Equal(before, cut.Find(".roster-card .agent-avatar, .roster-card .roster-avatar").OuterHtml);
     }
 
     private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx)

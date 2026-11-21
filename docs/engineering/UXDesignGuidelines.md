@@ -417,7 +417,7 @@ feature's name. A new rule goes in the file of the feature it styles, after the 
 | `.composer-box` | The Composer's box: the Transcript's 760px column, centred |
 | `.page-reading`, `.settings-page` | A reading page's `MudContainer`: left-aligned, with no auto margins; Settings also caps its content at 960px |
 | `.page-header-titles`, `.page-header-subtitle` | `PageHeader`'s title and its stacked 13px subtitle |
-| `.title-inline-edit` | An inline edit of a title at h5 size and weight, outline only |
+| `.title-inline-edit` | An inline edit of a title at h5 size and weight, outline only; `.roster-name-edit` beside it sets the roster card's name size |
 | `.task-detail-groups`, `.task-detail-group`, `.task-detail-props`, `.task-detail-prop` | The drawer form: a size container, then groups of label-and-value rows that go two columns at 368px |
 | `.task-detail-footer-meta` | The Task form's Created, Updated and Closed line at the bottom (12px secondary) |
 | `.task-card`, `.task-card-header`, `.task-card-title`, `.task-card-id` | A Board card (12px padding, 1px Line border), its ID-and-priority row, its three-line 14px/600 title and its 12px ID |

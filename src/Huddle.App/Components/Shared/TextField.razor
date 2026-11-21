@@ -137,6 +137,10 @@
     /// <returns>A task that completes when the focus call returns; completed at once before the first render.</returns>
     public ValueTask FocusAsync() => this.field?.FocusAsync() ?? ValueTask.CompletedTask;
 
+    /// <summary>Selects the text in the field, as an inline rename does when it opens.</summary>
+    /// <returns>A task that completes when the select call returns; completed at once before the first render.</returns>
+    public ValueTask SelectAsync() => this.field?.SelectAsync() ?? ValueTask.CompletedTask;
+
     /// <inheritdoc />
     protected override void OnParametersSet() =>
         FieldAttributes.RequireName(nameof(TextField), this.Label, this.AriaLabel, this.UserAttributes);

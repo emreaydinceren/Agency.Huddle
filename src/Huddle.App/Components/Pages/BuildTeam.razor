@@ -213,7 +213,9 @@
                             bool badged = this.IsBadgedManager(draft);
                             <ProfileCard @key="draft.Key" ListItem="true" Profile="@this.ProfileOf(draft)" Manager="@badged" Existing="@draft.Existing"
                                          OnCheckSignIn="@(() => this.CheckSignInAgainAsync(draft.Adapter))" CheckingSignIn="@this.signInChecking.Contains(draft.Adapter ?? string.Empty)"
-                                         Membership="@this.MembershipOf(draft)" RemovingText="@RemovingTextOf(deleting, departing)">
+                                         Membership="@this.MembershipOf(draft)" RemovingText="@RemovingTextOf(deleting, departing)"
+                                         OnRename="@(!draft.Existing && !removing ? (name => this.RenameDraft(draft.Key, name)) : null)"
+                                         OnAvatarEdit="@(!draft.Existing && !removing ? EventCallback.Factory.Create(this, () => this.EditDraftAvatarAsync(draft.Key)) : default)">
                                 <Actions>
                                     @if (removing)
                                     {
@@ -1481,6 +1483,65 @@
             }),
         };
         _ = await this.Dialogs.ShowAsync<AgentProfileCard>("Edit draft", parameters, AgentProfileCard.Options);
+    }
+
+    /// <summary>Renames a new draft from its card, when the Name passes the same check as the Agent card's Save; nothing is written to the Agents.</summary>
+    /// <param name="key">The draft's key.</param>
+    /// <param name="name">The Name typed, trimmed.</param>
+    /// <returns>Why the Name is refused, or <see langword="null"/> when the draft took it.</returns>
+    private string? RenameDraft(string key, string name)
+    {
+        int index = this.drafts.FindIndex(candidate => string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        if (index < 0)
+        {
+            return null;
+        }
+
+        IEnumerable<string> taken = this.Personas.Entries.Select(static entry => entry.Name)
+            .Concat(this.drafts.Where(other => !string.Equals(other.Key, key, StringComparison.Ordinal)).Select(static other => other.Name));
+        string? refusal = DraftNameCheck.Refusal(name, this.Human, taken);
+        if (refusal is null)
+        {
+            this.drafts[index] = this.Rechecked(this.drafts[index] with { Name = name });
+
+            // The card calls this directly rather than through an EventCallback, so nothing re-renders the page for it.
+            this.StateHasChanged();
+        }
+
+        return refusal;
+    }
+
+    /// <summary>Opens the avatar editor on a new draft; Apply puts the avatar and any image back on the draft, held until Approve, and Cancel changes nothing.</summary>
+    /// <param name="key">The draft's key.</param>
+    private async Task EditDraftAvatarAsync(string key)
+    {
+        DraftMember? draft = this.drafts.Find(candidate => string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        if (draft is null)
+        {
+            return;
+        }
+
+        DialogParameters<AvatarEditorDialog> parameters = new()
+        {
+            { dialog => dialog.Name, draft.Name },
+            { dialog => dialog.Current, draft.Avatar },
+            { dialog => dialog.PendingImage, draft.Image },
+            { dialog => dialog.PendingImageExtension, draft.ImageExtension },
+            { dialog => dialog.Deferred, true },
+        };
+
+        IDialogReference reference = await this.Dialogs.ShowAsync<AvatarEditorDialog>(null, parameters, AvatarEditorDialog.Options);
+        DialogResult? result = await reference.Result;
+        if (result is null || result.Canceled || result.Data is not AvatarEditorResult edited)
+        {
+            return;
+        }
+
+        int index = this.drafts.FindIndex(candidate => string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        if (index >= 0)
+        {
+            this.drafts[index] = this.drafts[index] with { Avatar = edited.Avatar, Image = edited.PendingImage, ImageExtension = edited.PendingImageExtension };
+        }
     }
 
     /// <summary>The new drafts as Agents to write: a draft that fills one of the type's roles carries that role, up to the role's limit per Team, counting the members who keep it.</summary>
