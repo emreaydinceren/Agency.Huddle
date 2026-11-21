@@ -1246,17 +1246,16 @@
    message and Send / Skip stay in view; the other half is left for the Transcript above and the
    composer below. min-height: 0 is what lets a flex child shrink below its content and scroll
    instead of overflowing. */
-.elicitation-card {
-    display: flex;
-    flex-direction: column;
-    max-height: 50vh;
-}
-
+/* The card sits at the end of the Transcript (MessageList's Footer) and scrolls with it, so it has no height cap and no
+   scroll box of its own: a long form is read by scrolling the conversation, as on the Question card. */
 .elicitation-card-fields {
     margin-top: 12px;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
+}
+
+/* A hairline between two fields, so where one question ends and the next begins is plain. */
+.elicitation-card-field + .elicitation-card-field {
+    padding-top: 12px;
+    border-top: 1px solid var(--ink-line);
 }
 
 /* Every Agent card sits in the Transcript's 760px column and is outlined in an Edge, like the notices and the Composer:
@@ -1272,10 +1271,6 @@
 /* An agent card's actions row sits below its body. */
 .agent-card-actions {
     margin-top: 12px;
-}
-
-.elicitation-card .agent-card-actions {
-    flex: 0 0 auto;
 }
 
 /* A connector call's arguments (Agent Connectors spec 8.4): the Agent's words, shown as plain text in a bounded, scrollable box. */
@@ -1353,16 +1348,47 @@
    a plain div the component writes itself; reshaping that div would have dropped them without a test
    failing. A global rule depends on nothing but the class name.
 
-   No var() and no colour here: nothing on this card carries a colour or typography of its own, so
-   ThemeSourceTests has nothing to object to. */
+   The one colour here is the hairline between Questions, the Transcript's own --ink-line, as on the day separator. */
+
+/* The card sits at the end of the Transcript (MessageList's Footer), so it scrolls with the conversation. The list already
+   pads its 760px column, so the card takes the column's full width rather than the 48px inset it has between strips. */
+.message-list > .mud-paper.question-card,
+.message-list > .mud-paper.elicitation-card {
+    width: 100%;
+    margin-block: 16px 0;
+}
+
+/* Send and Dismiss are a footer strip, not one more row of buttons under the options: tinted with the Transcript's wash,
+   set off by the same hairline as the Questions, running to the card's edges (it cancels the card's 12px padding), and
+   right-aligned so they read as the card's verdict rather than another answer. The markup keeps the primary first. The
+   card clips the strip to its rounded corners. The Elicitation card's Send and Dismiss are the same strip. */
+.mud-paper.question-card,
+.mud-paper.elicitation-card {
+    overflow: hidden;
+}
+
+.question-card .agent-card-actions,
+.elicitation-card .agent-card-actions {
+    justify-content: flex-end;
+    margin: 12px -12px -12px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--ink-line);
+    background: var(--ink-wash);
+}
 
 /* Each Question is set off from the one above (the first from the card's header). */
 .question-card-question {
     margin-top: 12px;
 }
 
-/* The options are a column of one-line 28px answer rows, flush left, the same height as the Dismiss and
-   Send buttons beside them (a Small button is 28px, so the card has one button height); an option keeps the case the
+/* A hairline between two Questions, so where one ends and the next begins is plain. */
+.question-card-question + .question-card-question {
+    padding-top: 12px;
+    border-top: 1px solid var(--ink-line);
+}
+
+/* The options are one-line 28px answer buttons in a row that wraps, flush left, the same height as the Dismiss and
+   Send buttons below them (a Small button is 28px, so the card has one button height); an option keeps the case the
    Agent wrote instead of MudBlazor's button default. They sit 12px under the question, as the question sits 12px
    under the card's title. */
 .question-card-options {
