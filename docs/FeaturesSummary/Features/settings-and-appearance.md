@@ -24,7 +24,8 @@ This page reports only. It sets no budgets or limits.
 ## Change what Huddle says to models
 
 Every piece of text sent to a model can be changed in **Settings > Prompts**, and changes apply without a
-restart. Each change is one file in the **Prompts** root, and deleting the file restores the default.
+restart. Pick a prompt from the list on the left and edit it on the right. Each change is one file in the **Prompts**
+root, and deleting the file restores the default.
 
 ## Find the rest
 
@@ -36,10 +37,9 @@ restart. Each change is one file in the **Prompts** root, and deleting the file 
 | **Spending** | Reported cost |
 | **Appearance** | Themes and accent colour |
 | **Needs You level** | How much of the Teams' work waits for you |
-| **Personas** | Agent definitions |
 | **Skills** | Skills, Packs and Sources |
 | **Team types** | Built-in and custom types, and any **Problems** |
-| **Library** | Pinned folders |
+| **Library** | Pinned folders, and where Agent definitions are stored |
 | **Sessions** | How much an Agent rereads when it catches up |
 | **Remote access** | Devices and connection settings |
 
@@ -59,17 +59,24 @@ Light Themes and Dark Themes separately. Older saved Theme choices map to Lumen.
 ### Spending in depth
 
 - A line can appear when an Agent's spend counts in more than one Team, because **Total** counts every Agent once.
+- Money is shown with no trailing zeros and at most two decimals.
 - The panel covers only what the Adapters report.
 - Removing an Agent removes its spend from the panel.
 - For one Agent, see **Spent since start** and **Total spent** on its card. For a Team, see **Spent** on its page.
 
 ### Prompts in depth
 
+The list has a **Search prompts** box and an **All** or **Changed** filter. Prompts sit under group headings, each with a
+one-sentence description, and a dot marks one you changed and haven't saved. The editor shows the prompt's description, a
+table of its placeholders (what each is, and whether it is required), any warnings and **Reset**. You can switch between
+prompts without losing an edit, and one **Save** writes every pending edit. On a narrow window the list becomes a select
+above the editor.
+
 **Reset all to defaults**, beside **Save**, asks first and restores every prompt. A changed prompt is a file such as
 `Prompts/systemPrompt.chatRules.md`. Helper prompts are listed under **Helpers**, and an edit applies from the Helper's
 next call.
 
-The **Playbooks** group holds the default Manager and Member Playbooks. A Team can customize its own copy on its
+The **Playbooks** group holds the default Manager and Agent Playbooks. A Team can customize its own copy on its
 **Playbooks** tab, see [Running a Team](running-a-team.md#give-a-team-its-playbooks).
 
 To see which prompts reach an Agent, use **What this Agent reads** on
@@ -86,14 +93,15 @@ Tasks with an Action and connector calls wait for your Accept at both levels. Th
 ### Helpers
 
 Each Helper has a card with an on/off switch, the Adapter, Model and Effort it runs on, a daily cap, what it spent
-today and its last error. At its cap a Helper pauses until you allow more calls for the day. The **Memory Tidy** card
+today and its last error. A Helper that cannot run, because Adapters are off, shows **Not running**. At its cap a Helper pauses until you allow more calls for the day. The **Memory Tidy** card
 adds the next and last pass, **Tidy now** and **Open the last list**. See
 [Memory Tidy](second-brain-and-memory.md#memory-tidy).
 
 ### Sessions
 
 This section sets how much a fresh session rereads of a Room: a limit in Messages and an estimated limit in tokens. See
-[Rooms and chat](rooms-and-chat.md#sessions-and-catch-up).
+[Rooms and chat](rooms-and-chat.md#sessions-and-catch-up). A change saves when you leave the field, and a small
+confirmation appears.
 
 ### Where each setting is saved
 
@@ -104,11 +112,15 @@ This section sets how much a fresh session rereads of a Room: a limit in Message
 | **Helpers** | `team.db` |
 | **Appearance** | `appearance.json` |
 | **Needs You level** | `team.db` |
-| **Personas** | `Agents/…` |
 | **Skills** | `Skills/…` and `SkillSources/` |
 | **Team types** | `TeamTypes/…`. This section is a read-only list with **Reload** |
 | **Library** | `library-roots.json` |
 | **Sessions** | `session-settings.json` |
+
+### Pinning a folder
+
+The add row in **Settings > Library** is one task: type a **Name** and a **Path**, then choose **Add**. Agent definitions
+(`Agents/…`) are files in the Library's **Agents** root, and this section says where they are stored.
 
 ### Memory backups
 

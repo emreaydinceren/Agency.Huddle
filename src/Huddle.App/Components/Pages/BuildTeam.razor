@@ -15,6 +15,7 @@
 @using Agency.Huddle.App.TeamTypes
 @using Agency.Huddle.App.Teams
 @using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Options
 @inject TeamTypeCatalog Types
 @inject ITeamCatalog Catalog
 @inject PersonaStore Personas
@@ -37,6 +38,7 @@
 @inject IAgentGateway Gateway
 @inject PersonaHealth Health
 @inject IRemoteAccessState RemoteAccess
+@inject IOptions<TeamOptions> TeamConfig
 @implements IDisposable
 
 @*
@@ -103,7 +105,7 @@
 
     @if (this.selected is not null)
     {
-        <section class="build-team-section build-team-details" aria-labelledby="build-team-details-heading">
+        <section id="@DetailsSectionId" class="build-team-section build-team-details" aria-labelledby="build-team-details-heading">
             <div class="build-team-section-head">
                 @if (!this.EditMode)
                 {
@@ -168,7 +170,11 @@
                on the Team; its roles open in RolePickerDialog from the roster's "Add an Agent" tile. *@
             @if (!this.MembersOnly)
             {
-                <RolePicker SuggestedTypeId="@this.selected.Id" TakenRoleIds="@this.TakenRoleIds" OnAdd="this.AddDraftAsync" />
+                <RolePicker SuggestedTypeId="@this.selected.Id" TakenRoleIds="@this.TakenRoleIds" AddBlockedReason="@this.AddBlockedReason" OnAdd="this.AddDraftAsync" OnAddAllSuggested="this.AddSuggestedAsync" />
+            }
+            @if (this.leftOutNotice is not null)
+            {
+                <Notice Severity="NoticeLevel.Info" Kind="NoticeKind.Consequence" Class="build-team-left-out">@this.leftOutNotice</Notice>
             }
             <div class="build-team-roster">
                 <div class="build-team-subhead">
@@ -193,9 +199,9 @@
                                     <span class="role-add-label">Add an Agent</span>
                                 </button>
                                 <div class="roster-add-choices" role="group" aria-label="Add an Agent from">
-                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddMemberAsync" Class="roster-add-catalog">From roles catalog</ActionButton>
-                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromTeamsAsync" Class="roster-add-teams">From other teams</ActionButton>
-                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromScratchAsync" Class="roster-add-scratch">From scratch</ActionButton>
+                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddMemberAsync" Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason" Class="roster-add-catalog">From roles catalog</ActionButton>
+                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromTeamsAsync" Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason" Class="roster-add-teams">From other teams</ActionButton>
+                                    <ActionButton Role="ButtonRole.Secondary" FullWidth="true" OnClick="this.AddFromScratchAsync" Disabled="@(this.AddBlockedReason is not null)" title="@this.AddBlockedReason" Class="roster-add-scratch">From scratch</ActionButton>
                                 </div>
                             </div>
                         }
@@ -207,7 +213,9 @@
                             bool badged = this.IsBadgedManager(draft);
                             <ProfileCard @key="draft.Key" ListItem="true" Profile="@this.ProfileOf(draft)" Manager="@badged" Existing="@draft.Existing"
                                          OnCheckSignIn="@(() => this.CheckSignInAgainAsync(draft.Adapter))" CheckingSignIn="@this.signInChecking.Contains(draft.Adapter ?? string.Empty)"
-                                         Membership="@this.MembershipOf(draft)" RemovingText="@RemovingTextOf(deleting, departing)">
+                                         Membership="@this.MembershipOf(draft)" RemovingText="@RemovingTextOf(deleting, departing)"
+                                         OnRename="@(!draft.Existing && !removing ? (name => this.RenameDraft(draft.Key, name)) : null)"
+                                         OnAvatarEdit="@(!draft.Existing && !removing ? EventCallback.Factory.Create(this, () => this.EditDraftAvatarAsync(draft.Key)) : default)">
                                 <Actions>
                                     @if (removing)
                                     {
@@ -427,6 +435,25 @@
 
     private int KeptCount => this.drafts.Count(draft => !this.IsGoing(draft.Key));
 
+    /// <summary>The most Agents one Team may hold (<c>Team:Acp:MaxAgentsPerTeam</c>); zero or less means no limit.</summary>
+    private int MaxAgents => this.TeamConfig.Value.Acp.MaxAgentsPerTeam;
+
+    /// <summary>How many more Agents the roster can take before the Team's limit; unbounded when the limit is off. Members of an existing Team count.</summary>
+    private int RosterRoom => this.MaxAgents > 0 ? Math.Max(0, this.MaxAgents - this.KeptCount) : int.MaxValue;
+
+    /// <summary>The reason no Agent can be added now, or <see langword="null"/> while the roster has room.</summary>
+    private string? AddBlockedReason => this.RosterRoom == 0
+        ? $"A Team holds at most {Plural.Of(this.MaxAgents, "Agent", "Agents")}, and this roster has {Plural.Of(this.KeptCount, "Agent", "Agents")}. Remove one to add another."
+        : null;
+
+    /// <summary>The line that stops Approve when the roster is past the limit (the setting was lowered while drafting, or the Team already held more), or <see langword="null"/>.</summary>
+    private string? OverCapHint => this.MaxAgents > 0 && this.KeptCount > this.MaxAgents
+        ? $"A Team holds at most {Plural.Of(this.MaxAgents, "Agent", "Agents")}, and this roster has {Plural.Of(this.KeptCount, "Agent", "Agents")}. Remove {this.KeptCount - this.MaxAgents} to continue."
+        : null;
+
+    /// <summary>What "Add all suggested" left out for want of room, or <see langword="null"/> when it left none out.</summary>
+    private string? leftOutNotice;
+
     private string RosterSummary
     {
         get
@@ -566,9 +593,18 @@
     private const string ExistsMessage = "A Team with that name exists.";
     private const string LibraryFolderLabel = "Library folder";
 
+    /// <summary>The id of the Team details section, the target of the scroll that follows choosing a type.</summary>
+    private const string DetailsSectionId = "build-team-details";
+
+    /// <summary>Set by <see cref="Pick"/> when a type is chosen, consumed by the next render to scroll Team details into view.</summary>
+    private bool scrollToDetails;
+
     private string name = string.Empty;
     private string purpose = string.Empty;
     private string workspace = string.Empty;
+
+    /// <summary>Whether the Human has typed in the Library folder or picked one; until then it follows the Team name.</summary>
+    private bool workspaceTouched;
 
     /// <summary>The process a new Team starts with; offered as a choice only when its type has more than one.</summary>
     private string? processId;
@@ -630,7 +666,29 @@
                     : null;
             }
 
-            return Directory.Exists(trimmed) ? null : "That folder does not exist.";
+            return Directory.Exists(trimmed) || this.IsDefaultWorkspace(trimmed) ? null : "That folder does not exist.";
+        }
+    }
+
+    /// <summary>The Teams folder, where Huddle creates each Team's own folder.</summary>
+    private string TeamsRoot => Path.GetFullPath(Path.Combine(this.TeamConfig.Value.DataDir, this.TeamConfig.Value.Teams.Dir));
+
+    /// <summary>
+    /// The Library folder a new Team starts with: its own folder, which Approve &amp; hire creates. Empty when editing, when the type
+    /// requires a repository of its own, and while there is no usable name.
+    /// </summary>
+    private string DefaultWorkspace =>
+        this.EditMode || this.selected is { Workspace.Required: true } ? string.Empty : WorkspaceProbe.TeamFolderOf(this.TeamsRoot, this.TrimmedName) ?? string.Empty;
+
+    /// <summary>Whether <paramref name="path"/> is the Team's own folder, which is allowed before it exists.</summary>
+    private bool IsDefaultWorkspace(string path) => this.DefaultWorkspace.Length > 0 && WorkspaceProbe.IsTeamFolder(path, this.TeamsRoot, this.TrimmedName);
+
+    /// <summary>Makes the Library folder the Team's own folder under the current name, unless the Human has chosen one.</summary>
+    private void FollowName()
+    {
+        if (!this.workspaceTouched && !this.EditMode)
+        {
+            this.workspace = this.DefaultWorkspace;
         }
     }
 
@@ -660,6 +718,11 @@
             if (!this.MembersOnly && !this.DetailsReady)
             {
                 return "Finish the team details first.";
+            }
+
+            if (this.OverCapHint is { } overCap)
+            {
+                return overCap;
             }
 
             if (this.KeptCount == 0)
@@ -735,6 +798,18 @@
         {
             this.subscribedRegistry.Changed += this.OnRegistryChanged;
         }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!this.scrollToDetails)
+        {
+            return;
+        }
+
+        this.scrollToDetails = false;
+        _ = await BrowserCall.InvokeAsync<bool>(this.JS, JsModule.Scroll, "intoView", DetailsSectionId, new { block = "start", smooth = true, focus = ".build-team-name input" });
     }
 
     /// <inheritdoc />
@@ -843,9 +918,10 @@
             role?.Manager ?? false, entry.Name, string.Empty, [], this.Avatars.Get(entry.Name), [], null, null, null, skills, identity?.Packs ?? [], persona.Adapter, persona.Model, persona.Effort, [], Existing: true);
     }
 
-    /// <summary>Starts the details from the chosen type: its name and description, unless the Human has already typed their own; the Library folder starts empty, because whatever it holds becomes the Team's workspace, and the process starts on the type's default.</summary>
+    /// <summary>Starts the details from the chosen type: its name and description, unless the Human has already typed their own; the Library folder starts as the Team's own folder (empty for a type that requires a repository), and the process starts on the type's default.</summary>
     private void ApplyDefaults()
     {
+        this.workspaceTouched = false;
         this.workspace = string.Empty;
         this.processId = this.selected?.Processes.FirstOrDefault(static process => process.Default)?.Id ?? this.selected?.Processes.FirstOrDefault()?.Id;
         bool blank = this.selected is { } chosen && IsBlank(chosen);
@@ -858,6 +934,8 @@
         {
             this.purpose = blank ? string.Empty : this.selected?.Description ?? string.Empty;
         }
+
+        this.FollowName();
     }
 
     /// <summary>Opens the folder picker at the folder typed so far and, when one is chosen, puts it in the field.</summary>
@@ -874,6 +952,7 @@
         if (result is { Canceled: false, Data: string folder })
         {
             this.workspace = folder;
+            this.workspaceTouched = true;
         }
     }
 
@@ -915,24 +994,27 @@
     private static Avatar RandomAvatar() => Avatar.None with { Background = AvatarPalette.Pick(Random.Shared) };
 
     private IReadOnlyList<string>? libraryFiles;
+    private IReadOnlyDictionary<string, string> libraryGenders = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The gender of a library picture, which only fits a drawn Name to it and is never shown; <see langword="null"/> when there is no picture or the library does not know it.</summary>
+    /// <param name="file">The library file, or <see langword="null"/>.</param>
+    private string? GenderOf(string? file) => file is not null && this.libraryGenders.TryGetValue(file, out string? gender) ? gender : null;
 
     /// <summary>Draws a library avatar at random: from the role's own suggestions when it has some, otherwise from the whole library, never the one showing now when another exists. Gives nothing when the library is missing or unreadable.</summary>
     /// <param name="choices">The role's suggested library files.</param>
     /// <param name="current">The library file showing now, or <see langword="null"/>.</param>
     private async Task<(string? File, byte[]? Bytes, string? Extension)> DrawLibraryAvatarAsync(IReadOnlyList<string> choices, string? current)
     {
-        IReadOnlyList<string> files = choices;
-        if (files.Count == 0)
+        if (this.libraryFiles is null)
         {
-            if (this.libraryFiles is null)
-            {
-                AvatarLibraryLoadResult loaded = await this.AvatarLibrary.LoadAsync(CancellationToken.None);
-                this.libraryFiles = loaded.Catalog is null ? [] : [.. loaded.Catalog.All.Select(static avatar => avatar.File)];
-            }
-
-            files = this.libraryFiles;
+            AvatarLibraryLoadResult loaded = await this.AvatarLibrary.LoadAsync(CancellationToken.None);
+            this.libraryFiles = loaded.Catalog is null ? [] : [.. loaded.Catalog.All.Select(static avatar => avatar.File)];
+            this.libraryGenders = loaded.Catalog is null
+                ? new Dictionary<string, string>(StringComparer.Ordinal)
+                : loaded.Catalog.All.GroupBy(static avatar => avatar.File, StringComparer.Ordinal).ToDictionary(static group => group.Key, static group => group.First().Gender, StringComparer.Ordinal);
         }
 
+        IReadOnlyList<string> files = choices.Count > 0 ? choices : this.libraryFiles;
         string[] others = [.. files.Where(file => !string.Equals(file, current, StringComparison.Ordinal))];
         string[] pool = others.Length > 0 ? others : [.. files];
         if (pool.Length == 0)
@@ -958,7 +1040,7 @@
     private async Task AddFromTeamsAsync()
     {
         this.addChoicesOpen = false;
-        if (this.Team is not { } team)
+        if (this.AddBlockedReason is not null || this.Team is not { } team)
         {
             return;
         }
@@ -982,6 +1064,11 @@
     private async Task AddFromScratchAsync()
     {
         this.addChoicesOpen = false;
+        if (this.AddBlockedReason is not null)
+        {
+            return;
+        }
+
         DialogParameters parameters = new()
         {
             [nameof(AgentProfileCard.Mode)] = AgentProfileCardMode.Create,
@@ -1005,6 +1092,11 @@
     private async Task AddMemberAsync()
     {
         this.addChoicesOpen = false;
+        if (this.AddBlockedReason is not null)
+        {
+            return;
+        }
+
         DialogParameters<RolePickerDialog> parameters = new()
         {
             { x => x.SuggestedTypeId, this.selected?.Id },
@@ -1026,7 +1118,8 @@
     /// <summary>A Name no Agent, no other draft and not the Human has (Name or Alias): one of the role's own suggestions when one is free, otherwise from the shared pool.</summary>
     /// <param name="choices">The role's suggested names.</param>
     /// <param name="current">The Name now showing, which is not drawn again, or <see langword="null"/>.</param>
-    private string FreeName(IReadOnlyList<string> choices, string? current)
+    /// <param name="gender">The gender of the picture the Name goes with, or <see langword="null"/> for any Name; only Names that fit it are drawn.</param>
+    private string FreeName(IReadOnlyList<string> choices, string? current, string? gender)
     {
         List<string> taken = [.. this.Personas.Entries.Select(static entry => entry.Name), .. this.drafts.Select(static draft => draft.Name), this.Human.Current.Name];
         if (this.Human.Current.Alias is { Length: > 0 } humanAlias)
@@ -1035,35 +1128,65 @@
         }
 
         string[] free = [.. choices.Where(choice => !taken.Contains(choice, StringComparer.OrdinalIgnoreCase)
-            && !string.Equals(choice, current, StringComparison.OrdinalIgnoreCase))];
-        return free.Length > 0 ? free[Random.Shared.Next(free.Length)] : AgentNamePool.Pick(Random.Shared, taken, current);
+            && !string.Equals(choice, current, StringComparison.OrdinalIgnoreCase)
+            && AgentNamePool.Fits(choice, gender))];
+        return free.Length > 0 ? free[Random.Shared.Next(free.Length)] : AgentNamePool.Pick(Random.Shared, taken, current, gender);
+    }
+
+    /// <summary>Drafts an Agent for each suggested role the roster has none for, one after another, exactly as pressing each role's Add would.</summary>
+    /// <param name="roleIds">The suggested role ids that had no draft when the button was pressed.</param>
+    private async Task AddSuggestedAsync(IReadOnlyList<string> roleIds)
+    {
+        // The manager's role first, so the cap never leaves a Team without one; the others keep the order the cards are drawn in.
+        List<string> missing = [.. roleIds.Where(this.IsManagerRole), .. roleIds.Where(roleId => !this.IsManagerRole(roleId))];
+        missing.RemoveAll(roleId => this.TakenRoleIds.Contains(roleId, StringComparer.Ordinal));
+        int room = this.RosterRoom;
+        foreach (string roleId in missing.Take(room))
+        {
+            // A role drafted meanwhile (a second press, or its own Add) is skipped, so no role is drafted twice.
+            if (!this.TakenRoleIds.Contains(roleId, StringComparer.Ordinal))
+            {
+                await this.AddDraftAsync(roleId);
+            }
+        }
+
+        // Set after the adds, which clear any earlier notice.
+        this.leftOutNotice = missing.Count > room
+            ? $"{room} of {missing.Count} suggested Agents added; a Team holds at most {this.MaxAgents}."
+            : null;
     }
 
     /// <summary>Adds an Agent for the role to the draft roster, with a free Name.</summary>
     /// <param name="roleId">The pressed card's role id: a pool job's, or a custom role's.</param>
     private async Task AddDraftAsync(string roleId)
     {
+        this.leftOutNotice = null;
+        if (this.AddBlockedReason is not null)
+        {
+            return;
+        }
+
         DraftMember? draft = null;
         if (this.CustomRoles.Find(roleId) is { } custom)
         {
-            string drawn = this.FreeName([], null);
+            (string? file, byte[]? bytes, string? extension) = await this.DrawLibraryAvatarAsync([], null);
+            string drawn = this.FreeName([], null, this.GenderOf(file));
             RoleSpec spec = new(custom.Id, custom.Title, string.Empty, Model: new ModelSpec(custom.Tier), Skills: [.. custom.Skills.Select(this.SkillRefFor)]);
 
             // Instructions are optional on the form and an Agent's text may not be blank, so fall back as a pool job does.
             string text = new[] { custom.Instructions, custom.Description }.FirstOrDefault(static candidate => !string.IsNullOrWhiteSpace(candidate)) ?? custom.Title;
-            draft = this.NewDraft(custom.Id, custom.Title, custom.Description, custom.Tier, false, drawn, text, [], [], spec);
-            draft = await this.WithLibraryAvatarAsync(draft);
+            draft = this.NewDraft(custom.Id, custom.Title, custom.Description, custom.Tier, false, drawn, text, [], [], spec) with { AvatarFile = file, Image = bytes, ImageExtension = extension };
         }
         else if (this.Pool.FindJob(roleId) is { } job)
         {
             string text = this.Pool.ReadPersona(job.Id)?.Stance ?? job.Description;
-            string drawn = this.FreeName(job.SuggestedNames, null);
+            (string? file, byte[]? bytes, string? extension) = await this.DrawLibraryAvatarAsync(job.Avatars, null);
+            string drawn = this.FreeName(job.SuggestedNames, null, this.GenderOf(file));
 
             // The type's role, not the job, says what this draft carries: a manager's role adds the Second Brain Skills.
             IReadOnlyList<SkillRef>? roleSkills = this.selected is { } type ? TypeRole(type, job.Id)?.Skills : null;
             RoleSpec spec = new(job.Id, job.Title, job.Persona, Model: job.Model, Skills: roleSkills ?? job.SkillRefs, Packs: job.Packs, Requires: job.Requires, SuggestedNames: job.SuggestedNames, Job: job.Id, Pooled: true);
-            draft = this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec);
-            draft = await this.WithLibraryAvatarAsync(draft);
+            draft = this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec) with { AvatarFile = file, Image = bytes, ImageExtension = extension };
         }
 
         if (draft is not null)
@@ -1074,7 +1197,7 @@
             string drawnName = draft.Name;
             if (this.drafts.Exists(other => string.Equals(other.Name, drawnName, StringComparison.OrdinalIgnoreCase)))
             {
-                draft = draft with { Name = this.FreeName(draft.NameChoices, null) };
+                draft = draft with { Name = this.FreeName(draft.NameChoices, null, this.GenderOf(draft.AvatarFile)) };
             }
 
             this.drafts.Add(draft);
@@ -1245,8 +1368,11 @@
             return;
         }
 
-        DraftMember rerolled = this.drafts[index] with { Name = this.FreeName(this.drafts[index].NameChoices, this.drafts[index].Name), Avatar = RandomAvatar() };
+        // The picture comes first so the Name can fit it; the Name showing now is read before the await, while index still points at this draft.
+        string currentName = this.drafts[index].Name;
+        DraftMember rerolled = this.drafts[index] with { Avatar = RandomAvatar() };
         rerolled = await this.WithLibraryAvatarAsync(rerolled);
+        rerolled = rerolled with { Name = this.FreeName(rerolled.NameChoices, currentName, this.GenderOf(rerolled.AvatarFile)) };
         index = this.drafts.FindIndex(draft => string.Equals(draft.Key, key, StringComparison.Ordinal));
         if (index >= 0)
         {
@@ -1357,6 +1483,65 @@
             }),
         };
         _ = await this.Dialogs.ShowAsync<AgentProfileCard>("Edit draft", parameters, AgentProfileCard.Options);
+    }
+
+    /// <summary>Renames a new draft from its card, when the Name passes the same check as the Agent card's Save; nothing is written to the Agents.</summary>
+    /// <param name="key">The draft's key.</param>
+    /// <param name="name">The Name typed, trimmed.</param>
+    /// <returns>Why the Name is refused, or <see langword="null"/> when the draft took it.</returns>
+    private string? RenameDraft(string key, string name)
+    {
+        int index = this.drafts.FindIndex(candidate => string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        if (index < 0)
+        {
+            return null;
+        }
+
+        IEnumerable<string> taken = this.Personas.Entries.Select(static entry => entry.Name)
+            .Concat(this.drafts.Where(other => !string.Equals(other.Key, key, StringComparison.Ordinal)).Select(static other => other.Name));
+        string? refusal = DraftNameCheck.Refusal(name, this.Human, taken);
+        if (refusal is null)
+        {
+            this.drafts[index] = this.Rechecked(this.drafts[index] with { Name = name });
+
+            // The card calls this directly rather than through an EventCallback, so nothing re-renders the page for it.
+            this.StateHasChanged();
+        }
+
+        return refusal;
+    }
+
+    /// <summary>Opens the avatar editor on a new draft; Apply puts the avatar and any image back on the draft, held until Approve, and Cancel changes nothing.</summary>
+    /// <param name="key">The draft's key.</param>
+    private async Task EditDraftAvatarAsync(string key)
+    {
+        DraftMember? draft = this.drafts.Find(candidate => string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        if (draft is null)
+        {
+            return;
+        }
+
+        DialogParameters<AvatarEditorDialog> parameters = new()
+        {
+            { dialog => dialog.Name, draft.Name },
+            { dialog => dialog.Current, draft.Avatar },
+            { dialog => dialog.PendingImage, draft.Image },
+            { dialog => dialog.PendingImageExtension, draft.ImageExtension },
+            { dialog => dialog.Deferred, true },
+        };
+
+        IDialogReference reference = await this.Dialogs.ShowAsync<AvatarEditorDialog>(null, parameters, AvatarEditorDialog.Options);
+        DialogResult? result = await reference.Result;
+        if (result is null || result.Canceled || result.Data is not AvatarEditorResult edited)
+        {
+            return;
+        }
+
+        int index = this.drafts.FindIndex(candidate => string.Equals(candidate.Key, key, StringComparison.Ordinal));
+        if (index >= 0)
+        {
+            this.drafts[index] = this.drafts[index] with { Avatar = edited.Avatar, Image = edited.PendingImage, ImageExtension = edited.PendingImageExtension };
+        }
     }
 
     /// <summary>The new drafts as Agents to write: a draft that fills one of the type's roles carries that role, up to the role's limit per Team, counting the members who keep it.</summary>
@@ -1480,6 +1665,12 @@
         {
             this.approveError = created.Outcome == TeamCreateOutcome.AlreadyExists ? ExistsMessage : "That Team name is not allowed.";
             return;
+        }
+
+        if (this.IsDefaultWorkspace(workspaceFolder))
+        {
+            // The Team's own folder is the workspace it was given by default; it is made with the Team, not asked of the Human.
+            _ = Directory.CreateDirectory(workspaceFolder);
         }
 
         // Before the hires, so each Agent's first session already reads the Team's AGENTS.md.
@@ -1627,6 +1818,7 @@
     {
         this.name = value ?? string.Empty;
         this.nameEdited = true;
+        this.FollowName();
     }
 
     private void OnPurposeChanged(string? value)
@@ -1635,7 +1827,12 @@
         this.purposeEdited = true;
     }
 
-    private void OnWorkspaceChanged(string? value) => this.workspace = value ?? string.Empty;
+    /// <summary>Takes what the Human typed; from now on the folder no longer follows the Team name, and clearing it keeps it empty.</summary>
+    private void OnWorkspaceChanged(string? value)
+    {
+        this.workspace = value ?? string.Empty;
+        this.workspaceTouched = true;
+    }
 
     private void OnProcessChanged(string value) => this.processId = value;
 
@@ -1698,6 +1895,7 @@
 
         bool same = string.Equals(this.selected?.Id, typeId, StringComparison.Ordinal);
         this.selected = same ? null : this.FindType(typeId);
+        this.scrollToDetails = this.selected is not null;
         this.ApplyDefaults();
         this.Navigation.NavigateTo(this.Navigation.GetUriWithQueryParameter("type", same ? null : typeId), replace: true);
     }

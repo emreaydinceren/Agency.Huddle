@@ -65,7 +65,7 @@ returns to your choices as you left them.
   keep it, or **Cancel** to keep your old avatar. On your own avatar, from
   **Change avatar** in **Settings › Profile**, the picture is saved at once.
 
-The library comes with Huddle: 126 pixel-art people, in the repository in
+The library comes with Huddle: 252 pixel-art people, in the repository in
 `src/Huddle.App/AvatarLibrary`, used as they are with nothing to set up.
 
 <details>

@@ -80,7 +80,7 @@
                 }
                 else
                 {
-                    <MudStack Spacing="1" Class="question-card-options">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="question-card-options">
                         @for (int optionIndex = 0; optionIndex < question.Options.Count; optionIndex++)
                         {
                             int o = optionIndex;

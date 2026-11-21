@@ -147,7 +147,10 @@ public sealed partial class ReviewStageMigrationTests
                 continue;
             }
 
+            // household-basics 1.5.0 dropped the comparison-shopper role line and says where quotes go instead (Household no longer lists that role).
             if (line.StartsWith("template: ", StringComparison.Ordinal)
+                || line.StartsWith("- `comparison-shopper` compares quotes", StringComparison.Ordinal)
+                || line.StartsWith("- Quotes and prices for a big purchase or a renewal: the finance-tracker", StringComparison.Ordinal)
                 || string.Equals(line, "- A disagreement between agents goes to the Human with both views written on the Task.", StringComparison.Ordinal))
             {
                 continue;

@@ -1,6 +1,6 @@
 ---
 title: 'Household basics'
-template: 'household-basics@1.4.0'
+template: 'household-basics@1.5.0'
 gates: ['blockers-done-before-start', 'one-in-progress-per-assignee']
 digest: { every: 7, unit: 'days' }
 retro: { every: 28, unit: 'days' }
@@ -37,13 +37,13 @@ Each job has one owner from noticing that it needs doing to getting it done, nev
 - `health-admin` keeps the family's appointments, vaccinations, prescriptions and health forms in order.
 - `schedule-keeper` keeps the family calendar and the renewals list (passports, insurance, car, memberships), each with its date and a reminder Task a month ahead.
 - `finance-tracker` tracks bills, subscriptions and spending against the household budget.
-- `comparison-shopper` compares quotes and prices for a big purchase or a renewal and recommends a short list.
 - `retro-agent` runs the retro: it reads what slipped since the last one and proposes at most three small changes to this process.
 
 ## If a role is not hired
 
 - Any missing drafting role: the household manager does that work itself, more slowly, and says so on the Task.
 - No `retro-agent`: the household manager runs the retro itself.
+- Quotes and prices for a big purchase or a renewal: the finance-tracker compares them and recommends a short list, or the household manager does. A Team that wants a dedicated `comparison-shopper` hires it from the roles catalog.
 - The manager always verifies, so a Task that has no draft goes to the Human with its source quoted.
 
 ## Gates

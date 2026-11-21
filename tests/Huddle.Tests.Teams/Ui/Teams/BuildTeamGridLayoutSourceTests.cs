@@ -70,6 +70,35 @@ public sealed class BuildTeamGridLayoutSourceTests
         Assert.DoesNotContain("grid-auto-flow", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
+    /// <summary>A role card shows the whole description: its tagline rule lifts the base two-line clamp rather than setting a line count, so nothing is cut with an ellipsis.</summary>
+    [Fact]
+    public void AppCss_RoleCardTagline_IsNotClamped()
+    {
+        string body = CssText.RuleBody(CssText.AppCss(CssNewlines.AsIs), ".role-card .team-type-tagline");
+
+        Assert.Contains("line-clamp: none;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("overflow: visible;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.DoesNotContain("line-clamp: 3", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
+    /// <summary>Every role card is one size: the grid's rows are all as tall as the tallest card, not just the tallest in their own row.</summary>
+    [Fact]
+    public void AppCss_RoleGrid_RowsAreAllTheTallestCardsHeight()
+    {
+        string body = CssText.RuleBody(CssText.AppCss(CssNewlines.AsIs), ".role-grid");
+
+        Assert.Contains("grid-auto-rows: 1fr;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
+    /// <summary>The Add / Suggested row sits at the bottom of a role card, so footers line up across cards of one size.</summary>
+    [Fact]
+    public void AppCss_RoleCardFooter_SitsAtTheBottomOfTheCard()
+    {
+        string body = CssText.RuleBody(CssText.AppCss(CssNewlines.AsIs), ".role-card-footer");
+
+        Assert.Contains("margin-top: auto;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
     /// <summary>The text with every line ending a plain <c>\n</c>, so a multi-line expectation holds whichever way the file was checked out.</summary>
     /// <param name="css">The stylesheet's text.</param>
     /// <returns>The same text with <c>\n</c> endings.</returns>

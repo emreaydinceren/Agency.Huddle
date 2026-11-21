@@ -123,6 +123,24 @@ public sealed class ConductSplitTests
         Assert.Contains("\"@all\" counts as a mention of every agent in the Room", rules, StringComparison.Ordinal);
     }
 
+    /// <summary>The chat rules tell every Agent that the chat shows a Markdown image given by its full absolute path (live finding: an Agent otherwise replies with bare file names).</summary>
+    [Fact]
+    public void ChatRules_TellsAgentsToWriteAbsolutePathMarkdownImages()
+    {
+        string rules = DefaultOf("systemPrompt.chatRules");
+
+        // contains-ok: prompt-text pin; the model-facing sentence itself is what the live finding requires to stay.
+        Assert.Contains("put it in your reply as a Markdown image with its full absolute path wrapped in angle brackets", rules, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the angle-bracket example is what lets a path with spaces parse (F1).
+        Assert.Contains("![what it shows](<C:\\full\\path\\to\\file.png>)", rules, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the no-text-between shape is what makes the chat draw a grid (F1).
+        Assert.Contains("on consecutive lines of their own with no text between them and a blank line before the first", rules, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the file must be inside the work folder to show.
+        Assert.Contains("must exist inside your work folder, so copy it there first", rules, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; tells the Agent the chat renders the pictures.
+        Assert.Contains("the chat shows them together as a grid", rules, StringComparison.Ordinal);
+    }
+
     /// <summary>The ask-the-Human default keeps its mechanics: end the Turn and the answer arrives as a Message.</summary>
     [Fact]
     public void AskHuman_KeepsEndTurnMechanics()

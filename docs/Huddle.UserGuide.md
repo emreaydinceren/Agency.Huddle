@@ -194,7 +194,7 @@ When several Rooms are running, **Needs you** at the top of the sidebar's **Room
 
 Each row shows an icon for every reason, the Room's name, and who asked and when. Select it to open the Room.
 
-A Room leaves the list when you **post in it**, or when you press the check (✓) on its row. Opening a Room does not clear it, so you can read a Room and come back to it later. The check hides the Room until something new makes it wait again; it does not answer the Question or Form behind it. Pressing **Continue** on a paused Room clears only the paused reason. When nothing is waiting, the card is not drawn.
+A Room leaves the list when you **post in it**, or when you press **Dismiss** (×) on its row. Opening a Room does not clear it, so you can read a Room and come back to it later. Dismiss hides the Room until something new makes it wait again; it does not answer the Question or Form behind it. Pressing **Continue** on a paused Room clears only the paused reason. When nothing is waiting, the card is not drawn.
 
 <details>
 <summary>After a restart</summary>
@@ -203,7 +203,7 @@ The list lives in memory. After a restart, Rooms with an unanswered mention (wit
 
 </details>
 
-**Tasks waiting for your decision** are listed too, after the Rooms and under the same count. A Task row shows its id and title with "Waiting on you · Proof 4/4", and opens the **Needs you** page at that Task. A Task is listed while it is under the [Human gate](UserGuide/human-gate.md), in the Needs you status, and not yet accepted. It has no check (✓): it leaves the list only when you decide, or when its status changes. These rows are read from the Task files, so a restart loses none of them.
+**Tasks waiting for your decision** are listed too, after the Rooms and under the same count. A Task row shows its id and title with "Waiting on you · Proof 4/4", and opens the **Needs you** page at that Task. A Task is listed while it is under the [Human gate](UserGuide/human-gate.md), in the Needs you status, and not yet accepted. It has no **Dismiss** (×): it leaves the list only when you decide, or when its status changes. These rows are read from the Task files, so a restart loses none of them.
 
 The **Needs you** page lists the Tasks first, each as a decision card where you can Accept, Request changes or Decline, then the Rooms. When nothing waits, it says "Nothing needs you".
 
@@ -554,7 +554,7 @@ Everything else has a page of its own in the `UserGuide/` folder:
 | [📬 Requests between Teams](UserGuide/requests-between-teams.md) | Asking another Team for work, triage and confirming |
 | [🏠 Household teams](UserGuide/household-teams.md) | The Household team |
 | [💬 Chatting in Rooms](UserGuide/rooms.md) | Starting a Room, who answers, what a Message does, Room links, archiving and Team rooms |
-| [🗨️ Messages and Turns](UserGuide/room-messages.md) | Referencing things, watching an Agent work, goldfish mode, attachments, links and `/compact` |
+| [🗨️ Messages and Turns](UserGuide/room-messages.md) | Referencing things, watching an Agent work, goldfish mode, attachments, pictures, links and `/compact` |
 | [🧠 Your Second Brain](UserGuide/second-brain.md) | The Second Brain pattern, `AGENTS.md` rules, tidying and archiving |
 | [📝 Memory and file changes](UserGuide/memory-and-file-changes.md) | What Agents remember and which files they changed |
 | [✅ Tracking work with Tasks](UserGuide/tasks.md) | Tasks, their Timeline, statuses, chips, Views, editing by hand and Sprints |

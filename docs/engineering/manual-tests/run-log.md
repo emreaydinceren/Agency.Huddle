@@ -4802,7 +4802,7 @@ File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avat
 
 ### AVATARLIB-03 — The button appears only under **An image**, and the dialog opens at 48 of 126 (L1, M1, M2)
 
-File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-126-l1-m1-m2)
+File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-252-l1-m1-m2)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -4942,7 +4942,7 @@ File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avat
 
 ### AVATARLIB-24 — Real library, first look: 126 pictures, each the right size and shape
 
-File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-24--real-library-first-look-126-pictures-each-the-right-size-and-shape)
+File: [`docs/engineering/manual-tests/avatar-library.md`](avatar-library.md#avatarlib-24--real-library-first-look-252-pictures-each-the-right-size-and-shape)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -5283,6 +5283,120 @@ File: [`docs/engineering/manual-tests/uploads.md`](uploads.md#uploads-07--deleti
 ### UPLOADS-08 — The Uploads root and the attached files look right in light and dark Themes
 
 File: [`docs/engineering/manual-tests/uploads.md`](uploads.md#uploads-08--the-uploads-root-and-the-attached-files-look-right-in-light-and-dark-themes)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+## Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image
+
+### CHATIMG-01 — Four screenshots linked as absolute paths show as a 2 by 2 grid
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-01--four-screenshots-linked-as-absolute-paths-show-as-a-2-by-2-grid)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-02 — One screenshot is scaled to fit the column
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-02--one-screenshot-is-scaled-to-fit-the-column)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-03 — A click on a tile opens the preview on that picture
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-03--a-click-on-a-tile-opens-the-preview-on-that-picture)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-04 — Arrow keys, Escape, a click outside and the close button
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-04--arrow-keys-escape-a-click-outside-and-the-close-button)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-05 — A narrow window never has more than two columns
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-05--a-narrow-window-never-has-more-than-two-columns)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-06 — The Dark Theme
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-06--the-dark-theme)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-07 — A deleted file shows its alt text in muted text, not a broken picture
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-07--a-deleted-file-shows-its-alt-text-in-muted-text-not-a-broken-picture)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-08 — At the bottom of the list, a late-loading picture does not move the view
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-08--at-the-bottom-of-the-list-a-late-loading-picture-does-not-move-the-view)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-09 — A Room with many pictures asks only for the ones near the window
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-09--a-room-with-many-pictures-asks-only-for-the-ones-near-the-window)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-10 — An https image in chat: record what happens today
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-10--an-https-image-in-chat-record-what-happens-today)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-11 — A folder name with a space and an intro line still make a grid
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-11--a-folder-name-with-a-space-and-an-intro-line-still-make-a-grid)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-12 — A click opens the preview as a pane beside the chat when the chat panel is wide
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-12--a-click-opens-the-preview-as-a-pane-beside-the-chat-when-the-chat-panel-is-wide)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-13 — The toggle moves the preview between the pane and the dialog, and the choice is remembered
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-13--the-toggle-moves-the-preview-between-the-pane-and-the-dialog-and-the-choice-is-remembered)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-14 — A panel too narrow for the pane closes it quietly and opens the dialog by the rule
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-14--a-panel-too-narrow-for-the-pane-closes-it-quietly-and-opens-the-dialog-by-the-rule)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-15 — Keys in the pane, and Escape returns focus to the picture
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-15--keys-in-the-pane-and-escape-returns-focus-to-the-picture)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### CHATIMG-16 — The list stays at the bottom as the pane opens and closes, and the pane looks right in Dark
+
+File: [`docs/engineering/manual-tests/chat-images.md`](chat-images.md#chatimg-16--the-list-stays-at-the-bottom-as-the-pane-opens-and-closes-and-the-pane-looks-right-in-dark)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

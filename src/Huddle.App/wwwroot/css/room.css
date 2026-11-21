@@ -279,6 +279,208 @@
     border-top: none;
 }
 
+/* ---- Pictures in a Message (docs/Huddle.ChatImages-Specifications.md 6.2) ------------------------------------------
+   MarkdownRenderer writes a lone image as <button class="chat-image-button"><img class="chat-image"></button> and a run of
+   two or more as <div class="chat-images" data-count="N"> of the same buttons. An image inside a link has no button. The
+   renderer adds width and height to a lone image whose size it could read, so the box is reserved before the bytes arrive. */
+.message-body .chat-image-button {
+    display: inline-block;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    line-height: 0;
+    vertical-align: top;
+    cursor: pointer;
+}
+
+.message-body .chat-image {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(60vh, 28rem);
+    border: 1px solid var(--ink-line);
+    border-radius: var(--hu-radius-card);
+}
+
+/* A grid: two columns for 2 and 4 images, three for 3 and for 5 and more. */
+.message-body .chat-images {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.message-body .chat-images:not([data-count="2"], [data-count="4"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* A narrow window (the app's 600px break) never gets more than two columns. */
+@media (max-width: 600px) {
+    .message-body .chat-images:not([data-count="2"], [data-count="4"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.message-body .chat-images .chat-image-button {
+    display: block;
+    width: 100%;
+}
+
+.message-body .chat-images .chat-image {
+    width: 100%;
+    max-height: none;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+/* An image that failed to load (the file is gone, or is not an image Kind): scroll.js swaps it for its alt text. */
+.message-body .chat-image-missing,
+.chat-image-preview .chat-image-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: min(100%, 20rem);
+    aspect-ratio: 16 / 10;
+    padding: 8px;
+    border: 1px solid var(--ink-line);
+    border-radius: var(--hu-radius-card);
+    text-align: center;
+    color: var(--mud-palette-text-secondary);
+    line-height: var(--hu-message-line-height);
+}
+
+/* The renderer writes a missing image as this span from the start (no img, no button), so in a grid it is a plain tile
+   that fills its cell. */
+.message-body .chat-images .chat-image-missing {
+    width: 100%;
+}
+
+/* The preview dialog (ChatImagePreviewDialog): the picture scaled to the window between the two step buttons, which the dialog draws only for 2 or more. */
+.chat-image-dialog .mud-dialog-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.chat-image-preview {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+/* The picture takes what the window leaves after the dialog's own margins, title bar, content padding and the caption, so the
+   caption is never pushed out of the dialog and the content never scrolls (the 12.5rem is that chrome, measured; the title bar is 28px
+   tall since it holds the toggle, half a rem more than the title alone). */
+.chat-image-preview-image {
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: calc(100vh - 12.5rem);
+    object-fit: contain;
+}
+
+.chat-image-caption {
+    margin-top: 8px;
+    text-align: center;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* The toggle shares the dialog's title bar with the title and MudDialog's own close button, pushed to the right of the title. */
+.chat-image-dialog .mud-dialog-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chat-image-dialog .mud-dialog-title > h6 {
+    flex: 1 1 auto;
+}
+
+/* ---- The preview pane beside the chat (spec 6.7) -------------------------------------------------------------------
+   .room-split is the chat panel below the Room header: the Transcript, notices and Composer in .room-chat, and the pane when a
+   preview is open and the panel is wide enough. The two share the width equally, held by their minimum widths (480px and 380px,
+   the same numbers as ChatImagePreviewPlacement; the pane is only drawn when the panel is at least 860px wide, so both fit). */
+.room-split {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.room-chat {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.room-split:has(.chat-image-pane) > .room-chat {
+    min-width: 480px;
+}
+
+.chat-image-pane {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 380px;
+    min-height: 0;
+    padding: 8px 16px 16px;
+    border-left: 1px solid var(--ink-line);
+}
+
+/* Focus is parked on the pane after a step that lands on an end (the pressed button has just disabled itself), so it must show. */
+.chat-image-pane:focus-visible {
+    outline: 2px solid var(--hu-focus);
+    outline-offset: -2px;
+}
+
+.chat-image-pane-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    padding-bottom: 8px;
+}
+
+.chat-image-pane-title {
+    flex: 1 1 auto;
+}
+
+/* The picture fills what the header and caption leave, so the pane never scrolls: the row takes the height left over (min-height 0
+   lets it shrink below the picture's own height) and the picture is held to it. */
+.chat-image-pane .chat-image-preview {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+}
+
+.chat-image-pane .chat-image-preview-image {
+    flex: 0 1 auto;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.chat-image-pane .chat-image-preview-missing {
+    flex: 1 1 auto;
+    max-width: 100%;
+}
+
+.chat-image-pane .chat-image-caption {
+    flex: 0 0 auto;
+}
+
 /* ---- Drafts: a Turn's text as it streams in, before it becomes a Message ------------------- */
 
 .message-body.streaming {
@@ -596,7 +798,7 @@
     --room-scrollbar: var(--scrollbar-size);
 }
 
-.room-column > .message-list {
+.room-chat > .message-list {
     scrollbar-gutter: stable;
 }
 
@@ -1044,17 +1246,16 @@
    message and Send / Skip stay in view; the other half is left for the Transcript above and the
    composer below. min-height: 0 is what lets a flex child shrink below its content and scroll
    instead of overflowing. */
-.elicitation-card {
-    display: flex;
-    flex-direction: column;
-    max-height: 50vh;
-}
-
+/* The card sits at the end of the Transcript (MessageList's Footer) and scrolls with it, so it has no height cap and no
+   scroll box of its own: a long form is read by scrolling the conversation, as on the Question card. */
 .elicitation-card-fields {
     margin-top: 12px;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
+}
+
+/* A hairline between two fields, so where one question ends and the next begins is plain. */
+.elicitation-card-field + .elicitation-card-field {
+    padding-top: 12px;
+    border-top: 1px solid var(--ink-line);
 }
 
 /* Every Agent card sits in the Transcript's 760px column and is outlined in an Edge, like the notices and the Composer:
@@ -1070,10 +1271,6 @@
 /* An agent card's actions row sits below its body. */
 .agent-card-actions {
     margin-top: 12px;
-}
-
-.elicitation-card .agent-card-actions {
-    flex: 0 0 auto;
 }
 
 /* A connector call's arguments (Agent Connectors spec 8.4): the Agent's words, shown as plain text in a bounded, scrollable box. */
@@ -1151,16 +1348,47 @@
    a plain div the component writes itself; reshaping that div would have dropped them without a test
    failing. A global rule depends on nothing but the class name.
 
-   No var() and no colour here: nothing on this card carries a colour or typography of its own, so
-   ThemeSourceTests has nothing to object to. */
+   The one colour here is the hairline between Questions, the Transcript's own --ink-line, as on the day separator. */
+
+/* The card sits at the end of the Transcript (MessageList's Footer), so it scrolls with the conversation. The list already
+   pads its 760px column, so the card takes the column's full width rather than the 48px inset it has between strips. */
+.message-list > .mud-paper.question-card,
+.message-list > .mud-paper.elicitation-card {
+    width: 100%;
+    margin-block: 16px 0;
+}
+
+/* Send and Dismiss are a footer strip, not one more row of buttons under the options: tinted with the Transcript's wash,
+   set off by the same hairline as the Questions, running to the card's edges (it cancels the card's 12px padding), and
+   right-aligned so they read as the card's verdict rather than another answer. The markup keeps the primary first. The
+   card clips the strip to its rounded corners. The Elicitation card's Send and Dismiss are the same strip. */
+.mud-paper.question-card,
+.mud-paper.elicitation-card {
+    overflow: hidden;
+}
+
+.question-card .agent-card-actions,
+.elicitation-card .agent-card-actions {
+    justify-content: flex-end;
+    margin: 12px -12px -12px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--ink-line);
+    background: var(--ink-wash);
+}
 
 /* Each Question is set off from the one above (the first from the card's header). */
 .question-card-question {
     margin-top: 12px;
 }
 
-/* The options are a column of one-line 28px answer rows, flush left, the same height as the Dismiss and
-   Send buttons beside them (a Small button is 28px, so the card has one button height); an option keeps the case the
+/* A hairline between two Questions, so where one ends and the next begins is plain. */
+.question-card-question + .question-card-question {
+    padding-top: 12px;
+    border-top: 1px solid var(--ink-line);
+}
+
+/* The options are one-line 28px answer buttons in a row that wraps, flush left, the same height as the Dismiss and
+   Send buttons below them (a Small button is 28px, so the card has one button height); an option keeps the case the
    Agent wrote instead of MudBlazor's button default. They sit 12px under the question, as the question sits 12px
    under the card's title. */
 .question-card-options {

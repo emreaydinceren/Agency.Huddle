@@ -68,8 +68,9 @@ public sealed class TeamsPhase3EndToEndTests
         string[] roleFiles = [.. Directory.GetFiles(root.AgentsDirPath, "*.md", SearchOption.AllDirectories).Where(static path => File.ReadAllText(path).Contains("_role:", StringComparison.Ordinal))];
         Assert.Equal(cast.Cards.Count, roleFiles.Length);
         Assert.True(run.Services.GetRequiredService<ITeamFolders>().ReadTeamFile(TeamName)?.Onboarded);
-        MessagePostedEvent[] onboarding = [.. run.Posts.Where(static post => string.Equals(post.Message.SenderId, KnownIds.Human, StringComparison.Ordinal))];
+        MessagePostedEvent[] onboarding = [.. run.Posts.Where(static post => string.Equals(post.Message.SenderId, KnownIds.Huddle, StringComparison.Ordinal))];
         MessagePostedEvent posted = Assert.Single(onboarding);
+        Assert.Equal(cast.Manager.Name, Assert.Single(posted.Mentions).Name);
         string[] memberNames = [.. posted.Members.Select(static member => member.Name).Order(StringComparer.Ordinal)];
         Assert.Equal([cast.Manager.Name, "You"], memberNames);
         await Eventually.UntilAsync(() => run.Launcher.Launches >= cast.Cards.Count, ct, timeout: TestBudgets.Slowest, interval: TimeSpan.FromMilliseconds(50));

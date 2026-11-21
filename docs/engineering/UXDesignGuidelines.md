@@ -417,7 +417,7 @@ feature's name. A new rule goes in the file of the feature it styles, after the 
 | `.composer-box` | The Composer's box: the Transcript's 760px column, centred |
 | `.page-reading`, `.settings-page` | A reading page's `MudContainer`: left-aligned, with no auto margins; Settings also caps its content at 960px |
 | `.page-header-titles`, `.page-header-subtitle` | `PageHeader`'s title and its stacked 13px subtitle |
-| `.title-inline-edit` | An inline edit of a title at h5 size and weight, outline only |
+| `.title-inline-edit` | An inline edit of a title at h5 size and weight, outline only; `.roster-name-edit` beside it sets the roster card's name size |
 | `.task-detail-groups`, `.task-detail-group`, `.task-detail-props`, `.task-detail-prop` | The drawer form: a size container, then groups of label-and-value rows that go two columns at 368px |
 | `.task-detail-footer-meta` | The Task form's Created, Updated and Closed line at the bottom (12px secondary) |
 | `.task-card`, `.task-card-header`, `.task-card-title`, `.task-card-id` | A Board card (12px padding, 1px Line border), its ID-and-priority row, its three-line 14px/600 title and its 12px ID |
@@ -441,7 +441,7 @@ Browser-side code lives in `wwwroot/` as ES modules. `Components/App.razor` load
 | Module (`JsModule`) | Does |
 | --- | --- |
 | `composer.js` (`Composer`) | The chat Composer: drafts in `sessionStorage`, the `@`/`#` reference picker, paste and drop of files, Enter to send |
-| `scroll.js` (`Scroll`) | Message list scrolling (`toBottom`, `toMessage`, `isAtBottom`) and `intoView` for a highlighted card |
+| `scroll.js` (`Scroll`) | Message list scrolling (`toBottom`, `toMessage`, `isAtBottom`) and `intoView` for a highlighted card; `intoView(id, { block, smooth, focus })` also scrolls smoothly to a section and focuses a field in it (Build a team, after a type is picked) |
 | `feed.js` (`Feed`) | The Feed list's scroll awareness and chip focus |
 | `sidebar.js` (`Sidebar`) | Right sidebar panel collapse and the Outline's heading watch |
 | `tabs.js` (`Tabs`), `search.js` (`Search`) | The Tab and global search keyboard shortcuts |

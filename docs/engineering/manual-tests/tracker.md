@@ -142,6 +142,7 @@ the per-area tables below.
 | [Team chats: the Team Room, Team chats in the sidebar, the Agents-tab Message, archiving and Task wakes and digests](team-chats.md) | [below](#team-chats) |
 | [Team rename: the dialogs, the confirmation, the folder and Rooms, Tasks and Requests, old links, the Agent notice, case-only, refusals, recovery and the paid checks](team-rename.md) | [below](#team-rename) |
 | [Chat uploads: the paperclip, paste and drop, the chips, the Message's path lines, the Uploads root and Room delete](uploads.md) | [below](#uploads) |
+| [Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image](chat-images.md) | [below](#chat-images) |
 | [Teams: Sidebar, Members, Files, Tasks and Shared Memory](team-pages.md) | [below](#team-pages) |
 | [Turn detail and Spend](turn-detail.md) | [below](#turn-detail) |
 | [Global Search: the box, the dropdown and the jump](global-search.md) | [below](#global-search) |
@@ -977,7 +978,7 @@ Avatar library: choosing a face from the library — [area file](avatar-library.
 | --- | --- | --- | --- | --- |
 | [AVATARLIB-01](avatar-library.md#avatarlib-01--a-library-switched-off-no-button-anywhere) |  | Active | |  |
 | [AVATARLIB-02](avatar-library.md#avatarlib-02--masterjson-missing-no-button-but-the-picture-mount-stays) |  | Active | |  |
-| [AVATARLIB-03](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-126-l1-m1-m2) |  | Active | |  |
+| [AVATARLIB-03](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-252-l1-m1-m2) |  | Active | |  |
 | [AVATARLIB-04](avatar-library.md#avatarlib-04--the-dialog-layout-matches-the-mock-up-and-the-filters-stay-in-view-m2) |  | Active | |  |
 | [AVATARLIB-05](avatar-library.md#avatarlib-05--pictures-carry-no-visible-text-caption-or-tooltip-d-4-l15) |  | Active | |  |
 | [AVATARLIB-06](avatar-library.md#avatarlib-06--screen-reader-announces-each-picture-l15) |  | Active | |  |
@@ -997,7 +998,7 @@ Avatar library: choosing a face from the library — [area file](avatar-library.
 | [AVATARLIB-21](avatar-library.md#avatarlib-21--skipped-records-are-reported-once-with-a-count-and-examples) |  | Active | |  |
 | [AVATARLIB-22](avatar-library.md#avatarlib-22--reopening-reads-the-file-afresh-r-1-l16-escape-and-enter-behave) |  | Active | |  |
 | [AVATARLIB-23](avatar-library.md#avatarlib-23--the-picker-sits-above-the-avatar-window-and-the-card-and-focus-and-escape-stay-in-order) |  | Active | |  |
-| [AVATARLIB-24](avatar-library.md#avatarlib-24--real-library-first-look-126-pictures-each-the-right-size-and-shape) |  | Active | |  |
+| [AVATARLIB-24](avatar-library.md#avatarlib-24--real-library-first-look-252-pictures-each-the-right-size-and-shape) |  | Active | |  |
 | [AVATARLIB-25](avatar-library.md#avatarlib-25--on-settings--profile-a-half-made-choice-in-the-avatar-window-stays-chosen-and-an-outside-edit-still-reaches-the-card) |  | Active | |  |
 | [AVATARLIB-26](avatar-library.md#avatarlib-26--a-library-file-that-vanishes-before-the-pick-that-image-could-not-be-read) |  | Active | |  |
 | [AVATARLIB-27](avatar-library.md#avatarlib-27--the-avatar-window-opens-from-the-avatar-in-every-card-mode-and-applies-or-saves-as-the-mode-says) |  | Active | |  |
@@ -1073,6 +1074,29 @@ Chat uploads: the paperclip, paste and drop, the chips, the Message's path lines
 | [UPLOADS-06](uploads.md#uploads-06--removing-a-chip-deletes-its-saved-file-and-nothing-is-posted) |  | Active |  |  |
 | [UPLOADS-07](uploads.md#uploads-07--deleting-a-room-sends-its-uploads-to-the-recycle-bin-and-says-how-many) |  | Active |  |  |
 | [UPLOADS-08](uploads.md#uploads-08--the-uploads-root-and-the-attached-files-look-right-in-light-and-dark-themes) |  | Active |  |  |
+
+## chat-images
+
+Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image — [area file](chat-images.md)
+
+| Test | 💰 | Status | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| [CHATIMG-01](chat-images.md#chatimg-01--four-screenshots-linked-as-absolute-paths-show-as-a-2-by-2-grid) | 💰 | Active |  |  |
+| [CHATIMG-02](chat-images.md#chatimg-02--one-screenshot-is-scaled-to-fit-the-column) | 💰 | Active |  |  |
+| [CHATIMG-03](chat-images.md#chatimg-03--a-click-on-a-tile-opens-the-preview-on-that-picture) |  | Active |  |  |
+| [CHATIMG-04](chat-images.md#chatimg-04--arrow-keys-escape-a-click-outside-and-the-close-button) |  | Active |  |  |
+| [CHATIMG-05](chat-images.md#chatimg-05--a-narrow-window-never-has-more-than-two-columns) |  | Active |  |  |
+| [CHATIMG-06](chat-images.md#chatimg-06--the-dark-theme) |  | Active |  |  |
+| [CHATIMG-07](chat-images.md#chatimg-07--a-deleted-file-shows-its-alt-text-in-muted-text-not-a-broken-picture) |  | Active |  |  |
+| [CHATIMG-08](chat-images.md#chatimg-08--at-the-bottom-of-the-list-a-late-loading-picture-does-not-move-the-view) |  | Active |  |  |
+| [CHATIMG-09](chat-images.md#chatimg-09--a-room-with-many-pictures-asks-only-for-the-ones-near-the-window) | 💰 | Active |  |  |
+| [CHATIMG-10](chat-images.md#chatimg-10--an-https-image-in-chat-record-what-happens-today) | 💰 | Active |  |  |
+| [CHATIMG-11](chat-images.md#chatimg-11--a-folder-name-with-a-space-and-an-intro-line-still-make-a-grid) |  | Active |  |  |
+| [CHATIMG-12](chat-images.md#chatimg-12--a-click-opens-the-preview-as-a-pane-beside-the-chat-when-the-chat-panel-is-wide) |  | Active |  |  |
+| [CHATIMG-13](chat-images.md#chatimg-13--the-toggle-moves-the-preview-between-the-pane-and-the-dialog-and-the-choice-is-remembered) |  | Active |  |  |
+| [CHATIMG-14](chat-images.md#chatimg-14--a-panel-too-narrow-for-the-pane-closes-it-quietly-and-opens-the-dialog-by-the-rule) |  | Active |  |  |
+| [CHATIMG-15](chat-images.md#chatimg-15--keys-in-the-pane-and-escape-returns-focus-to-the-picture) |  | Active |  |  |
+| [CHATIMG-16](chat-images.md#chatimg-16--the-list-stays-at-the-bottom-as-the-pane-opens-and-closes-and-the-pane-looks-right-in-dark) |  | Active |  |  |
 
 ## team-pages
 

@@ -147,13 +147,24 @@
 
 .role-card-body {
     flex: 1 1 auto;
+    align-items: stretch;
     cursor: default;
 }
 
-/* A role shows its whole description, up to three lines at 13px. */
+.role-card-body .team-type-icon {
+    align-self: flex-start;
+}
+
+.role-card .team-type-text {
+    flex: 1 1 auto;
+}
+
+/* A role shows its whole description, unclamped: the base tagline's two-line clamp is lifted for role cards only. */
 .role-card .team-type-tagline {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
     overflow-wrap: anywhere;
 }
 
@@ -179,7 +190,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 4px;
+    margin-top: auto;
+    padding-top: 4px;
 }
 
 .role-card-add {
@@ -255,6 +267,41 @@
 .roster-name {
     font-size: var(--mud-typography-subtitle1-size);
     font-weight: 600;
+}
+
+/* A new draft's name is a button that opens an inline rename. At rest it is the plain name (no box, no pencil); hover shows a
+   text cursor and a dotted underline, and keyboard focus the global ring. */
+.roster-name-button {
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    line-height: inherit;
+    text-align: start;
+    cursor: text;
+}
+
+.roster-name-button:hover {
+    text-decoration: underline dotted;
+    text-decoration-color: var(--mud-palette-text-secondary);
+    text-underline-offset: 3px;
+}
+
+/* The rename field takes the roster name's size and weight where .title-inline-edit gives it the h5's. */
+.title-inline-edit.roster-name-edit .mud-input-slot,
+.title-inline-edit.roster-name-edit .mud-input > input.mud-input-root.mud-input-root-outlined {
+    font-size: var(--mud-typography-subtitle1-size);
+    font-weight: 600;
+    line-height: var(--mud-typography-subtitle1-lineheight);
+    font-family: var(--mud-typography-subtitle1-family);
+}
+
+/* A new draft's avatar is a button; it sits centred in the card head like the plain avatar, not at the top as an editable one does. */
+.agent-profile-card-avatar.roster-avatar-button {
+    align-self: center;
 }
 
 .roster-title {

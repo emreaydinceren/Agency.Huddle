@@ -14,7 +14,6 @@ checks each draft and leads the weekly check-in. Add the roles your family needs
 | Health Admin | Appointments, vaccinations, prescriptions and health forms. Needs `email:read`. |
 | Schedule Keeper | The family calendar and the renewals list: passports, insurance, car, memberships. |
 | Finance Tracker | Bills, subscriptions and spending against the household budget. |
-| Comparison Shopper | Quotes and prices for a big purchase or a renewal. |
 | Retro Agent | The monthly retro, on a different vendor from the manager. Without one, the manager runs it. |
 
 The default process, household basics, keeps a few family rules:

@@ -11,6 +11,7 @@
 @using Agency.Huddle.App.Sidebar
 @using Agency.Huddle.App.Tabs
 @using Agency.Huddle.Contracts
+@using Microsoft.Extensions.Options
 @inherits SidebarPanelBase
 @implements IDisposable
 @inject IChatStore Store
@@ -18,6 +19,7 @@
 @inject ILibraryReferenceResolver Resolver
 @inject WikiLinkIndex LinkIndex
 @inject TabService Tabs
+@inject IOptions<TeamOptions> Options
 
 @if (this.rows.Count == 0)
 {
@@ -102,7 +104,7 @@ else
             return;
         }
 
-        this.mentions = RoomMentions.Collect(messages, ReferenceKind.LibraryFile);
+        this.mentions = RoomMentions.Collect(messages, ReferenceKind.LibraryFile, this.Options.Value.DataDir);
         this.Resolve();
         this.loaded = true;
     }

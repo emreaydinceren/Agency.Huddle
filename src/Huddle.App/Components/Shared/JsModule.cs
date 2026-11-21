@@ -57,6 +57,9 @@ internal sealed class JsModule
     /// <summary>Column resizing for the Tasks List (<c>task-list-resize.js</c>).</summary>
     internal static readonly JsModule TaskListResize = new("./task-list-resize.js");
 
+    /// <summary>The chat image preview's Left and Right arrow keys in the dialog, and the chat panel's width and keys for the pane beside the chat (<c>chat-image-preview.js</c>).</summary>
+    internal static readonly JsModule ChatImagePreview = new("./chat-image-preview.js");
+
     /// <summary>Per runtime (so per circuit), the import of each module that has been asked for.</summary>
     private static readonly ConditionalWeakTable<IJSRuntime, ImportCache> Caches = new();
 
@@ -64,7 +67,7 @@ internal sealed class JsModule
 
     /// <summary>Gets every module, in the order <see cref="PreloadAsync"/> imports them.</summary>
     internal static IReadOnlyList<JsModule> All { get; } =
-        [Clipboard, Storage, Composer, Scroll, Feed, Sidebar, Tabs, Search, Resize, LibraryDocument, AvatarLibrary, TaskListResize];
+        [Clipboard, Storage, Composer, Scroll, Feed, Sidebar, Tabs, Search, Resize, LibraryDocument, AvatarLibrary, TaskListResize, ChatImagePreview];
 
     /// <summary>Gets the path the module is imported from, relative to the app's base URL (the import map fingerprints it).</summary>
     internal string Path { get; }

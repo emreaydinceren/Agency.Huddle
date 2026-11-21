@@ -20,7 +20,7 @@ Find the symptom you see; the right column says why and what to do.
 | Delete in the Library says the Recycle Bin isn't available | The file is on a network or removable drive. Delete it in your file manager. |
 | A new Skill doesn't show | Check **Settings › Skills › Problems**. The `name` must match the folder name. |
 | A Team type I wrote is missing from the Team type list | Check **Settings › Team Types › Problems** for the file and reason, fix it, then select **Reload**. |
-| **Approve & hire** is disabled | The team details are not complete, or the roster has no Agent; the hint beside the button says which. |
+| **Approve & hire** is disabled | The team details are not complete, the roster has no Agent, or it holds more Agents than a Team may; the hint beside the button says which. |
 | A hire says a Team is full, or that agent processes are running | A hire limit was reached; see [Hire limits](hiring.md#hire-limits). |
 | A Task would not move, with a message naming a gate | The Team's process has that gate on. Add the Evidence it asks for, or use **Move anyway** in the Task panel. |
 | An Agent's `git push` was denied | The Team's `checks-before-merge` gate wants an Evidence line showing the `checkCommand` passing. The reason is in the log, not shown to the Agent. |

@@ -46,8 +46,9 @@ public sealed class TeamOnboardingRoomTests
         Assert.True(posted);
         MessagePostedEvent post = Assert.Single(posts);
         Assert.Equal(Team, post.Room.Team);
-        Assert.Equal(KnownIds.Human, post.Message.SenderId);
-        Assert.Equal("Your Team has just started. Work through these onboarding steps, then tell the Human what you found:\n\n- Read the workspace.\n\nEnd by suggesting one starter Task in your reply, and ask the Human whether to start it. Do not create a Task or assign anyone until the Human says yes.", post.Message.Text);
+        Assert.Equal(KnownIds.Huddle, post.Message.SenderId);
+        Assert.Equal(nova.Id, Assert.Single(post.Mentions).Id);
+        Assert.Equal("@Nova Your Team has just started. Work through these onboarding steps, then tell the Human what you found:\n\n- Read the workspace.\n\nEnd by suggesting one starter Task in your reply, and ask the Human whether to start it. Do not create a Task or assign anyone until the Human says yes.", post.Message.Text);
         Room teamOneToOne = await chat.EnsureTeamOneToOneAsync(Team, nova, ct);
         Assert.Equal(post.Room.Id, teamOneToOne.Id);
         Assert.Null(await directory.FindRoomWithExactMembersAsync(KnownIds.Human, nova.Id, null, null, ct));

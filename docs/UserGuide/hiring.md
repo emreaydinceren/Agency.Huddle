@@ -35,12 +35,16 @@ To set up the Team:
 2. **Set the Team name.** It starts as the type's name; a name an existing Team has is
    refused.
 3. **Set What it's for.** It starts as the type's description.
-4. **Set the Library folder**, if the Team works in a folder or repository outside Huddle. It
-   starts empty, and whatever you put here becomes the Team's
-   [workspace](second-brain.md#teams-with-a-workspace). Leave it empty for a Team that has none, such as a
-   Household. A type that needs one, such as **Development Team**, asks for it before you can go
-   on, and a folder you type must exist. The folder button at the end of the field opens a folder
-   picker: walk the folders, or type a path and press Enter, then press **Select**.
+4. **Set the Library folder.** It starts as the Team's own folder under Huddle's Teams folder
+   (for a Team named Home, the `Teams/Home` folder in Huddle's data folder), and follows the
+   Team name as you type it until you edit the folder yourself or pick one with the folder
+   button. That folder is created when you press **Approve & hire**, and a Team that keeps it
+   works as if it had no separate [workspace](second-brain.md#teams-with-a-workspace). To work in a folder or
+   repository outside Huddle, type or pick it instead: it becomes the Team's workspace, and
+   a folder you type must exist. Clear the field to leave it empty. A type that needs a
+   repository of its own, such as **Development Team**, starts empty and asks you to choose one
+   before you can go on. The folder button at the end of the field opens a folder picker: walk
+   the folders, or type a path and press Enter, then press **Select**.
 5. **Choose the Process**, if the type offers more than one. It starts on the type's default, and
    becomes the Team's `AGENTS.md`.
 
@@ -63,8 +67,14 @@ roles, then the rest of the hiring pool. To fill the roster:
    role is covered. Press **Add** again for a second Agent in the same role.
 2. **Adjust each draft card.** **Re-roll** draws another name and avatar. **Edit** opens
    the Agent card, saved with **Save draft**; it changes only the draft. **Remove**
-   takes the draft off the roster.
+   takes the draft off the roster. To change just the name or the picture, click a
+   draft's name or avatar on the card: type a new name and press Enter, or pick another
+   avatar and choose **Apply**.
 3. **Check the manager.** The team type's manager role carries a **Manager** badge.
+
+A Team holds at most 8 Agents by default (`Team:Acp:MaxAgentsPerTeam`), and the roster stops there.
+**Add all suggested** drafts only as many roles as fit, the manager first, and says how many it
+left out; at the limit every **Add** is off, with the reason beside it. Remove a draft to make room.
 
 A dashed ring around a draft's avatar means the Agent is not hired yet; nothing is
 hired until you approve. An Agent who already exists has a solid ring.
@@ -167,14 +177,15 @@ loads, but nothing enforces it.
 A role names a **tier** (strongest, balanced or fast), never a model. Huddle picks
 an adapter that is available, preferring one that keeps a role on a different
 vendor from the role it must differ from, and then looks for the model with
-`Team:Teams:Tiers:<adapter>:<tier>` in your configuration. With no entry for that adapter and tier, the adapter's default model is used, and Build a team and an approved Proposal store that default model on the hire. A
+`Team:Teams:Tiers:<adapter>:<tier>`. Huddle ships these for the Claude adapter: strongest is
+Opus, balanced is Sonnet and fast is Haiku; an entry in your own configuration replaces the shipped one for
+that adapter and tier. With no entry for that adapter and tier, the adapter's default model is used, and Build a team and an approved Proposal store that default model on the hire. A
 mapped model the adapter does not list is ignored in the same way.
 
-The Chief of Staff is not hired for a role. A new install creates it on **Opus** at
-**medium** effort, so its first Greeting is billed on Opus: about 0.33 USD when last measured, against under
-0.01 USD on Haiku. An
+The Chief of Staff is not hired for a role. A new install creates it on **Sonnet** at
+**medium** effort, so its first Greeting is billed on Sonnet. An
 install whose Chief of Staff was still on the earlier default, Haiku with no effort, moves
-to Opus at medium once, at the next start. A model or effort you chose stays, and you can
+to Sonnet at medium once, at the next start. A model or effort you chose stays, and you can
 change it on the Chief of Staff's card at any time.
 
 ## Running an Agent on Haiku

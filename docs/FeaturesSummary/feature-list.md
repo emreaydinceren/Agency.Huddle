@@ -1,6 +1,6 @@
 # Agency.Huddle feature list
 
-What Huddle does **today**, on `main` at `0e4f72e1` (PR #684, 2026-11-18). It is built
+What Huddle does **today**, on `main` at `35c5fcd5` (PR #756, 2026-11-20). It is built
 from the feature log (`private/feature-logs/Prs-Feature.md`, not in the public mirror), but each entry describes the
 feature as it works now, after every later PR that changed it, not as it first shipped.
 
@@ -58,8 +58,8 @@ PRs: #67, then #335, #510.
 ## 2. The shell: Activity bar, sidebars, tabs and search
 
 **2.1 Activity bar.** A VS Code-style strip at the far left. The **Feed** icon is always first.
-Below it, its buttons choose what the sidebar shows: **Rooms**, **Teams**, **Agents**,
-**Tasks**, **Library** and **Scheduled**. **Archived** and **Settings** sit at the bottom;
+Below it, its buttons choose what the sidebar shows: **Rooms**, **Teams**, **Tasks**,
+**Library** and **Scheduled**. There is no Agents button: Agents are on their Team's page. **Archived** and **Settings** sit at the bottom;
 Remote access is a tab in **Settings**. Only the last tile clicked is lit. Selecting the
 active button folds the sidebar away. PRs: #206, then #334, #517, #531.
 
@@ -177,7 +177,7 @@ nothing is created until the Human approves. Its card has **Reset to default** i
 It is also the front door for quick captures. A Team's fact goes to that Team's Memory
 through the Helper, a dated item or an undecided idea becomes a Task, a Huddle-wide fact goes
 to Huddle-wide Memory, a rule becomes a proposed `AGENTS.md` line, and anything it cannot
-place gets one question. A new Chief of Staff starts on Opus at medium effort, and the Human can change that.
+place gets one question. A new Chief of Staff starts on Sonnet at medium effort, and the Human can change that.
 At start-up an unedited older file updates to the shipped text and keeps its name, alias,
 Model, Effort and Work mode; an edited file stays as it is, with one Notification per shipped
 version. It reads every Room when it searches, and a team manager's `reported.md` before it
@@ -321,6 +321,18 @@ Agent is busy, or that waited through a restart, is answered in one Turn and one
 Room answers each Mention on its own, and a command such as `@nova /compact` ends the group.
 PRs: #658.
 
+**5.19 Pictures in chat.** An image a Message links shows in the Room, scaled to the Message's width and never
+taller than a set share of the screen, with its description as the tooltip. Two or more together on consecutive lines
+form a grid of equal, cropped tiles. It shows only for a Library file named by its absolute path (a relative path, or
+a file that does not exist, draws the description in grey text, and a path with a space needs angle brackets); the
+Agents' chat rules ask them to write it that way and to keep the pictures together. A click opens the picture in a
+preview: a pane beside the Messages when the chat is about 860 pixels wide or more without the Members panel, otherwise
+a window, switchable with **Show in front** or **Show beside the chat** and remembered in the browser. The arrow buttons
+or Left and Right keys step through the Message's pictures ("3 of 4"), and Escape closes it. The size comes from the
+file header, so the list does not jump when a picture loads, and only pictures near the screen are fetched. A Task's
+description, comments and Evidence show no pictures. An `https://` picture still shows, which discloses the Human's
+address to that host. EXIF orientation is ignored for the reserved size. PRs: #756.
+
 ## 6. What Agents can do from a chat
 
 **6.1 Questions (`ask_human`).** An Agent asks the Human a question with options, drawn as a
@@ -386,9 +398,10 @@ its Rooms, one amount per currency, and deleting a Room keeps what it spent. A R
 started with the "+" under **ROOMS** while a Project is selected belongs to that Project, and
 cannot be moved. PRs: #96, then #335, #520, #634.
 
-**7.4 Team and Project pages.** Tabs: **Members** (role cards and roster), **Library** (the
-Library scoped to the Team), **Tasks** (List or Board, one swimlane per Project),
-**Process** (for a Team with a `_team.md`), **Playbooks** and **Details** (type, name, purpose, Library
+**7.4 Team and Project pages.** Tabs: **Agents** (role cards and roster, with **Add an Agent**:
+from the roles catalog, from other Teams or from scratch), **Library** (the
+Library scoped to the Team; a Team's Tasks are Views in the sidebar's Tasks section, not a tab),
+**Process** (for a Team with a `_team.md`), **Manager playbook**, **Agent playbook** and **Details** (type, name, purpose, Library
 folder, rename, archive). The header holds **Show shortcut** / **Hide shortcut**, **Edit
 avatar...**, **Duplicate** and **Archive**. A Project page has Library and Tasks only, with
 **Edit avatar...** and **Archive** in its header. PRs: #96, then #100, #101, #151, #185, #335, #516.
@@ -416,7 +429,8 @@ then #154.
 
 **7.7 Household team.** The `household` type runs a family's whole home. The Household Manager
 is the only required role; School Liaison, Meal Planner, Home Keeper, Health Admin, Schedule
-Keeper, Finance Tracker, Comparison Shopper and Retro Agent are optional. Its
+Keeper, Finance Tracker and Retro Agent are optional (eight Agents with the manager, the
+default Team limit). Its
 household-basics process gives every job one owner, opens one Task per occurrence of a
 recurring chore, gates every spend or signature behind the Human, and runs a weekly check-in
 and a 28-day retro. A role whose connector (such as `email:read`) is not listed in
@@ -447,19 +461,23 @@ own Rooms. PRs: #508, then #516.
 **8.1 Process and gates.** A Team's process is its `AGENTS.md` prose (steps, onboarding,
 Definition of Done) plus settings in `_team.md`: gates, `checkCommand`, WIP limit and digest
 and retro cadence. Build a team writes them, or the manager's card does, from the type's
-template or blank, and neither overwrites what is there. Six gates exist:
+template or blank, and neither overwrites what is there. Seven gates exist:
 `accept-before-merge`, `qa-evidence-before-done`, `checks-before-merge` (refuses an Agent's
 `git merge` or `git push` until the check command's Evidence passes),
-`spec-approved-before-build`, `failing-test-before-fix` and `blockers-done-before-start`
+`spec-approved-before-build`, `failing-test-before-fix`, `blockers-done-before-start`
 (refuses a move to In Progress, Needs You or Done while a blocker is not Done,
-Cancelled, Duplicate or Rejected; the development processes have it, ADR-0085). A review or QA
+Cancelled, Duplicate or Rejected; on in every built-in process, ADR-0085, ADR-0101) and
+`one-in-progress-per-assignee` (refuses a change that would leave one person, an Agent or the
+Human, with two Tasks In Progress across every Team; on in every built-in process, ADR-0102). A Team
+can also switch on **One Task at a time in each Project**, which a Project can override with
+Inherit, One at a time or Parallel (ADR-0103). A review or QA
 check is not a state: it is a child Task tagged `review` or `verify`, assigned to the reviewer
 and listed in the work Task's blockers, so this gate holds the work Task while it is open.
 `accept-before-merge` is a gate no Team switches: the Needs You level decides which merges wait.
 A generated hook makes the Claude Adapter ask before any `git merge`
 or `git push`, even in its `auto` mode, so the gate is consulted. The **Process** tab shows
 `AGENTS.md`, the Team's Needs You level and a switch per gate that is on (not `accept-before-merge`). Turning one off asks first, and only the Human
-can override a gate, with **Move anyway** on the Task, which is logged. PRs: #136, then #335, #397, #398, #588, #672.
+can override a gate, with **Move anyway** on the Task, which is logged. PRs: #136, then #335, #397, #398, #588, #672, #694, #696, #697.
 
 **8.2 Accept before merge.** At the default level, a merge into `main` by any Agent of any
 Team, and any push Huddle sees, is refused until an open Task of that Team has the Human's
@@ -518,8 +536,8 @@ drives the Edge installed on Windows or Chrome elsewhere. It opens the app on `l
 after each step, and a step that does nothing counts as a failure. The Evidence names the
 command, its exit code and the browser, and lists the steps driven. PRs: #553.
 
-**8.10 Team Playbooks.** Every Team has two Playbooks, a **Member Playbook** every member reads and a **Manager
-Playbook** the manager reads as well, shown on the Team page's **Playbooks** tab (Manager first). Each is sent in full at the
+**8.10 Team Playbooks.** Every Team has two Playbooks, an **Agent Playbook** every member reads and a **Manager
+Playbook** the manager reads as well, each on its own tab of the Team page (**Manager playbook**, then **Agent playbook**). Each is sent in full at the
 start of every session, after the `AGENTS.md` levels, and an edit reaches a running Agent at its next Turn. Each has a
 read-only **Huddle rules** part, the mechanics the code enforces, which is always sent. The default of each is a Prompt
 (`systemPrompt.managerPlaybook` and `systemPrompt.memberPlaybook`, edited under **Settings > Prompts > Playbooks**).
@@ -548,13 +566,19 @@ for in, then its parent's, unless one is named. Closing is separate from status 
 file to `_closed/`; there is no delete. Hand edits are noticed and logged, and two people
 editing the same Task get a per-field merge. PRs: #79, then #245, #591, #615, #672.
 
-**9.2 Wake on change.** A change to an Agent's Task wakes it with a Message in the Task's origin
-Room, or a fitting Room; a Project's Task wakes its Agent in a Room of that Project. Changes
+**9.2 Wake on change.** A change to an Agent's Task that the assignee acts on (the assignee, title,
+description, blockers, Action, a move to another Team or Project, or a status move that starts,
+stops, finishes or reopens work) wakes it with a Message in the Task's origin
+Room, or a fitting Room; a Project's Task wakes its Agent in a Room of that Project. The Team's
+manager is woken about the same changes unless it made them, is the assignee or is the Human. A
+change that only orders, labels or schedules the work (rank, priority, tags, dates, Sprint,
+parent, the Human gate), and filing away a Task nobody started, wakes no one. A comment wakes only
+the Agents it @-mentions (ADR-0100). Changes
 within 5 seconds are combined. A review Task is assigned to the reviewer, so the ordinary
 wake reaches them (ADR-0096). Each Task allows 10 Agent-made wake-ups before the Human must **Allow 10 more**. A
 hand-off refused by a spent Task budget or a paused Room waits: one Notification names who is
 waiting, and **Allow 10 more** or the Room's **Continue** delivers it. After a restart the
-Notification stays, with **Wake {Agent}** on its card. PRs: #79, then #340, #372, #412, #615, #672.
+Notification stays, with **Wake {Agent}** on its card. PRs: #79, then #340, #372, #412, #615, #672, #698.
 
 **9.3 Views, List and Board.** **All Tasks**, **My Tasks** and any saved View. A View can be a
 List or a Kanban Board. The toolbar has a **Filter** menu (Team, Project, Assignee, Sprint,
@@ -581,6 +605,21 @@ folder under `raw/Tasks/`. PRs: #221, then #335.
 **9.6 Sprints.** A Sprint is only a name in `sprints.md`, with no dates or state. It is created
 by typing a new name on a Task and disappears with its last Task. Views filter, group and
 sort by Sprint, with `@current` and `@none`. PRs: #132.
+
+**9.7 Rank.** A Task carries an optional `rank:`, a whole number of 1 or more where 1 is handled
+first, that orders one Team's backlog. Ranked Tasks come before unranked ones, and ties fall back to
+priority, due date and id; this is the default order of every View and of `list_tasks`. Ranks are
+sparse: gaps and ties are fine and Huddle never renumbers, so one change writes one Task file. Set it
+in the Task window, or drag a card up or down inside its Board column. A View can sort by rank, and
+cards show "Rank N". Changing rank wakes no one. PRs: #693.
+
+**9.8 Which Task is next.** Huddle works out the order to work a Team's open Tasks from rank,
+priority and blockers, and writes nothing: an open blocker is listed just ahead of the Task it
+blocks, and the first Task that can start is **Next**. The **Task order** panel in the Right
+sidebar (on a Team's Room and beside a Task you open) shows **Started** Tasks first, then **Next**,
+the Backlog folded under its count, and why each Task sits where it does. An Agent asks for its next
+Task with the `next_task` tool. Two gates keep the work orderly: a person has at most one Task In
+Progress, and a Team can ask for one Task at a time in each Project (see 8.1). PRs: #694, #696, #697.
 
 ## 10. The Human gate, Needs you and Helpers
 
@@ -827,8 +866,12 @@ colour, and the Top Bar button switches between them. PRs: #9 (dark mode), then 
 
 **17.2 Prompts.** Every piece of text sent to a model is configuration: defaults live in code,
 each override is one file in the **Prompts** root (deleting it restores the default), and
-**Settings > Prompts** edits them, picked up without a restart; the default Manager and Member Playbooks (8.10) are
-listed in a **Playbooks** group. PRs: #6, then #69, #335, #678.
+**Settings > Prompts** edits them, picked up without a restart. The tab is a list on the left (a
+search box, an **All** or **Changed** filter and the prompts under group headings, each with a one-line
+description and a dot when changed) and one editor on the right, with the prompt's description, a
+table of its placeholders and **Reset**. Switching prompts loses nothing, and one **Save** writes every
+pending edit. The default Manager and Agent Playbooks (8.10) are in a **Playbooks** group.
+PRs: #6, then #69, #335, #678, #699.
 
 **17.3 Spending.** **Settings > Spending** is a read-only view of what the Adapters reported: a line
 per Team, the Chief of Staff, each Agent in no Team and the Helpers, then a **Total** that counts

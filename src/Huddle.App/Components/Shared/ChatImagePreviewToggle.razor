@@ -1,0 +1,35 @@
+@*
+    ChatImages spec 6.7: the one button that moves the preview between the pane beside the chat and the dialog in front, drawn in both headers.
+    Its icon, label and tooltip say where a press takes the preview, not where it is. It is disabled (never hidden) when the chat panel is too
+    narrow for the pane, so the Human sees why "beside the chat" is not on offer. In the dialog's title (which MudDialog renders once) the
+    disabled state comes from DisabledWhen, asked on every render, and the dialog repaints this component when the panel's width changes.
+*@
+
+<ActionIconButton Icon="@(this.ToSide ? Icons.Material.Filled.VerticalSplit : Icons.Material.Filled.OpenInFull)"
+                  Label="@this.Text" Tooltip="@(this.IsDisabled ? "Not enough room beside the chat" : this.Text)"
+                  Class="chat-image-toggle" Disabled="@this.IsDisabled" OnClick="@(() => this.OnToggle.InvokeAsync())" />
+
+@code {
+    /// <summary>True when a press takes the preview beside the chat (it is in front now); false when it takes it in front.</summary>
+    [Parameter]
+    public bool ToSide { get; set; }
+
+    /// <summary>True when the chat panel has no room for the pane, so a press would do nothing.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Asked on every render in place of <see cref="Disabled"/> when set: whether the chat panel has no room for the pane now.</summary>
+    [Parameter]
+    public Func<bool>? DisabledWhen { get; set; }
+
+    /// <summary>Raised on a press.</summary>
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    private bool IsDisabled => this.DisabledWhen?.Invoke() ?? this.Disabled;
+
+    private string Text => this.ToSide ? "Show beside the chat" : "Show in front";
+
+    /// <summary>Repaints the button so it asks <see cref="DisabledWhen"/> again.</summary>
+    internal void Refresh() => _ = RendererDispatch.Repaint(this.InvokeAsync, this.StateHasChanged);
+}

@@ -16,7 +16,7 @@
                 <span class="chip-meta team-type-roles">@(this.Custom ? "Your role" : "Hiring pool")</span>
             </span>
             <span class="role-card-footer">
-                <ActionButton Role="ButtonRole.Secondary" OnClick="this.OnAddClick"
+                <ActionButton Role="ButtonRole.Secondary" OnClick="this.OnAddClick" Disabled="@(this.AddDisabledReason is not null)" title="@this.AddDisabledReason"
                               aria-label="@($"Add {this.Title}")" Class="role-card-add">Add</ActionButton>
                 @if (this.Suggested)
                 {
@@ -52,7 +52,7 @@
     [EditorRequired]
     public string Title { get; set; } = string.Empty;
 
-    /// <summary>The role's description; the card shows up to three lines of it.</summary>
+    /// <summary>The role's description; the card shows the whole of it, unclamped.</summary>
     [Parameter]
     public string? Description { get; set; }
 
@@ -67,6 +67,10 @@
     /// <summary>Whether the draft roster already has an Agent for this role, which shows a subtle check: the role is taken care of.</summary>
     [Parameter]
     public bool Taken { get; set; }
+
+    /// <summary>Why Add is off (the roster is at the Team's Agent limit), shown as the button's tooltip; <see langword="null"/> leaves Add on.</summary>
+    [Parameter]
+    public string? AddDisabledReason { get; set; }
 
     /// <summary>Raised with the role's id when Add is pressed.</summary>
     [Parameter]

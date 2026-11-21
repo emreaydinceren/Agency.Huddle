@@ -1,0 +1,352 @@
+@*
+    ChatImages spec 6.7: the Room's chat panel, split in two. Its ChildContent (the Transcript, the notices and the Composer) is the left column;
+    while a preview is open and the panel is wide enough, the pane is the right column. Beside the chat the pane is drawn; otherwise the
+    preview is the modal dialog. The host owns the one open preview (the pictures and the position) for the Room, decides where it opens
+    (ChatImagePreviewPlacement: the measured width of this element and the Human's stored toggle), and moves it between the two on the
+    Human's toggle without losing the position. A pane the panel has become too narrow for closes quietly: no dialog is popped over the
+    Human (they may be typing), and nothing reopens when the panel widens. MessageList finds it as a cascading value and hands it each
+    click on a picture. The markup never changes and the host handles no event by re-rendering (IHandleEvent below), so a step or a
+    toggle repaints only the slot, never the Transcript.
+*@
+@implements IAsyncDisposable
+@implements IHandleEvent
+@inject IJSRuntime JS
+@inject IDialogService Dialogs
+
+<CascadingValue Value="this" IsFixed="true">
+    <div class="room-split" @ref="this.root">
+        <div class="room-chat">@this.ChildContent</div>
+        <ChatImagePreviewSlot Host="this" @ref="this.slot" />
+    </div>
+</CascadingValue>
+
+@code {
+    /// <summary>The <c>localStorage</c> key of the Human's last toggle in this browser: <c>side</c> or <c>front</c>.</summary>
+    internal const string PreferenceKey = "huddle.chatImagePreview";
+
+    private ElementReference root;
+    private ChatImagePreviewSlot? slot;
+    private DotNetObjectReference<ChatImagePreviewHost>? selfReference;
+    private ChatImagePreviewModel? model;
+    private ChatImagePreviewMode? presented;
+    private ChatImagePreviewMode? preference;
+    private double? width;
+    private DialogRun? run;
+    private bool disposed;
+    private string? shownRoomId;
+    private TaskCompletionSource<bool>? closed;
+
+    /// <summary>The Room the chat column shows. When it changes the open preview closes (the children stay mounted).</summary>
+    [Parameter]
+    public string? RoomId { get; set; }
+
+    /// <summary>The Transcript, the notices and the Composer: the chat column.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Gets the open preview while it is drawn as the pane, else <see langword="null"/>.</summary>
+    internal ChatImagePreviewModel? PaneModel => this.presented == ChatImagePreviewMode.Side ? this.model : null;
+
+    /// <summary>
+    /// Runs an event callback without re-rendering the host. The default for a component re-renders it after every callback bound to it, and
+    /// that would re-render the whole chat column on each step or toggle of the dialog.
+    /// </summary>
+    /// <param name="item">The callback to run.</param>
+    /// <param name="arg">Its argument.</param>
+    /// <returns>A task that completes when the callback has run.</returns>
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg) => item.InvokeAsync(arg);
+
+    /// <summary>
+    /// Opens the preview on a Message's pictures, or, when one is already open as the pane, moves it to the clicked picture.
+    /// </summary>
+    /// <param name="images">The Message's thumbnails, in order.</param>
+    /// <param name="index">The position of the clicked thumbnail.</param>
+    /// <returns>
+    /// A task that completes when the preview closes: <see langword="true"/> for a close by the Human (focus goes back to the thumbnail),
+    /// <see langword="false"/> when the click only moved an open pane, was refused, the panel narrowed, or the page went away.
+    /// </returns>
+    internal Task<bool> OpenAsync(IReadOnlyList<ChatImage> images, int index)
+    {
+        (IReadOnlyList<ChatImage> showable, int showableIndex) = ChatImagePreview.Prepare(images, index);
+        if (showable.Count == 0 || this.disposed)
+        {
+            return Task.FromResult(false);
+        }
+
+        if (this.model is not null)
+        {
+            if (this.presented == ChatImagePreviewMode.Side)
+            {
+                this.model = new ChatImagePreviewModel(showable, showableIndex);
+                this.slot?.Refresh();
+            }
+
+            return Task.FromResult(false);
+        }
+
+        this.model = new ChatImagePreviewModel(showable, showableIndex);
+        TaskCompletionSource<bool> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        this.closed = completion;
+        this.presented = ChatImagePreviewPlacement.Decide(this.width, this.preference);
+        if (this.presented == ChatImagePreviewMode.Side)
+        {
+            this.slot?.Refresh();
+        }
+        else
+        {
+            _ = this.RunDialogAsync();
+        }
+
+        return completion.Task;
+    }
+
+    /// <summary>Moves the open preview to <paramref name="index"/>. Called by the pane and by the dialog, so the position is the same wherever the preview is drawn.</summary>
+    /// <param name="index">The new position.</param>
+    internal void SetIndex(int index)
+    {
+        if (this.model is not null && index != this.model.Index)
+        {
+            this.model = new ChatImagePreviewModel(this.model.Images, index);
+            this.slot?.Refresh();
+        }
+    }
+
+    /// <summary>Closes the preview, in whichever presentation it is. Called by the pane's close button and by Escape.</summary>
+    /// <returns>A task that completes when the preview is closed.</returns>
+    internal Task CloseAsync()
+    {
+        this.EndPreview(true);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The pane's toggle: the Human wants the dialog.</summary>
+    /// <returns>A task that completes when the dialog is opening.</returns>
+    internal async Task ToggleFromPaneAsync()
+    {
+        await this.RememberAsync(ChatImagePreviewMode.Front);
+        if (this.model is not null && this.presented == ChatImagePreviewMode.Side)
+        {
+            this.presented = ChatImagePreviewMode.Front;
+            this.slot?.Refresh();
+            _ = this.RunDialogAsync();
+        }
+    }
+
+    /// <summary>The dialog's toggle: the Human wants the pane. Does nothing when the panel has no room for it.</summary>
+    /// <returns>A task that completes when the pane is opening.</returns>
+    internal async Task ToggleFromDialogAsync()
+    {
+        if (!ChatImagePreviewPlacement.SideFits(this.width) || this.run is not { } current || this.model is null)
+        {
+            return;
+        }
+
+        await this.RememberAsync(ChatImagePreviewMode.Side);
+        current.Supersede();
+        this.run = null;
+        this.presented = ChatImagePreviewMode.Side;
+        this.slot?.Refresh();
+    }
+
+    /// <summary>
+    /// Called by <c>chat-image-preview.js</c> when the chat panel's width changes, at most about ten times a second. A pane the panel is now
+    /// too narrow for closes quietly; an open dialog stays as it is, and only its toggle is repainted.
+    /// </summary>
+    /// <param name="panelWidth">The panel's width in CSS pixels.</param>
+    /// <returns>A task that completes when the width has been applied.</returns>
+    [JSInvokable]
+    public Task OnPanelWidth(double panelWidth)
+    {
+        this.width = panelWidth;
+        if (this.presented == ChatImagePreviewMode.Side && !ChatImagePreviewPlacement.SideFits(panelWidth))
+        {
+            this.EndPreview(false);
+        }
+
+        this.run?.Refresh();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Called by <c>chat-image-preview.js</c> for a Left, Right or Escape pressed inside the pane or on a picture's button while the pane is open.</summary>
+    /// <param name="key">The key: <c>ArrowLeft</c>, <c>ArrowRight</c> or <c>Escape</c>.</param>
+    /// <returns>A task that completes when the key has been handled.</returns>
+    [JSInvokable]
+    public Task OnPaneKey(string key)
+    {
+        if (this.model is null || this.presented != ChatImagePreviewMode.Side)
+        {
+            return Task.CompletedTask;
+        }
+
+        switch (key)
+        {
+            case "ArrowLeft":
+                this.SetIndex(this.model.Previous().Index);
+                break;
+            case "ArrowRight":
+                this.SetIndex(this.model.Next().Index);
+                break;
+            case "Escape":
+                return this.CloseAsync();
+            default:
+                break;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (this.shownRoomId is not null && !string.Equals(this.shownRoomId, this.RoomId, StringComparison.Ordinal))
+        {
+            this.EndPreview(false);
+        }
+
+        this.shownRoomId = this.RoomId;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        this.selfReference = DotNetObjectReference.Create(this);
+        string? stored = await BrowserStorage.TryGetAsync(this.JS, PreferenceKey);
+        if (this.disposed)
+        {
+            return;
+        }
+
+        this.preference = ChatImagePreviewPlacement.ParsePreference(stored);
+        _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.ChatImagePreview, "watch", this.root, this.selfReference);
+    }
+
+    /// <summary>Stores the Human's choice in this browser and keeps it for the session.</summary>
+    /// <param name="mode">The presentation the Human chose.</param>
+    private async Task RememberAsync(ChatImagePreviewMode mode)
+    {
+        this.preference = mode;
+        _ = await BrowserStorage.TrySetAsync(this.JS, PreferenceKey, ChatImagePreviewPlacement.Format(mode));
+    }
+
+    /// <summary>
+    /// Ends the open preview in whatever presentation it is in: forgets it, closes a dialog, and completes the open's task.
+    /// </summary>
+    /// <param name="byHuman"><see langword="true"/> when the Human closed it (focus goes back to the thumbnail); <see langword="false"/> when it ended on its own (the panel narrowed, the Room changed, the page left) and focus stays where it is.</param>
+    private void EndPreview(bool byHuman)
+    {
+        this.model = null;
+        this.presented = null;
+        this.run?.Supersede();
+        this.run = null;
+        this.slot?.Refresh();
+        this.closed?.TrySetResult(byHuman);
+        this.closed = null;
+    }
+
+    /// <summary>Shows the dialog on the open preview and finishes the preview when the Human closes it, unless it was handed to the pane or ended.</summary>
+    private async Task RunDialogAsync()
+    {
+        if (this.model is null || this.run is not null)
+        {
+            return;
+        }
+
+        DialogRun mine = new();
+        this.run = mine;
+        DialogParameters<ChatImagePreviewDialog> parameters = new()
+        {
+            { dialogComponent => dialogComponent.Images, this.model.Images },
+            { dialogComponent => dialogComponent.Index, this.model.Index },
+            { dialogComponent => dialogComponent.OnStepped, EventCallback.Factory.Create<int>(this, this.SetIndex) },
+            { dialogComponent => dialogComponent.OnToggle, EventCallback.Factory.Create(this, this.ToggleFromDialogAsync) },
+            { dialogComponent => dialogComponent.CanShowBesideNow, () => ChatImagePreviewPlacement.SideFits(this.width) },
+        };
+        try
+        {
+            IDialogReference reference = await this.Dialogs.ShowAsync<ChatImagePreviewDialog>("Image", parameters, ChatImagePreviewDialog.Options);
+            mine.Reference = reference;
+            if (mine.Superseded)
+            {
+                reference.Close();
+            }
+
+            _ = await reference.Result;
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+        {
+            // The circuit or the renderer is going away: there is nothing left to show or to close.
+        }
+
+        if (ReferenceEquals(this.run, mine))
+        {
+            this.run = null;
+        }
+
+        if (!mine.Superseded && this.presented == ChatImagePreviewMode.Front)
+        {
+            this.EndPreview(true);
+        }
+    }
+
+    /// <summary>Ends the open preview without a focus move, closes a dialog still open, and stops the script's observer and listener.</summary>
+    /// <returns>A task that completes when the host is released.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        this.disposed = true;
+        this.EndPreview(false);
+        DotNetObjectReference<ChatImagePreviewHost>? reference = this.selfReference;
+        this.selfReference = null;
+        if (reference is null)
+        {
+            return;
+        }
+
+        if (this.root.Id is not null)
+        {
+            try
+            {
+                _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.ChatImagePreview, "unwatch", this.root);
+            }
+            catch (InvalidOperationException)
+            {
+                // The runtime refuses JavaScript calls at this moment (prerender or teardown); the listeners go with the page.
+            }
+        }
+
+        reference.Dispose();
+    }
+
+    /// <summary>
+    /// One showing of the dialog. Each run keeps its own reference and its own "no longer wanted" flag, so a late continuation of an
+    /// older dialog can never close, clear or finish a newer one.
+    /// </summary>
+    private sealed class DialogRun
+    {
+        /// <summary>Gets or sets the dialog's reference, known once the service has shown it.</summary>
+        public IDialogReference? Reference { get; set; }
+
+        /// <summary>Gets a value indicating whether this dialog was handed to the pane or ended, so its closing must not end the preview.</summary>
+        public bool Superseded { get; private set; }
+
+        /// <summary>Marks the dialog as no longer wanted and closes it now, or as soon as the service has shown it.</summary>
+        public void Supersede()
+        {
+            this.Superseded = true;
+            this.Reference?.Close();
+        }
+
+        /// <summary>Repaints the dialog's toggle.</summary>
+        public void Refresh()
+        {
+            if (this.Reference?.Dialog is ChatImagePreviewDialog open)
+            {
+                open.Refresh();
+            }
+        }
+    }
+}

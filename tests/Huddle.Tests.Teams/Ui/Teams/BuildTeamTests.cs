@@ -4,6 +4,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -141,6 +142,75 @@ public sealed class BuildTeamTests
         Assert.Equal("Choose one", cut.Find("ol.build-stepper > li .build-step-detail").TextContent.Trim());
     }
 
+    /// <summary>Choosing a type scrolls the Team details section to the top, smoothly, and focuses the Team name field (#761).</summary>
+    [Fact]
+    public async Task Pick_ChoosingAType_ScrollsTeamDetailsIntoViewAndFocusesTheName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            JSRuntimeInvocation call = Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+            Assert.Equal("build-team-details", call.Arguments[0]);
+            Assert.NotNull(cut.Find("#build-team-details"));
+        });
+    }
+
+    /// <summary>Pressing the chosen card again clears the type and does not scroll: only choosing scrolls (#761).</summary>
+    [Fact]
+    public async Task Pick_SameCardAgain_DoesNotScrollAgain()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+        cut.WaitForAssertion(() => Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]));
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        Assert.Equal("false", cut.FindAll(Card)[1].GetAttribute("aria-pressed"));
+        Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+    }
+
+    /// <summary>A type in the address, present on arrival, does not scroll or take focus (#761).</summary>
+    [Fact]
+    public async Task TypeInTheAddress_OnArrival_DoesNotScroll()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t01");
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Single(cut.FindAll(Card + "[aria-pressed=true]"));
+        Assert.Empty(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+    }
+
+    /// <summary>Pressing a type card on a Team's own Details tab changes nothing and does not scroll (#761).</summary>
+    [Fact]
+    public async Task EditMode_PressingATypeCard_DoesNotScroll()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.Catalog.Teams = [new TeamSummary("Core", [], [], true) { TeamType = new VersionedRef("t02", "1.0.0") }];
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        IRenderedComponent<ContainerFragment> cut = RenderEdit(ctx, "Core");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".build-team-name")));
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[0].ClickAsync());
+
+        Assert.Empty(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+    }
+
     /// <summary>A type in the address is chosen on arrival.</summary>
     [Fact]
     public async Task TypeInTheAddress_IsChosenOnArrival()
@@ -260,9 +330,129 @@ public sealed class BuildTeamTests
         Assert.Equal("build-step build-step-current", cut.FindAll("ol.build-stepper > li")[1].ClassName);
     }
 
-    /// <summary>The "Library folder" field starts empty even with a Teams folder on disk, because whatever it holds becomes the Team's workspace; a missing folder is refused, and a blank or existing one is allowed.</summary>
+    private static string OwnFolder(Fixture fixture, string team) => Path.GetFullPath(Path.Combine(fixture.DirPath, new TeamOptions().Teams.Dir, team));
+
+    private static string WorkspaceValue(IRenderedComponent<ContainerFragment> cut) => cut.Find(".build-team-workspace input").GetAttribute("value") ?? string.Empty;
+
+    /// <summary>A new build's "Library folder" starts as the Team's own folder under the Teams folder, named from the type's name.</summary>
     [Fact]
-    public async Task Details_LibraryFolder_StartsEmptyAndIsValidated()
+    public async Task Details_LibraryFolder_StartsAsTheTeamsOwnFolder()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        Assert.Equal(OwnFolder(fixture, "Type 01"), WorkspaceValue(cut));
+        Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+        Assert.Equal("build-step build-step-done", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+    }
+
+    /// <summary>The folder follows the Team name as it is typed until the Human edits the folder; after that it stays what they wrote, and clearing it keeps it empty.</summary>
+    [Fact]
+    public async Task Details_LibraryFolder_FollowsTheNameUntilEditedByHand()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+
+        Assert.Equal(OwnFolder(fixture, "Home"), WorkspaceValue(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(fixture.DirPath));
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Away"));
+
+        Assert.Equal(fixture.DirPath, WorkspaceValue(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(string.Empty));
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Other"));
+
+        Assert.Equal(string.Empty, WorkspaceValue(cut));
+        Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+    }
+
+    /// <summary>The Team's own folder is accepted although it does not exist yet, however it is written (trailing separator, other case on Windows); another missing folder, or a sub-folder of it, is still refused.</summary>
+    [Fact]
+    public async Task Details_LibraryFolder_OwnFolderAcceptedWhileMissing_OthersRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+        string own = OwnFolder(fixture, "Home");
+        Assert.False(Directory.Exists(own));
+
+        foreach (string typed in new[] { own, own + Path.DirectorySeparatorChar, Path.Combine(fixture.DirPath, "Teams", "..", "Teams", "Home") })
+        {
+            await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(typed));
+
+            Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+            Assert.Equal("build-step build-step-done", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+        }
+
+        foreach (string typed in new[] { Path.Combine(own, "site"), OwnFolder(fixture, "Elsewhere") })
+        {
+            await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(typed));
+
+            Assert.Equal("That folder does not exist.", cut.Find(".build-team-workspace .mud-input-helper-text").TextContent.Trim());
+        }
+    }
+
+    /// <summary>Approve &amp; hire with the Team's own folder set by hand, which does not exist yet, shows no error, creates the folder and writes it as the Team's workspace.</summary>
+    [Fact]
+    public async Task Approve_OwnFolderMissing_CreatesItAndWritesItAsTheWorkspace()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t01");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+        string own = OwnFolder(fixture, "Home");
+        await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(own));
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Tutor']").ClickAsync());
+        const string Button = "button.build-team-approve-button";
+        Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+        Assert.False(cut.Find(Button).HasAttribute("disabled"));
+        Assert.False(Directory.Exists(own));
+
+        await cut.InvokeAsync(() => cut.Find(Button).ClickAsync());
+
+        Assert.True(Directory.Exists(own));
+        Assert.Equal(own, fixture.Folders.CreatedFile?.Workspace);
+    }
+
+    /// <summary>On a Team's own Details tab the folder shows what <c>_team.md</c> holds: no default is invented for a Team that has none.</summary>
+    [Fact]
+    public async Task EditMode_LibraryFolder_ShowsTheTeamFileValueAndNoDefault()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        string repo = Path.Combine(fixture.DirPath, "repo");
+        Directory.CreateDirectory(repo);
+        fixture.Catalog.Teams =
+        [
+            new TeamSummary("Core", [], [], true) { TeamType = new VersionedRef("t01", "1.0.0"), Workspace = repo },
+            new TeamSummary("Bare", [], [], true) { TeamType = new VersionedRef("t01", "1.0.0") },
+        ];
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> core = RenderEdit(ctx, "Core");
+        core.WaitForAssertion(() => Assert.Equal(repo, WorkspaceValue(core)));
+        await using MudBunitContext second = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> bare = RenderEdit(second, "Bare");
+
+        bare.WaitForAssertion(() => Assert.Equal(string.Empty, WorkspaceValue(bare)));
+    }
+
+    /// <summary>The "Library folder" of a type that requires a repository starts empty, even with a name, and blocks until one is chosen; a missing folder is refused, and an existing one is allowed.</summary>
+    [Fact]
+    public async Task Details_LibraryFolder_RequiredTypeStartsEmptyAndIsValidated()
     {
         using Fixture fixture = new(typeCount: 3);
         Directory.CreateDirectory(Path.GetFullPath(Path.Combine(fixture.DirPath, new TeamOptions().Teams.Dir)));
@@ -270,11 +460,15 @@ public sealed class BuildTeamTests
         ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+        await cut.InvokeAsync(() => cut.FindAll(Card)[2].ClickAsync());
 
         Assert.Equal("Library folder", cut.Find(".build-team-workspace label").TextContent.Trim());
-        Assert.Equal(string.Empty, cut.Find(".build-team-workspace input").GetAttribute("value") ?? string.Empty);
-        Assert.Equal("build-step build-step-done", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+        Assert.Equal(string.Empty, WorkspaceValue(cut));
+        Assert.Equal("build-step build-step-current", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+
+        Assert.Equal(string.Empty, WorkspaceValue(cut));
 
         await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(Path.Combine(fixture.DirPath, "nowhere")));
 
@@ -488,6 +682,133 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
 
         Assert.Empty(cut.FindAll(".build-team-hire .role-suggested"));
+    }
+
+    /// <summary>One press of "Add all suggested" drafts every role the type's template defines, each with a distinct Name; a second press finds nothing left, so the button goes and no draft is added.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_DraftsEverySuggestedRoleOnce()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.Empty(cut.FindAll(".roster-card"));
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.Equal(["Bookkeeper", "Tutor"], cut.FindAll(".roster-card .roster-title").Select(title => title.TextContent.Trim()).Order(StringComparer.Ordinal));
+        Assert.Equal(2, cut.FindAll(".roster-card .roster-name").Select(name => name.TextContent.Trim()).Distinct(StringComparer.Ordinal).Count());
+        Assert.Empty(cut.FindAll(".role-picker-add-all"));
+        Assert.Equal("2 Agents drafted", cut.FindAll("ol.build-stepper > li")[2].QuerySelector(".build-step-detail")?.TextContent.Trim());
+    }
+
+    /// <summary>With one suggested role already drafted, "Add all suggested" drafts only the missing one.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_SkipsAlreadyDraftedRoles()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Tutor']").ClickAsync());
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.Equal(["Bookkeeper", "Tutor"], cut.FindAll(".roster-card .roster-title").Select(title => title.TextContent.Trim()).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>With room for one Agent and two suggested roles, "Add all suggested" drafts the manager's role only and says one was left out; every Add is then off with the reason shown.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_StopsAtTheTeamLimitManagerFirst()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 1;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".roster-card")));
+        Assert.Equal("Bookkeeper", cut.Find(".roster-card .roster-title").TextContent.Trim());
+        Assert.Equal("1 of 2 suggested Agents added; a Team holds at most 1.", cut.Find(".build-team-left-out").TextContent.Trim());
+        const string Reason = "A Team holds at most 1 Agent, and this roster has 1 Agent. Remove one to add another.";
+        Assert.Equal(Reason, cut.Find(".role-picker-blocked").TextContent.Trim());
+        Assert.True(cut.Find("[aria-label='Add Tutor']").HasAttribute("disabled"));
+        Assert.Equal(Reason, cut.Find("[aria-label='Add Tutor']").GetAttribute("title"));
+        Assert.True(cut.Find(".role-picker-add-all").HasAttribute("disabled"));
+    }
+
+    /// <summary>When the manager's role is listed after another suggested role and only one Agent fits, "Add all suggested" drafts the manager, not the first-listed role.</summary>
+    [Fact]
+    public async Task Hire_AddAllSuggested_ManagerListedLast_IsStillDraftedWhenOnlyOneFits()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 1;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t95");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".roster-card")));
+        Assert.Equal("Tutor", cut.Find(".roster-card .roster-title").TextContent.Trim());
+    }
+
+    /// <summary>A limit of zero means no limit: "Add all suggested" drafts every role, with no notice and nothing disabled.</summary>
+    [Fact]
+    public async Task Hire_TeamLimitZero_AddsEverythingAndDisablesNothing()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 0;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.Empty(cut.FindAll(".build-team-left-out"));
+        Assert.Empty(cut.FindAll(".role-picker-blocked"));
+        Assert.False(cut.Find("[aria-label='Add Tutor']").HasAttribute("disabled"));
+    }
+
+    /// <summary>A roster that is over the limit (the setting was lowered while drafting) keeps Approve off and says why, so the hire is never called.</summary>
+    [Fact]
+    public async Task Approve_RosterOverTheTeamLimit_IsBlockedWithTheReason()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 2;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t96");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        await cut.InvokeAsync(() => cut.Find(".role-picker-add-all").ClickAsync());
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".roster-card").Count));
+        Assert.False(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
+
+        fixture.Settings.Value.Acp.MaxAgentsPerTeam = 1;
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Gardens"));
+
+        Assert.True(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
+        Assert.Equal("A Team holds at most 1 Agent, and this roster has 2 Agents. Remove 1 to continue.", cut.Find(".build-team-approve-hint").TextContent.Trim());
+        Assert.Empty(fixture.Personas.Entries);
+    }
+
+    /// <summary>The Blank Team suggests no role, so the Hire step draws no "Add all suggested" button.</summary>
+    [Fact]
+    public async Task Hire_BlankTeam_HasNoAddAllSuggestedButton()
+    {
+        using Fixture fixture = new(typeCount: 1, twoSuggested: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+
+        Assert.Empty(cut.FindAll(".role-picker-add-all"));
+        Assert.NotEmpty(cut.FindAll(".build-team-hire .role-card"));
     }
 
     /// <summary>Add puts a draft Agent for the role on the roster with a Name, the step strip counts it, and the role can be added again.</summary>
@@ -1938,6 +2259,26 @@ public sealed class BuildTeamTests
         Assert.NotEqual("Sam", drafted, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>A role whose only suggested Name is a man's name, drawn a picture of a woman, is not named that: the Name fits the picture, and the same role with a man's picture keeps its suggestion.</summary>
+    [Theory]
+    [InlineData("woman", false)]
+    [InlineData("man", true)]
+    public async Task Hire_SuggestedNameAgainstDrawnPicture_NameFitsThePicture(string pictureGender, bool keepsSuggestion)
+    {
+        using Fixture fixture = new(typeCount: 3, tutorSuggestedName: "Omar");
+        fixture.Library.Gender = pictureGender;
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Tutor']").ClickAsync());
+
+        string drafted = cut.Find(".roster-name").TextContent.Trim();
+        Assert.Equal(keepsSuggestion, string.Equals("Omar", drafted, StringComparison.Ordinal));
+        Assert.True(AgentNamePool.Fits(drafted, pictureGender), drafted);
+    }
+
     /// <summary>
     /// The Human's Alias is skipped too. The pool is arranged so the Human's Alias is the only free pool Name (every
     /// other Name belongs to an Agent), which makes the draw deterministic: the unfixed draw can only return the Alias,
@@ -1967,6 +2308,219 @@ public sealed class BuildTeamTests
         Assert.Matches(@"^.+ \d+$", drafted);
     }
 
+    /// <summary>Drafts one Agent per role named, on a blank Team called Garden, and returns the page.</summary>
+    private static async Task<IRenderedComponent<ContainerFragment>> RenderWithDraftsAsync(MudBunitContext ctx, params string[] roles)
+    {
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        foreach (string role in roles)
+        {
+            await cut.InvokeAsync(() => cut.Find($"[aria-label='Add {role}']").ClickAsync());
+        }
+
+        return cut;
+    }
+
+    /// <summary>Opens the first draft's name editor, types <paramref name="typed"/> and presses <paramref name="key"/> in the field.</summary>
+    private static async Task RenameFirstAsync(IRenderedComponent<ContainerFragment> cut, string typed, string key)
+    {
+        await cut.InvokeAsync(() => cut.Find(".roster-name-button").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").InputAsync(typed));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new KeyboardEventArgs { Key = key }));
+    }
+
+    /// <summary>At rest a new draft's name is a button that says "Rename"; clicking it swaps it for a field holding the name, and the avatar is a quiet button, not the Settings pair of pencil and text button.</summary>
+    [Fact]
+    public async Task Roster_NewDraftName_IsAButtonThatOpensAField()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name").TextContent.Trim();
+
+        IElement button = cut.Find("button.roster-name");
+        Assert.Equal($"Rename {name}", button.GetAttribute("aria-label"));
+        Assert.Equal("Rename", button.GetAttribute("title"));
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+        Assert.Empty(cut.FindAll(".avatar-edit-column"));
+        await cut.InvokeAsync(() => button.ClickAsync());
+
+        Assert.Equal(name, cut.Find(".roster-name-edit input").GetAttribute("value"));
+        Assert.Empty(cut.FindAll("button.roster-name"));
+    }
+
+    /// <summary>Enter with a new name renames the draft: the card shows it and the field is gone.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_EnterKeepsTheNewName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+
+        await RenameFirstAsync(cut, "  Zelda Quill ", "Enter");
+
+        Assert.Equal("Zelda Quill", cut.Find(".roster-name").TextContent.Trim());
+        Assert.Equal("Rename Zelda Quill", cut.Find("button.roster-name").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>Escape cancels the edit and the old name stays.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_EscapeRestoresTheOldName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "Zelda Quill", "Escape");
+
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>A blur with a valid name commits it, as Enter does.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_BlurCommitsAValidName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        await cut.InvokeAsync(() => cut.Find(".roster-name-button").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").InputAsync("Zelda Quill"));
+
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").BlurAsync());
+
+        Assert.Equal("Zelda Quill", cut.Find(".roster-name").TextContent.Trim());
+    }
+
+    /// <summary>A blank name is refused on Enter with "An Agent needs a Name.", the field stays open, and a blur then puts the old name back.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_BlankIsRefused_AndBlurCancels()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name-button").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "   ", "Enter");
+
+        Assert.Equal("An Agent needs a Name.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").BlurAsync());
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>The Human's own name is refused with the Agent card's wording, and the draft keeps its name.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_TheHumansOwnNameIsRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.ExtraServices = services => services.AddSingleton<IHumanIdentity>(new AliasedHumanIdentity("Zed Human"));
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name-button").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "zed human", "Enter");
+
+        Assert.Equal("'zed human' is your own name. Choose another for this Agent.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+    }
+
+    /// <summary>A name an existing Agent already has is refused, ignoring case.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_AnExistingAgentsNameIsRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        _ = fixture.Personas.Add(new PersonaIdentity("Taken Name", "Other", "taken", Teams: []), "You are other.");
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name-button").TextContent.Trim();
+
+        await RenameFirstAsync(cut, "TAKEN name", "Enter");
+
+        Assert.Equal("An Agent with that Name exists.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find(".roster-name-edit input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
+        Assert.Equal(name, cut.Find(".roster-name").TextContent.Trim());
+    }
+
+    /// <summary>Another draft's name is refused too, so two drafts cannot end up with one name.</summary>
+    [Fact]
+    public async Task Roster_RenameDraft_AnotherDraftsNameIsRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper", "Tutor");
+        string[] names = [.. cut.FindAll("button.roster-name").Select(static button => button.TextContent.Trim())];
+
+        await RenameFirstAsync(cut, names[1].ToUpperInvariant(), "Enter");
+
+        Assert.Equal("An Agent with that Name exists.", cut.Find(".roster-card .mud-input-helper-text").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll(".roster-name-edit"));
+    }
+
+    /// <summary>A member who already exists on the Team has no rename control: renaming a hired Agent is another operation.</summary>
+    [Fact]
+    public async Task Roster_ExistingMember_HasNoRenameOrAvatarControl()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.Personas.Add(new PersonaIdentity("Ada", "Lead", "ada", Teams: ["Garden"], Role: new RoleRef("t01", "tutor", "1.0.0")), "You lead.", "sonnet", "high");
+        fixture.Catalog.Teams = [new TeamSummary("Garden", [], ["Ada"], true) { TeamType = new VersionedRef("t01", "1.0.0"), Manager = "Ada" }];
+        fixture.Folders.UpdateResult = true;
+        fixture.Folders.ReadResult = new TeamFile(new VersionedRef("t01", "1.0.0"), "Ada", null, null, string.Empty);
+        await using MudBunitContext ctx = fixture.NewContext();
+        AddProfiles(ctx, new FakeModelCatalog());
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Garden");
+
+        Assert.Equal("Ada", Assert.Single(cut.FindAll(".roster-name")).TextContent.Trim());
+        Assert.Empty(cut.FindAll("button.roster-name"));
+        Assert.Empty(cut.FindAll(".roster-avatar-button"));
+    }
+
+    /// <summary>A new draft's avatar is a button named for the Agent that opens the avatar editor, holding what it picks until Approve.</summary>
+    [Fact]
+    public async Task Roster_NewDraftAvatar_OpensTheAvatarEditor()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        AvatarLibraryPickSupport.RegisterUnconfigured(ctx.Services);
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string name = cut.Find(".roster-name").TextContent.Trim();
+
+        IElement avatar = cut.Find("button.roster-avatar-button");
+        Assert.Equal($"Change avatar for {name}", avatar.GetAttribute("aria-label"));
+        Assert.Equal("Change avatar", avatar.GetAttribute("title"));
+        Assert.Empty(cut.FindComponents<AvatarEditorDialog>());
+        await AgentProfileCardTestSupport.ClickAsync(cut, () => cut.Find("button.roster-avatar-button"));
+
+        cut.WaitForElement(AgentProfileCardTestSupport.EditorDialog);
+        Assert.Single(cut.FindComponents<AvatarEditorDialog>());
+        Assert.Equal("Written when you save the agent.", cut.Find(".avatar-editor-dialog .mud-typography-caption").TextContent.Trim());
+    }
+
+    /// <summary>Cancelling the avatar editor leaves the draft as it was.</summary>
+    [Fact]
+    public async Task Roster_NewDraftAvatar_CancelChangesNothing()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        AvatarLibraryPickSupport.RegisterUnconfigured(ctx.Services);
+        IRenderedComponent<ContainerFragment> cut = await RenderWithDraftsAsync(ctx, "Bookkeeper");
+        string before = cut.Find(".roster-card .agent-avatar, .roster-card .roster-avatar").OuterHtml;
+        await AgentProfileCardTestSupport.ClickAsync(cut, () => cut.Find("button.roster-avatar-button"));
+        cut.WaitForElement(AgentProfileCardTestSupport.EditorDialog);
+
+        await AgentProfileCardTestSupport.ClickButtonAsync(cut, "Cancel");
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindComponents<AvatarEditorDialog>()));
+        Assert.Equal(before, cut.Find(".roster-card .agent-avatar, .roster-card .roster-avatar").OuterHtml);
+    }
+
     private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx)
     {
         return ctx.RenderWithPopovers(builder =>
@@ -1981,10 +2535,13 @@ public sealed class BuildTeamTests
     {
         public List<string> Reads { get; } = [];
 
+        /// <summary>The gender every picture of the library shows.</summary>
+        public string Gender { get; set; } = "man";
+
         public Task<AvatarLibraryLoadResult> LoadAsync(CancellationToken cancellationToken)
         {
             string[] files = ["lib-1.png", "lib-2.png", "lib-3.png"];
-            AvatarCatalog catalog = new(files.Select(static file => new LibraryAvatar(file, "fair", "man", [])));
+            AvatarCatalog catalog = new(files.Select(file => new LibraryAvatar(file, "fair", this.Gender, [])));
             return Task.FromResult(new AvatarLibraryLoadResult(catalog, 0, false));
         }
 
@@ -2009,10 +2566,12 @@ public sealed class BuildTeamTests
         /// <param name="managedJob">Whether to add Type 97, whose manager is the pool's Bookkeeper by job and which offers two processes, one with onboarding steps.</param>
         /// <param name="tutorSuggestedName">A Name the pool's Tutor suggests for itself, or <see langword="null"/> for none.</param>
         /// <param name="extraJobs">How many more pool jobs, after Tutor and Bookkeeper, to add, so the roles run past one screen.</param>
-        public Fixture(int typeCount, bool filterTypes = false, bool managedJob = false, string? tutorSuggestedName = null, int extraJobs = 0)
+        /// <param name="twoSuggested">Whether to add Type 96, whose template defines both pool jobs, the Bookkeeper and the Tutor, as roles.</param>
+        public Fixture(int typeCount, bool filterTypes = false, bool managedJob = false, string? tutorSuggestedName = null, int extraJobs = 0, bool twoSuggested = false)
         {
             string extraJobsJson = string.Concat(Enumerable.Range(1, extraJobs).Select(i => $", {{ \"id\": \"extra{i:D2}\", \"title\": \"Extra {i:D2}\", \"description\": \"Does extra work.\" }}"));
             string tutorNames = tutorSuggestedName is null ? string.Empty : $", \"suggestedNames\": [ \"{tutorSuggestedName}\" ]";
+            this.Settings = this.dir.Options();
             this.Personas = this.dir.CreatePersonaStore();
             this.Catalog = new FakeTeamCatalog();
             Dictionary<string, string> builtins = new(StringComparer.Ordinal);
@@ -2034,6 +2593,26 @@ public sealed class BuildTeamTests
                 builtins["t99/team-type.json"] = Manifest("t99", "Books", 99, """{ "id": "bookkeeper", "title": "Bookkeeper", "candidate": "candidates/books.md", "manager": true, "required": true }""");
                 builtins["t99/candidates/books.md"] = "---\ntitle: Bookkeeper\nconsult_when: receipts\n---\nYou keep books.";
                 builtins["t99/processes/flow.md"] = "# Flow";
+            }
+
+            if (twoSuggested)
+            {
+                builtins["t96/team-type.json"] = """
+                    { "schemaVersion": 1, "id": "t96", "version": "1.0.0", "displayName": "Type 96", "order": 96,
+                      "workspace": { "kind": "none", "label": "None", "required": false },
+                      "processes": [{ "id": "flow", "file": "processes/flow.md", "default": true }],
+                      "roles": [{ "id": "bookkeeper", "job": "bookkeeper", "manager": true, "required": true }, { "id": "tutor", "job": "tutor" }] }
+                    """;
+                builtins["t96/processes/flow.md"] = "# Flow";
+
+                // Type 95 lists the Bookkeeper first and makes the Tutor, listed last, its manager.
+                builtins["t95/team-type.json"] = """
+                    { "schemaVersion": 1, "id": "t95", "version": "1.0.0", "displayName": "Type 95", "order": 95,
+                      "workspace": { "kind": "none", "label": "None", "required": false },
+                      "processes": [{ "id": "flow", "file": "processes/flow.md", "default": true }],
+                      "roles": [{ "id": "bookkeeper", "job": "bookkeeper" }, { "id": "tutor", "job": "tutor", "manager": true, "required": true }] }
+                    """;
+                builtins["t95/processes/flow.md"] = "# Flow";
             }
 
             if (managedJob)
@@ -2064,7 +2643,7 @@ public sealed class BuildTeamTests
 
             // With the pool behind it the catalog pads every type with the pool jobs it does not list, as Pooled roles,
             // which the team type filter must not count as the type's own. Left off otherwise, so the other tests keep the roles they list.
-            this.Types = filterTypes || managedJob
+            this.Types = filterTypes || managedJob || twoSuggested
                 ? new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins, this.Pool)
                 : new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
             FakeSkillAvailability packs = new();
@@ -2085,6 +2664,9 @@ public sealed class BuildTeamTests
                 new TeamOnboarding(this.Folders, new FakePromptSource(), this.Poster));
             this.Membership = new TeamMembership(this.Personas, this.Catalog, this.Folders, this.Types);
         }
+
+        /// <summary>The options the page reads, on this fixture's data folder, so a test can set <c>MaxAgentsPerTeam</c> before or while the page shows.</summary>
+        public IOptions<TeamOptions> Settings { get; }
 
         /// <summary>The start gate the hire service waits on.</summary>
         public FakeStartGate Gate { get; } = new();
@@ -2163,7 +2745,7 @@ public sealed class BuildTeamTests
             ctx.Services.AddSingleton<ITeamCatalog>(this.Catalog);
             ctx.Services.AddSingleton(this.Types);
             ctx.Services.AddSingleton(this.Personas);
-            ctx.Services.AddSingleton(this.dir.Options());
+            ctx.Services.AddSingleton(this.Settings);
             ctx.Services.AddSingleton(this.Roles);
             ctx.Services.AddSingleton(this.Pool);
             ctx.Services.AddSingleton<IAvatarLibraryLoader>(this.Library);

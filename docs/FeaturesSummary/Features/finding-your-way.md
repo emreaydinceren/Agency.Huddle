@@ -23,11 +23,14 @@ their contents, Tasks, and Rooms down to the matching Message.
 ## Move between areas
 
 The **Activity bar** at the far left starts with the **Feed** icon, always first. Below it come the buttons that
-switch the sidebar between **Rooms**, **Teams**, **Agents**, **Tasks**, **Library** and **Scheduled**, with
+switch the sidebar between **Rooms**, **Teams**, **Tasks**, **Library** and **Scheduled**, with
 **Archived** and **Settings** at the bottom. Selecting the active button folds the sidebar away.
 
 A tile for each Team sits between the Feed and those buttons. It narrows the sidebar to that one Team. Right-click
 a tile to remove it or turn them all off, or open the Team's page and choose **Hide shortcut** or **Show shortcut**.
+
+There is no Agents button. Agents live in Teams, on a Team page's **Agents** tab. To find one Agent anywhere, search
+for its name.
 
 ## Work in tabs
 
@@ -86,7 +89,6 @@ Notifications bell and the Right sidebar toggle.
 | --- | --- |
 | **Rooms** | The **Needs you** card, then **Group by: All \| Team**. **All** has **Needs you** and **All** folders. **Team** puts every Room in a folder per Team, in name order |
 | **Teams** | One Team at a time, the one whose page you have open, with a Team selector, its **Projects**, and the **Rooms**, **Tasks** and **Library** of what you select. See [The Teams sidebar](#the-teams-sidebar) |
-| **Agents** | A link to the page listing every Agent |
 | **Tasks** | **All Tasks**, **My Tasks**, your Views and **New view**, listed right at the top with no group over them |
 | **Library** | The folders and files of every root, with a search box, **New note** and **New folder** |
 | **Scheduled** | Every Job, and **New job** |

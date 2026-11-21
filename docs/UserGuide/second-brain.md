@@ -195,6 +195,8 @@ Team's code repository, for example. For those Teams the real work lives in the 
 follows its own conventions: specs and decisions in the repository, its own `AGENTS.md` or
 `CLAUDE.md` for rules about the code. The Team's `outputs/` then holds only what isn't part of
 that work, such as status reports and meeting prep. Agents are told which applies to each Team.
+A Team whose Library folder is its own Huddle folder, the default when you build a Team, has
+no separate workspace and works as usual.
 Huddle does not restrict what Agents write in the workspace.
 
 ## Seeing what an Agent reads

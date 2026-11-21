@@ -9,15 +9,28 @@ namespace Agency.Huddle.Tests.Avatars;
 /// </summary>
 public sealed class LibraryAvatarTests
 {
-    /// <summary>The accessible name reads the raw skin tone and gender, then each descriptive tag, joined with commas.</summary>
+    /// <summary>The accessible name reads the raw skin tone, then each descriptive tag, joined with commas.</summary>
     [Fact]
-    public void AccessibleName_KnownTone_UsesRawToneGenderAndTags()
+    public void AccessibleName_KnownTone_UsesRawToneAndTags()
     {
         LibraryAvatar avatar = new("woman-01.png", "fair", "woman", ["long hair", "glasses"]);
 
         string actual = avatar.AccessibleName;
 
-        Assert.Equal("fair woman, long hair, glasses", actual);
+        Assert.Equal("fair skin, long hair, glasses", actual);
+    }
+
+    /// <summary>The gender is never part of the accessible name, whichever gender the picture has and whatever tags it carries.</summary>
+    [Theory]
+    [InlineData("man")]
+    [InlineData("woman")]
+    public void AccessibleName_AnyGender_NeverAppears(string gender)
+    {
+        LibraryAvatar avatar = new("a.png", "fair", gender, ["man", "Woman", "short hair"]);
+
+        string actual = avatar.AccessibleName;
+
+        Assert.Equal("fair skin, short hair", actual);
     }
 
     /// <summary>An avatar whose tone is in no group still gets its raw tone in the accessible name.</summary>
@@ -28,7 +41,7 @@ public sealed class LibraryAvatarTests
 
         string actual = avatar.AccessibleName;
 
-        Assert.Equal("olive man", actual);
+        Assert.Equal("olive skin", actual);
     }
 
     /// <summary>The skin-*, bg-* and gender tags never reach the accessible name, whatever their case.</summary>
@@ -43,7 +56,7 @@ public sealed class LibraryAvatarTests
 
         string actual = avatar.AccessibleName;
 
-        Assert.Equal("dark man, beard, red hair", actual);
+        Assert.Equal("dark skin, beard, red hair", actual);
     }
 
     /// <summary>With no skin tone and no gender the accessible name is just the descriptive tags.</summary>
@@ -57,11 +70,11 @@ public sealed class LibraryAvatarTests
         Assert.Equal("hat, vest", actual);
     }
 
-    /// <summary>With only one of skin tone and gender, that one word leads the name without a stray space.</summary>
+    /// <summary>Without a skin tone the name is the tags alone, and a gender never leads it.</summary>
     [Theory]
-    [InlineData("fair", "", "fair, hat")]
-    [InlineData("", "woman", "woman, hat")]
-    public void AccessibleName_OnlySkinOrOnlyGender_LeadsWithThatWord(string skinTone, string gender, string expected)
+    [InlineData("fair", "", "fair skin, hat")]
+    [InlineData("", "woman", "hat")]
+    public void AccessibleName_OnlySkinOrOnlyGender_NeverNamesGender(string skinTone, string gender, string expected)
     {
         LibraryAvatar avatar = new("a.png", skinTone, gender, ["hat"]);
 
@@ -87,8 +100,8 @@ public sealed class LibraryAvatarTests
     [Theory]
     [InlineData("", "", new[] { "" }, "a")]
     [InlineData("  ", " ", new[] { "  " }, "a")]
-    [InlineData("fair", "woman", new[] { "hat", "" }, "fair woman, hat")]
-    [InlineData(" fair ", " woman ", new[] { " hat " }, "fair woman, hat")]
+    [InlineData("fair", "woman", new[] { "hat", "" }, "fair skin, hat")]
+    [InlineData(" fair ", " woman ", new[] { " hat " }, "fair skin, hat")]
     public void AccessibleName_BlankParts_AreLeftOut(string skinTone, string gender, string[] tags, string expected)
     {
         LibraryAvatar avatar = new("a.png", skinTone, gender, tags);
@@ -106,7 +119,7 @@ public sealed class LibraryAvatarTests
 
         string actual = avatar.AccessibleName;
 
-        Assert.Equal("fair man, hat, vest", actual);
+        Assert.Equal("fair skin, hat, vest", actual);
     }
 
     /// <summary>A hyphen in a tag is read as a space, so <c>no-glasses</c> is announced as two words.</summary>
@@ -117,19 +130,19 @@ public sealed class LibraryAvatarTests
 
         string actual = avatar.AccessibleName;
 
-        Assert.Equal("dark man, pink top, no glasses", actual);
+        Assert.Equal("dark skin, pink top, no glasses", actual);
     }
 
     /// <summary>A bare <c>glasses</c> is dropped when a coloured glasses tag already says it, and kept when nothing else does.</summary>
     [Theory]
-    [InlineData(new[] { "short hair", "glasses", "red glasses" }, "fair man, short hair, red glasses")]
-    [InlineData(new[] { "red glasses", "GLASSES" }, "fair man, red glasses")]
-    [InlineData(new[] { "short hair", "glasses" }, "fair man, short hair, glasses")]
-    [InlineData(new[] { "glasses", "no-glasses" }, "fair man, glasses, no glasses")]
-    [InlineData(new[] { "glasses", "without glasses" }, "fair man, glasses, without glasses")]
-    [InlineData(new[] { "glasses", "NOT-GLASSES" }, "fair man, glasses, NOT GLASSES")]
-    [InlineData(new[] { "glasses", "big red glasses" }, "fair man, glasses, big red glasses")]
-    [InlineData(new[] { "glasses", "sunglasses" }, "fair man, glasses, sunglasses")]
+    [InlineData(new[] { "short hair", "glasses", "red glasses" }, "fair skin, short hair, red glasses")]
+    [InlineData(new[] { "red glasses", "GLASSES" }, "fair skin, red glasses")]
+    [InlineData(new[] { "short hair", "glasses" }, "fair skin, short hair, glasses")]
+    [InlineData(new[] { "glasses", "no-glasses" }, "fair skin, glasses, no glasses")]
+    [InlineData(new[] { "glasses", "without glasses" }, "fair skin, glasses, without glasses")]
+    [InlineData(new[] { "glasses", "NOT-GLASSES" }, "fair skin, glasses, NOT GLASSES")]
+    [InlineData(new[] { "glasses", "big red glasses" }, "fair skin, glasses, big red glasses")]
+    [InlineData(new[] { "glasses", "sunglasses" }, "fair skin, glasses, sunglasses")]
     public void AccessibleName_BareGlasses_DroppedOnlyWhenAColourSaysIt(string[] tags, string expected)
     {
         LibraryAvatar avatar = new("a.png", "fair", "man", tags);

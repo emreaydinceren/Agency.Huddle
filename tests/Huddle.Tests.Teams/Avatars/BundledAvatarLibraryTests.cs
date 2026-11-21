@@ -14,7 +14,7 @@ namespace Agency.Huddle.Tests.Avatars;
 public sealed class BundledAvatarLibraryTests
 {
     /// <summary>The number of pictures the shipped library holds.</summary>
-    private const int ExpectedCount = 126;
+    private const int ExpectedCount = 252;
 
     /// <summary>The side, in pixels, of every shipped picture, which the picker's 72 px thumbnails and the avatar circle are sized for.</summary>
     private const uint ExpectedSide = 256;
@@ -32,7 +32,7 @@ public sealed class BundledAvatarLibraryTests
         Assert.True(Locator().IsConfigured);
     }
 
-    /// <summary>The shipped index loads whole: every one of the 126 records is valid, and none is skipped as unsafe, missing, oversize or a duplicate.</summary>
+    /// <summary>The shipped index loads whole: every one of the 252 records is valid, and none is skipped as unsafe, missing, oversize or a duplicate.</summary>
     [Fact]
     public async Task BundledIndex_LoadsEveryRecordWithNoneSkipped()
     {
@@ -111,6 +111,61 @@ public sealed class BundledAvatarLibraryTests
         }
 
         Assert.Empty(problems);
+    }
+
+    /// <summary>
+    /// A shipped bald avatar has no hair tag at all, so filtering by a hair colour or length never shows a shaved
+    /// head; the library does hold bald avatars, so the check is not vacuous.
+    /// </summary>
+    [Fact]
+    public async Task BundledBaldAvatars_HaveNoHairTag()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        AvatarLibraryLoadResult result = await LoadAsync(ct);
+        Assert.NotNull(result.Catalog);
+
+        LibraryAvatar[] bald = [.. result.Catalog.All.Where(static avatar => avatar.Tags.Contains("bald", StringComparer.Ordinal))];
+
+        Assert.NotEmpty(bald);
+        Assert.All(bald, static avatar => Assert.DoesNotContain(avatar.Tags, static tag => tag.EndsWith(" hair", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// Every look a person can build from the hair and glasses filters exists for each skin and each gender: each
+    /// hair colour the bundled set uses on that skin, in short, medium and long hair, with glasses and without (for
+    /// example a fair man with short blonde hair and glasses). The gender is never shown, but a person picking a
+    /// face for a named Agent still needs both.
+    /// </summary>
+    [Fact]
+    public async Task BundledLibrary_CoversEveryHairAndGlassesLookPerSkin()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        AvatarLibraryLoadResult result = await LoadAsync(ct);
+        Assert.NotNull(result.Catalog);
+        string[] lengths = ["short hair", "medium hair", "long hair"];
+        string[] colours = ["blonde hair", "brown hair", "black hair", "red hair"];
+        List<string> missing = [];
+
+        Assert.Equal(6, result.Catalog.All.Select(static avatar => $"{avatar.SkinTone}/{avatar.Gender}").Distinct(StringComparer.Ordinal).Count());
+        foreach (IGrouping<string, LibraryAvatar> skin in result.Catalog.All.GroupBy(static avatar => $"{avatar.SkinTone}/{avatar.Gender}", StringComparer.Ordinal))
+        {
+            string[] used = [.. colours.Where(colour => skin.Any(avatar => avatar.Tags.Contains(colour, StringComparer.Ordinal)))];
+            foreach (string colour in used)
+            {
+                foreach (string length in lengths)
+                {
+                    foreach (string glasses in new[] { "glasses", "no-glasses" })
+                    {
+                        if (!skin.Any(avatar => avatar.Tags.Contains(colour, StringComparer.Ordinal) && avatar.Tags.Contains(length, StringComparer.Ordinal) && avatar.Tags.Contains(glasses, StringComparer.Ordinal)))
+                        {
+                            missing.Add($"{skin.Key}: {length}, {colour}, {glasses}");
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(missing);
     }
 
     /// <summary>The folder holds exactly the pictures the index names: no orphan file the picker can never show, and none missing.</summary>

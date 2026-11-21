@@ -352,7 +352,7 @@ public sealed class SeedRoundTripTests
     }
 
     /// <summary>
-    /// SEED-HOME-8: Home and Family is set up as a hire from <c>household@1.1.0</c> would leave it: a typed, onboarded
+    /// SEED-HOME-8: Home and Family is set up as a hire from <c>household@1.2.0</c> would leave it: a typed, onboarded
     /// <c>_team.md</c> naming Hattie as manager, the type's default process prose as <c>AGENTS.md</c>, and a <c>_role</c> on every member.
     /// </summary>
     [Fact]
@@ -371,14 +371,14 @@ public sealed class SeedRoundTripTests
         // The template's frontmatter goes to _team.md; its body (everything after the closing fence) is the whole of AGENTS.md.
         string? expected = template is null ? null : string.Join('\n', templateLines[(FrontmatterFence.FindClosing(templateLines, 1) + 1)..]);
 
-        Assert.Equal("household@1.1.0", file.TeamType.ToString());
+        Assert.Equal("household@1.2.0", file.TeamType.ToString());
         Assert.Equal("Hattie", file.Manager);
         Assert.True(file.Onboarded);
         Assert.False(string.IsNullOrWhiteSpace(file.Owns));
         Assert.NotNull(expected);
         Assert.Equal(expected.ReplaceLineEndings("\n").TrimEnd('\n'), process.ReplaceLineEndings("\n").TrimEnd('\n'));
         Assert.True(ProcessDocument.TryParse(process, out _));
-        Assert.Equal(["household/household-manager@1.1.0", "household/meal-planner@1.1.0", "household/home-keeper@1.1.0", "household/schedule-keeper@1.1.0"], await RolesAsync(seed, ["Hattie", "Theo", "Ravi", "Iris"], ct));
+        Assert.Equal(["household/household-manager@1.2.0", "household/meal-planner@1.2.0", "household/home-keeper@1.2.0", "household/schedule-keeper@1.2.0"], await RolesAsync(seed, ["Hattie", "Theo", "Ravi", "Iris"], ct));
     }
 
     /// <summary>

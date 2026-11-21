@@ -1,10 +1,12 @@
-"""Generate the bundled Avatar Library: 126 pixel-art avatars, their PNGs and master.json.
+"""Generate the bundled Avatar Library: 252 pixel-art avatars, their PNGs and master.json.
 
-Every Gender x Skin x Outfit colour combination is drawn three times (2 * 3 * 7 * 3 = 126).
-Hair colour is weighted by skin (HAIR_COLOR_COUNTS); hair length, glasses and, for men, facial
-hair are allocated across each gender's 63 avatars in fixed ratios. Every allocation uses exact
-counts and a seeded shuffle, so the same script always produces the same files. A last pass swaps
-out colour clashes (see clashes()).
+Each gender x skin group holds 42 avatars (PER_GROUP), six in each outfit colour. A group first
+holds every covered look (covered_looks()): each hair colour the skin allows, in each hair length,
+with and without glasses, and for men a bald head with and without. The rest are dealt by the
+hair colour weights (HAIR_COLOR_COUNTS) and the length, glasses and facial hair ratios. Every
+allocation uses exact counts and a seeded shuffle, so the same script always produces the same
+files. Last passes swap outfits, frame colours or facial hair to remove colour clashes and
+duplicate accessible names, never touching a covered look.
 
 Usage (from the repository root):
 
@@ -25,10 +27,11 @@ from PIL import Image
 GRID = 32                 # the art is drawn on a 32 x 32 grid
 PNG_SIDE = 256            # BundledAvatarLibraryTests pins 256 x 256
 SEED = 20261111           # changing it reshuffles hair, glasses and facial hair
-GENERATED = "2026-11-19"  # written into master.json; bump it when the art changes
+GENERATED = "2026-11-21"  # written into master.json; bump it when the art changes
 OUTLINE = "#2a1f2d"
 EYE = "#1d1626"
 LENS = "#eef5fb"
+GLASS_TINT = "#b9d3ec"  # a cool tint for lenses on skin too bright to lighten (glasses())
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / "src" / "Huddle.App" / "AvatarLibrary"
@@ -39,8 +42,13 @@ DEFAULT_OUT = REPO / "src" / "Huddle.App" / "AvatarLibrary"
 SKINS = {
     "fair": ("fair", "#f8d9c4", "#e6b79b", "#b8484f", "#f2a3a3"),
     "olive": ("tan", "#c99a6b", "#a97c50", "#9a3f3f", "#d98f7a"),
-    "darker": ("dark", "#7f4f32", "#613a22", "#c0726a", "#9a5640"),
+    # Warm and mid-dark, as measured off photos of dark-skinned faces in even light, with a lip darker than the skin.
+    # The first tone (#7f4f32) was darker than those faces' shadows, so eyes, brows and beards sank into it.
+    "darker": ("dark", "#a0684a", "#7d4c35", "#6e3530", "#9a5640"),
 }
+# Light on the forehead, the bridge of the nose and the cheekbones, which gives a dark face its shape; fair and
+# olive faces read from their dark features alone.
+HIGHLIGHTS = {"darker": "#bc8768"}
 HAIRS = {  # base, highlight, dark
     "blonde": ("#e2b650", "#f5d98a", "#b8892c"),
     "brown": ("#7a4a2a", "#a0673d", "#55321b"),
@@ -67,24 +75,33 @@ FRAME_OVERRIDES = {("silver", "fair"): "#8f9bab", ("silver", "olive"): "#6f7b8c"
 def frame_colour(frame, skin_name):
     """The frame colour for this skin: FRAMES, or the per-skin tone where FRAME_OVERRIDES has one."""
     return FRAME_OVERRIDES.get((frame, skin_name), FRAMES[frame])
-# Per gender, 21 avatars of each skin. Weighted so the hair is believable for the skin: natural red
-# hair is rare outside fair skin, and blonde is rare on darker skin.
+PER_GROUP = len(OUTFITS) * 6  # avatars per gender x skin: 42, so 2 x 3 x 42 = 252 in all
+COVERED_LENGTHS = ("short", "medium", "long")  # every one of these, per hair colour, with and without glasses
+# Relative weights for the avatars left after the covered looks. Weighted so the hair is believable for the
+# skin: natural red hair is rare outside fair skin, and blonde is rare on darker skin. A zero means the skin
+# never has that colour, so it is not a covered look either.
 HAIR_COLOR_COUNTS = {
     "fair": {"blonde": 5, "brown": 6, "black": 4, "red": 6},
     "olive": {"blonde": 3, "brown": 8, "black": 8, "red": 2},
     "darker": {"blonde": 1, "brown": 8, "black": 12, "red": 0},
 }
-HAIR_LENGTH_RATIOS = {
-    "m": [("short", 0.6), ("medium", 0.25), ("long", 0.15)],
+HAIR_LENGTH_RATIOS = {  # bald is a shaved head: no hair on the skull, only brows and facial hair
+    "m": [("short", 0.45), ("medium", 0.2), ("long", 0.15), ("bald", 0.2)],
     "f": [("short", 0.25), ("medium", 0.35), ("long", 0.4)],
 }
 GLASSES_RATIOS = [("none", 0.4), ("red", 0.2), ("blue", 0.2), ("silver", 0.2)]
-FACIAL_HAIR_RATIOS = [("none", 0.55), ("mustache", 0.15), ("beard", 0.3)]  # men only
+# Men only. A full beard always has a mustache; "goatee mustache" is a goatee joined to a mustache round the mouth.
+FACIAL_HAIR_RATIOS = [("none", 0.4), ("mustache", 0.1), ("beard", 0.25), ("goatee", 0.1), ("goatee mustache", 0.15)]
+WITH_MUSTACHE = {"mustache", "beard", "goatee mustache"}  # each draws the mustache row and moves the lip down
 
 HEAD = {9: (12, 19), **{y: (11, 20) for y in range(10, 18)}, 18: (12, 19), 19: (13, 18), 20: (14, 17)}
 # A square jaw: full width one row lower and a chin two pixels wider than the neck, so the outline steps in
 # under it. Without the step a mustache, which moves the lip to row 19, leaves a chin as narrow as the neck.
 MALE_HEAD = {**HEAD, 19: (12, 19), 20: (13, 18)}
+# A mustache sits on row 18 and the lip on row 19, right where MALE_HEAD starts to narrow, so the jaw read as
+# a point under the lip. This one keeps full width through the mustache row and stays square to the chin.
+MUSTACHE_HEAD = {**HEAD, 18: (11, 20), 19: (12, 19), 20: (12, 19)}
+BALD_CROWN = {6: (13, 18), 7: (12, 19), 8: (11, 20), 9: (11, 20)}  # the top of a bald head, inside the hair's outline
 TORSO = {23: (9, 22), 24: (7, 24), **{y: (5, 26) for y in range(25, 32)}}
 
 
@@ -130,6 +147,8 @@ def hair_back(c, gender, length, h):
 def hair_front(c, gender, length, h):
     """The fringe and the strands in front of the face, drawn after it."""
     base, hl, dark = h
+    if length == "bald":  # shaved: no hair on the head at all; the crown is skin (head())
+        return
     if gender == "m":
         c.shape({6: (13, 18), 7: (11, 20), 8: (10, 21), 9: (10, 21), 10: [(10, 14), (17, 21)], 11: [(10, 11), (20, 21)]}, base)
         c.dots([(14, 7), (15, 7), (12, 8), (13, 9), (18, 8)], hl)
@@ -192,17 +211,29 @@ def body(c, skin, outfit, gender):
     c.dots([(9, 24), (22, 24), (8, 25), (23, 25)], ol)
 
 
-def head(c, skin, gender):
+def head(c, skin_name, gender, facial, length):
+    skin = SKINS[skin_name]
     _, s, sh, mouth, _ = skin
-    c.shape(MALE_HEAD if gender == "m" else HEAD, s)
+    shape, jaw_shade = HEAD, [(19, 18), (18, 19), (17, 20)]
+    if facial in ("mustache", "goatee mustache"):
+        shape, jaw_shade = MUSTACHE_HEAD, [(20, 18), (19, 19), (19, 20)]
+    elif gender == "m":
+        shape, jaw_shade = MALE_HEAD, [(19, 18), (19, 19), (18, 20)]
+    c.shape(shape, s)
+    if length == "bald":  # the crown, where the hair would be, with a shine on the left and shade on the right
+        c.shape(BALD_CROWN, s)
+        c.dots([(13, 7), (14, 7), (12, 8)], mix(s, "#ffffff", 0.35))
+        c.dots([(18, 7), (19, 8), (20, 9)], sh)
     c.dots([(10, 13), (10, 14), (10, 15), (21, 13), (21, 14), (21, 15)], s)
     c.dots([(21, 14)], sh)
     c.rect(20, 10, 1, 8, sh)
-    c.dots([(19, 18), (19, 19), (18, 20)] if gender == "m" else [(19, 18), (18, 19), (17, 20)], sh)  # jaw shade
+    c.dots(jaw_shade, sh)  # follows the right edge of the jaw
     c.rect(13, 14, 1, 2, EYE)
     c.rect(18, 14, 1, 2, EYE)
     c.dots([(16, 16), (16, 17)], sh)
     c.row(18, 15, 16, mouth)
+    if skin_name in HIGHLIGHTS:  # forehead, the bridge of the nose, cheekbones; hair, beard and glasses paint over it
+        c.dots([(14, 11), (15, 11), (16, 11), (15, 16), (12, 16), (19, 16)], HIGHLIGHTS[skin_name])
     if gender == "f":  # the lash pixel; no blush, which was the most stereotyped cue and barely showed on darker skin
         c.dots([(12, 14), (19, 14)], EYE)
 
@@ -212,23 +243,22 @@ def luma(col):
     return 0.299 * int(col[1:3], 16) + 0.587 * int(col[3:5], 16) + 0.114 * int(col[5:7], 16)
 
 
-FACIAL_OVERRIDES = {  # (skin, hair) -> beard colour, where stepping darker lands somewhere wrong
-    ("olive", "blonde"): "#8a6420",   # the stepped tone was a muddy olive that read as a dirty jaw
-    ("darker", "blonde"): "#b8892c",  # the bright base read as a scarf over a light top
-}
+BEARD_EDGE = 0.35  # how far a blonde beard's edge leans from the hair's dark tone towards OUTLINE
 
 
 def facial_tones(skin_name, skin, hair_name, h):
     """(main, light) for facial hair: the hair colour, stepped darker until it stands off the skin.
 
     Black never goes past its own base: anything darker is darker than the outline, and hair, beard
-    and outline fuse into one mass. A few skin and hair pairs take a fixed colour instead. The light
-    tone leans towards the skin, so the texture stays as strong as the contrast allows.
+    and outline fuse into one mass. Blonde is a shade darker than the hair on every skin, textured with
+    the hair's own base: stepping it until it stood off the skin left it far darker than the hair (a
+    muddy olive on tan), so a blonde beard is set off by an edge instead (facial_hair). Otherwise the
+    light tone leans towards the skin, so the texture stays as strong as the contrast allows.
     """
     base, _, dark = h
-    if (skin_name, hair_name) in FACIAL_OVERRIDES:
-        main = FACIAL_OVERRIDES[(skin_name, hair_name)]
-    elif hair_name == "black":
+    if hair_name == "blonde":
+        return mix(base, dark, 0.5), base
+    if hair_name == "black":
         main = base
     else:
         for main in (base, dark, mix(dark, OUTLINE, 0.5)):
@@ -238,27 +268,45 @@ def facial_tones(skin_name, skin, hair_name, h):
 
 
 def facial_hair(c, kind, skin_name, hair_name):
-    """A mustache, or a full beard with one, in tones that stand off the skin.
+    """A mustache, a full beard with one, a goatee, or a goatee joined to a mustache, in tones that stand off the skin.
 
     The full beard starts at the sideburns, runs down the jaw and rounds off under the chin onto the
-    neck, so it reads as part of the hair rather than a patch on the chin. Both sit on the mouth row
-    and move the lip one row down. That leaves a row of skin under the nose, so the hair never touches
-    the bottom rim of the glasses, and the lip shows below the mustache instead of inside it. Drawn
-    after the hairline pass, so it keeps its own shading.
+    neck, so it reads as part of the hair rather than a patch on the chin. A goatee covers the chin
+    under the lip and tapers onto the neck. Every kind with a mustache (WITH_MUSTACHE) sits on the
+    mouth row and moves the lip one row down. That leaves a row of skin under the nose, so the hair
+    never touches the bottom rim of the glasses, and the lip shows below the mustache instead of inside
+    it; a goatee mustache wraps the corners of that lip down to the goatee. Drawn after the hairline
+    pass, so it keeps its own shading.
     """
     if kind == "none":
         return
     skin = SKINS[skin_name]
     main, light = facial_tones(skin_name, skin, hair_name, HAIRS[hair_name])
+    before = dict(c.px)
     if kind == "beard":  # ends at row 21 with a two-pixel chin shadow, so the head keeps a neck
         c.shape({13: [(11, 11), (20, 20)], 14: [(11, 11), (20, 20)], 15: [(11, 11), (20, 20)],
                  16: [(11, 12), (19, 20)], 17: [(11, 13), (18, 20)],
                  18: (11, 20), 19: (12, 19), 20: (12, 19), 21: (13, 18)}, main)
         c.dots([(12, 19), (18, 20), (14, 21), (17, 21), (13, 20), (11, 16)], light)
         c.dots([(15, 21), (16, 21)], mix(main, OUTLINE, 0.4))
-    c.row(18, 13, 18, main)
-    c.dots([(14, 18), (17, 18)], light)
-    c.row(19, 15, 16, mix(skin[3], main, 0.45))  # a lip toned into the hair, not a bright tongue
+    elif kind == "goatee":  # the lip stays on row 18 with a row of skin under it: drawn right below, it read as a big mouth
+        c.shape({20: (14, 17), 21: (14, 17), 22: (15, 16)}, main)
+        c.dots([(14, 21), (16, 20)], light)
+    elif kind == "goatee mustache":  # round the lip on row 19, down to the chin
+        c.shape({19: [(13, 14), (17, 18)], 20: (14, 17), 21: (15, 16)}, main)
+        c.dots([(13, 19), (16, 20)], light)
+    if kind in WITH_MUSTACHE:
+        c.row(18, 13, 18, main)
+        c.dots([(14, 18), (17, 18)], light)
+        c.row(19, 15, 16, mix(skin[3], main, 0.45))  # a lip toned into the hair, not a bright tongue
+    if hair_name == "blonde":  # close to the skin in tone: edge it where it meets the face, as the hairline does
+        drawn = {p for p, col in c.px.items() if before.get(p) != col}
+        edge = mix(HAIRS[hair_name][2], OUTLINE, BEARD_EDGE)
+        skin_tones = {skin[1], skin[2]}
+        for (x, y), col in list(c.px.items()):
+            if col in (main, light) and (x, y) in drawn and any(
+                    c.px.get(p) in skin_tones for p in ((x, y - 1), (x - 1, y), (x + 1, y))):
+                c.px[(x, y)] = edge
 
 
 def mix(a, b, t):
@@ -274,7 +322,11 @@ def glasses(c, skin, frame):
     as the white of an eye. A fixed share of the way to LENS lit darker skin far more than fair skin: on
     darker skin the lenses showed as pale patches round the eyes.
     """
-    lens = mix(skin[1], LENS, min(0.55, 22 / (luma(LENS) - luma(skin[1]))))
+    headroom = luma(LENS) - luma(skin[1])
+    if headroom >= 40:
+        lens = mix(skin[1], LENS, min(0.55, 22 / headroom))
+    else:  # fair skin is nearly as bright as LENS: lightening it left near-white lenses that read as eye whites
+        lens = mix(skin[1], GLASS_TINT, 0.35)
     for x0 in (11, 16):
         c.rect(x0 + 1, 14, 3, 2, lens)
         c.rect(x0 + 2, 14, 1, 2, EYE)
@@ -305,7 +357,7 @@ def draw(a):
     skin, h = SKINS[a["skin"]], HAIRS[a["hair_color"]]
     hair_back(c, a["gender"], a["hair_length"], h)
     body(c, skin, OUTFITS[a["outfit"]], a["gender"])
-    head(c, skin, a["gender"])
+    head(c, a["skin"], a["gender"], a["facial_hair"], a["hair_length"])
     if a["glasses"] == "none":  # the top rim sits one row under the brows and would fuse with them
         c.row(12, 12, 13, h[2])
         c.row(12, 18, 19, h[2])
@@ -336,61 +388,90 @@ def allocate(n, weights, rng):
     return pool
 
 
+def clash_count(a):
+    """How many colours fight red hair: red frames and a red top count one each."""
+    if a["hair_color"] != "red" or a["hair_length"] == "bald":
+        return 0
+    return (a["glasses"] == "red") + (a["outfit"] == "red")
+
+
 def clashes(a):
     """True when colours fight: red hair with red frames or a red top."""
-    return a["hair_color"] == "red" and "red" in (a["glasses"], a["outfit"])
+    return clash_count(a) > 0
+
+
+# What a swap may change without breaking coverage: never hair colour, hair length or whether there are glasses.
+SWAP_KEYS = ("outfit", "frame", "facial_hair")
+
+
+def swap(a, b, key):
+    """Swap one free attribute between two avatars of the same gender and skin. "frame" swaps frame colours
+    between two glasses wearers, so who wears glasses never changes."""
+    if key == "frame":
+        if a["glasses"] == "none" or b["glasses"] == "none":
+            return False
+        key = "glasses"
+    if a[key] == b[key]:
+        return False
+    a[key], b[key] = b[key], a[key]
+    return True
 
 
 def repair(avatars):
-    """Swap glasses (within a gender) or hair colour (within a gender and skin) until nothing clashes.
+    """Swap outfits or frame colours within a gender and skin until nothing clashes.
 
-    Swaps keep every count exact. The scan order is fixed, so the result is deterministic.
+    Swaps keep every count and every covered look exact. The scan order is fixed, so the result is deterministic.
     """
-    def same_group(a, b, key):
-        return a["gender"] == b["gender"] and (key == "glasses" or a["skin"] == b["skin"])
-
     for a in avatars:
-        for key in ("glasses", "hair_color"):
+        for key in ("outfit", "frame"):
             if not clashes(a):
                 break
             for b in avatars:
-                if b is a or not same_group(a, b, key) or a[key] == b[key]:
+                if b is a or (b["gender"], b["skin"]) != (a["gender"], a["skin"]):
                     continue
-                a[key], b[key] = b[key], a[key]
-                if not clashes(a) and not clashes(b):
+                before = clash_count(a) + clash_count(b)
+                if not swap(a, b, key):
+                    continue
+                if clash_count(a) + clash_count(b) < before and not clashes(b):  # red frames and a red top take a swap each
                     break
-                a[key], b[key] = b[key], a[key]
+                swap(a, b, key)
     left = [a for a in avatars if clashes(a)]
     if left:
         raise ValueError(f"{len(left)} avatar(s) still clash; adjust the counts or the rules")
 
 
-LOOK = ("gender", "skin", "hair_color", "hair_length", "glasses", "facial_hair", "outfit")
+# Everything the tags say, so everything a screen reader announces. Gender is left out on purpose: it is never
+# announced, so a man and a woman alike in everything else would share an accessible name.
+LOOK = ("skin", "hair_color", "hair_length", "glasses", "facial_hair", "outfit")
 
 
 def look(a):
-    """Everything that shows in the picture: two avatars with the same look are the same PNG."""
-    return tuple(a[k] for k in LOOK)
+    """What the accessible name says: no two avatars may share it (BundledAvatarLibraryTests).
+
+    A bald avatar's hair colour is not tagged, so it is left out of the look as well.
+    """
+    return tuple(None if k == "hair_color" and a["hair_length"] == "bald" else a[k] for k in LOOK)
 
 
 def make_distinct(avatars):
-    """Swap hair length or glasses (within a gender) until no two avatars look the same.
+    """Swap outfits, frame colours or facial hair (within a gender and skin) until no two avatars look the same.
 
-    Each gender x skin x outfit is drawn three times and the other attributes are dealt out
-    independently, so two of the three can come out alike. A swap keeps every count exact and is
-    taken only when it leaves both avatars unique and clash-free. The scan order is fixed, so the
+    The free attributes are dealt independently of the covered looks, so two avatars can come out alike, a man
+    and a woman included, since the look leaves gender out. A swap keeps every count and every covered look
+    exact and is taken only when it leaves both avatars unique and clash-free. The scan order is fixed, so the
     result is deterministic.
     """
     seen = collections.Counter(look(a) for a in avatars)
     for a in avatars:
-        for key in ("hair_length", "glasses"):
+        for key in SWAP_KEYS:
             if seen[look(a)] == 1:
                 break
             for b in avatars:
-                if b is a or b["gender"] != a["gender"] or a[key] == b[key]:
+                if b is a or (b["gender"], b["skin"]) != (a["gender"], a["skin"]):
                     continue
                 before = (look(a), look(b))
-                a[key], b[key] = b[key], a[key]
+                if not swap(a, b, key):
+                    continue
                 after = (look(a), look(b))
                 if not clashes(a) and not clashes(b) and all(seen[s] == 0 for s in after):
                     for s in before:
@@ -398,24 +479,50 @@ def make_distinct(avatars):
                     for s in after:
                         seen[s] += 1
                     break
-                a[key], b[key] = b[key], a[key]
+                swap(a, b, key)
     left = sum(n - 1 for n in seen.values() if n > 1)
     if left:
         raise ValueError(f"{left} avatar(s) still look like another; adjust the counts or the rules")
 
 
+def covered_looks(gender, skin):
+    """The looks every gender x skin group must hold at least once: each hair colour the skin allows (a non-zero
+    weight in HAIR_COLOR_COUNTS) in each hair length, with and without glasses, and for men a bald head with and
+    without glasses. So any hair colour, hair length and glasses filter a person combines finds a face."""
+    colours = [colour for colour, weight in HAIR_COLOR_COUNTS[skin].items() if weight > 0]
+    looks = [(colour, length, glasses) for colour in colours for length in COVERED_LENGTHS for glasses in (True, False)]
+    if gender == "m":
+        looks += [(None, "bald", True), (None, "bald", False)]
+    return looks
+
+
+def build_group(gender, skin, rng):
+    """The PER_GROUP avatars of one gender and skin: every covered look, then the rest dealt by the weights."""
+    looks = covered_looks(gender, skin)
+    rest = PER_GROUP - len(looks)
+    if rest < 0:
+        raise ValueError(f"{gender}/{skin} needs {len(looks)} covered looks but holds only {PER_GROUP}")
+    weights = HAIR_COLOR_COUNTS[skin]
+    colour_weights = [(colour, weight / sum(weights.values())) for colour, weight in weights.items() if weight > 0]
+    wears = 1 - dict(GLASSES_RATIOS)["none"]
+    looks += zip(allocate(rest, colour_weights, rng), allocate(rest, HAIR_LENGTH_RATIOS[gender], rng),
+                 allocate(rest, [(True, wears), (False, 1 - wears)], rng))
+    bald_colours = iter(allocate(sum(1 for _, length, _ in looks if length == "bald"), colour_weights, rng))
+    frames = iter(allocate(sum(1 for *_, glasses in looks if glasses), [(f, 1 / len(FRAMES)) for f in FRAMES], rng))
+    outfits = allocate(PER_GROUP, [(o, 1 / len(OUTFITS)) for o in OUTFITS], rng)
+    facial = allocate(PER_GROUP, FACIAL_HAIR_RATIOS, rng) if gender == "m" else ["none"] * PER_GROUP
+    group = []
+    for (colour, length, glasses), outfit, beard in zip(looks, outfits, facial):
+        group.append({"gender": gender, "skin": skin, "hair_length": length, "outfit": outfit, "facial_hair": beard,
+                      "hair_color": next(bald_colours) if length == "bald" else colour,
+                      "glasses": next(frames) if glasses else "none"})
+    rng.shuffle(group)  # so a file's number says nothing about whether it was a covered look
+    return group
+
+
 def build_set():
     rng = random.Random(SEED)
-    avatars = []
-    for gender in ("m", "f"):
-        combos = [(s, o) for s in SKINS for o in OUTFITS for _ in range(3)]
-        colours = {s: allocate(21, [(hc, n / 21) for hc, n in HAIR_COLOR_COUNTS[s].items()], rng) for s in SKINS}
-        lengths = allocate(len(combos), HAIR_LENGTH_RATIOS[gender], rng)
-        glasses = allocate(len(combos), GLASSES_RATIOS, rng)
-        facial = allocate(len(combos), FACIAL_HAIR_RATIOS, rng) if gender == "m" else ["none"] * len(combos)
-        for (s, o), ln, gl, fh in zip(combos, lengths, glasses, facial):
-            avatars.append({"gender": gender, "skin": s, "hair_color": colours[s].pop(), "hair_length": ln,
-                            "glasses": gl, "facial_hair": fh, "outfit": o})
+    avatars = [a for gender in ("m", "f") for skin in SKINS for a in build_group(gender, skin, rng)]
     repair(avatars)
     make_distinct(avatars)
     numbers = collections.Counter()
@@ -430,22 +537,25 @@ def record(i, a):
     tone = SKINS[a["skin"]][0]
     word = "man" if a["gender"] == "m" else "woman"
     has_glasses = a["glasses"] != "none"
+    bald = a["hair_length"] == "bald"
     tags = [
-        f"skin-{tone}", word,
-        f"{a['hair_length']} hair", f"{a['hair_color']} hair",
+        f"skin-{tone}",  # no gender tag: gender_presentation is data for drawing a fitting name, never a filter
+        # A bald head has no hair to colour: a hair colour chip must not find it (its brows and beard keep the colour).
+        *(["bald"] if bald else [f"{a['hair_length']} hair", f"{a['hair_color']} hair"]),
         f"{a['outfit']} top",
         "glasses" if has_glasses else "no-glasses",
     ]
     if has_glasses:
         tags.append(f"{a['glasses']} glasses")
-    if a["facial_hair"] != "none":
-        tags.append(a["facial_hair"])
+    # One tag per feature, so the mustache chip finds every face with one, whatever else it has.
+    tags += {"none": [], "mustache": ["mustache"], "beard": ["beard", "mustache"], "goatee": ["goatee"],
+             "goatee mustache": ["goatee", "mustache"]}[a["facial_hair"]]
     return {
         "id": i,
         "file": a["file"],
         "skin_tone": tone,
         "gender_presentation": word,
-        "hair": f"{a['hair_length']} {a['hair_color']}",
+        "hair": "bald" if bald else f"{a['hair_length']} {a['hair_color']}",
         "hair_length": a["hair_length"],
         "hair_color": a["hair_color"],
         "glasses": has_glasses,
@@ -463,7 +573,6 @@ def master(avatars):
     def counts(key):
         return dict(sorted(collections.Counter(str(r[key]).lower() for r in records).items()))
 
-    excluded = {"man", "woman"}
     return {
         "description": "Master index of the bundled pixel-art avatars. One record per PNG in this folder.",
         "generated": GENERATED,
@@ -473,9 +582,10 @@ def master(avatars):
             "Generated; do not edit by hand. Change tools/avatar-pixel-art/generate.py and rerun it.",
             "skin_tone uses fair, tan and dark, the words the picker's Light / Tan / Dark buttons map; the art calls them fair, olive and darker.",
             "Backgrounds are transparent, so there is no background_color.",
+            "gender_presentation is never shown or filtered on; the app reads it only to give a drawn picture a name that fits (Agents/NameGenders.json).",
         ],
         "vocab_counts": {k: counts(k) for k in ("skin_tone", "gender_presentation", "hair_length", "hair_color", "glasses_color", "facial_hair", "outfit_color")},
-        "distinct_tags": sorted({t for r in records for t in r["tags"] if t not in excluded and not t.startswith("skin-")}),
+        "distinct_tags": sorted({t for r in records for t in r["tags"] if not t.startswith("skin-")}),
         "avatars": records,
     }
 
@@ -549,7 +659,8 @@ def main():
         args.svg_dir.mkdir(parents=True, exist_ok=True)
         for a, grid, r in zip(avatars, grids, master(avatars)["avatars"]):
             beard = "" if r["facial_hair"] == "none" else f", {r['facial_hair']}"
-            title = f"{r['skin_tone']} {r['gender_presentation']}, {r['hair']} hair{beard}, {r['outfit']}"
+            hair = "bald" if r["hair"] == "bald" else f"{r['hair']} hair"
+            title = f"{r['skin_tone']} {r['gender_presentation']}, {hair}{beard}, {r['outfit']}"
             write_text(args.svg_dir / (Path(a["file"]).stem + ".svg"), to_svg(grid, title))
     if args.sheet:
         contact_sheet(grids, args.sheet)

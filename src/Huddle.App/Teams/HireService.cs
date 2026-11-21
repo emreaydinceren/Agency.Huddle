@@ -332,9 +332,7 @@ internal sealed class HireService(
     /// <summary>Words a hire-limit refusal for the user.</summary>
     private static string Describe(HireRefusal refusal)
     {
-        return refusal.Kind == HireLimitKind.PerTeam
-            ? $"Team '{refusal.Team}' is full: {refusal.Used} of {refusal.Limit} Agents."
-            : $"{refusal.Used} of {refusal.Limit} agent processes are running, so no more Agents can be hired.";
+        return HireRefusalText.Describe(refusal);
     }
 
     /// <summary>Builds the result of a refused hire.</summary>

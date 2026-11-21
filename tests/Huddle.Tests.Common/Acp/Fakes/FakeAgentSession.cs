@@ -213,6 +213,20 @@ internal sealed class FakeAgentSession : IAgentSession
     }
 
     /// <summary>
+    /// Queues a turn that publishes exactly <paramref name="events"/>, in order, and then completes. Unlike
+    /// <see cref="EnqueueToolActivity"/>, which always runs before the reply text, this lets a test put
+    /// text, tool calls and thoughts in any order, as a real Adapter does.
+    /// </summary>
+    /// <param name="events">The events to publish, in order; <see cref="TurnCompleted"/> follows them.</param>
+    public void EnqueueScriptedTurn(params AgentEvent[] events)
+    {
+        lock (this.gate)
+        {
+            this.plannedTurns.Enqueue(new TurnPlan([], null, TimeSpan.Zero, [], Script: events));
+        }
+    }
+
+    /// <summary>
     /// Queues a turn that publishes <paramref name="chunks"/> at once and then waits until the prompt's
     /// own token is cancelled, so <see cref="PromptAsync"/> throws <see cref="OperationCanceledException"/>
     /// and never returns. Unlike <see cref="EnqueueDripFedReply"/> nothing here depends on a clock: the
@@ -454,6 +468,17 @@ internal sealed class FakeAgentSession : IAgentSession
                 throw plan.Exception;
             }
 
+            if (plan.Script is { } script)
+            {
+                foreach (AgentEvent scripted in script)
+                {
+                    this.events.Writer.TryWrite(scripted);
+                }
+
+                this.events.Writer.TryWrite(new TurnCompleted(this.SessionId, plan.Reason));
+                return new PromptResult(plan.Reason);
+            }
+
             IReadOnlyList<AgentEvent> toolEvents;
             lock (this.gate)
             {
@@ -519,5 +544,6 @@ internal sealed class FakeAgentSession : IAgentSession
         TimeSpan? DripGap = null,
         Task? Gate = null,
         IReadOnlyList<UsageCost?>? UsageCosts = null,
-        bool HangUntilCancelled = false);
+        bool HangUntilCancelled = false,
+        IReadOnlyList<AgentEvent>? Script = null);
 }

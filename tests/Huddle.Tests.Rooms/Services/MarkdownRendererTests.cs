@@ -660,10 +660,9 @@ public sealed class MarkdownRendererTests
 
         var html = MarkdownRenderer.ToHtml("![](img/x.png)", tasks: null, library: (ILibraryReferenceResolver)library);
         var document = new HtmlParser().ParseDocument(html);
-        var image = document.QuerySelector("img");
 
-        Assert.NotNull(image);
-        Assert.Equal("#", image.GetAttribute("src"));
+        Assert.Null(document.QuerySelector("img"));
+        Assert.NotNull(document.QuerySelector("span.chat-image-missing"));
     }
 
     /// <summary>A wikilink inside a code span is left untouched, never linked.</summary>

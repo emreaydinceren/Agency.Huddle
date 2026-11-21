@@ -41,6 +41,8 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 
 - **Replies stream** as they are written, and **Stop** cancels a Turn.
 - **Tool calls appear as rows** with the file and line. An edit row opens an **Edit preview**.
+- **Pictures show in the Message.** A screenshot an Agent took shows right in the Room, shrunk to the Message's
+  width. Several pictures together form a grid, and a click opens one larger.
 - **A failed Turn says so** in the Room.
 - **Spend appears on the card**, per currency.
 - **Context fill appears in the Members panel**, as a percentage and a bar that turns amber at 75%
@@ -198,6 +200,31 @@ so they can read it. Set `Team:References:ExpandInPrompt` to false to stop that.
 A Library image you name reaches the Agent as an image. A PDF goes as a document only to an Adapter that
 can't read files and accepts embedded documents, with limits of 2 PDFs and 10 MiB per Turn. Claude can read
 files, so for Claude a PDF stays a path and it opens the file itself.
+
+### Pictures in a Message
+
+A picture an Agent links, such as a screenshot of a web page, shows in the Room, shrunk to fit the Message. Several
+pictures sent together show as a grid of equal tiles, cropped to fit. A picture shows only when its file is in the
+Library and the Agent gave its full path; a path with a space only works inside angle brackets. An Agent is told to put
+pictures on consecutive lines with the words after them, and that is a request, so a live Agent may still stack them.
+A Task's description or comments never show pictures this way.
+
+- **Look at one larger.** Click it. When the chat is wide enough (about 860 pixels, not counting the Members panel),
+  the picture opens in a pane beside the Messages, so you keep reading and typing, and another click moves the pane to
+  that picture. In a narrower window it opens in front, as a window.
+- **Switch between the two.** **Show in front** on the pane and **Show beside the chat** on the window swap them on
+  the same picture, and Huddle remembers your choice in this browser. If the chat becomes too narrow, the pane closes
+  without popping anything up.
+- **Step through a Message's pictures** with the arrow buttons or the Left and Right keys. A line under the picture
+  says which one you are on, such as "3 of 4".
+- **Close it** with Escape or the close button, and for the window with a click outside the picture. You land back on
+  the picture you opened.
+- **A deleted file** shows its description in grey text, not a broken-picture icon.
+- **Long Rooms stay light.** Only the pictures near the screen are fetched, and the list keeps its place when one
+  arrives.
+
+A picture from the web (an address starting `https://`) still shows if an Agent links one, which tells that host
+your address.
 
 ### Reading the conversation
 

@@ -47,7 +47,7 @@ public sealed class AppJsSourceTests
         // contains-ok: source-fact test, no JS runner - composer.js's own text is what's pinned.
         Assert.Contains("export const { attach, detach, insertReference, pickerClosed, send, setDraftKey } = composer;", composer, StringComparison.Ordinal);
         // contains-ok: source-fact test, no JS runner - scroll.js's own text is what's pinned.
-        Assert.Contains("export const { toBottom, toMessage, intoView, isAtBottom } = scroll;", scroll, StringComparison.Ordinal);
+        Assert.Contains("export const { toBottom, toMessage, intoView, isAtBottom, watchImages, unwatchImages, focusImageOpener } = scroll;", scroll, StringComparison.Ordinal);
     }
 
     /// <summary><c>scroll.toMessage</c> (in <c>scroll.js</c>) finds the row by <c>data-message-id</c> with <c>CSS.escape</c>, centres it, focuses it without scrolling, flashes it and clears the flash on <c>animationend</c> or after two seconds (Global Search spec §9.1 step 3).</summary>

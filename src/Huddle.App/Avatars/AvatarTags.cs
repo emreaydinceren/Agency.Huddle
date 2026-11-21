@@ -20,7 +20,16 @@ internal static class AvatarTags
         return trimmed.Length > 0
             && !trimmed.StartsWith("skin-", StringComparison.OrdinalIgnoreCase)
             && !trimmed.StartsWith("bg-", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(trimmed, "man", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(trimmed, "woman", StringComparison.OrdinalIgnoreCase);
+            && !AvatarTags.IsGenderWord(trimmed);
+    }
+
+    /// <summary>True when <paramref name="word"/> is <c>man</c> or <c>woman</c>, ignoring case and surrounding white space.</summary>
+    /// <param name="word">A tag or one word of a tag.</param>
+    /// <returns>Whether the word names a gender, which no search or chip may use.</returns>
+    internal static bool IsGenderWord(string word)
+    {
+        string trimmed = word.Trim();
+        return string.Equals(trimmed, "man", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(trimmed, "woman", StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -349,6 +349,15 @@
     border-radius: var(--hu-radius-card);
 }
 
+/* At 18px the card radius (6px or more) is a third of the side and the square reads as a circle, a person, in a room row's
+   Team mark and the Feed's Team chip. They take the inner step, half the card radius, so the corners stay visible. */
+.mud-avatar.avatar-square.room-scope-avatar:not(.avatar-sharp),
+.mud-avatar.avatar-square.feed-team-avatar:not(.avatar-sharp),
+.mud-avatar.avatar-square.room-scope-avatar.avatar-image:not(.avatar-sharp)::after,
+.mud-avatar.avatar-square.feed-team-avatar.avatar-image:not(.avatar-sharp)::after {
+    border-radius: var(--hu-radius-inner);
+}
+
 /* A Project's face is a square with sharp corners, so it never reads as its Team (ADR-0083). ProjectAvatar asks AgentAvatar for it;
    the third class beats the rounded square above. */
 .mud-avatar.avatar-square.avatar-sharp {

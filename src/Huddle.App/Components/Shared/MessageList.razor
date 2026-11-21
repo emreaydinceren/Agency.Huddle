@@ -15,6 +15,7 @@
 @inject ContextFill ContextFill
 @inject PersonaStore Personas
 @inject GoldfishLive Live
+@inject IDialogService Dialogs
 
 <div class="message-list" @ref="this.container">
     @for (var messageIndex = 0; messageIndex < this.Messages.Count; messageIndex++)
@@ -242,6 +243,7 @@
             </div>
         </div>
     }
+    @this.Footer
 </div>
 
 @code {
@@ -256,6 +258,10 @@
     /// when the Library is enabled, or <see langword="null"/> to link none (Spec §6.6, correction B5 item 24).
     /// </summary>
     private ILibraryReferenceResolver? ChatLibraryResolver => this.Options.Value.Library.Enabled ? this.LibraryResolver : null;
+
+    /// <summary>The Room's preview host (spec 6.7), when the list is drawn inside one: it opens the pane or the dialog for a clicked picture. Without one the list opens the dialog itself.</summary>
+    [CascadingParameter]
+    public ChatImagePreviewHost? PreviewHost { get; set; }
 
     [Parameter]
     public IReadOnlyList<ChatMessage> Messages { get; set; } = [];
@@ -283,6 +289,13 @@
     /// </summary>
     [Parameter]
     public IReadOnlyCollection<string> StoppingAgentIds { get; set; } = [];
+
+    /// <summary>
+    /// What the Room shows after the last Draft, inside the scrolling list: a card about the exchange just above it (the
+    /// Question card), which scrolls with the Transcript instead of taking height from it.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Footer { get; set; }
 
     /// <summary>Raised when the Human clicks Stop beside a live Draft.</summary>
     [Parameter]
@@ -329,6 +342,12 @@
     private int lastMessageCount;
     private bool parametersSeen;
 
+    /// <summary>The reference <c>scroll.js</c> calls back through when a picture is clicked; set once the list has rendered in a browser.</summary>
+    private DotNetObjectReference<MessageList>? selfReference;
+
+    /// <summary>True while a preview is open, so a second click cannot stack another on it.</summary>
+    private bool previewOpen;
+
     /// <summary>
     /// The rows the Human has opened, by Message id and tool call id. View state only: a row stays
     /// open across the re-renders a burst of updates causes because the key, not the position,
@@ -349,8 +368,70 @@
     /// <inheritdoc />
     protected override void OnInitialized() => this.ContextFill.Changed += this.OnContextFillChanged;
 
-    /// <summary>Stops listening to the context store, a singleton that outlives this list.</summary>
-    public void Dispose() => this.ContextFill.Changed -= this.OnContextFillChanged;
+    /// <summary>Stops listening to the context store, a singleton that outlives this list, and tells the script to stop watching the list's pictures.</summary>
+    public void Dispose()
+    {
+        this.ContextFill.Changed -= this.OnContextFillChanged;
+        if (this.selfReference is not null)
+        {
+            _ = this.UnwatchImagesAsync();
+        }
+
+        this.selfReference?.Dispose();
+    }
+
+    /// <summary>Tells the script to remove the listeners it put on this list's element.</summary>
+    private async Task UnwatchImagesAsync()
+    {
+        try
+        {
+            _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.Scroll, "unwatchImages", this.container);
+        }
+        catch (InvalidOperationException)
+        {
+            // The runtime refuses JavaScript calls at this moment (the circuit is being torn down, or the page is static); the
+            // listeners go with the page, so there is nothing left to remove.
+        }
+    }
+
+    /// <summary>
+    /// Called by <c>scroll.js</c> when the Human clicks a picture of a Message: opens the preview on it, with the Message's other pictures to
+    /// step through (ChatImages spec 6.4). Focus goes back to the thumbnail when the preview closes.
+    /// </summary>
+    /// <param name="images">The Message's pictures, in order, with the <c>src</c> and alt text of their thumbnails.</param>
+    /// <param name="index">The position of the picture clicked.</param>
+    /// <returns>A task that completes when the preview has closed and focus has moved back.</returns>
+    [JSInvokable]
+    public async Task OpenImagePreviewAsync(ChatImage[] images, int index)
+    {
+        if (this.PreviewHost is { } host)
+        {
+            // The Room's host decides between the pane beside the chat and the dialog, and moves an open pane to this picture (spec 6.7).
+            if (await host.OpenAsync(images, index))
+            {
+                _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.Scroll, "focusImageOpener", this.container);
+            }
+
+            return;
+        }
+
+        if (this.previewOpen)
+        {
+            return;
+        }
+
+        this.previewOpen = true;
+        try
+        {
+            _ = await ChatImagePreview.OpenAsync(this.Dialogs, images, index);
+        }
+        finally
+        {
+            this.previewOpen = false;
+        }
+
+        _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.Scroll, "focusImageOpener", this.container);
+    }
 
     /// <summary>
     /// The index of the row that heads each Agent's newest group of Messages. Only a group's first row
@@ -476,6 +557,14 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var renderedSignature = MessageList.RenderedSignature(this.Messages, this.Drafts);
+
+        if (firstRender)
+        {
+            // One capturing load listener (stay at the bottom), one error listener (alt text for a missing picture) and one click listener
+            // (the preview) for the whole list, rather than one per picture, which Blazor's re-renders would have to keep re-attaching.
+            this.selfReference = DotNetObjectReference.Create(this);
+            _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.Scroll, "watchImages", this.container, this.selfReference);
+        }
 
         // The jump replaces the scroll-to-bottom of this render. A signature that changes on every load
         // would otherwise win over it, so the first render with a target scrolls to the target only.
