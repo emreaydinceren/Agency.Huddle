@@ -170,4 +170,49 @@ public sealed class BuiltinTeamTypesTests
         Assert.All(pool.Jobs, job => Assert.NotEmpty(job.Avatars));
         Assert.All(pool.Jobs.SelectMany(static job => job.Avatars), file => Assert.Contains(file, files));
     }
+
+    /// <summary>Every name in AgentNames.json and every suggestedNames entry of the hiring pool is classified in NameGenders.json exactly once, so a drawn name can always be fitted to a picture.</summary>
+    [Fact]
+    public void Names_AreEachClassifiedByGenderExactlyOnce()
+    {
+        string agents = Path.Combine(FindRepositoryRoot(), "src", "Huddle.App", "Agents");
+        using JsonDocument genders = JsonDocument.Parse(File.ReadAllText(Path.Combine(agents, "NameGenders.json")));
+        List<string> classified = [.. genders.RootElement.EnumerateObject().SelectMany(static group => group.Value.EnumerateArray().Select(static name => name.GetString() ?? string.Empty))];
+        using JsonDocument agentNames = JsonDocument.Parse(File.ReadAllText(Path.Combine(agents, "AgentNames.json")));
+        using JsonDocument hiringPool = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "Huddle.App", "HiringPool", "hiringpool.json")));
+        List<string> needed = [.. agentNames.RootElement.EnumerateArray().Select(static name => name.GetString() ?? string.Empty)];
+        CollectSuggestedNames(hiringPool.RootElement, needed);
+
+        Assert.NotEmpty(needed);
+        string[] notOnce = [.. needed.Where(name => classified.Count(other => string.Equals(other, name, StringComparison.OrdinalIgnoreCase)) != 1)];
+        string[] repeated = [.. classified.GroupBy(static name => name, StringComparer.OrdinalIgnoreCase).Where(static group => group.Count() > 1).Select(static group => group.Key)];
+        Assert.True(notOnce.Length == 0, "Not classified exactly once: " + string.Join(", ", notOnce));
+        Assert.True(repeated.Length == 0, "Classified twice: " + string.Join(", ", repeated));
+    }
+
+    /// <summary>Adds every string of every <c>suggestedNames</c> array found anywhere under <paramref name="element"/> to <paramref name="names"/>.</summary>
+    private static void CollectSuggestedNames(JsonElement element, List<string> names)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, "suggestedNames", StringComparison.Ordinal) && property.Value.ValueKind == JsonValueKind.Array)
+                {
+                    names.AddRange(property.Value.EnumerateArray().Select(static name => name.GetString() ?? string.Empty));
+                }
+                else
+                {
+                    CollectSuggestedNames(property.Value, names);
+                }
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement item in element.EnumerateArray())
+            {
+                CollectSuggestedNames(item, names);
+            }
+        }
+    }
 }

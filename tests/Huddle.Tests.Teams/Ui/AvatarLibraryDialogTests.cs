@@ -109,7 +109,7 @@ public sealed class AvatarLibraryDialogTests
         Assert.Equal("120 of 120", harness.CountText);
     }
 
-    /// <summary>The count line reports how many avatars match ("woman" matches the 60 odd records while 48 thumbnails show), not how many are shown, and Show more leaves it unchanged.</summary>
+    /// <summary>The count line reports how many avatars match (all 120 records match while 48 thumbnails show), not how many are shown, and Show more leaves it unchanged.</summary>
     [Fact]
     public async Task Count_ShowsMatches_NotShown()
     {
@@ -117,15 +117,25 @@ public sealed class AvatarLibraryDialogTests
         Assert.Equal("120 of 120", harness.CountText);
         Assert.Equal(48, harness.Thumbs.Count);
 
-        await harness.TypeAsync("woman");
-
-        Assert.Equal("60 of 120", harness.CountText);
-        Assert.Equal(48, harness.Thumbs.Count);
-
         await harness.ClickAsync(More);
 
-        Assert.Equal("60 of 120", harness.CountText);
-        Assert.Equal(60, harness.Thumbs.Count);
+        Assert.Equal("120 of 120", harness.CountText);
+        Assert.Equal(96, harness.Thumbs.Count);
+    }
+
+    /// <summary>Typing a gender word, whole or in part, never filters: "man", "woman" and "wo" match nothing even though the fixture records carry those tags.</summary>
+    [Theory]
+    [InlineData("man")]
+    [InlineData("woman")]
+    [InlineData("wo")]
+    public async Task TextBox_GenderWord_MatchesNothing(string text)
+    {
+        await using Harness harness = await Harness.OpenAsync();
+
+        await harness.TypeAsync(text);
+
+        Assert.Equal("0 of 120", harness.CountText);
+        Assert.Empty(harness.Thumbs);
     }
 
     /// <summary>Typing "ves" narrows the grid to the 18 records tagged vest.</summary>
@@ -231,9 +241,9 @@ public sealed class AvatarLibraryDialogTests
         await using Harness harness = await Harness.OpenAsync();
         IReadOnlyList<string> tagsBefore = harness.ChipTexts(Tags);
         await harness.Cut.InvokeAsync(() => harness.SkinButton("Dark").ClickAsync());
-        await harness.TypeAsync("man");
+        await harness.TypeAsync("tag1");
         await harness.PressChipAsync(Tags, "glasses");
-        Assert.Equal("4 of 120", harness.CountText);
+        Assert.Equal("2 of 120", harness.CountText);
 
         await harness.ClickAsync(Clear);
 
@@ -258,14 +268,14 @@ public sealed class AvatarLibraryDialogTests
         Assert.Empty(harness.Cut.FindAll(More));
     }
 
-    /// <summary>The first thumbnail's aria-label is the raw skin tone and gender, then its descriptive tags: "fair man, glasses, vest, tag00"; the second "light woman, tag01".</summary>
+    /// <summary>The first thumbnail's aria-label is the raw skin tone and then its descriptive tags, never the gender: "fair skin, glasses, vest, tag00"; the second "light skin, tag01".</summary>
     [Fact]
-    public async Task Thumbnail_HasAriaLabel_RawSkinGenderAndTags()
+    public async Task Thumbnail_HasAriaLabel_RawSkinAndTags()
     {
         await using Harness harness = await Harness.OpenAsync();
 
-        Assert.Equal("fair man, glasses, vest, tag00", harness.Thumbs[0].GetAttribute("aria-label"));
-        Assert.Equal("light woman, tag01", harness.Thumbs[1].GetAttribute("aria-label"));
+        Assert.Equal("fair skin, glasses, vest, tag00", harness.Thumbs[0].GetAttribute("aria-label"));
+        Assert.Equal("light skin, tag01", harness.Thumbs[1].GetAttribute("aria-label"));
         Assert.Equal("button", harness.Thumbs[0].GetAttribute("type"));
         IElement image = Assert.IsAssignableFrom<IElement>(harness.Thumbs[0].QuerySelector("img"));
         Assert.Equal("/avatar-library/av-000.png", image.GetAttribute("src"));

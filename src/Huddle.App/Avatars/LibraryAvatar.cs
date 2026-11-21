@@ -5,7 +5,7 @@ namespace Agency.Huddle.App.Avatars;
 /// </summary>
 /// <param name="File">The image file name, relative to the library folder.</param>
 /// <param name="SkinTone">The raw <c>skin_tone</c> text, kept as written in <c>master.json</c>.</param>
-/// <param name="Gender">The gender word the avatar is described with.</param>
+/// <param name="Gender">The gender the picture shows (<c>man</c> or <c>woman</c>). It is never shown and never filtered on; its only use is to fit a drawn first name to the picture.</param>
 /// <param name="Tags">The free-form tags the picker's tag cloud and search are built from.</param>
 internal sealed record LibraryAvatar(string File, string SkinTone, string Gender, IReadOnlyList<string> Tags)
 {
@@ -14,8 +14,8 @@ internal sealed record LibraryAvatar(string File, string SkinTone, string Gender
     private static readonly string[] Negations = ["no", "not", "without"];
 
     /// <summary>
-    /// The name a screen reader announces for the avatar: the skin tone and gender, then its descriptive tags,
-    /// for example <c>fair man, short hair, black hair, black top, red glasses, beard</c>. Parts are trimmed,
+    /// The name a screen reader announces for the avatar: the skin tone, then its descriptive tags, for example
+    /// <c>fair skin, short hair, black hair, black top, red glasses, goatee</c>. The gender is never part of it. Parts are trimmed,
     /// blank parts and repeated tags (ignoring case) are left out, a hyphen is read as a space
     /// (<c>no glasses</c>), and a bare <c>glasses</c> is dropped when a tag such as <c>red glasses</c> already
     /// says it (see <see cref="SaysGlasses"/>). Falls back to the file name when nothing describes the picture.
@@ -25,10 +25,10 @@ internal sealed record LibraryAvatar(string File, string SkinTone, string Gender
         get
         {
             List<string> parts = [];
-            string who = string.Join(' ', new[] { this.SkinTone.Trim(), this.Gender.Trim() }.Where(static part => part.Length > 0));
-            if (who.Length > 0)
+            string tone = this.SkinTone.Trim();
+            if (tone.Length > 0)
             {
-                parts.Add(who);
+                parts.Add($"{tone} skin");
             }
 
             List<string> tags = [.. this.Tags

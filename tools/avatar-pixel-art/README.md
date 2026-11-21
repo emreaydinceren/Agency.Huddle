@@ -28,9 +28,16 @@ The rest are spread across each gender's 63 avatars by ratio:
 
 | Attribute | Men | Women |
 | --- | --- | --- |
-| Hair length | 60% short, 25% medium, 15% long | 25% short, 35% medium, 40% long |
+| Hair length | 45% short, 20% medium, 15% long, 20% bald | 25% short, 35% medium, 40% long |
 | Glasses | 40% none, 20% each red, blue and silver frames | same |
-| Facial hair | 55% none, 15% mustache, 30% beard | none |
+| Facial hair | 40% none, 10% mustache, 25% full beard (always with a mustache), 10% goatee, 15% goatee and mustache | none |
+
+Gender is the `gender_presentation` field and never a tag: the app does not show it or filter on
+it, and reads it only to give a picture drawn for a new Agent a first name that fits
+(`src/Huddle.App/Agents/NameGenders.json`). Each facial-hair feature is its own tag, so the picker's `mustache` chip finds every face with one:
+a full beard is tagged `beard` and `mustache`, a goatee and mustache `goatee` and `mustache`. A bald
+man is shaved, with no hair on his head at all. He is tagged `bald` instead of a hair length, and
+keeps his hair colour tag for his brows and facial hair.
 
 The counts are exact (largest remainder), and who gets which value is a shuffle seeded by `SEED`,
 so every run writes byte-identical files. A last pass (`repair`) swaps glasses or hair colour
@@ -83,22 +90,35 @@ Options:
 ## How a picture is drawn
 
 Each avatar is painted in layers on a 32 × 32 grid: hair behind the head, the body and neckline,
-the head and face, the fringe, the hair's edge, a mustache or a full beard (from the sideburns down
-the jaw, rounded under the chin to row 21 with a two-pixel chin shadow, so the head keeps a neck),
-then glasses on top. Wearers of glasses have no brow row, because the top of the frame sits right
+the head and face, the fringe, the hair's edge, the facial hair, then glasses on top. A full beard
+runs from the sideburns down the jaw, rounded under the chin to row 21 with a two-pixel chin shadow,
+so the head keeps a neck. A goatee covers the chin under the lip and tapers onto the neck; joined to
+a mustache, it wraps the corners of the mouth. A bald head is skin up to where the hair's outline
+would be (`BALD_CROWN`), with a shine on the left and shade on the right, and no hair: the head is shaved. Wearers of glasses have no brow row, because the top of the frame sits right
 under it. An outline is added around the whole figure. Hair gets a darker edge where it meets skin,
 and where brown hair meets the darker skin (close in tone) that edge is drawn in the outline colour
 so the two stay apart.
 
-Facial hair sits on the mouth row and moves the lip one row down, which keeps a row of skin between
-it and the glasses; the lip is toned 45% into the hair colour so it does not glare. The hair colour
-is stepped darker until it stands off the skin (`facial_tones`), with three exceptions: black stays
-at its own base (anything darker is darker than the outline, and hair, beard and outline fuse), and
-blonde takes a fixed colour on tan and darker skin (`FACIAL_OVERRIDES`), where stepping landed on a
-muddy olive or a bright scarf. Frames take a per-skin tone where the default is too close in
+A mustache sits on the mouth row and moves the lip one row down, which keeps a row of skin between
+it and the glasses; the lip is toned 45% into the hair colour so it does not glare. A goatee alone
+leaves the lip where it is. Men's jaws are square, with a chin two pixels wider than the neck. A face
+with a mustache and no full beard keeps full width through the mustache row too (`MUSTACHE_HEAD`):
+the plain men's jaw narrows on that row and read as a point under the lip. The hair colour is
+stepped darker until it stands off the skin (`facial_tones`), with two exceptions: black stays at
+its own base (anything darker is darker than the outline, and hair, beard and outline fuse), and
+blonde is a shade darker than the hair on every skin, textured with the hair's own colour and set
+off by an edge where it meets skin (`BEARD_EDGE`), as the hairline is. Stepping blonde until it
+stood off the skin left it far darker than the hair: a muddy olive on tan skin. Frames take a per-skin tone where the default is too close in
 brightness to the skin (`FRAME_OVERRIDES`): silver is darker on fair and lighter on tan, and red is
 brighter on darker skin.
 
-Women have a lash pixel at each eye and a scoop neck; men a crew neck, and some a mustache or beard.
-There is no blush: it was the most stereotyped cue and barely showed on darker skin. The PNG is that
+Women have a lash pixel at each eye and a scoop neck; men a crew neck, and some facial hair.
+There is no blush: it was the most stereotyped cue and barely showed on darker skin.
+
+The darker skin is a warm mid-dark brown, read off photos of dark-skinned faces in even light, with
+a lip darker than the skin. It also has a highlight on the forehead, the bridge of the nose and the
+cheekbones (`HIGHLIGHTS`), which is what gives those faces their shape in a photo. The first darker
+tone was below even the photos' shadows, so eyes, brows, lips and black beards sank into it. Fair and
+olive faces have no highlight: their dark features carry them. Frame colours there were checked
+against this skin and kept: red and blue are close to it in brightness but read by saturation. The PNG is that
 grid scaled 8 times with nearest-neighbour, so the pixels stay square.

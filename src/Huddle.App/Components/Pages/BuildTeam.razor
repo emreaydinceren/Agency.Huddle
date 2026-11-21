@@ -992,24 +992,27 @@
     private static Avatar RandomAvatar() => Avatar.None with { Background = AvatarPalette.Pick(Random.Shared) };
 
     private IReadOnlyList<string>? libraryFiles;
+    private IReadOnlyDictionary<string, string> libraryGenders = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The gender of a library picture, which only fits a drawn Name to it and is never shown; <see langword="null"/> when there is no picture or the library does not know it.</summary>
+    /// <param name="file">The library file, or <see langword="null"/>.</param>
+    private string? GenderOf(string? file) => file is not null && this.libraryGenders.TryGetValue(file, out string? gender) ? gender : null;
 
     /// <summary>Draws a library avatar at random: from the role's own suggestions when it has some, otherwise from the whole library, never the one showing now when another exists. Gives nothing when the library is missing or unreadable.</summary>
     /// <param name="choices">The role's suggested library files.</param>
     /// <param name="current">The library file showing now, or <see langword="null"/>.</param>
     private async Task<(string? File, byte[]? Bytes, string? Extension)> DrawLibraryAvatarAsync(IReadOnlyList<string> choices, string? current)
     {
-        IReadOnlyList<string> files = choices;
-        if (files.Count == 0)
+        if (this.libraryFiles is null)
         {
-            if (this.libraryFiles is null)
-            {
-                AvatarLibraryLoadResult loaded = await this.AvatarLibrary.LoadAsync(CancellationToken.None);
-                this.libraryFiles = loaded.Catalog is null ? [] : [.. loaded.Catalog.All.Select(static avatar => avatar.File)];
-            }
-
-            files = this.libraryFiles;
+            AvatarLibraryLoadResult loaded = await this.AvatarLibrary.LoadAsync(CancellationToken.None);
+            this.libraryFiles = loaded.Catalog is null ? [] : [.. loaded.Catalog.All.Select(static avatar => avatar.File)];
+            this.libraryGenders = loaded.Catalog is null
+                ? new Dictionary<string, string>(StringComparer.Ordinal)
+                : loaded.Catalog.All.GroupBy(static avatar => avatar.File, StringComparer.Ordinal).ToDictionary(static group => group.Key, static group => group.First().Gender, StringComparer.Ordinal);
         }
 
+        IReadOnlyList<string> files = choices.Count > 0 ? choices : this.libraryFiles;
         string[] others = [.. files.Where(file => !string.Equals(file, current, StringComparison.Ordinal))];
         string[] pool = others.Length > 0 ? others : [.. files];
         if (pool.Length == 0)
@@ -1113,7 +1116,8 @@
     /// <summary>A Name no Agent, no other draft and not the Human has (Name or Alias): one of the role's own suggestions when one is free, otherwise from the shared pool.</summary>
     /// <param name="choices">The role's suggested names.</param>
     /// <param name="current">The Name now showing, which is not drawn again, or <see langword="null"/>.</param>
-    private string FreeName(IReadOnlyList<string> choices, string? current)
+    /// <param name="gender">The gender of the picture the Name goes with, or <see langword="null"/> for any Name; only Names that fit it are drawn.</param>
+    private string FreeName(IReadOnlyList<string> choices, string? current, string? gender)
     {
         List<string> taken = [.. this.Personas.Entries.Select(static entry => entry.Name), .. this.drafts.Select(static draft => draft.Name), this.Human.Current.Name];
         if (this.Human.Current.Alias is { Length: > 0 } humanAlias)
@@ -1122,8 +1126,9 @@
         }
 
         string[] free = [.. choices.Where(choice => !taken.Contains(choice, StringComparer.OrdinalIgnoreCase)
-            && !string.Equals(choice, current, StringComparison.OrdinalIgnoreCase))];
-        return free.Length > 0 ? free[Random.Shared.Next(free.Length)] : AgentNamePool.Pick(Random.Shared, taken, current);
+            && !string.Equals(choice, current, StringComparison.OrdinalIgnoreCase)
+            && AgentNamePool.Fits(choice, gender))];
+        return free.Length > 0 ? free[Random.Shared.Next(free.Length)] : AgentNamePool.Pick(Random.Shared, taken, current, gender);
     }
 
     /// <summary>Drafts an Agent for each suggested role the roster has none for, one after another, exactly as pressing each role's Add would.</summary>
@@ -1162,24 +1167,24 @@
         DraftMember? draft = null;
         if (this.CustomRoles.Find(roleId) is { } custom)
         {
-            string drawn = this.FreeName([], null);
+            (string? file, byte[]? bytes, string? extension) = await this.DrawLibraryAvatarAsync([], null);
+            string drawn = this.FreeName([], null, this.GenderOf(file));
             RoleSpec spec = new(custom.Id, custom.Title, string.Empty, Model: new ModelSpec(custom.Tier), Skills: [.. custom.Skills.Select(this.SkillRefFor)]);
 
             // Instructions are optional on the form and an Agent's text may not be blank, so fall back as a pool job does.
             string text = new[] { custom.Instructions, custom.Description }.FirstOrDefault(static candidate => !string.IsNullOrWhiteSpace(candidate)) ?? custom.Title;
-            draft = this.NewDraft(custom.Id, custom.Title, custom.Description, custom.Tier, false, drawn, text, [], [], spec);
-            draft = await this.WithLibraryAvatarAsync(draft);
+            draft = this.NewDraft(custom.Id, custom.Title, custom.Description, custom.Tier, false, drawn, text, [], [], spec) with { AvatarFile = file, Image = bytes, ImageExtension = extension };
         }
         else if (this.Pool.FindJob(roleId) is { } job)
         {
             string text = this.Pool.ReadPersona(job.Id)?.Stance ?? job.Description;
-            string drawn = this.FreeName(job.SuggestedNames, null);
+            (string? file, byte[]? bytes, string? extension) = await this.DrawLibraryAvatarAsync(job.Avatars, null);
+            string drawn = this.FreeName(job.SuggestedNames, null, this.GenderOf(file));
 
             // The type's role, not the job, says what this draft carries: a manager's role adds the Second Brain Skills.
             IReadOnlyList<SkillRef>? roleSkills = this.selected is { } type ? TypeRole(type, job.Id)?.Skills : null;
             RoleSpec spec = new(job.Id, job.Title, job.Persona, Model: job.Model, Skills: roleSkills ?? job.SkillRefs, Packs: job.Packs, Requires: job.Requires, SuggestedNames: job.SuggestedNames, Job: job.Id, Pooled: true);
-            draft = this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec);
-            draft = await this.WithLibraryAvatarAsync(draft);
+            draft = this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec) with { AvatarFile = file, Image = bytes, ImageExtension = extension };
         }
 
         if (draft is not null)
@@ -1190,7 +1195,7 @@
             string drawnName = draft.Name;
             if (this.drafts.Exists(other => string.Equals(other.Name, drawnName, StringComparison.OrdinalIgnoreCase)))
             {
-                draft = draft with { Name = this.FreeName(draft.NameChoices, null) };
+                draft = draft with { Name = this.FreeName(draft.NameChoices, null, this.GenderOf(draft.AvatarFile)) };
             }
 
             this.drafts.Add(draft);
@@ -1361,8 +1366,11 @@
             return;
         }
 
-        DraftMember rerolled = this.drafts[index] with { Name = this.FreeName(this.drafts[index].NameChoices, this.drafts[index].Name), Avatar = RandomAvatar() };
+        // The picture comes first so the Name can fit it; the Name showing now is read before the await, while index still points at this draft.
+        string currentName = this.drafts[index].Name;
+        DraftMember rerolled = this.drafts[index] with { Avatar = RandomAvatar() };
         rerolled = await this.WithLibraryAvatarAsync(rerolled);
+        rerolled = rerolled with { Name = this.FreeName(rerolled.NameChoices, currentName, this.GenderOf(rerolled.AvatarFile)) };
         index = this.drafts.FindIndex(draft => string.Equals(draft.Key, key, StringComparison.Ordinal));
         if (index >= 0)
         {

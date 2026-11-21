@@ -66,7 +66,7 @@ internal sealed class AvatarCatalog
         text.Replace('-', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     private static string[] BuildHaystack(LibraryAvatar avatar) =>
-        [.. avatar.Tags.SelectMany(Tokenise)];
+        [.. avatar.Tags.SelectMany(Tokenise).Where(static token => !AvatarTags.IsGenderWord(token))];
 
     private static List<TagCount> BuildTags(List<LibraryAvatar> source)
     {

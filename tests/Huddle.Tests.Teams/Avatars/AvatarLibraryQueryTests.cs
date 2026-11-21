@@ -99,6 +99,23 @@ public sealed class AvatarLibraryQueryTests
         Assert.Equal(expected, found.Count);
     }
 
+    /// <summary>Typing a gender word, whole or in part, never filters by gender even when the record's tags still carry it, while the skin-* tokens keep matching.</summary>
+    [Theory]
+    [InlineData("man", 0)]
+    [InlineData("woman", 0)]
+    [InlineData("wo", 0)]
+    [InlineData("WOMAN", 0)]
+    [InlineData("dark", 1)]
+    [InlineData("hat", 1)]
+    public void Text_GenderWord_NeverMatches(string text, int expected)
+    {
+        AvatarCatalog catalog = new([Av("a.png", "dark", "skin-dark", "woman", "man", "hat")]);
+
+        IReadOnlyList<LibraryAvatar> found = catalog.Search(Q(text: text));
+
+        Assert.Equal(expected, found.Count);
+    }
+
     /// <summary>Tokens split on hyphens, so a word finds the part after the hyphen and the whole hyphenated tag still matches.</summary>
     [Theory]
     [InlineData("pink", 1)]

@@ -132,7 +132,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 1. Read the dialog from top to bottom: the skin switch, the search box with the placeholder `type a tag, for example beard`, the tag chips with **Show all**, the count line with **Clear all**, then the grid.
 2. Scroll the grid to its end. Confirm that the skin switch, search box, tag cloud and count line stay where they are.
-3. Press **Show all (21)** in the tag cloud (the button then reads **Show fewer**). If the tag cloud shows a scrollbar, scroll inside it; then scroll the grid.
+3. Press **Show all (23)** in the tag cloud (the button then reads **Show fewer**). If the tag cloud shows a scrollbar, scroll inside it; then scroll the grid.
 4. Resize the browser window to below 600 px wide (for example 400 px). Repeat steps 2 and 3.
 5. Press **Show fewer**, then resize the window back to full width.
 
@@ -167,13 +167,14 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - No picture shows text, a caption or a tooltip, at rest or on hover.
-- The accessibility name of a picture is the raw skin tone and the gender, then the picture's tags, joined with `, `: for `pixel-avatar_fair_m_03.png`, `fair man, short hair, black hair, black top, red glasses, beard`: a bare `glasses` is left out when `red glasses` already says it, and a hyphen is read as a space (`no glasses`). It has no `skin-fair` and no second `man`, and the picture has no `title` attribute.
+- The accessibility name of a picture is the raw skin tone and `skin`, then the picture's tags, joined with `, `: for `pixel-avatar_fair_m_03.png`, `fair skin, short hair, black hair, black top, red glasses, goatee`: a bare `glasses` is left out when `red glasses` already says it, and a hyphen is read as a space (`no glasses`). It has no `skin-fair`, no `man` or `woman` anywhere, and the picture has no `title` attribute.
 
 **Fail if — any of these**
 
 - A tooltip appears on hover, or a `title` attribute is present -> D-4 is broken.
-- The name says `Light man` where the file says `fair` -> the accessible name is built from the grouped skin, not the raw `skin_tone`.
-- The name holds `skin-fair`, or says `man` twice -> the name does not drop the tags the picker already shows another way (`AvatarTags.IsDescriptive`).
+- The name says `Light skin` where the file says `fair` -> the accessible name is built from the grouped skin, not the raw `skin_tone`.
+- The name holds `skin-fair` -> the name does not drop the tags the picker already shows another way (`AvatarTags.IsDescriptive`).
+- The name says `man` or `woman` -> a picture's gender is announced, which the picker must never do.
 
 ### AVATARLIB-06 — Screen reader announces each picture (L15)
 
@@ -193,7 +194,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- The announcement for a picture is close to `fair man, short hair, black hair, black top, red glasses, beard` (skin and gender, then the tags), with no file name and no `skin-` tag.
+- The announcement for a picture is close to `fair skin, short hair, black hair, black top, red glasses, goatee` (the skin, then the tags), with no file name, no `skin-` tag and no gender.
 - The focused picture shows a visible ring, the same ring the pointer hover shows.
 
 **Fail if — any of these**
@@ -239,22 +240,23 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Steps**
 
-1. Type `woman` in the search box. Read the count and the first picture's name.
-2. Clear the box. Type `man` and read the count and a few names.
+1. Type `hair` in the search box. Read the count. Clear the box and type `air`, and read the count.
+2. Clear the box. Type `man`, then `woman`, then `wo`, reading the count each time.
 3. Clear the box. Type `no`. Read the count.
 4. Clear the box. Type `blond` and read the count. Clear it and type `BLOND` in capitals, and read the count.
 
 **Pass if — all of these**
 
-- `woman` reads `63 of 126`, and every name has `woman` in it.
-- `man` also reads `63 of 126`, every name starts with the skin then `man,` (for example `tan man, short hair, …`), and no name has `woman` in it: a word that merely contains `man` in the middle (`woman`) does not match it. Checking that a name contains `man` proves nothing, because `woman` contains it too.
+- `hair` reads `126 of 126` (every picture has a hair colour tag, the shaved heads included), and `air` reads `0 of 126`: a word that only appears in the middle of a token (`hair`) does not match.
+- `man`, `woman` and `wo` each read `0 of 126`: a picture's gender is never searchable.
 - `no` reads `50 of 126`: it finds the pictures with the `no-glasses` tag, because `-` splits the token.
 - `blond` reads `18 of 126`, the pictures with `blonde hair`, because it is the start of `blonde`. `BLOND` gives the same `18 of 126`.
 - The grid changes roughly 200 ms after you stop typing, not on every keystroke.
 
 **Fail if — any of these**
 
-- `man` reads `126 of 126` -> matching is substring, not prefix.
+- `air` finds pictures -> matching is substring, not prefix.
+- `man` or `woman` finds pictures -> the search still matches a gender tag.
 - `no` finds nothing -> hyphen splitting is missing.
 - `BLOND` differs from `blond` -> matching is case-sensitive.
 
@@ -266,20 +268,20 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- The dialog is open, unfiltered. The tag cloud starts `glasses`, `short hair`, `no-glasses`, and `beard` is the 11th chip, between `silver glasses` and `beige top`.
+- The dialog is open, unfiltered. The tag cloud starts `glasses`, `no-glasses`, `black hair`, and `mustache` is the 8th chip, between `long hair` and `blue glasses`.
 
 **Steps**
 
-1. Press the `beard` chip.
+1. Press the `mustache` chip.
 2. Read the tag cloud and the count.
-3. Press the X on `beard`.
+3. Press the X on `mustache`.
 4. Read the cloud and the count again.
 
 **Pass if — all of these**
 
-- After step 1, `beard` sits at the far left with an X, ahead of `glasses`, and the count reads `19 of 126`.
+- After step 1, `mustache` sits at the far left with an X, ahead of `glasses`, and the count reads `32 of 126` (every face with a mustache, full beards and goatees with one included).
 - The chip carries `aria-pressed="true"` in the accessibility view.
-- After step 3, `beard` is back in its place between `silver glasses` and `beige top`, and the count is `126 of 126` again.
+- After step 3, `mustache` is back in its place between `long hair` and `blue glasses`, and the count is `126 of 126` again.
 
 **Fail if — any of these**
 
@@ -303,7 +305,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- After step 1 the count reads `76 of 126`. After step 2 it reads `19 of 126`: smaller, never larger.
+- After step 1 the count reads `76 of 126`. After step 2 it reads `17 of 126`: smaller, never larger.
 - Every remaining picture carries both tags in `master.json`.
 - Both tags are at the left of the tag cloud with an X each, `glasses` first.
 
@@ -395,7 +397,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- Nothing selected. Note the position of the chips `short hair`, `no-glasses` and `beige top` (the last tag shown before **Show all (21)**).
+- Nothing selected. Note the position of the chips `short hair`, `no-glasses` and `beige top` (the last tag shown before **Show all (23)**).
 
 **Steps**
 
@@ -407,7 +409,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - Selected chips sit at the left of the cloud in the order pressed, each with an X: `[black hair X] [glasses X]`, although `glasses` comes before `black hair` in the cloud. The rest follow in their usual order.
-- After step 3 the unselected chips are in the same order and places as before step 1, apart from the selected ones moved to the left. None is hidden, disabled or recounted, and `beige top` is still the last tag before **Show all (21)**.
+- After step 3 the unselected chips are in the same order and places as before step 1, apart from the selected ones moved to the left. None is hidden, disabled or recounted, and `beige top` is still the last tag before **Show all (23)**.
 - The count line gives the number of pictures that match the filters: `13 of 126` after step 1, `7 of 126` after `black hair`, `4 of 126` after `glasses`, and it rises to `9 of 126` when `black hair` is deselected in step 4.
 - After step 4, `black hair` is back in its place between `no-glasses` and `brown hair`, and `[glasses X]` alone sits at the left.
 - Each selected chip has `aria-pressed="true"`, and is shown by its bracket and X, not by colour alone.
@@ -458,13 +460,13 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 1. Count the unselected tag chips shown before **Show all** is pressed, and read the button's label.
 2. Press **Show all**. The button now reads **Show fewer**. Scroll the tag cloud to its end.
-3. Press the last tag in the cloud, `mustache` (it has the lowest count, so it is not among the first 12).
+3. Press the last tag in the cloud, `bald` (it has the lowest count, so it is not among the first 12).
 4. Press **Show fewer** to collapse the cloud again.
 
 **Pass if — all of these**
 
-- Before **Show all**, the cloud shows 12 tags, the most frequent first, then alphabetical: `glasses`, `short hair`, `no-glasses`, `black hair`, `brown hair`, `medium hair`, `long hair`, `blue glasses`, `red glasses`, `silver glasses`, `beard`, `beige top`. The button reads **Show all (21)**.
-- After **Show all**, all 21 tags are shown, ending `pink top`, `red top`, `white top`, `red hair`, `mustache`, and the button reads **Show fewer**.
+- Before **Show all**, the cloud shows 12 tags, the most frequent first, then alphabetical: `glasses`, `no-glasses`, `black hair`, `brown hair`, `short hair`, `medium hair`, `long hair`, `mustache`, `blue glasses`, `red glasses`, `silver glasses`, `beige top`. The button reads **Show all (23)**.
+- After **Show all**, all 23 tags are shown, ending `white top`, `beard`, `goatee`, `red hair`, `bald`, and the button reads **Show fewer**.
 - There is no **Professions** cloud: the tag cloud is the only chip cloud.
 - The tag chosen in step 3 remains visible after the cloud is collapsed, at the left with an X, because a selected tag is shown beyond the cap.
 
@@ -621,7 +623,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - The first Escape, with focus in the search box, clears the text and leaves the dialog open. The second closes the dialog.
-- After the reopening, with no restart, the tag cloud has a `green hat` chip, last under **Show all (22)**, and `green` reads `1 of 126` and finds the picture changed in step 2 (accessible name `dark man, medium hair, brown hair, pink top, no glasses, green hat`).
+- After the reopening, with no restart, the tag cloud has a `green hat` chip, last under **Show all (24)**, and `green` reads `1 of 126` and finds the picture changed in step 2 (accessible name `dark skin, long hair, brown hair, pink top, no glasses, green hat`).
 - `gardener` reads `0 of 126`, and no **Professions** cloud appears: the old `profession` field is ignored, and the record is not skipped for carrying it.
 - Enter on a focused picture closes the dialog and sets the pending image, as a click does.
 
@@ -830,7 +832,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 **Pass if — all of these**
 
 - **Choose from library** is present beside **Choose an image**, with no configuration.
-- The picker reads `126 of 126`, its only chip cloud is **Tags**, with **Show all (21)**, and every picture loads.
+- The picker reads `126 of 126`, its only chip cloud is **Tags**, with **Show all (23)**, and every picture loads.
 - The `pixel-avatar_tan_f_01.png` URL shows a picture, and the `master.json` URL returns 404.
 
 **Fail if — any of these**
