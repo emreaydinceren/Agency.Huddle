@@ -3,6 +3,7 @@ namespace Agency.Huddle.Tests.Acp;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.Acp.Abstractions;
+using Agency.Huddle.App;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Sessions;
 using Agency.Huddle.App.Acp.Tools;
@@ -12,6 +13,7 @@ using Agency.Huddle.App.Memory;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Skills;
+using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.App.Questions;
 using Agency.Huddle.App.Agents;
@@ -489,6 +491,38 @@ public sealed class PromptGoldenTests
             workspaces: [("Alpha", "/work/alpha")]);
 
         AssertMatchesGolden("systemPrompt.workspace.txt", actual);
+    }
+
+    /// <summary>
+    /// A Team whose <c>workspace:</c> is its own Team folder (what Build a team fills in by default) is told nothing about a workspace: the
+    /// catalog drops it, so the prompt built from the real folder on disk is the existing Second Brain golden, byte for byte, while a workspace
+    /// elsewhere on the same disk still adds the workspace paragraph.
+    /// </summary>
+    [Fact]
+    public void Workspace_TeamsOwnFolder_PromptIsTheNoWorkspaceGolden()
+    {
+        using TempDataDir dir = new();
+        string teamsRoot = Path.Combine(dir.Path, "Teams");
+        string own = Path.Combine(teamsRoot, "Alpha");
+        string elsewhere = Path.Combine(dir.Path, "repo");
+        Directory.CreateDirectory(own);
+        Directory.CreateDirectory(elsewhere);
+        IReadOnlyList<string> offered = [.. ToolNames, "mcp__team__propose_team_memory", "mcp__team__jobs", "mcp__team__log_change"];
+
+        string Prompt(string workspace)
+        {
+            Dictionary<string, TeamFile> cards = new(StringComparer.Ordinal) { ["Alpha"] = new TeamFile(new VersionedRef("household", "1"), null, workspace, null, string.Empty) };
+            IReadOnlyList<TeamSummary> teams = TeamCatalog.Build([], [], [new TeamFolder("Alpha", [], false)], cards, teamsRoot);
+            AgentsMdReader reader = new(new FakePromptSource(), new AgentsMdOptions(), NullLogger<AgentsMdReader>.Instance);
+            SessionPromptSnapshot snapshot = SessionPromptInputs.Build(
+                reader, new MemoryWarnings(NullLogger<MemoryWarnings>.Instance), teams, "nova", Path.Combine(dir.Path, "memory"), 50, ["Alpha"], teamsRoot, 50, 30, 40);
+            return SystemPromptComposer.Compose(
+                new Persona("Nova", "You are Nova."), new FakePromptSource(), "mcp__team__get_help", offered, [], string.Empty, memory: null, SessionScope.Shared,
+                askHumanToolName: "mcp__team__ask_human", workspaces: snapshot.Workspaces);
+        }
+
+        AssertMatchesGolden("systemPrompt.secondBrain.txt", Prompt(own));
+        Assert.NotEqual(Prompt(own), Prompt(elsewhere));
     }
 
     /// <summary>Without an <c>ask_human</c> name the composed prompt is the existing golden, byte for byte: an Adapter session that does not offer the tool says nothing about it.</summary>

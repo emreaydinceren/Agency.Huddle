@@ -260,9 +260,129 @@ public sealed class BuildTeamTests
         Assert.Equal("build-step build-step-current", cut.FindAll("ol.build-stepper > li")[1].ClassName);
     }
 
-    /// <summary>The "Library folder" field starts empty even with a Teams folder on disk, because whatever it holds becomes the Team's workspace; a missing folder is refused, and a blank or existing one is allowed.</summary>
+    private static string OwnFolder(Fixture fixture, string team) => Path.GetFullPath(Path.Combine(fixture.DirPath, new TeamOptions().Teams.Dir, team));
+
+    private static string WorkspaceValue(IRenderedComponent<ContainerFragment> cut) => cut.Find(".build-team-workspace input").GetAttribute("value") ?? string.Empty;
+
+    /// <summary>A new build's "Library folder" starts as the Team's own folder under the Teams folder, named from the type's name.</summary>
     [Fact]
-    public async Task Details_LibraryFolder_StartsEmptyAndIsValidated()
+    public async Task Details_LibraryFolder_StartsAsTheTeamsOwnFolder()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        Assert.Equal(OwnFolder(fixture, "Type 01"), WorkspaceValue(cut));
+        Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+        Assert.Equal("build-step build-step-done", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+    }
+
+    /// <summary>The folder follows the Team name as it is typed until the Human edits the folder; after that it stays what they wrote, and clearing it keeps it empty.</summary>
+    [Fact]
+    public async Task Details_LibraryFolder_FollowsTheNameUntilEditedByHand()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+
+        Assert.Equal(OwnFolder(fixture, "Home"), WorkspaceValue(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(fixture.DirPath));
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Away"));
+
+        Assert.Equal(fixture.DirPath, WorkspaceValue(cut));
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(string.Empty));
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Other"));
+
+        Assert.Equal(string.Empty, WorkspaceValue(cut));
+        Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+    }
+
+    /// <summary>The Team's own folder is accepted although it does not exist yet, however it is written (trailing separator, other case on Windows); another missing folder, or a sub-folder of it, is still refused.</summary>
+    [Fact]
+    public async Task Details_LibraryFolder_OwnFolderAcceptedWhileMissing_OthersRefused()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+        string own = OwnFolder(fixture, "Home");
+        Assert.False(Directory.Exists(own));
+
+        foreach (string typed in new[] { own, own + Path.DirectorySeparatorChar, Path.Combine(fixture.DirPath, "Teams", "..", "Teams", "Home") })
+        {
+            await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(typed));
+
+            Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+            Assert.Equal("build-step build-step-done", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+        }
+
+        foreach (string typed in new[] { Path.Combine(own, "site"), OwnFolder(fixture, "Elsewhere") })
+        {
+            await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(typed));
+
+            Assert.Equal("That folder does not exist.", cut.Find(".build-team-workspace .mud-input-helper-text").TextContent.Trim());
+        }
+    }
+
+    /// <summary>Approve &amp; hire with the Team's own folder set by hand, which does not exist yet, shows no error, creates the folder and writes it as the Team's workspace.</summary>
+    [Fact]
+    public async Task Approve_OwnFolderMissing_CreatesItAndWritesItAsTheWorkspace()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t01");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+        string own = OwnFolder(fixture, "Home");
+        await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(own));
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Tutor']").ClickAsync());
+        const string Button = "button.build-team-approve-button";
+        Assert.Empty(cut.FindAll(".build-team-workspace .mud-input-helper-text"));
+        Assert.False(cut.Find(Button).HasAttribute("disabled"));
+        Assert.False(Directory.Exists(own));
+
+        await cut.InvokeAsync(() => cut.Find(Button).ClickAsync());
+
+        Assert.True(Directory.Exists(own));
+        Assert.Equal(own, fixture.Folders.CreatedFile?.Workspace);
+    }
+
+    /// <summary>On a Team's own Details tab the folder shows what <c>_team.md</c> holds: no default is invented for a Team that has none.</summary>
+    [Fact]
+    public async Task EditMode_LibraryFolder_ShowsTheTeamFileValueAndNoDefault()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        string repo = Path.Combine(fixture.DirPath, "repo");
+        Directory.CreateDirectory(repo);
+        fixture.Catalog.Teams =
+        [
+            new TeamSummary("Core", [], [], true) { TeamType = new VersionedRef("t01", "1.0.0"), Workspace = repo },
+            new TeamSummary("Bare", [], [], true) { TeamType = new VersionedRef("t01", "1.0.0") },
+        ];
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> core = RenderEdit(ctx, "Core");
+        core.WaitForAssertion(() => Assert.Equal(repo, WorkspaceValue(core)));
+        await using MudBunitContext second = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> bare = RenderEdit(second, "Bare");
+
+        bare.WaitForAssertion(() => Assert.Equal(string.Empty, WorkspaceValue(bare)));
+    }
+
+    /// <summary>The "Library folder" of a type that requires a repository starts empty, even with a name, and blocks until one is chosen; a missing folder is refused, and an existing one is allowed.</summary>
+    [Fact]
+    public async Task Details_LibraryFolder_RequiredTypeStartsEmptyAndIsValidated()
     {
         using Fixture fixture = new(typeCount: 3);
         Directory.CreateDirectory(Path.GetFullPath(Path.Combine(fixture.DirPath, new TeamOptions().Teams.Dir)));
@@ -270,11 +390,15 @@ public sealed class BuildTeamTests
         ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+        await cut.InvokeAsync(() => cut.FindAll(Card)[2].ClickAsync());
 
         Assert.Equal("Library folder", cut.Find(".build-team-workspace label").TextContent.Trim());
-        Assert.Equal(string.Empty, cut.Find(".build-team-workspace input").GetAttribute("value") ?? string.Empty);
-        Assert.Equal("build-step build-step-done", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+        Assert.Equal(string.Empty, WorkspaceValue(cut));
+        Assert.Equal("build-step build-step-current", cut.FindAll("ol.build-stepper > li")[1].ClassName);
+
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Home"));
+
+        Assert.Equal(string.Empty, WorkspaceValue(cut));
 
         await cut.InvokeAsync(() => cut.Find(".build-team-workspace input").InputAsync(Path.Combine(fixture.DirPath, "nowhere")));
 
