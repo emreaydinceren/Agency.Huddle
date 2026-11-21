@@ -90,8 +90,11 @@ a row never carries Message text or file content and the search box keeps its be
   rename, so only a by-hand folder rename breaks a Team reference; the snapshot then shows it as
   unavailable. *Amended by [ADR-0084](0084-a-team-or-project-can-be-renamed.md): an in-app rename is
   journalled and the old name still resolves.*
-- **A Library file has no id (D-8).** Its reference is its absolute path, so a file that is renamed or
-  moved shows as unavailable. Library link rewriting covers notes, never a Transcript, and no form of
+- **A Library file has no id (D-8).** Its reference is its path, so a file that is renamed or
+  moved shows as unavailable. *Amended (#748): the text still carries the absolute path, but the
+  stored snapshot key of a file inside the data folder is its path below that folder, with `/`
+  separators, so copying or moving the data folder keeps the reference valid. A file outside the data
+  folder keeps its absolute path, and an older absolute key still reads (`LibraryReferenceKeys`).* Library link rewriting covers notes, never a Transcript, and no form of
   link is rename-safe in chat. The snapshot reports the loss instead of hiding it, and the limit is
   written into `known-limits.md`.
 - **The snapshot is a report, not a guarantee.** It records what the sender saw at send time. It does
