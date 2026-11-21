@@ -160,6 +160,19 @@ public sealed class RoomLayoutSourceTests
         Assert.Contains("width: 100%;", CssText.RuleBodyInList(css, ".message-list > .mud-paper.question-card"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
+    /// <summary>
+    /// An 18px Team mark (a room row's scope, the Feed's Team chip) takes the inner radius step: the card radius is a third
+    /// of its side and drew it as a circle, which reads as a person.
+    /// </summary>
+    [Fact]
+    public void AppCss_SmallTeamAvatar_TakesTheInnerRadius()
+    {
+        string css = CssText.AppCss(CssNewlines.AsIs);
+
+        Assert.Contains("border-radius: var(--hu-radius-inner);", CssText.RuleBodyInList(css, ".mud-avatar.avatar-square.room-scope-avatar:not(.avatar-sharp)"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("border-radius: var(--hu-radius-inner);", CssText.RuleBodyInList(css, ".mud-avatar.avatar-square.feed-team-avatar:not(.avatar-sharp)"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
     /// <summary>The Question card's Send and Dismiss are a right-aligned footer strip on the Transcript's wash, not a left-aligned row like the options.</summary>
     [Fact]
     public void AppCss_QuestionCardActions_AreARightAlignedTintedStrip()
