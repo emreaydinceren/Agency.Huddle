@@ -1,6 +1,6 @@
 # Avatar library: choosing a face from the library
 
-Prove that the Avatar library picker (`Components/Shared/AvatarLibraryDialog.razor`, opened from the **Avatar** window of an Agent card and of the Human's own profile card on **Settings → Profile**) narrows the bundled library's 126 pixel-art pictures correctly, shows nothing but pictures, copies the chosen file through the normal upload path, and fails visibly when the library is missing or unreadable. Most of this is pixels, focus and what a screen reader announces, which the compiler and the bUnit suite cannot see. The picker is specified in [Huddle.AvatarLibrary-Specifications.md](../../Huddle.AvatarLibrary-Specifications.md) and decided in [ADR-0044](../../adr/0044-an-avatar-library-is-a-read-only-source-and-a-pick-copies.md).
+Prove that the Avatar library picker (`Components/Shared/AvatarLibraryDialog.razor`, opened from the **Avatar** window of an Agent card and of the Human's own profile card on **Settings → Profile**) narrows the bundled library's 252 pixel-art pictures correctly, shows nothing but pictures, copies the chosen file through the normal upload path, and fails visibly when the library is missing or unreadable. Most of this is pixels, focus and what a screen reader announces, which the compiler and the bUnit suite cannot see. The picker is specified in [Huddle.AvatarLibrary-Specifications.md](../../Huddle.AvatarLibrary-Specifications.md) and decided in [ADR-0044](../../adr/0044-an-avatar-library-is-a-read-only-source-and-a-pick-copies.md).
 
 **27 tests** · all free · about 3.1 hours.
 
@@ -13,7 +13,7 @@ Coverage: use cases L1 to L16 (except L4 and L5, removed with professions on 202
 Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-free), which also defines the terminals and the standing conventions. This area adds:
 
 1. Start from `E-STOPPED`, and take the [§0.4](../manual-tests.md#04-rollback) backup first. The picker copies files into `<data>\avatars` and rewrites `<data>\avatars.json`, and that backup is the only undo.
-2. **The library.** The app ships with its library: 126 pixel-art PNGs, each 256 × 256 with a transparent background and under the 512 000-byte cap, and a `master.json` index, in `<repo>\src\Huddle.App\AvatarLibrary`, copied beside the app by the build. `tools/avatar-pixel-art/generate.py` generates both. The records carry no profession (the picker has no professions since 2026-11-12), and the files are named `pixel-avatar_<skin>_<m|f>_<nn>.png`, where the skin is `fair`, `tan` or `dark` (42 each, the **Light**, **Tan** and **Dark** groups) and `nn` runs from `01` to `21`, for example `pixel-avatar_tan_f_01.png`. The tag cloud holds 21 tags, most frequent first: `glasses` 76, `short hair` 54, `no-glasses` 50, `black hair` 48, `brown hair` 44, `medium hair` 38, `long hair` 34, `blue glasses` 26, `red glasses` 26, `silver glasses` 24, `beard` 19, then `beige top`, `black top`, `blonde hair`, `blue top`, `gray top`, `pink top`, `red top` and `white top` 18 each, `red hair` 16 and `mustache` 9. With `Team:AvatarLibrary:Dir` unset the app uses it, so most tests need no configuration. On this page `<lib>` is the library folder the app is using: that repo folder, or your copy when `Dir` is set.
+2. **The library.** The app ships with its library: 252 pixel-art PNGs, each 256 × 256 with a transparent background and under the 512 000-byte cap, and a `master.json` index, in `<repo>\src\Huddle.App\AvatarLibrary`, copied beside the app by the build. `tools/avatar-pixel-art/generate.py` generates both. The records carry no profession (the picker has no professions since 2026-11-12), and the files are named `pixel-avatar_<skin>_<m|f>_<nn>.png`, where the skin is `fair`, `tan` or `dark` (84 each, the **Light**, **Tan** and **Dark** groups) and `nn` runs from `01` to `42`, for example `pixel-avatar_tan_f_01.png`. The tag cloud holds 23 tags, most frequent first: `glasses` 138, `no-glasses` 114, `short hair` 84, `black hair` 79, `long hair` 77, `medium hair` 75, `brown hair` 73, `mustache` 63, `blonde hair` 49, `blue glasses` 48, `red glasses` 48, `silver glasses` 42, then `beige top`, `black top`, `blue top`, `gray top`, `pink top`, `red top` and `white top` 36 each, `red hair` 35, `beard` 33, `goatee` 30 and `bald` 16. With `Team:AvatarLibrary:Dir` unset the app uses it, so most tests need no configuration. On this page `<lib>` is the library folder the app is using: that repo folder, or your copy when `Dir` is set.
 3. **A copy to edit.** AVATARLIB-02, -20, -21, -22 and -26 rename, edit or delete library files, so they use a copy of the library. Never edit the repo's folder. Copy it first and point the app at the copy. In `T-A`, before the two lines of `P-LAUNCH-FREE`:
 
    ```powershell
@@ -89,11 +89,11 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 - The picture URL returns 404 while the folder exists -> the mount is gated on `master.json` instead of the folder (`Program.cs:129`).
 - `master.json` is served -> the mount is not limited to picture types.
 
-### AVATARLIB-03 — The button appears only under **An image**, and the dialog opens at 48 of 126 (L1, M1, M2)
+### AVATARLIB-03 — The button appears only under **An image**, and the dialog opens at 48 of 252 (L1, M1, M2)
 
 **Free** · about 6 min
 
-*Proves that the button sits beside the upload control, appears only in the **An image** choice, and that the dialog starts with the first 48 of 126 pictures.*
+*Proves that the button sits beside the upload control, appears only in the **An image** choice, and that the dialog starts with the first 48 of 252 pictures.*
 
 **Before you start**
 
@@ -111,12 +111,12 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - The **Choose from library** button is absent under **Initials** and **A short label**, and present under **An image**, beside the upload button.
-- The dialog is headed `Choose an avatar`. The count line reads `126 of 126`, and the first 48 pictures are shown with a **Show more** control.
+- The dialog is headed `Choose an avatar`. The count line reads `252 of 252`, and the first 48 pictures are shown with a **Show more** control.
 - The **Avatar** window matches the first mock-up in the specification (M1).
 
 **Fail if — any of these**
 
-- The button shows under the wrong choice, or the count is anything other than 126 -> the picker is wired to the wrong list, or the library read is wrong.
+- The button shows under the wrong choice, or the count is anything other than 252 -> the picker is wired to the wrong list, or the library read is wrong.
 
 ### AVATARLIB-04 — The dialog layout matches the mock-up, and the filters stay in view (M2)
 
@@ -140,7 +140,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 - The order matches the top-to-bottom list in step 1. There is no **Professions** heading or cloud.
 - Scrolling moves only the grid. The skin switch, search box, count line and **Clear all** are never scrolled out of view.
-- With **Show all** open, the tag cloud is never taller than 30 % of the window height (where its 21 chips need more room, as they may below 600 px, it scrolls inside itself), and the count line and at least part of the grid stay in view, at both widths.
+- With **Show all** open, the tag cloud is never taller than 30 % of the window height (where its 23 chips need more room, as they may below 600 px, it scrolls inside itself), and the count line and at least part of the grid stay in view, at both widths.
 - Below 600 px the dialog fills the screen, and no control or picture requires a sideways scroll.
 
 **Fail if — any of these**
@@ -167,7 +167,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - No picture shows text, a caption or a tooltip, at rest or on hover.
-- The accessibility name of a picture is the raw skin tone and `skin`, then the picture's tags, joined with `, `: for `pixel-avatar_fair_m_03.png`, `fair skin, short hair, black hair, black top, red glasses, goatee`: a bare `glasses` is left out when `red glasses` already says it, and a hyphen is read as a space (`no glasses`). It has no `skin-fair`, no `man` or `woman` anywhere, and the picture has no `title` attribute.
+- The accessibility name of a picture is the raw skin tone and `skin`, then the picture's tags, joined with `, `: for `pixel-avatar_fair_m_03.png`, `fair skin, long hair, red hair, beige top, no glasses, goatee`, where a hyphen is read as a space (`no glasses`); and for `pixel-avatar_fair_m_02.png`, `fair skin, short hair, blonde hair, gray top, red glasses, goatee, mustache`, where a bare `glasses` is left out because `red glasses` already says it. It has no `skin-fair`, no `man` or `woman` anywhere, and the picture has no `title` attribute.
 
 **Fail if — any of these**
 
@@ -194,7 +194,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- The announcement for a picture is close to `fair skin, short hair, black hair, black top, red glasses, goatee` (the skin, then the tags), with no file name, no `skin-` tag and no gender.
+- The announcement for a picture is close to `fair skin, long hair, brown hair, red top, no glasses, beard, mustache` (the first picture, `pixel-avatar_fair_m_01.png`: the skin, then the tags), with no file name, no `skin-` tag and no gender.
 - The focused picture shows a visible ring, the same ring the pointer hover shows.
 
 **Fail if — any of these**
@@ -210,7 +210,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- The dialog is open at `126 of 126`.
+- The dialog is open at `252 of 252`.
 
 **Steps**
 
@@ -220,9 +220,9 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- **Tan** shows `42 of 126`, and every picture's accessible name starts with `tan` (the library has no `brown` tone, which the group would also take).
-- **Light** shows `42 of 126`, and every name starts with `fair`. **Dark** shows `42 of 126`, and every name starts with `dark`.
-- **All** shows `126 of 126`.
+- **Tan** shows `84 of 252`, and every picture's accessible name starts with `tan` (the library has no `brown` tone, which the group would also take).
+- **Light** shows `84 of 252`, and every name starts with `fair`. **Dark** shows `84 of 252`, and every name starts with `dark`.
+- **All** shows `252 of 252`.
 
 **Fail if — any of these**
 
@@ -247,10 +247,10 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- `hair` reads `113 of 126` (every picture but the 13 shaved heads, which have no hair tag at all), and `air` reads `0 of 126`: a word that only appears in the middle of a token (`hair`) does not match.
-- `man`, `woman` and `wo` each read `0 of 126`: a picture's gender is never searchable.
-- `no` reads `50 of 126`: it finds the pictures with the `no-glasses` tag, because `-` splits the token.
-- `blond` reads `17 of 126`, the pictures with `blonde hair`, because it is the start of `blonde`. `BLOND` gives the same `17 of 126`.
+- `hair` reads `236 of 252` (every picture but the 16 shaved heads, which have no hair tag at all), and `air` reads `0 of 252`: a word that only appears in the middle of a token (`hair`) does not match.
+- `man`, `woman` and `wo` each read `0 of 252`: a picture's gender is never searchable.
+- `no` reads `114 of 252`: it finds the pictures with the `no-glasses` tag, because `-` splits the token.
+- `blond` reads `49 of 252`, the pictures with `blonde hair`, because it is the start of `blonde`. `BLOND` gives the same `49 of 252`.
 - The grid changes roughly 200 ms after you stop typing, not on every keystroke.
 
 **Fail if — any of these**
@@ -268,7 +268,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- The dialog is open, unfiltered. The tag cloud starts `glasses`, `no-glasses`, `short hair`, and `mustache` is the 8th chip, between `long hair` and `blue glasses`.
+- The dialog is open, unfiltered. The tag cloud starts `glasses`, `no-glasses`, `short hair`, and `mustache` is the 8th chip, between `brown hair` and `blonde hair`.
 
 **Steps**
 
@@ -279,9 +279,9 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- After step 1, `mustache` sits at the far left with an X, ahead of `glasses`, and the count reads `32 of 126` (every face with a mustache, full beards and goatees with one included).
+- After step 1, `mustache` sits at the far left with an X, ahead of `glasses`, and the count reads `63 of 252` (every face with a mustache, full beards and goatees with one included).
 - The chip carries `aria-pressed="true"` in the accessibility view.
-- After step 3, `mustache` is back in its place between `long hair` and `blue glasses`, and the count is `126 of 126` again.
+- After step 3, `mustache` is back in its place between `brown hair` and `blonde hair`, and the count is `252 of 252` again.
 
 **Fail if — any of these**
 
@@ -305,13 +305,13 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- After step 1 the count reads `76 of 126`. After step 2 it reads `17 of 126`: smaller, never larger.
+- After step 1 the count reads `138 of 252`. After step 2 it reads `42 of 252`: smaller, never larger.
 - Every remaining picture carries both tags in `master.json`.
 - Both tags are at the left of the tag cloud with an X each, `glasses` first.
 
 **Fail if — any of these**
 
-- The count grows when `long hair` is added (to `91 of 126`, the pictures with either tag) -> tags are combined with OR.
+- The count grows when `long hair` is added (to `173 of 252`, the pictures with either tag) -> tags are combined with OR.
 
 ### AVATARLIB-12 — Filters combine across the three controls as AND (L8 setup)
 
@@ -332,8 +332,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- The counts read `42 of 126`, `13 of 126`, `9 of 126` and `3 of 126`, each smaller than the step before.
-- The three remaining pictures are `pixel-avatar_tan_m_04.png`, `pixel-avatar_tan_m_10.png` and `pixel-avatar_tan_f_04.png`: each is tan, carries the tag `long hair` (the word starting `long`), and carries the tags `glasses` and `blue glasses`.
+- The counts read `84 of 252`, `26 of 252`, `12 of 252` and `5 of 252`, each smaller than the step before.
+- The five remaining pictures are `pixel-avatar_tan_m_19.png`, `pixel-avatar_tan_m_28.png`, `pixel-avatar_tan_m_29.png`, `pixel-avatar_tan_f_28.png` and `pixel-avatar_tan_f_42.png`: each is tan, carries the tag `long hair` (the word starting `long`), and carries the tags `glasses` and `blue glasses`.
 
 **Fail if — any of these**
 
@@ -357,7 +357,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - Skin is **All**. The search box is empty. No chip is selected, and every chip is back in its place (`glasses`, `short hair`, `no-glasses`, and so on, with `blue glasses` eighth).
-- The count reads `126 of 126` and the grid shows the first 48.
+- The count reads `252 of 252` and the grid shows the first 48.
 
 **Fail if — any of these**
 
@@ -381,7 +381,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- The count reads `0 of 126`. The grid area reads `No avatars match.` with `Remove a chip or press Clear all.` beneath it.
+- The count reads `0 of 252`. The grid area reads `No avatars match.` with `Remove a chip or press Clear all.` beneath it.
 - **Clear all** is visible and enabled throughout.
 - After step 3 the full grid returns.
 
@@ -397,21 +397,21 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- Nothing selected. Note the position of the chips `short hair`, `no-glasses` and `beige top` (the last tag shown before **Show all (23)**).
+- Nothing selected. Note the position of the chips `short hair`, `no-glasses` and `silver glasses` (the last tag shown before **Show all (23)**).
 
 **Steps**
 
 1. Press **Tan**. Type `long` in the search box. Wait for the filter.
 2. Press the tag `black hair`, then the tag `glasses`.
-3. Read the tag cloud. Note where `short hair`, `no-glasses` and `beige top` sit now.
+3. Read the tag cloud. Note where `short hair`, `no-glasses` and `silver glasses` sit now.
 4. Press `black hair` again to deselect it.
 
 **Pass if — all of these**
 
 - Selected chips sit at the left of the cloud in the order pressed, each with an X: `[black hair X] [glasses X]`, although `glasses` comes before `black hair` in the cloud. The rest follow in their usual order.
-- After step 3 the unselected chips are in the same order and places as before step 1, apart from the selected ones moved to the left. None is hidden, disabled or recounted, and `beige top` is still the last tag before **Show all (23)**.
-- The count line gives the number of pictures that match the filters: `13 of 126` after step 1, `7 of 126` after `black hair`, `4 of 126` after `glasses`, and it rises to `9 of 126` when `black hair` is deselected in step 4.
-- After step 4, `black hair` is back in its place between `no-glasses` and `brown hair`, and `[glasses X]` alone sits at the left.
+- After step 3 the unselected chips are in the same order and places as before step 1, apart from the selected ones moved to the left. None is hidden, disabled or recounted, and `silver glasses` is still the last tag before **Show all (23)**.
+- The count line gives the number of pictures that match the filters: `26 of 252` after step 1, `7 of 252` after `black hair`, `3 of 252` after `glasses`, and it rises to `12 of 252` when `black hair` is deselected in step 4.
+- After step 4, `black hair` is back in its place between `short hair` and `long hair`, and `[glasses X]` alone sits at the left.
 - Each selected chip has `aria-pressed="true"`, and is shown by its bracket and X, not by colour alone.
 
 **Fail if — any of these**
@@ -432,15 +432,15 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Steps**
 
 1. Press **Show more**. Read the count of pictures shown.
-2. Scroll to the bottom of the grid. Press **Show more** again.
+2. Scroll to the bottom of the grid. Press **Show more** again, and keep pressing it (scrolling to the bottom each time) until it is gone: four more presses.
 3. Press **Tan**.
 4. Press **All**. Press **Show more** twice again and scroll to the bottom of the grid. Press the tag `glasses`.
 
 **Pass if — all of these**
 
-- After step 1 there are 96 pictures. After step 2 there are all 126, and **Show more** is gone, because fewer than 48 were left to add.
-- After step 3 the count reads `42 of 126`, the grid shows all 42 tan pictures, scrolled to the top, and there is no **Show more**.
-- After step 4 the count reads `76 of 126`, and the grid shows only the first 48 of them, scrolled to the top, with **Show more** below.
+- After step 1 there are 96 pictures. After step 2 the pictures grow by 48 each press, to 144, 192 and 240, and the last press adds the final 12 for all 252, and **Show more** is gone, because fewer than 48 were left to add.
+- After step 3 the count reads `84 of 252`, the grid shows only the first 48 tan pictures, scrolled to the top, with **Show more** below.
+- After step 4 the count reads `138 of 252`, and the grid shows only the first 48 of them, scrolled to the top, with **Show more** below.
 
 **Fail if — any of these**
 
@@ -465,8 +465,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Pass if — all of these**
 
-- Before **Show all**, the cloud shows 12 tags, the most frequent first, then alphabetical: `glasses`, `no-glasses`, `short hair`, `black hair`, `brown hair`, `medium hair`, `long hair`, `mustache`, `blue glasses`, `red glasses`, `silver glasses`, `beige top`. The button reads **Show all (23)**.
-- After **Show all**, all 23 tags are shown, ending `white top`, `blonde hair`, `beard`, `goatee`, `red hair`, `bald`, and the button reads **Show fewer**.
+- Before **Show all**, the cloud shows 12 tags, the most frequent first, then alphabetical: `glasses`, `no-glasses`, `short hair`, `black hair`, `long hair`, `medium hair`, `brown hair`, `mustache`, `blonde hair`, `blue glasses`, `red glasses`, `silver glasses`. The button reads **Show all (23)**.
+- After **Show all**, all 23 tags are shown, ending `white top`, `red hair`, `beard`, `goatee`, `bald`, and the button reads **Show fewer**.
 - There is no **Professions** cloud: the tag cloud is the only chip cloud.
 - The tag chosen in step 3 remains visible after the cloud is collapsed, at the left with an X, because a selected tag is shown beyond the cap.
 
@@ -487,7 +487,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Steps**
 
-1. Choose **Choose from library**. Press **Tan**, then type `blond` (the count reads `6 of 126`).
+1. Choose **Choose from library**. Press **Tan**, then type `blond` (the count reads `16 of 252`).
 2. Click the first picture in the grid.
 3. Read the **Avatar** window. Press **Apply**, then read the card's avatar. Then look at `<data>\avatars`.
 4. Press **Cancel** on the card.
@@ -594,13 +594,13 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 - The dialog shows the usual filters and grid, and the unsafe, missing and SVG records are not shown as pictures.
 - The console shows one warning for the open, `The Avatar Library skipped 3 records, for example: …`, naming the three files.
-- The count line still reads `126 of 126`: the three added records are skipped, so they add nothing to the 126 valid ones.
+- The count line still reads `252 of 252`: the three added records are skipped, so they add nothing to the 252 valid ones.
 
 **Fail if — any of these**
 
 - A `..` name is read or shown -> the traversal check is missing.
 - Three separate warnings appear -> the warning is logged per record.
-- The count line reads `129 of 129` -> the skipped records were counted as pictures.
+- The count line reads `255 of 255` -> the skipped records were counted as pictures.
 
 ### AVATARLIB-22 — Reopening reads the file afresh (R-1, L16); Escape and Enter behave
 
@@ -614,7 +614,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Steps**
 
-1. Open the dialog. Click in the search box and type `blond`, wait, and note the count (`18 of 126`). Press Escape once: this clears the search box only. Press Escape again: the dialog closes.
+1. Open the dialog. Click in the search box and type `blond`, wait, and note the count (`49 of 252`). Press Escape once: this clears the search box only. Press Escape again: the dialog closes.
 2. Open `master.json` in an editor and find the record for `pixel-avatar_dark_m_12.png`. Add `"green hat"` as the last entry of its `tags` list, and add the field `"profession": "Gardener",` to the same record, a field the picker no longer reads. Save.
 3. Reopen the dialog from the same place. Type `gardener` in the search box and read the count. Clear it and type `green`.
 4. Use Tab to reach a picture, and press Enter on it.
@@ -623,8 +623,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Pass if — all of these**
 
 - The first Escape, with focus in the search box, clears the text and leaves the dialog open. The second closes the dialog.
-- After the reopening, with no restart, the tag cloud has a `green hat` chip, last under **Show all (24)**, and `green` reads `1 of 126` and finds the picture changed in step 2 (accessible name `dark skin, long hair, brown hair, pink top, no glasses, green hat`).
-- `gardener` reads `0 of 126`, and no **Professions** cloud appears: the old `profession` field is ignored, and the record is not skipped for carrying it.
+- After the reopening, with no restart, the tag cloud has a `green hat` chip, last under **Show all (24)**, and `green` reads `1 of 252` and finds the picture changed in step 2 (accessible name `dark skin, short hair, blonde hair, red top, silver glasses, goatee, mustache, green hat`).
+- `gardener` reads `0 of 252`, and no **Professions** cloud appears: the old `profession` field is ignored, and the record is not skipped for carrying it.
 - Enter on a focused picture closes the dialog and sets the pending image, as a click does.
 
 **Fail if — any of these**
@@ -669,7 +669,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 - Focus leaves the picker while it is open, or the first Escape closes the **Avatar** window or the card too -> record the exact behaviour; this is the nested-dialog stack that the specification asks to confirm.
 
-### AVATARLIB-24 — Real library, first look: 126 pictures, each the right size and shape
+### AVATARLIB-24 — Real library, first look: 252 pictures, each the right size and shape
 
 **Free** · about 12 min
 
@@ -681,7 +681,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Steps**
 
-1. Press **Show more** until all 126 pictures are in the grid (twice; the count line already reads `126 of 126`, because it counts matches and never changes with paging), and scroll the whole grid so every picture loads.
+1. Press **Show more** until all 252 pictures are in the grid (five times; the count line already reads `252 of 252`, because it counts matches and never changes with paging), and scroll the whole grid so every picture loads.
 2. Confirm every visible thumbnail is a circle, with no square edges and no text.
 3. In `T-B`, check one file's size and its top-left pixel (a transparent corner has alpha 0):
 
@@ -700,7 +700,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Pass if — all of these**
 
-- Every one of the 126 pictures loads, with none showing a broken-image icon.
+- Every one of the 252 pictures loads, with none showing a broken-image icon.
 - Each picture is a 72 px circle in the grid, with no visible text.
 - The sampled file prints `256`, `256` and `0` (width, height, corner alpha), and the largest file is under 512 000 bytes.
 
@@ -755,13 +755,13 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Steps**
 
-1. Press **Choose from library**. Press **Tan**, then press the tags `medium hair` and `red glasses`: three pictures remain (`3 of 126`).
-2. In File Explorer, rename `pixel-avatar_tan_f_08.png`, `pixel-avatar_tan_f_12.png` and `pixel-avatar_tan_f_20.png` in the library folder to the same names with `.bak` added. Leave the dialog open. The thumbnails stay visible because the browser has already loaded them.
-3. Click any of the three pictures.
+1. Press **Choose from library**. Press **Tan**, then press the tags `medium hair` and `red glasses`: seven pictures remain (`7 of 252`).
+2. In File Explorer, rename `pixel-avatar_tan_m_08.png`, `pixel-avatar_tan_m_40.png`, `pixel-avatar_tan_f_04.png`, `pixel-avatar_tan_f_06.png`, `pixel-avatar_tan_f_07.png`, `pixel-avatar_tan_f_31.png` and `pixel-avatar_tan_f_37.png` in the library folder to the same names with `.bak` added. Leave the dialog open. The thumbnails stay visible because the browser has already loaded them.
+3. Click any of the seven pictures.
 4. Read the **Avatar** window, and look at `<data>\avatars`.
 5. Cancel the **Avatar** window and the card. Open **Settings → Profile**, click the avatar on the profile card (**Change avatar**), select **An image** in the **Avatar** window, choose **Choose from library**, filter to **Tan**, `medium hair` and `red glasses`, and click any picture.
 6. Read the **Avatar** window and the profile card, and look at `<data>\avatars`. Then press **Cancel** in the **Avatar** window.
-7. Rename the three files back.
+7. Rename the seven files back.
 
 **Pass if — all of these**
 
@@ -832,7 +832,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 **Pass if — all of these**
 
 - **Choose from library** is present beside **Choose an image**, with no configuration.
-- The picker reads `126 of 126`, its only chip cloud is **Tags**, with **Show all (23)**, and every picture loads.
+- The picker reads `252 of 252`, its only chip cloud is **Tags**, with **Show all (23)**, and every picture loads.
 - The `pixel-avatar_tan_f_01.png` URL shows a picture, and the `master.json` URL returns 404.
 
 **Fail if — any of these**

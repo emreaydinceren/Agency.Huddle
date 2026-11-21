@@ -50,7 +50,7 @@ Both switches are on the Agent's card. For the rules, see [Browsing the web](#br
 
 - **Initials** or **a short label** of up to six characters, with an emoji picker, on a background
   colour you choose.
-- **A ready-made picture.** 126 pixel-art people ship with Huddle, and you can filter them by skin
+- **A ready-made picture.** 252 pixel-art people ship with Huddle, and you can filter them by skin
   tone and tag (hair, glasses, top colour).
 - **Your own image.** PNG, JPEG or WebP, up to 512 KB.
 
