@@ -141,6 +141,75 @@ public sealed class BuildTeamTests
         Assert.Equal("Choose one", cut.Find("ol.build-stepper > li .build-step-detail").TextContent.Trim());
     }
 
+    /// <summary>Choosing a type scrolls the Team details section to the top, smoothly, and focuses the Team name field (#761).</summary>
+    [Fact]
+    public async Task Pick_ChoosingAType_ScrollsTeamDetailsIntoViewAndFocusesTheName()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        cut.WaitForAssertion(() =>
+        {
+            JSRuntimeInvocation call = Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+            Assert.Equal("build-team-details", call.Arguments[0]);
+            Assert.NotNull(cut.Find("#build-team-details"));
+        });
+    }
+
+    /// <summary>Pressing the chosen card again clears the type and does not scroll: only choosing scrolls (#761).</summary>
+    [Fact]
+    public async Task Pick_SameCardAgain_DoesNotScrollAgain()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+        cut.WaitForAssertion(() => Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]));
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[1].ClickAsync());
+
+        Assert.Equal("false", cut.FindAll(Card)[1].GetAttribute("aria-pressed"));
+        Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+    }
+
+    /// <summary>A type in the address, present on arrival, does not scroll or take focus (#761).</summary>
+    [Fact]
+    public async Task TypeInTheAddress_OnArrival_DoesNotScroll()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t01");
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Single(cut.FindAll(Card + "[aria-pressed=true]"));
+        Assert.Empty(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+    }
+
+    /// <summary>Pressing a type card on a Team's own Details tab changes nothing and does not scroll (#761).</summary>
+    [Fact]
+    public async Task EditMode_PressingATypeCard_DoesNotScroll()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.Catalog.Teams = [new TeamSummary("Core", [], [], true) { TeamType = new VersionedRef("t02", "1.0.0") }];
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", _ => true).SetResult(true);
+        IRenderedComponent<ContainerFragment> cut = RenderEdit(ctx, "Core");
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".build-team-name")));
+
+        await cut.InvokeAsync(() => cut.FindAll(Card)[0].ClickAsync());
+
+        Assert.Empty(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+    }
+
     /// <summary>A type in the address is chosen on arrival.</summary>
     [Fact]
     public async Task TypeInTheAddress_IsChosenOnArrival()

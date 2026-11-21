@@ -172,13 +172,19 @@
     font-size: var(--mud-typography-body1-size);
 }
 
+/* Pinned to the top of the Tab's scroll area (.tab-body is the scroller) so the four steps stay in view while the page scrolls.
+   The page background sits behind it so cards do not show through; each step's own bottom rule is the strip's edge. */
 .build-stepper {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     margin: 0;
-    padding: 0;
+    padding: 8px 0 0;
     list-style: none;
+    background: var(--mud-palette-background);
 }
 
 .build-step {
@@ -238,6 +244,8 @@
 }
 
 .build-team-section {
+    /* Scrolled to (Pick), a section's heading lands below the pinned .build-stepper rather than behind it. */
+    scroll-margin-top: var(--build-stepper-height, 80px);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -542,6 +550,11 @@
 @media (max-width: 600px) {
     .build-stepper {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Two rows of steps: the pinned strip is about twice as tall, so a scrolled-to section clears it. */
+    .build-team-section {
+        --build-stepper-height: 144px;
     }
 }
 

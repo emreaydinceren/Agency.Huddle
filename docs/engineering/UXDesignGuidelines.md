@@ -441,7 +441,7 @@ Browser-side code lives in `wwwroot/` as ES modules. `Components/App.razor` load
 | Module (`JsModule`) | Does |
 | --- | --- |
 | `composer.js` (`Composer`) | The chat Composer: drafts in `sessionStorage`, the `@`/`#` reference picker, paste and drop of files, Enter to send |
-| `scroll.js` (`Scroll`) | Message list scrolling (`toBottom`, `toMessage`, `isAtBottom`) and `intoView` for a highlighted card |
+| `scroll.js` (`Scroll`) | Message list scrolling (`toBottom`, `toMessage`, `isAtBottom`) and `intoView` for a highlighted card; `intoView(id, { block, smooth, focus })` also scrolls smoothly to a section and focuses a field in it (Build a team, after a type is picked) |
 | `feed.js` (`Feed`) | The Feed list's scroll awareness and chip focus |
 | `sidebar.js` (`Sidebar`) | Right sidebar panel collapse and the Outline's heading watch |
 | `tabs.js` (`Tabs`), `search.js` (`Search`) | The Tab and global search keyboard shortcuts |
