@@ -2,7 +2,7 @@
 
 A **Team** is a group of Agents with a shared folder, purpose and way of working. A **Project** is a
 sub-folder inside it. For step-by-step help, see the
-[User Guide](../../Huddle.UserGuide.md#organising-teams-and-projects).
+[User Guide](../../UserGuide/teams-and-projects.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

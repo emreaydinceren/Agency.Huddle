@@ -2,7 +2,7 @@
 
 The **Library** is a file browser and Markdown editor over your Huddle data, and you can use it as a
 linked notebook. For step-by-step help, see the
-[User Guide](../../Huddle.UserGuide.md#keeping-notes-in-the-library).
+[User Guide](../../UserGuide/library.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

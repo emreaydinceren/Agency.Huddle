@@ -2,7 +2,7 @@
 
 A **Skill** is a folder of Markdown instructions an Agent reads when it needs them. A **Pack** is a named
 set of Skills for a role. For step-by-step help, see the
-[User Guide](../../Huddle.UserGuide.md#giving-agents-skills).
+[User Guide](../../UserGuide/skills.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

@@ -1,8 +1,8 @@
 # Second Brain and Memory
 
 Huddle gives your Agents somewhere to keep what they learn, in plain files you can read and edit. For
-step-by-step help, see [Your Second Brain](../../Huddle.UserGuide.md#your-second-brain) and
-[Memory and file changes](../../Huddle.UserGuide.md#memory-and-file-changes) in the User Guide.
+step-by-step help, see [Your Second Brain](../../UserGuide/second-brain.md) and
+[Memory and file changes](../../UserGuide/memory-and-file-changes.md) in the User Guide.
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 
@@ -260,4 +260,4 @@ status reports and meeting prep.
 ### Coming from another system
 
 If you use Jeff Su's system or BrainOS, see the
-[mapping table](../../Huddle.UserGuide.md#if-you-use-jeff-sus-system-or-brainos) in the User Guide.
+[mapping table](../../UserGuide/second-brain.md#if-you-use-jeff-sus-system-or-brainos) in the User Guide.

@@ -138,7 +138,7 @@ jobs:
             docs/Huddle.EngineeringGuide.md
             docs/engineering/rules.md
             docs/engineering/design-system.md
-            docs/Huddle.UserGuide.md
+            docs/UserGuide/skills.md
           )
           code=true
           if [ -n "$GITHUB_BASE_REF" ]; then

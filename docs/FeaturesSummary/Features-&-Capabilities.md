@@ -64,17 +64,17 @@ Reach for these as your setup grows.
 - **Change any prompt.** Every piece of text Huddle sends to a model can be edited.
   [Settings and appearance](Features/settings-and-appearance.md#change-what-huddle-says-to-models)
 - **Let an Agent come back to you.** When an Agent says it will check something later, it sets a Follow-up. The
-  Room shows when, with **Cancel**. [User Guide](../Huddle.UserGuide.md#when-an-agent-says-it-will-come-back-to-you)
+  Room shows when, with **Cancel**. [User Guide](../UserGuide/agent-replies.md#when-an-agent-says-it-will-come-back-to-you)
 - **Give every Agent a browser.** Each Agent has its own, with its own sign-ins. Reading runs freely, and every
-  click or typed character asks you first. [User Guide](../Huddle.UserGuide.md#your-agents-browser)
+  click or typed character asks you first. [User Guide](../UserGuide/agent-permissions.md#your-agents-browser)
 - **Let a Team run its own local work.** Set a Team or Project to **Run inside the Team** and a local merge or a
   Sprint goes ahead without your Accept. A Spend cap hands the decision back to you.
-  [User Guide](../Huddle.UserGuide.md#the-needs-you-level)
+  [User Guide](../UserGuide/team-process.md#the-needs-you-level)
 - **Pick up where you left off.** Messages an Agent hadn't answered when Huddle closed are answered on the next
   start. **Don't answer** calls off the ones still waiting.
-  [User Guide](../Huddle.UserGuide.md#after-huddle-restarts)
+  [User Guide](../UserGuide/agent-replies.md#after-huddle-restarts)
 - **Keep Memory tidy for you.** Weekly, Memory Tidy merges, shortens and removes stale files, copies each file first
-  and lists every change in the Feed. [User Guide](../Huddle.UserGuide.md#memory-tidy)
+  and lists every change in the Feed. [User Guide](../UserGuide/settings.md#memory-tidy)
 - **Tell a Team how to work.** Every Team has a Manager Playbook and a Member Playbook on its **Playbooks** tab.
   Agents read them every session. Customize either for one Team, or change the default in **Settings > Prompts**.
   Give a Project a goal by assigning a Task to the manager, who keeps it as a mission.

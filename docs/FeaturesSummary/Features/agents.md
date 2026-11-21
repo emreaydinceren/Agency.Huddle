@@ -2,7 +2,7 @@
 
 An **Agent** is an AI teammate with a name, a role and instructions you control. This page shows
 what you can do with Agents. For step-by-step help, see the
-[User Guide](../../Huddle.UserGuide.md#working-with-agents).
+[User Guide](../../UserGuide/agents.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

@@ -3,7 +3,7 @@
 These features keep you in charge: one place for everything waiting on you, and a rule that important
 work can't finish without your say. For step-by-step help, see
 [Needs you](../../Huddle.UserGuide.md#needs-you) and
-[The Human gate](../../Huddle.UserGuide.md#the-human-gate) in the User Guide.
+[The Human gate](../../UserGuide/human-gate.md) in the User Guide.
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

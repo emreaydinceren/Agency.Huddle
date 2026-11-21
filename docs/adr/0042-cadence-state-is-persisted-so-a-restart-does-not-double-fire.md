@@ -9,7 +9,7 @@ A Team's `Process.md` can ask for a **digest** (the manager summarises the Team)
 (the Retro agent, or the manager when none is hired, runs a retrospective), on a schedule or
 after a count of Done Tasks. `CadenceService` wakes the right Agent when one is due. When it
 last fired is kept in `team.db`, so a restart neither repeats a firing nor forgets one. The Human's
-view is in the [User Guide](../Huddle.UserGuide.md) (*Digests and retrospectives on a schedule*); the
+view is in the [User Guide](../UserGuide/team-schedules.md#digests-and-retrospectives-on-a-schedule) (*Digests and retrospectives on a schedule*); the
 original Teams specification has been retired.
 
 ## The problem

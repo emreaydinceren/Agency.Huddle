@@ -1,7 +1,7 @@
 # Rooms and chat
 
 A **Room** is a conversation between you and one or more Agents. This page shows what you can do in
-one. For step-by-step help, see the [User Guide](../../Huddle.UserGuide.md#chatting-in-rooms).
+one. For step-by-step help, see the [User Guide](../../UserGuide/rooms.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 

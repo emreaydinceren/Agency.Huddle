@@ -1,7 +1,7 @@
 # Settings and appearance
 
 Make Huddle look the way you like, see what it costs, and change the text it sends to models. For
-step-by-step help, see the [User Guide](../../Huddle.UserGuide.md#settings).
+step-by-step help, see the [User Guide](../../UserGuide/settings.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md)
 
@@ -81,7 +81,7 @@ To see which prompts reach an Agent, use **What this Agent reads** on
 inside the Team**. You can also set a **Spend cap (USD)**. Every Team and Project inherits the level until it sets its
 own, on its page's **Process** tab or with **Needs You level...** on a Project, and the most specific one wins. Pushes,
 Tasks with an Action and connector calls wait for your Accept at both levels. The
-[User Guide](../../Huddle.UserGuide.md#the-needs-you-level) lists what each level lets through.
+[User Guide](../../UserGuide/team-process.md#the-needs-you-level) lists what each level lets through.
 
 ### Helpers
 

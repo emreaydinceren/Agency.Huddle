@@ -11,7 +11,7 @@ feature before it is designed.
 > built 2026-10-18. Where this page and the specification differ, the specification wins; the corrections
 > it made are folded in here (the update card, the catalog's count, the Skills repository, **Learn more**
 > and the move's Source ids). What Packs and Skills do now is in the
-> [User Guide](Huddle.UserGuide.md#giving-agents-skills).
+> [User Guide](UserGuide/skills.md).
 
 This page does not cover writing your own Skill, or Theme style packs, which are a different
 feature that shares the word.
