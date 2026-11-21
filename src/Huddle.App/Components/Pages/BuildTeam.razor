@@ -103,7 +103,7 @@
 
     @if (this.selected is not null)
     {
-        <section class="build-team-section build-team-details" aria-labelledby="build-team-details-heading">
+        <section id="@DetailsSectionId" class="build-team-section build-team-details" aria-labelledby="build-team-details-heading">
             <div class="build-team-section-head">
                 @if (!this.EditMode)
                 {
@@ -566,6 +566,12 @@
     private const string ExistsMessage = "A Team with that name exists.";
     private const string LibraryFolderLabel = "Library folder";
 
+    /// <summary>The id of the Team details section, the target of the scroll that follows choosing a type.</summary>
+    private const string DetailsSectionId = "build-team-details";
+
+    /// <summary>Set by <see cref="Pick"/> when a type is chosen, consumed by the next render to scroll Team details into view.</summary>
+    private bool scrollToDetails;
+
     private string name = string.Empty;
     private string purpose = string.Empty;
     private string workspace = string.Empty;
@@ -735,6 +741,18 @@
         {
             this.subscribedRegistry.Changed += this.OnRegistryChanged;
         }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!this.scrollToDetails)
+        {
+            return;
+        }
+
+        this.scrollToDetails = false;
+        _ = await BrowserCall.InvokeAsync<bool>(this.JS, JsModule.Scroll, "intoView", DetailsSectionId, new { block = "start", smooth = true, focus = ".build-team-name input" });
     }
 
     /// <inheritdoc />
@@ -1712,6 +1730,7 @@
 
         bool same = string.Equals(this.selected?.Id, typeId, StringComparison.Ordinal);
         this.selected = same ? null : this.FindType(typeId);
+        this.scrollToDetails = this.selected is not null;
         this.ApplyDefaults();
         this.Navigation.NavigateTo(this.Navigation.GetUriWithQueryParameter("type", same ? null : typeId), replace: true);
     }
