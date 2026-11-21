@@ -210,8 +210,27 @@ public sealed class TeamCatalogBuildTests
     [Theory]
     [InlineData("C:/data/Teams", null)]
     [InlineData("c:/DATA/teams/", null)]
-    [InlineData("C:/data/Teams/Home", "C:/data/Teams/Home")]
+    [InlineData("C:/data/Teams/Home/site", "C:/data/Teams/Home/site")]
     public void Build_WorkspaceIsTheTeamsFolder_HasNone(string written, string? expected)
+    {
+        IReadOnlyList<TeamFolder> folders = [new("Home", (IReadOnlyList<string>)[], false)];
+        Dictionary<string, TeamFile> teamFiles = new(StringComparer.Ordinal)
+        {
+            ["Home"] = new TeamFile(new VersionedRef("household", "1"), null, written, null, string.Empty),
+        };
+
+        IReadOnlyList<TeamSummary> result = TeamCatalog.Build([], [], folders, teamFiles, "C:/data/Teams");
+
+        Assert.Equal(expected, Assert.Single(result).Workspace);
+    }
+
+    /// <summary>A card naming the Team's own folder, as Build a team fills in by default, has no workspace (the same as none); another Team's folder and a sub-folder of its own are kept.</summary>
+    [Theory]
+    [InlineData("C:/data/Teams/Home", null)]
+    [InlineData("C:/data/Teams/Home/", null)]
+    [InlineData("C:/data/Teams/Away", "C:/data/Teams/Away")]
+    [InlineData("C:/data/Teams/Home/site", "C:/data/Teams/Home/site")]
+    public void Build_WorkspaceIsTheTeamsOwnFolder_HasNone(string written, string? expected)
     {
         IReadOnlyList<TeamFolder> folders = [new("Home", (IReadOnlyList<string>)[], false)];
         Dictionary<string, TeamFile> teamFiles = new(StringComparer.Ordinal)

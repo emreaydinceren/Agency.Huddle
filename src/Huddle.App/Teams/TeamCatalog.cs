@@ -251,7 +251,7 @@ internal sealed class TeamCatalog : ITeamCatalog, IDisposable
     /// <param name="members">Persona team memberships.</param>
     /// <param name="folders">Team folders on disk.</param>
     /// <param name="teamFiles">Parsed <c>_team.md</c> files by Team name; a Team without an entry has no team card.</param>
-    /// <param name="teamsRoot">The Teams folder; a card naming it as its workspace has none, or <see langword="null"/> to take every card as written.</param>
+    /// <param name="teamsRoot">The Teams folder; a card naming it, or its own Team folder, as its workspace has none, or <see langword="null"/> to take every card as written.</param>
     /// <param name="projectAvatars">The Project avatars by Team folder name and then Project name, or <see langword="null"/> for none.</param>
     /// <returns>Sorted list of team summaries.</returns>
     internal static IReadOnlyList<TeamSummary> Build(
@@ -389,7 +389,7 @@ internal sealed class TeamCatalog : ITeamCatalog, IDisposable
     /// <summary>Builds the result list with filtering, deduplication and sorting.</summary>
     /// <param name="byName">The teams gathered, compared without case.</param>
     /// <param name="cards">Parsed <c>_team.md</c> files by Team name.</param>
-    /// <param name="teamsRoot">The Teams folder, which is never a Team's workspace, or <see langword="null"/>.</param>
+    /// <param name="teamsRoot">The Teams folder, which is never a Team's workspace, nor is a Team's own folder under it (that is the same as none); or <see langword="null"/>.</param>
     /// <param name="projectAvatars">The Project avatars by Team folder name and then Project name, or <see langword="null"/> for none.</param>
     /// <returns>The team summaries, sorted by name.</returns>
     private static List<TeamSummary> BuildSummaries(
@@ -415,7 +415,7 @@ internal sealed class TeamCatalog : ITeamCatalog, IDisposable
             {
                 TeamType = cards.GetValueOrDefault(data.DisplayName)?.TeamType,
                 Manager = cards.GetValueOrDefault(data.DisplayName)?.Manager,
-                Workspace = cards.GetValueOrDefault(data.DisplayName)?.Workspace is { } workspace && (teamsRoot is null || !WorkspaceProbe.IsTeamsRoot(workspace, teamsRoot)) ? workspace : null,
+                Workspace = cards.GetValueOrDefault(data.DisplayName)?.Workspace is { } workspace && (teamsRoot is null || !(WorkspaceProbe.IsTeamsRoot(workspace, teamsRoot) || WorkspaceProbe.IsTeamFolder(workspace, teamsRoot, data.DisplayName))) ? workspace : null,
                 Owns = cards.GetValueOrDefault(data.DisplayName)?.Owns,
                 Avatar = cards.GetValueOrDefault(data.DisplayName)?.Avatar ?? Avatar.None,
                 ProjectAvatars = projectAvatars?.GetValueOrDefault(data.DisplayName) ?? empty,
