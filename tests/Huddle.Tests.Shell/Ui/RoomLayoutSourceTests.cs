@@ -173,6 +173,21 @@ public sealed class RoomLayoutSourceTests
         Assert.Contains("border-radius: var(--hu-radius-inner);", CssText.RuleBodyInList(css, ".mud-avatar.avatar-square.feed-team-avatar:not(.avatar-sharp)"), StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
+    /// <summary>
+    /// An 18px Team mark (a room row's scope, the Feed's Team chip) draws its letters at half its side, 9px, the one exception to
+    /// the 11px floor: it is a 24px avatar resized, and at that avatar's 11px the letters fill the square.
+    /// </summary>
+    /// <param name="mark">The mark's own class.</param>
+    [Theory]
+    [InlineData("room-scope-avatar")]
+    [InlineData("feed-team-avatar")]
+    public void AppCss_SmallTeamAvatar_DrawsItsLettersAtHalfItsSide(string mark)
+    {
+        string body = CssText.RuleBodyInList(CssText.AppCss(CssNewlines.AsIs), $".mud-avatar.avatar-square.{mark}:not(.avatar-label-len-1)");
+
+        Assert.Contains("font-size: calc(18px * 0.5);", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
     /// <summary>The Question card's Send and Dismiss are a right-aligned footer strip on the Transcript's wash, not a left-aligned row like the options.</summary>
     [Fact]
     public void AppCss_QuestionCardActions_AreARightAlignedTintedStrip()
