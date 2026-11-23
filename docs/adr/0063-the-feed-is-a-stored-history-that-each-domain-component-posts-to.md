@@ -5,6 +5,9 @@ date: 2026-10-20
 
 # The Feed is a stored history that each domain component posts to
 
+> Would be amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (proposed 2026-11-23): the Feed's Needs you list becomes the one list of asks, the
+> Human decides on its cards, and every Notification must have an ending.
+
 The **Feed** is one stored list of what Agents and Huddle did. It is shown two ways: the
 **Notifications** button in the Top Bar, which opens a panel in the Right sidebar, and the **Feed**
 Tab, the full timeline. Each item is posted by the component that already knows the fact. The full

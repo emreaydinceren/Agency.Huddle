@@ -31,6 +31,10 @@ alternative it beat.
 > order, Dismiss, and one Reply clearing one row, which bUnit cannot show. The by-hand tests are written
 > ([needs-you.md](engineering/manual-tests/needs-you.md)) and have not been run by a person.
 
+> [!NOTE]
+> **Proposed 2026-11-23, not built:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) makes the sidebar card Rooms only and moves the
+> spend cap question (§11) to the Feed ([Feed spec](Huddle.Feed-Specifications.md) §13.4). The tracker does not change.
+
 ---
 
 ## 1. Goal

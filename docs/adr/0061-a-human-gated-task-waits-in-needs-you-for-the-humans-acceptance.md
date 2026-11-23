@@ -11,6 +11,9 @@ date: 2026-10-19
 > the Human may also lower what waits in advance, by scope (the Needs You level), and only the Human may. A Task with an
 > Action or `human_gate: true` is gated as below under every level.
 
+> Would be amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (proposed 2026-11-23): the decision card is drawn on a Feed card instead of the
+> `/needs-you` page. The gate and what Accept is bound to do not change.
+
 Agents do the work and the Human makes the calls. A Task that names an **Action** (something
 that leaves the Team or cannot easily be undone: sending, paying, signing, publishing, merging,
 deleting), or that the Human marked **Requires your acceptance**, is **Human-gated**. It cannot

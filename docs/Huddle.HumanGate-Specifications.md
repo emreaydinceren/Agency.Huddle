@@ -275,6 +275,10 @@ Budget) are unchanged.
 
 ### 6.7 Needs You
 
+> [!NOTE]
+> **Proposed 2026-11-23, not built:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) replaces the page below with the Feed's Needs you list, where
+> the decision card is drawn, and takes the Task rows off the sidebar card ([Feed spec](Huddle.Feed-Specifications.md) §13).
+
 **Task entries.** `NeedsYouTaskSource` lists every open Task that is gated, in Needs You, and
 whose acceptance is not `Valid`, oldest first by the move into Needs You. It reads `TaskStore`'s
 snapshot and listens to `TaskEvents`. It holds no state of its own, so a restart loses nothing.
