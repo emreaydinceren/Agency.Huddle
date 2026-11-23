@@ -213,8 +213,10 @@
     border: 1px solid var(--ink-line);
 }
 
-.build-step-current .build-step-badge,
-.build-step-done .build-step-badge {
+/* The strip and .group-label are in the selector so it outranks the labels=upper rule in task-form.css, which colours every Label
+   from behind :root:has() and is linked after this file (#776). */
+.build-stepper .build-step-current .build-step-badge.group-label,
+.build-stepper .build-step-done .build-step-badge.group-label {
     border-color: var(--mud-palette-primary);
     background: var(--mud-palette-primary);
     color: var(--mud-palette-primary-text);

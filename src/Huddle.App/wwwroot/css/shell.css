@@ -218,8 +218,8 @@
    Four diameters: 24px in rows and the sidebar (MudBlazor Small), 32px for .avatar-transcript in headers and the 1:1
    sidebar row, 50px on cards, tiles and a Message in the Transcript (Medium, and .avatar-transcript inside .message-list)
    and 72px on a profile (Large). Letters are 40% of the diameter, held to the ADR-0056
-   scale: 11px at 24px and below (the 18px Team avatar on a Feed card is a Small avatar resized, so it gets 11px too),
-   13px at 32px (12.8px rounded up), 20px and 28.8px above. The declaration uses max() so it stays a computed size, not a literal one.
+   scale: 11px at 24px, 13px at 32px (12.8px rounded up), 20px and 28.8px above. The 18px Team mark (a room row's scope, the
+   Feed's Team chip) is a Small avatar resized and the one exception to the 11px floor: 9px, set beside its radius below. The declaration uses max() so it stays a computed size, not a literal one.
    Monogram: the Agent's colour (AgentAvatar overrides --mud-palette-primary on the avatar itself; the Theme
    accent when none is chosen) at 40% over Surface, with letters mixed 75% toward TextPrimary at weight 600. A Dark
    Theme (MainLayout renders .theme-mode-dark) runs the colour at 40% over its Surface with letters mixed 75% toward
@@ -356,6 +356,13 @@
 .mud-avatar.avatar-square.room-scope-avatar.avatar-image:not(.avatar-sharp)::after,
 .mud-avatar.avatar-square.feed-team-avatar.avatar-image:not(.avatar-sharp)::after {
     border-radius: var(--hu-radius-inner);
+}
+
+/* The same 18px mark draws its two or three letters at half its side, 9px: at the 11px floor they fill the square and read as
+   heavy as the Team's name, which always follows the mark. A single character (an emoji) keeps its own size. */
+.mud-avatar.avatar-square.room-scope-avatar:not(.avatar-label-len-1),
+.mud-avatar.avatar-square.feed-team-avatar:not(.avatar-label-len-1) {
+    font-size: calc(18px * 0.5);
 }
 
 /* A Project's face is a square with sharp corners, so it never reads as its Team (ADR-0083). ProjectAvatar asks AgentAvatar for it;

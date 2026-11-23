@@ -322,8 +322,9 @@ unitless and set with the sizes in `ThemeDefaults.WithSharedTypography`.
 | Fine: a second line that only qualifies the first | | | 11px, `var(--font-size-fine)` | inherits | 400 | A 1:1 Room's Agent title under the name in the sidebar. MudBlazor has no role this small, so `app-vars.css` declares the size |
 | Button | `button` | | 13px | 1.4 | 500 | A button's label, Small buttons included (see [Spacing, density and size](#spacing-density-and-size)) |
 
-**Minimum size.** No text renders below 11px, with no exceptions. An avatar's letters are 40% of its
-diameter, held to that floor: a 24px avatar shows 11px letters and a 32px one 13px. A text label of up
+**Minimum size.** No text renders below 11px, with one exception: the 18px Team mark in a room row and
+on a Feed card draws its letters at 9px, half its side, because the Team's name always follows it. An
+avatar's letters are 40% of its diameter, held to that floor: a 24px avatar shows 11px letters and a 32px one 13px. A text label of up
 to six characters shows its first three characters below 40px, five at 40px and all six at 72px, and
 shrinks to fit its circle but never below 11px; a single character fills more of the circle (55% of
 the diameter). `TypeScaleTests` fails on a literal font size under 11px and holds the avatar labels to
@@ -556,7 +557,7 @@ accent through the same recipe. The contrast tests sweep and sample both modes.
 | Part | Rule |
 | --- | --- |
 | Letters | One word gives its first two letters ("Helen" gives HE). Several words give the first and last initials. A one-letter name stays one letter. An empty name gives "?" |
-| Letter size | 40% of the diameter, on the type scale: 11px, 13px, 20px and 28.8px on 24px, 32px, 50px and 72px. Never under 11px |
+| Letter size | 40% of the diameter, on the type scale: 11px, 13px, 20px and 28.8px on 24px, 32px, 50px and 72px. Never under 11px, except the 18px Team mark's 9px ([Typography](#typography)) |
 | Text label | Up to six characters, in place of the monogram. Under 40px the first three are drawn, at 40px five and at 72px all six; a long label shrinks to fit, a single character grows to 55% of the diameter |
 | Image | A photo or illustration keeps the same circle on one neutral fill, never the Agent's colour: `TextPrimary` 10% over Surface in a Light Theme, 24% in a Dark one. Its 1px inset ring is the monogram's recipe, the fill mixed 20% toward `TextPrimary` (Light) or white (Dark), so mixed kinds sit together. The Agent's stored colour stays for the monogram. It shows from 32px up; at 24px (`Size.Small`) every avatar is the monogram, because an image at that size reads as a blur beside the letters. So a 1:1 Room's sidebar row shows the monogram |
 | Stacked members | The Room header's stack is 24px avatars, each with a 2px Surface ring |

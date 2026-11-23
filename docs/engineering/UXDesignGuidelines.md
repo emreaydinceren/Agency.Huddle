@@ -559,8 +559,8 @@ Check these first. Each links to the rule that owns it.
 4. **Every notice is a `Notice` (which writes its role), every snackbar a `key`, every icon-only control an
    `aria-label` that names its target**
    ([Focus and accessibility](design-system.md#focus-and-accessibility)).
-5. **No text under 11px; prose no wider than 75 characters; a heading never smaller than
-   the text it heads** ([Typography](design-system.md#typography)).
+5. **No text under 11px, except the 18px Team mark's letters; prose no wider than 75
+   characters; a heading never smaller than the text it heads** ([Typography](design-system.md#typography)).
 6. **Accent text uses the 70% mix; text on a status fill reaches 4.5:1; one line token per
    kind of line, one hover, one selected tint** ([Colour](design-system.md#colour),
    [Chips](design-system.md#chips)).

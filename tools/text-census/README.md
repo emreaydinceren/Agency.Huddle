@@ -61,7 +61,7 @@ Fluent (`fluent-light`, `fluent-dark`) is exempt from Field <= Chrome: its input
 ## Thresholds
 
 - **Contrast:** 4.5:1 for normal text; 3:1 for large text. Large is 24px or more, or 18.66px or more at weight 700 or above, in rendered px.
-- **Minimum size:** 11px rendered.
+- **Minimum size:** 11px rendered. The 18px Team mark (`.room-scope-avatar`, `.feed-team-avatar`) is 9px by design, so it is the one `belowMinimum` entry to expect.
 
 ## Limits
 
