@@ -137,9 +137,9 @@ public sealed class AppearanceCustomizationTests
         Assert.Equal("lumen-dark", file["darkTheme"]?.GetValue<string>());
     }
 
-    /// <summary>An unknown id is not migrated: it warns, falls back to the default Theme (now Lumen Light), and the file is left exactly as it was.</summary>
+    /// <summary>An unknown id is not migrated: it warns, falls back to the default Theme (Nordic Light), and the file is left exactly as it was.</summary>
     [Fact]
-    public void Migrate_AnUnknownId_FallsBackToLumenLightAndLeavesTheFileAlone()
+    public void Migrate_AnUnknownId_FallsBackToTheDefaultAndLeavesTheFileAlone()
     {
         using TempDataDir dataDir = new();
         RecordingLogger<AppearanceStore> logger = new();
@@ -147,7 +147,7 @@ public sealed class AppearanceCustomizationTests
         using AppearanceStore store = Open(dataDir, """{"theme":"solarized","accentColor":"#00b294"}""", logger);
 
         Assert.Null(store.Current.ThemeId);
-        Assert.Equal("lumen-light", store.Current.PreferredLightId);
+        Assert.Equal("nordic-light", store.Current.PreferredLightId);
         Assert.Equal("""{"theme":"solarized","accentColor":"#00b294"}""", File.ReadAllText(Path.Combine(dataDir.Path, "appearance.json")));
         Assert.Contains("solarized", Assert.Single(logger.AtExactly(LogLevel.Warning)).Message, StringComparison.Ordinal);
     }

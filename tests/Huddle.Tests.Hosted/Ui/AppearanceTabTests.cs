@@ -108,10 +108,10 @@ public sealed class AppearanceTabTests
         AppearanceStore appearance = factory.Services.GetRequiredService<AppearanceStore>();
 
         IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
-        Assert.Contains("Accent for Lumen Light", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal("Accent for Nordic Light", cut.FindComponent<MudColorPicker>().Instance.Label);
 
-        appearance.Save("nordic-light");
-        cut.WaitForAssertion(() => Assert.Contains("Accent for Nordic Light", cut.Markup, StringComparison.Ordinal));
+        appearance.Save("lumen-light");
+        cut.WaitForAssertion(() => Assert.Equal("Accent for Lumen Light", cut.FindComponent<MudColorPicker>().Instance.Label));
     }
 
     /// <summary>Picking a colour writes <c>customizations[shown id].palette.primary</c> and the old <c>accentColor</c> key is never written.</summary>
@@ -139,14 +139,14 @@ public sealed class AppearanceTabTests
         await using TeamWebApplicationFactory factory = new();
         await using MudBunitContext ctx = NewContext(factory);
         AppearanceStore appearance = factory.Services.GetRequiredService<AppearanceStore>();
-        appearance.SaveAccentColor("lumen-light", "#00b294");
+        appearance.SaveAccentColor("nordic-light", "#00b294");
         IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
         IRenderedComponent<MudColorPicker> picker = cut.FindComponent<MudColorPicker>();
         Assert.Equal("#00b294", cut.Find(".theme-picker-accent-colour input").GetAttribute("value"));
 
         await cut.InvokeAsync(() => picker.Instance.TextChanged.InvokeAsync(" "));
 
-        Assert.Null(appearance.Current.CustomizationFor("lumen-light"));
+        Assert.Null(appearance.Current.CustomizationFor("nordic-light"));
     }
 
     /// <summary>Reset appears only when the shown Theme has a customization, and removes its whole entry (P5-D2).</summary>
@@ -159,11 +159,11 @@ public sealed class AppearanceTabTests
         IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
         Assert.Empty(cut.FindAll(".theme-accent-reset"));
 
-        appearance.SaveAccentColor("lumen-light", "#00b294");
+        appearance.SaveAccentColor("nordic-light", "#00b294");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".theme-accent-reset")));
         await cut.InvokeAsync(() => cut.Find(".theme-accent-reset").ClickAsync());
 
-        Assert.Null(appearance.Current.CustomizationFor("lumen-light"));
+        Assert.Null(appearance.Current.CustomizationFor("nordic-light"));
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".theme-accent-reset")));
     }
 
@@ -174,14 +174,14 @@ public sealed class AppearanceTabTests
         await using TeamWebApplicationFactory factory = new();
         await using MudBunitContext ctx = NewContext(factory);
         AppearanceStore appearance = factory.Services.GetRequiredService<AppearanceStore>();
-        appearance.SaveAccentColor("lumen-light", "#00b294");
-        appearance.SaveAccentColor("nordic-light", "#b20094");
+        appearance.SaveAccentColor("nordic-light", "#00b294");
+        appearance.SaveAccentColor("lumen-light", "#b20094");
         IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
 
         await cut.InvokeAsync(() => cut.Find(".theme-accent-reset").ClickAsync());
 
-        Assert.Null(appearance.Current.CustomizationFor("lumen-light"));
-        Assert.Equal("#b20094", appearance.Current.CustomizationFor("nordic-light")?.Palette["primary"]);
+        Assert.Null(appearance.Current.CustomizationFor("nordic-light"));
+        Assert.Equal("#b20094", appearance.Current.CustomizationFor("lumen-light")?.Palette["primary"]);
     }
 
     /// <summary>A Theme's swatch shows the Accent it will actually render with, customization included.</summary>

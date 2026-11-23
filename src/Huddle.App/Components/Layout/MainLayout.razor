@@ -125,9 +125,9 @@
 </div>
 
 @code {
-    private MudTheme theme = ThemeCatalog.BuiltIn[0].Theme;
-    private bool isDarkMode = ThemeCatalog.BuiltIn[0].Mode == ThemeMode.Dark;
-    private ThemeDescriptor descriptor = ThemeCatalog.BuiltIn[0];
+    private MudTheme theme = ThemeCatalog.Default.Theme;
+    private bool isDarkMode = ThemeCatalog.Default.Mode == ThemeMode.Dark;
+    private ThemeDescriptor descriptor = ThemeCatalog.Default;
     private SidebarView? sidebarView = SidebarViews.Default;
 
     /// <summary>The Team whose shortcut was last selected, or <see langword="null"/> before any was.</summary>
@@ -318,7 +318,7 @@
 
     /// <summary>
     /// Applies a resolved <see cref="AppearanceSettings"/> snapshot: the selected catalog theme,
-    /// falling back to the catalog's first entry, with the Human's customization of that theme merged over its skin
+    /// falling back to <see cref="ThemeCatalog.Default"/>, with the Human's customization of that theme merged over its skin
     /// (<see cref="ThemeCatalog.Resolve"/> builds it once per theme and customization, never per render), and the dark mode
     /// that theme implies. All of it comes from the one descriptor, which is the whole point - a theme carries one palette,
     /// so the mode is not a separate choice that could contradict it.
@@ -326,7 +326,7 @@
     /// <param name="settings">The snapshot to apply.</param>
     private void ApplyAppearance(AppearanceSettings settings)
     {
-        var selected = ThemeCatalog.Find(settings.ThemeId) ?? ThemeCatalog.BuiltIn[0];
+        var selected = ThemeCatalog.Find(settings.ThemeId) ?? ThemeCatalog.Default;
         var effective = ThemeCatalog.Resolve(selected, settings.CustomizationFor(selected.Id));
         this.descriptor = effective;
         this.theme = effective.Theme;

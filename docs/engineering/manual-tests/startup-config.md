@@ -244,7 +244,7 @@ Do not confuse `prompts.json` (the override file, under App_Data, absent until s
 > [!NOTE]
 > This test deliberately leaves a `prompts.json` behind. Delete it (`Remove-Item src\Huddle.App\App_Data\prompts.json`) if a later test needs a first-run state.
 
-### STARTUPCONFIG-10 — Appearance tab on a first run reads Lumen Light; picking a dark Theme writes appearance.json and applies immediately, with no reload
+### STARTUPCONFIG-10 — Appearance tab on a first run reads Nordic Light; picking a dark Theme writes appearance.json and applies immediately, with no reload
 
 **Free** · about 8 min
 
@@ -267,13 +267,13 @@ Do not confuse `prompts.json` (the override file, under App_Data, absent until s
 8. Watch the browser closely: note whether the whole page reloads (tab spinner, a full repaint from the server) or whether just the colours change in place with no navigation.
 9. Read the page's colours after the change settles.
 10. In `T-B` run `Test-Path src\Huddle.App\App_Data\appearance.json` and then `Get-Content src\Huddle.App\App_Data\appearance.json`.
-11. Click `Lumen Light` in the Theme list to put the app back.
+11. Click `Nordic Light` in the Theme list to put the app back.
 
 **Pass if — all of these**
 
 - Step 1 returns False.
 - The intro reads exactly `Pick a theme. Each theme is either a light or a dark one, so choosing it sets the application's light or dark colours too.`
-- The Theme lists hold 8 Themes: four in `Light theme` and four in `Dark theme`, with `Lumen Light` first and already selected. `APPEARANCETHEME-03` pins the full list; here only the count of 8 and `Lumen Light` being first and selected matter.
+- The Theme lists hold 8 Themes: four in `Light theme` and four in `Dark theme`, with `Lumen Light` first and `Nordic Light`, the default, already selected. `APPEARANCETHEME-03` pins the full list; here only the count of 8 and `Nordic Light` being selected matter.
 - **There is no light/dark control** — no `Appearance` select, no light/dark/system choice of any kind.- The file-path paragraph reads `The selection is stored at <path>`, where `<path>` is the absolute path ending `\src\Huddle.App\App_Data\appearance.json`, and states the file does not exist until a choice is saved here, so its absence is expected, not a bug. The path is rendered, not the literal text `this.AppearanceStore.FilePath` (that would be the missing-`@` defect).
 - Choosing `Lumen Dark` applies IMMEDIATELY — the page repaints dark with no navigation, no tab spinner, no address-bar or history change. The page body is `#0b0b0f`.
 - Step 10 returns True, and the file is indented JSON whose `theme` key is `lumen-dark` — the lowercase id, never the display label `Lumen Dark`, and with no `dark` key. Whitespace is not judged (the app writes it indented; `AppearanceStore.cs:73-75`).

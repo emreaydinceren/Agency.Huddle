@@ -78,17 +78,17 @@ public sealed class ThemeCatalogTests
     }
 
     /// <summary>
-    /// <see cref="ThemeCatalog.BuiltIn"/>'s first entry is Lumen Light (P5-D4). Three call sites read <c>BuiltIn[0]</c> as
-    /// "the default theme", and <see cref="ThemeCatalog.DefaultLightId"/> and <see cref="ThemeCatalog.DefaultDarkId"/>
-    /// name the pair the mode toggle falls back to, so all of it is pinned here rather than left to a comment.
+    /// The out-of-the-box pair is Nordic Light and Cobalt Soft Dark: <see cref="ThemeCatalog.Default"/>, the Theme a first run
+    /// shows, is the <see cref="ThemeCatalog.DefaultLightId"/> entry and light, and <see cref="ThemeCatalog.DefaultDarkId"/>
+    /// names a dark entry, so all of it is pinned here rather than left to a comment.
     /// </summary>
     [Fact]
-    public void BuiltIn_FirstEntryIsTheLumenLightDefault()
+    public void Default_IsNordicLight_AndTheDarkDefaultIsCobaltSoftDark()
     {
-        Assert.Equal("lumen-light", ThemeCatalog.BuiltIn[0].Id);
-        Assert.Equal(ThemeMode.Light, ThemeCatalog.BuiltIn[0].Mode);
-        Assert.Equal("lumen-light", ThemeCatalog.DefaultLightId);
-        Assert.Equal("lumen-dark", ThemeCatalog.DefaultDarkId);
+        Assert.Equal("nordic-light", ThemeCatalog.DefaultLightId);
+        Assert.Equal("cobalt-soft-dark", ThemeCatalog.DefaultDarkId);
+        Assert.Equal("nordic-light", ThemeCatalog.Default.Id);
+        Assert.Equal(ThemeMode.Light, ThemeCatalog.Default.Mode);
         Assert.Equal(ThemeMode.Dark, ThemeCatalog.BuiltIn.Single(static descriptor => descriptor.Id == ThemeCatalog.DefaultDarkId).Mode);
     }
 

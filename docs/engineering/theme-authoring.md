@@ -27,7 +27,7 @@ that ADR, [ADR-0017](../adr/0017-a-theme-is-a-palette-not-a-pair.md) and
 A **Theme** is one JSON **skin** file per Theme and mode, embedded in `Huddle.App` and loaded by
 `SkinLoader`. A skin holds a MudBlazor **palette**, **tokens** (named design decisions that become `--hu-*`
 custom properties), nine **traits** (structural variants that become `data-hu-*` attributes), the
-**faces**, **radius**, **typography** and **shadows**. The shipped Themes are Lumen (the default),
+**faces**, **radius**, **typography** and **shadows**. The shipped Themes are Lumen,
 Fluent, Nordic and Cobalt Soft, each light and dark: eight files. There is no per-Theme stylesheet, no
 C# Theme class and no run-time importer.
 
@@ -192,7 +192,7 @@ skin to keep the change.
 
 ```text
 Themes/Skins/*.json             embedded; SkinLoader.LoadAll()
-        │  ThemeCatalog.BuiltIn  (one ThemeDescriptor per skin; BuiltIn[0] is Lumen Light)
+        │  ThemeCatalog.BuiltIn  (one ThemeDescriptor per skin; Default is Nordic Light)
 appearance.json                 {"theme", "lightTheme", "darkTheme", "customizations"}
         │  read and validated by AppearanceStore
         ▼
@@ -209,7 +209,8 @@ wwwroot/css/*.css and *.razor.css read only --mud-*, --hu-* and the four --ink-*
 - **The Human picks one light Theme and one dark Theme.** The top-bar toggle switches between them.
 - **Switching is live,** and the correct skin is already in the prerendered HTML, so there is no flash of the wrong
   Theme on first paint.
-- **The default is Lumen Light / Lumen Dark.** A stored `huddle`, `huddle-dark` or Custom Accent id migrates to Lumen.
+- **The default is Nordic Light / Cobalt Soft Dark** (`ThemeCatalog.DefaultLightId`, `DefaultDarkId`), used only while
+  nothing is saved: a saved choice always wins, and changing the default moves no stored choice. A stored `huddle`, `huddle-dark` or Custom Accent id migrates to Lumen.
 - **Faces and shadows.** The `ui` face sets the MudBlazor typography; `read` and `mono` become `--font-read` and
   `--font-mono`. Shadows write MudBlazor's elevations.
 

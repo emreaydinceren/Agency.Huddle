@@ -36,7 +36,8 @@ loaded by `SkinLoader`. The file holds four kinds of value:
 - **Rendering.** `MainLayout` writes the skin's style block as one `MarkupString` (a text child would be HTML-encoded
   on prerender) and the trait attributes on the marker. Both are built once per descriptor.
 
-The shipped Themes are Lumen (the default), Fluent, Nordic and Cobalt Soft, each light and dark.
+The shipped Themes are Lumen, Fluent, Nordic and Cobalt Soft, each light and dark. Lumen was the default pair until
+2026-11-21; since then a first run shows Nordic Light, and the dark default is Cobalt Soft Dark. A saved choice is never moved.
 
 ## Guards
 

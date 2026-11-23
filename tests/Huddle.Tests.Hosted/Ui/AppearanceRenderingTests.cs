@@ -37,13 +37,16 @@ public sealed class AppearanceRenderingTests
     // background is this theme's and no other's.
     private const string NordicDarkBackgroundVariable = "--mud-palette-background: rgba(20,24,26,1);";
 
+    // Nordic Light's own page ground, #f6f6f1: the default Theme's, present when a first run rendered it.
+    private const string NordicLightBackgroundVariable = "--mud-palette-background: rgba(246,246,241,1);";
+
     /// <summary>
-    /// With no <c>appearance.json</c>, the shell links no <c>themes/</c> stylesheet (that mechanism
-    /// is gone entirely) and still renders the "Huddle" theme's light palette through MudBlazor's own
+    /// With no <c>appearance.json</c> - a first run - the shell links no <c>themes/</c> stylesheet (that mechanism
+    /// is gone entirely) and renders the default, Nordic Light: its marker and its light palette, through MudBlazor's own
     /// generated <c>&lt;style&gt;</c> block.
     /// </summary>
     [Fact]
-    public async Task AppShell_WithNoAppearanceFile_RendersTheDefaultThemeInLightMode()
+    public async Task AppShell_WithNoAppearanceFile_RendersNordicLight()
     {
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
@@ -52,10 +55,31 @@ public sealed class AppearanceRenderingTests
         using HttpClient client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/", ct);
+        IHtmlDocument page = new HtmlParser().ParseDocument(html);
 
         Assert.DoesNotContain("themes/", html, StringComparison.Ordinal);
-        Assert.Contains(LightPrimaryVariable, html, StringComparison.Ordinal);
-        Assert.DoesNotContain(DarkPrimaryVariable, html, StringComparison.Ordinal);
+        Assert.Equal("nordic-light", Assert.Single(page.QuerySelectorAll("span.theme-marker")).GetAttribute("data-huddle-theme"));
+        Assert.Contains(NordicLightBackgroundVariable, html, StringComparison.Ordinal); // contains-ok: rendered CSS variable text
+        Assert.DoesNotContain(LightPrimaryVariable, html, StringComparison.Ordinal);
+    }
+
+    /// <summary>A saved Theme wins over the default on the first render: a file naming Lumen Light renders Lumen Light, not Nordic Light.</summary>
+    [Fact]
+    public async Task AppShell_WithASavedLightTheme_RendersItInsteadOfTheDefault()
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        CancellationToken ct = cts.Token;
+
+        await using TeamWebApplicationFactory factory = new();
+        File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\"}");
+        using HttpClient client = factory.CreateClient();
+
+        var html = await client.GetStringAsync("/", ct);
+        IHtmlDocument page = new HtmlParser().ParseDocument(html);
+
+        Assert.Equal("lumen-light", Assert.Single(page.QuerySelectorAll("span.theme-marker")).GetAttribute("data-huddle-theme"));
+        Assert.Contains(LightPrimaryVariable, html, StringComparison.Ordinal); // contains-ok: rendered CSS variable text
+        Assert.DoesNotContain(NordicLightBackgroundVariable, html, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -116,7 +140,7 @@ public sealed class AppearanceRenderingTests
 
         var html = await client.GetStringAsync("/", ct);
 
-        Assert.Contains(LightPrimaryVariable, html, StringComparison.Ordinal);
+        Assert.Contains(NordicLightBackgroundVariable, html, StringComparison.Ordinal); // contains-ok: rendered CSS variable text
     }
 
     /// <summary>
@@ -281,7 +305,7 @@ public sealed class AppearanceRenderingTests
         IHtmlDocument page = new HtmlParser().ParseDocument(html);
 
         IElement marker = Assert.Single(page.QuerySelectorAll("span.theme-marker"));
-        Assert.Equal("lumen-light", marker.GetAttribute("data-huddle-theme"));
+        Assert.Equal("nordic-light", marker.GetAttribute("data-huddle-theme"));
         Assert.False(marker.HasAttribute("data-theme-pack"));
     }
 
@@ -320,7 +344,7 @@ public sealed class AppearanceRenderingTests
         Assert.DoesNotContain("&#", css, StringComparison.Ordinal);
     }
 
-    /// <summary>The marker carries the ten structural traits as <c>data-hu-*</c> attributes, at Lumen Light's, the default Theme's.</summary>
+    /// <summary>The marker carries the ten structural traits as <c>data-hu-*</c> attributes, at Lumen Light's when it is selected.</summary>
     [Fact]
     public async Task AppShell_MarkerCarriesTenTraitAttributes()
     {
@@ -328,6 +352,7 @@ public sealed class AppearanceRenderingTests
         CancellationToken ct = cts.Token;
 
         await using TeamWebApplicationFactory factory = new();
+        File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\"}");
         using HttpClient client = factory.CreateClient();
 
         string html = await client.GetStringAsync("/", ct);

@@ -123,7 +123,7 @@ ratio of each rung in each Theme is evidence, not a rule; it lives in
 | Base radius | `var(--mud-default-borderradius)`: each skin's `radius` (Lumen and Fluent 6px, Nordic and Cobalt Soft 8px). Every corner is one of five named steps derived from it; see [Shape](#shape) |
 | Hue distance | The difference in hue angle between two colours. Two signals, or a signal and the Accent, are told apart only if they are far enough apart |
 | Second cue | A glyph, shape, position or word that carries a meaning as well as its hue, so the meaning survives a Theme whose hues collide, and greyscale |
-| Theme families | Four, each a light and dark pair: Lumen (the default), Fluent, Nordic and Cobalt Soft, each a JSON skin ([ADR-0058](../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)). The Human's own accent is a per-Theme customization, not a Theme. The Huddle pair, Custom Accent, the VS Code ports and the High Contrast group are gone |
+| Theme families | Four, each a light and dark pair: Lumen, Fluent, Nordic and Cobalt Soft, each a JSON skin ([ADR-0058](../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)); the default pair is Nordic Light and Cobalt Soft Dark. The Human's own accent is a per-Theme customization, not a Theme. The Huddle pair, Custom Accent, the VS Code ports and the High Contrast group are gone |
 
 | Role | MudBlazor variable | Use it for |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ no exception list. The tests cover palettes and the chips, not
 other tinted states; see [Known gaps](#known-gaps).
 
 **The shipped palettes.** The catalog holds four authored pairs mapped from the approved mockup
-directions: Lumen (the default, Lumen Light and Lumen Dark), Fluent, Nordic and Cobalt Soft, eight
+directions: Lumen, Fluent, Nordic and Cobalt Soft (the default pair is Nordic Light and Cobalt Soft Dark), eight
 Themes in all. Each is a JSON skin under `src/Huddle.App/Themes/Skins/`, loaded by `SkinLoader`; its
 palette, tokens and traits are explained in [theme-authoring.md](theme-authoring.md). Each Theme has
 its own accent, because each is its own palette
@@ -1276,7 +1276,8 @@ palette table.
 
 1. Copy the closest skin file under `src/Huddle.App/Themes/Skins/`, give it an id, a label, a
    `mode` and an `order`, and change its palette, tokens and traits. `ThemeCatalog.BuiltIn` is
-   built from the files; its first entry (Lumen Light) is the default.
+   built from the files. The default is not its first entry: it is `ThemeCatalog.DefaultLightId` and `DefaultDarkId`
+   (Nordic Light and Cobalt Soft Dark).
 2. Run `SkinLoaderTests`, `SkinContrastTests`, `SkinColourRulesTests` and `ThemeCatalogTests`. Fix the colour (a darker
    or lighter `primary`); a shipped Theme carries no exception. Set `drawerText` and
    `drawerIcon` from the palette's own text colours.
