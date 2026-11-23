@@ -848,9 +848,9 @@ The Room is the Transcript over the Composer in one column.
   Accent. The intro is 14px `TextSecondary` at 75ch; "Overrides stored at" is 12px with the path in 12px `--font-mono`;
   `{{tokens}}` are tag chips in 12px mono.
 - **The Team page.** "Roles" and "Roster" are `subtitle2` `h3`s with a 12px `TextSecondary`
-  count ("Roster · 4 Agents", "Roles · N roles available"). Roles fill two rows of `.role-grid`
-  220px cards that scroll sideways, and the roster does the same with 20rem cards in `.roster-grid`
-  (the one place a card grid scrolls; the team types still wrap): the description is the whole text at 13px, unclamped, every card is as tall as the tallest, "Hiring pool" is meta text, Add is
+  count ("Roster · 4 Agents", "Roles · N roles available"). Roles wrap into rows of whole
+  230px-or-wider cards in `.role-grid`, and the roster does the same with 20rem-or-wider cards in `.roster-grid`
+  (no card grid scrolls sideways, so nothing is hidden before Approve & hire): the description is the whole text at 13px, unclamped, every card is as tall as the tallest, "Hiring pool" is meta text, Add is
   a Small outlined button at the bottom left and "Suggested" sits to its right. A roster card
   has a 50px avatar with the presence badge and no status dot beside the name, the name at
   14px/600, the role at 13px `TextSecondary`, "Member", "New" or "1 skill" as meta text, and

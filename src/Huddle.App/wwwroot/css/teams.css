@@ -278,7 +278,7 @@
     max-width: 32rem;
 }
 
-/* The team types wrap into rows and never scroll sideways; the roles and the roster below are the exception. */
+/* The team types wrap into rows and never scroll sideways, as do the roles and the roster below. */
 .team-type-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
@@ -299,27 +299,12 @@
     margin-top: 4px;
 }
 
-/* The roster is two rows of cards that fill down and then across; what does not fit is reached by scrolling
-   sideways, so a large roster stays two rows tall. The padding keeps the scrollbar off the cards. */
+/* The roster wraps into rows of whole 20rem-or-wider cards, so every Agent is on the page before Approve & hire and none is cut
+   through at any width; a box narrower than one card gets a single full-width column. */
 .roster-grid {
     display: grid;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
+    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
     gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 8px;
-
-    /* The roster's cards are 20rem wide. */
-    grid-auto-columns: 20rem;
-
-    /* The scrollbar is thin and always visible, so a card cut at the edge reads as a row that scrolls. */
-    scrollbar-width: thin;
-    scrollbar-color: var(--mud-palette-text-secondary) transparent;
-}
-
-/* A lone card needs no second row: an empty explicit row would still add its row gap below the card. */
-.roster-grid:not(:has(> :nth-child(2))) {
-    grid-template-rows: auto;
 }
 
 /* A sub-heading with its count beside it ("Roster · 4 members"). */

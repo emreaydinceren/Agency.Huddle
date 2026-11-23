@@ -5,8 +5,8 @@ namespace Agency.Huddle.Tests.Ui.Teams;
 /// <summary>
 /// Source-text guards for the card grids of the Hire section, on Build a team and on the Team page's Members tab (B9a, B9c, B12). A
 /// browser is not rendered here, so each property is pinned in the stylesheet that carries it, as
-/// <c>Library.LibrarySplitLayoutSourceTests</c> does. The roles and the roster are two rows of cards that fill down and then
-/// across, and what does not fit is reached by scrolling sideways; the team types above them keep wrapping.
+/// <c>Library.LibrarySplitLayoutSourceTests</c> does. The team types, the roles and the roster all wrap
+/// into rows of whole cards, and none of them scrolls sideways.
 /// </summary>
 public sealed class BuildTeamGridLayoutSourceTests
 {
@@ -21,45 +21,32 @@ public sealed class BuildTeamGridLayoutSourceTests
         Assert.DoesNotContain("grid-auto-flow", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
-    /// <summary>The roster is two rows that fill down, then across, with the gap and scrollbar room of the spacing scale, and no wrapping columns.</summary>
+    /// <summary>The roster wraps into rows of whole cards (#774): an auto-fill grid of 20rem-or-wider columns with the gap of the spacing scale, so every Agent is on the page before Approve and none is cut through.</summary>
     [Fact]
-    public void AppCss_RosterGrid_IsATwoRowScrollingRule()
-    {
-        string css = CssText.AppCss(CssNewlines.AsIs);
-
-        string body = CssText.RuleBody(css, ".roster-grid");
-        Assert.Contains("display: grid;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("grid-template-rows: repeat(2, auto);", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("grid-auto-flow: column;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("gap: 12px;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("overflow-x: auto;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.Contains("padding-bottom: 8px;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.DoesNotContain("auto-fill", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-        Assert.DoesNotContain("grid-template-columns", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
-    }
-
-    /// <summary>The roster keeps its 20rem cards as a fixed column width.</summary>
-    [Fact]
-    public void AppCss_RosterGrid_KeepsItsCardWidth()
+    public void AppCss_RosterGrid_WrapsIntoWholeCards()
     {
         string body = CssText.RuleBody(CssText.AppCss(CssNewlines.AsIs), ".roster-grid");
 
-        Assert.Contains("grid-auto-columns: 20rem;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("display: grid;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("gap: 12px;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
-    /// <summary>A lone roster card gets one row, so an empty second row does not leave its row gap below the card.</summary>
-    [Fact]
-    public void AppCss_RosterGrid_ALoneCardHasOneRow()
+    /// <summary>The roster has none of what made it a sideways row: no column flow, no row limit and no scrolling or clipping overflow.</summary>
+    /// <param name="property">A property a sideways row relies on.</param>
+    [Theory]
+    [InlineData("overflow")]
+    [InlineData("grid-auto-flow")]
+    [InlineData("grid-auto-columns")]
+    [InlineData("grid-template-rows")]
+    public void AppCss_RosterGrid_NeverScrollsSideways(string property)
     {
-        string css = Normalised(CssText.AppCss(CssNewlines.AsIs));
+        string body = CssText.RuleBody(CssText.AppCss(CssNewlines.AsIs), ".roster-grid");
 
-        Assert.Contains(
-            "\n.roster-grid:not(:has(> :nth-child(2))) {\n    grid-template-rows: auto;\n}",
-            css,
-            StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.DoesNotContain(property, body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
 
-    /// <summary>The team types above keep wrapping into rows and never scroll sideways: the scrolling rows are the roles' and the roster's alone.</summary>
+    /// <summary>The team types above keep wrapping into rows and never scroll sideways.</summary>
     [Fact]
     public void AppCss_TeamTypeGrid_StillWraps()
     {
@@ -98,10 +85,4 @@ public sealed class BuildTeamGridLayoutSourceTests
 
         Assert.Contains("margin-top: auto;", body, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
     }
-
-    /// <summary>The text with every line ending a plain <c>\n</c>, so a multi-line expectation holds whichever way the file was checked out.</summary>
-    /// <param name="css">The stylesheet's text.</param>
-    /// <returns>The same text with <c>\n</c> endings.</returns>
-    private static string Normalised(string css) => css.Replace("\r\n", "\n", StringComparison.Ordinal);
-
 }

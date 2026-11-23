@@ -425,8 +425,8 @@ feature's name. A new rule goes in the file of the feature it styles, after the 
 | `.task-due-overdue`, `.task-row-selected` | An overdue date (a warning icon at the date's size, and weight 600) and the selected List row (the 14% and 20% tints) |
 | `.task-list-id-cell`, `.task-list-priority-cell` | The List's fixed-width columns: ID 110px, Priority 120px |
 | `.library-backlinks` | The "Linked from N notes" panel, the width of the reader's text column |
-| `.role-grid`, `.team-type-grid`, `.team-type-card-selected` | The role grid (two rows of 220px cards, scrolling sideways), the wrapping team type grid, and the one accent-tinted type tile |
-| `.roster-grid`, `.roster-card` | The Team page's roster of 40px-avatar cards, two rows of 20rem cards that scroll sideways like the role grid |
+| `.role-grid`, `.team-type-grid`, `.team-type-card-selected` | The role grid (wrapping rows of whole 230px-or-wider cards), the wrapping team type grid, and the one accent-tinted type tile |
+| `.roster-grid`, `.roster-card` | The roster of Build a team and the Team page's Agents tab: 40px-avatar cards, wrapping rows of whole 20rem-or-wider cards, never a sideways scroll |
 | `.build-team-savebar` | The Team page's save bar: rendered only when there are unsaved changes, sticky at the bottom |
 | `.sidebar-row-label`, `.sidebar-row-meta`, `.sidebar-show-all` | A one-line sidebar label, its trailing count (on the trailing line, giving way to the hover "...") and the "Show all (N)" row (an arrow in the leading slot). Every sidebar row's geometry is the grid in "Left menu": set `--nav-level` to nest a row, never a padding |
 | `.search-hit-flash` | A brief highlight with a reduced-motion branch: the model for any longer animation |
