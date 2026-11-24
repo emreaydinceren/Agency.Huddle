@@ -72,6 +72,9 @@
     /// <summary>The width before any drag was remembered, in pixels.</summary>
     private const int DefaultWidthPx = 280;
 
+    /// <summary>A window narrower than this many pixels, MudBlazor's Md break, starts with the sidebar closed. The Sidebar's own 600px rule is separate.</summary>
+    private const int NarrowWindowWidth = 960;
+
     /// <summary>The <c>localStorage</c> key the open state is remembered under: "true" or "false".</summary>
     private const string OpenKey = "shell:rightSidebarOpen";
 
@@ -110,8 +113,9 @@
             return;
         }
 
-        // A window narrower than 600px (a phone) has no room beside a 280px panel: it starts closed whatever was remembered, and the
-        // Human opens it with the toggle, and then it pushes the page as at every width. A window that was not measured (width 0, or no answer) is not narrow.
+        // A window narrower than 960px (a phone or a tablet) has no room for a page beside a 280px panel and the Sidebar: it starts closed
+        // whatever was remembered, and the remembered value is left as it is. The Human opens it with the toggle, and then it pushes the
+        // page as at every width. A window that was not measured (width 0, or no answer) is not narrow.
         if (await this.IsNarrowWindowAsync())
         {
             return;
@@ -132,7 +136,7 @@
     }
 
     /// <summary>
-    /// Whether the window is measured and narrower than 600px, MudBlazor's Xs breakpoint. MudBlazor's call is plain JS interop, so
+    /// Whether the window is measured and narrower than <see cref="NarrowWindowWidth"/>, MudBlazor's Md breakpoint. MudBlazor's call is plain JS interop, so
     /// a gone circuit (<see cref="JSDisconnectedException"/>), a script that failed (<see cref="JSException"/>), a call that was
     /// cancelled or timed out, or a render with no JavaScript yet all mean "not measured", which counts as not narrow; an exception
     /// escaping <c>OnAfterRenderAsync</c> would end the circuit, the same set <see cref="BrowserStorage"/> treats as unavailable.
@@ -142,7 +146,7 @@
         try
         {
             BrowserWindowSize? size = await this.Viewport.GetCurrentBrowserWindowSizeAsync();
-            return size is { Width: > 0 and < 600 };
+            return size is { Width: > 0 and < NarrowWindowWidth };
         }
         catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException or OperationCanceledException)
         {

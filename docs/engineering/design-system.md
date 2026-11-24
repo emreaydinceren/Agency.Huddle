@@ -1381,9 +1381,10 @@ These are open questions, not decisions. Raise them before relying on them.
 - **The shell has one narrow rule, below 600px, and nothing between 600px and about 1100px.**
   Below 600px the left drawer is the Activity bar alone and the Sidebar lies over the page while
   the Human has it open (wireframes `S2`), so a 375px window gives every page 322px; the Right
-  sidebar starts closed there and, once opened, pushes the page as at every width. From 600px up the Sidebar (and the
-  Right sidebar on a Room) still push the page, which leaves a Room 27px at 600px and 195px at
-  768px; no rule covers that yet. Only the Task list has a container rule of its own.
+  sidebar starts closed there and, once opened, pushes the page as at every width. From 600px up the Sidebar still
+  pushes the page. The Right sidebar has its own rule at MudBlazor's 960px: in a window narrower than 960px it starts
+  closed whatever was remembered (the remembered value is not changed), and opens, pushing the page, only when the Human opens it, so a Room
+  keeps 307px at 600px and 475px at 768px. Only the Task list has a container rule of its own.
 - **Contrast tests cover palettes and chips, not other component states.** A tinted
   background such as the Human's bubble or the selected row is not measured. The measured
   baseline was taken on the former Huddle Themes and is no longer kept; the text
