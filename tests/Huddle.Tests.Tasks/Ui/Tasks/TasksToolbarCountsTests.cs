@@ -151,6 +151,33 @@ public sealed class TasksToolbarCountsTests
         Assert.Empty(cut.FindAll(".tasks-need-you-pill"));
     }
 
+    /// <summary>
+    /// Issue 793: below 600px the stylesheet clips the pill's words and keeps its dot and number, so the words are their own element, still in
+    /// the accessibility tree (not hidden, not aria-hidden) and the link's name stays "3 Tasks need you". Only the dot is decoration.
+    /// </summary>
+    [Fact]
+    public async Task Pill_Words_AreTheirOwnElementInTheLinksName()
+    {
+        using TaskToolHarness harness = new();
+        _ = harness.SeedOnDisk(Gated("PLAT-0001", "Nova"));
+        _ = harness.SeedOnDisk(Gated("PLAT-0002", "Kai"));
+        _ = harness.SeedOnDisk(Gated("PLAT-0003", "Ada"));
+
+        await using MudBunitContext ctx = UiTestHost.Create().WithHarness(harness);
+        IRenderedComponent<TasksNeedYouPill> cut = ctx.Render<TasksNeedYouPill>();
+
+        AngleSharp.Dom.IElement pill = cut.Find(".tasks-need-you-pill");
+        AngleSharp.Dom.IElement words = cut.Find(".tasks-need-you-words");
+        Assert.Equal("3", cut.Find(".tasks-need-you-count").TextContent);
+        Assert.Equal("Tasks need you", words.TextContent);
+        Assert.Null(words.GetAttribute("aria-hidden"));
+        Assert.Null(words.GetAttribute("hidden"));
+        Assert.Null(words.GetAttribute("style"));
+        Assert.Null(pill.GetAttribute("aria-label"));
+        Assert.Equal("3 Tasks need you", pill.TextContent.Trim());
+        Assert.Equal("true", cut.Find(".tasks-need-you-dot").GetAttribute("aria-hidden"));
+    }
+
     /// <summary>Builds a gated Task waiting in Needs You, in the Platform / Alpha Project.</summary>
     private static TaskItem Gated(string id, string assignee) =>
         TestTasks.Make(id: id, status: TaskState.NeedsYou, assignee: assignee, location: AlphaProject) with { HumanGate = true };

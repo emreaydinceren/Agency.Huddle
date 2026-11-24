@@ -3,7 +3,8 @@
     Needs You and not yet accepted: TaskQuery.WaitsOnHuman, the Feed's task-needs-you cards), across the whole store,
     linking to the Feed's Needs you category. Tasks merely assigned to the Human are the Tasks header's "assigned to you". Nothing renders
     while none needs the Human or Tasks are off. Rendered for every Theme and hidden in app.css; a style pack may show
-    it (Nordic, ADR-0057).
+    it (Nordic, ADR-0057). The words are their own element so a window narrower than 600px can clip them out of view
+    and keep the dot and the number; they stay in the link's text, so its accessible name is always the full "N Tasks need you".
 *@
 @using Microsoft.Extensions.Options
 @implements IDisposable
@@ -16,7 +17,7 @@
 {
     <a class="tasks-need-you-pill" href="feed?category=needs-you">
         <span class="tasks-need-you-dot" aria-hidden="true"></span>
-        @Plural.Of(this.Count, "Task needs you", "Tasks need you")
+        <span><span class="tasks-need-you-count">@this.Count</span> <span class="tasks-need-you-words">@(this.Count == 1 ? "Task needs you" : "Tasks need you")</span></span>
     </a>
 }
 

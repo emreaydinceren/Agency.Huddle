@@ -1004,8 +1004,60 @@ body.sidebar-resizing {
    .mud-layout, so it is redefined on the layout's children, where the drawer and the main column read it. The Sidebar
    is then drawn over the page, only while the Human opened it (MainLayout adds sidebar-overlay-open); closed it is display:none,
    which also takes it out of the tab order, and it is closed from the first paint, before any script runs. It fits the window
-   less the Activity bar. A drag handle would resize nothing here, so it is hidden. 600px and wider are not in this block. */
+   less the Activity bar. A drag handle would resize nothing here, so it is hidden.
+
+   The Top bar fits the window here too (#793). Its wide columns (8rem trail, 8rem search, the end cell's content) need about
+   520px with the "N Tasks need you" pill, so at 375px Notifications, the Right sidebar toggle and the mode toggle lay past the
+   edge. Below 600px the trail may shrink to nothing, the search cell is one icon wide and grows over the whole bar only while
+   it has focus (so there is room to type and to read the results), and the pill keeps its dot and number: its words are
+   clipped out of view the way .visually-hidden does, so the link's accessible name stays "N Tasks need you".
+   600px and wider are not in this block. */
 @media not all and (min-width: 600px) {
+    .top-bar-grid {
+        column-gap: 8px;
+        grid-template-columns: minmax(0, 1fr) 2.5rem auto;
+    }
+
+    .tasks-need-you-words {
+        border: 0;
+        clip: rect(0 0 0 0);
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        white-space: nowrap;
+        width: 1px;
+    }
+
+    .top-bar-center .search-shortcut-hint {
+        display: none;
+    }
+
+    .top-bar-center .search-bar:not(:focus-within) .mud-input.mud-input-outlined {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .top-bar-center .search-bar:not(:focus-within) .mud-input-slot.mud-input-root {
+        min-width: 0;
+        padding: 0;
+        width: 0;
+    }
+
+    .top-bar-center .search-bar:not(:focus-within) .mud-input-adornment {
+        margin: 0;
+    }
+
+    .top-bar-center .search-bar:focus-within {
+        left: 8px;
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+    }
+
     .mud-layout > * {
         --mud-drawer-width-left: 53px;
     }
