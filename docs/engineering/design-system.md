@@ -1388,6 +1388,13 @@ These are open questions, not decisions. Raise them before relying on them.
   pushing the page as at every width, when the Human opens it. A Room then keeps 307px at 600px and 475px
   at 768px. A Task opened by its address or from a row still opens it, at every width. Only the Task list
   has a container rule of its own.
+- **The Top bar fits the window below 600px, in the same `@media not all and (min-width: 600px)` block.**
+  Its wide columns need about 520px beside the "N Tasks need you" pill (every Theme draws it), so at 375px
+  Notifications and the two toggles lay past the edge (#793). There the trail may shrink to nothing,
+  the search is one icon cell that grows over the whole bar only while its results are open, and the pill keeps its dot and
+  number with its words clipped out of view like `.visually-hidden`, never `display: none`, so its accessible
+  name stays "N Tasks need you" (wireframes `S1`). 600px and wider are unchanged. The Right sidebar's toggle in
+  that bar lies inside the window, so a Human on a phone can open the sidebar the 960px rule starts closed.
 - **Contrast tests cover palettes and chips, not other component states.** A tinted
   background such as the Human's bubble or the selected row is not measured. The measured
   baseline was taken on the former Huddle Themes and is no longer kept; the text

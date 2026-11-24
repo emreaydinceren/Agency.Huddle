@@ -2,7 +2,7 @@
 
 Prove the Agency.Huddle shell holds together: that the five routes this page exercises (`/`, `/rooms/{RoomId}`, `/library`, `/settings`, `/settings/{Tab}`) resolve, that the fixed 240px `MudDrawer` is identical on every one of them, and above all that the shell's own assets actually load. The drawer holds the `Rooms` group (the room list, with **New room** inside it), the `Teams` group, the `Tasks` and `Library` groups, and a bottom row of two icon-only links, Archived and **Settings**. There is no Agents page: `/agents` shows "not found". The Tasks and Teams pages (`/tasks…`, `/teams/…`) have no shell-level test here, and the Library page (`/library`) is used only as a page that is not a Room. The asset check is the reason this area is tested by hand: `@Assets["..."]` hands back an unresolved key verbatim instead of throwing, so a stale stylesheet or script name renders as an ordinary-looking href that 404s with no build warning, no startup error, no log line and no visual error. That exact failure shipped live for a month after the 2026-09-12 namespace rename. Nothing in this area needs a Claude turn, so every test below is free.
 
-**46 tests** · 46 free, none paid · about 4.2 hours.
+**47 tests** · 47 free, none paid · about 4.4 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -1805,6 +1805,46 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 - A page opens the Sidebar by itself when it navigates.
 - A page is under 300px wide at 375px, or the page scrolls sideways.
 - At 600px or wider the Sidebar overlays, hides, or loses its resize handle.
+
+---
+
+### SHELLNAV-48 — Below 600px every Top bar control lies inside the window and works; at 600px and wider the bar is unchanged
+
+**Free** · about 12 min
+
+*Issue 793; wireframes `S1`. At 375px the "N Tasks need you" pill, Notifications, the Right sidebar toggle and the mode toggle lay past the window's edge.*
+
+**Before you start**
+
+- `P-LAUNCH-UAT`. A fresh browser profile (a private window), the window at 375px wide. Have three Tasks waiting on you (the pill shows "3" at 375px; the seed has them) and run the steps again with none waiting (turn Tasks off, or accept them): the pill is then absent.
+
+**Steps**
+
+1. Load `/feed` and look at the Top bar without clicking anything. Try both Nordic Light and Lumen Light (Settings › Appearance).
+2. Hover the pill, then click it.
+3. Click the search icon, type `retro`, and look at where the box and its results lie.
+   Repeat with a click on a Library result, then on a Room result. Type `retro` again and click the **Library** filter chip. On a touch screen (or the device toolbar with touch) do the same by tapping, opening the box by tapping too.
+4. Press Escape and click the page. Press **Tab** until the focus ring reaches the Top bar and keep going to its last control.
+5. Click Notifications, then the Right sidebar toggle, then the mode toggle.
+6. Open a Room and a Library document with a long location, and look at the bar again.
+7. Widen the window to 599px, to 600px and to 1280px.
+
+**Pass if — all of these**
+
+- Step 1: the page does not scroll sideways; the search icon, the pill (a dot and the number, no words), Notifications, the Right sidebar toggle and the mode toggle all lie inside the window with a gap between each, nothing overlaps, and the trail takes the room left on its left. With no Task waiting the pill is absent and nothing else moves.
+- Step 2: the pill is still read as "3 Tasks need you" by a screen reader (the AX name or a read-aloud); clicking it opens the Feed's **Needs you** category.
+- Step 3: one click on the icon puts the cursor in the box, the box grows over the whole bar from edge to edge less 8px, what you type is visible, and the results open inside the window. A click or tap on a Library result opens that document and a Room result opens that Room, each time with the box back to an icon and Notifications and the toggles reachable. The filter chip keeps the box grown with your text kept (it reads `lib:retro`).
+- Step 4: Escape shrinks the box to an icon (the text is kept, the icon has the focus ring) and the other controls are reachable at once; the box shrinks back to an icon; every control gets a full focus ring that nothing cuts off, in the order search, pill, Notifications, Right sidebar, mode; no hidden crumb takes a focus stop.
+- Step 5: the Notifications panel and the Right sidebar open, and the mode toggle switches Light and Dark, both of which draw correctly.
+- Step 6: the bar still fits; a long trail is cut off at the trail's edge.
+- Step 7: at 600px and at 1280px the bar is as before: the search box has its field and its "Ctrl K" hint, the pill shows its words, and the trail starts at the left edge with the 8rem it always had.
+
+**Fail if — any of these**
+
+- Any Top bar control lies partly or wholly past the window's edge below 600px, or two controls overlap, or the page scrolls sideways.
+- The pill's name is only the number, or it is not reachable with Tab.
+- The search box cannot be typed in, or its results open outside the window.
+- At 600px or wider anything in the bar looks or sits differently.
 
 ---
 

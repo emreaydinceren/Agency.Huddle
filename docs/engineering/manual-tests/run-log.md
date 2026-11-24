@@ -369,6 +369,13 @@ File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-47--o
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### SHELLNAV-48 — Below 600px every Top bar control lies inside the window and works; at 600px and wider the bar is unchanged
+
+File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-48--below-600px-every-top-bar-control-lies-inside-the-window-and-works-at-600px-and-wider-the-bar-is-unchanged)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
 ### SHELLNAV-49 — Below 960px the Right sidebar starts closed, even when it was left open; at 960px and wider it opens as it was left
 
 File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-49--below-960px-the-right-sidebar-starts-closed-even-when-it-was-left-open-at-960px-and-wider-it-opens-as-it-was-left)
