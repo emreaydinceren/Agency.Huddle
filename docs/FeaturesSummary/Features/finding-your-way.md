@@ -8,8 +8,9 @@ everything. For step-by-step help, see the
 
 ## Start from the Welcome page
 
-Each time Huddle starts, a **Welcome** tab opens unless you untick **Show welcome page on startup**. It has four cards:
-**User guide**, **Set up your profile**, **Hire your first Team** and **Open a chat**. Below them it lists the Tabs
+Each time Huddle starts, a **Welcome** tab opens unless you untick **Show welcome page on startup**. It has five cards:
+**User guide**, **What Huddle can do** (this feature tour, shipped with the app), **Set up your profile**,
+**Hire your first Team** and **Open a chat**. Below them it lists the Tabs
 you have open and links to **Appearance**. To bring it back, choose **Open Welcome page** in **Settings > Appearance**.
 
 ## Search everything

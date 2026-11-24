@@ -33,6 +33,7 @@ public static partial class MarkdownRenderer
         .UseEmphasisExtras()
         .UseAutoLinks()
         .UseTaskLists()
+        .UseAlertBlocks()
         .UsePreciseSourceLocation()
         .DisableHtml();
 
@@ -127,6 +128,12 @@ public static partial class MarkdownRenderer
         // the /library-files/ route for exactly that href and refuse the identical text written as a plain
         // "a href" (corrections-B6 item 30).
         string trustToken = Guid.NewGuid().ToString("N");
+        bool shippedPage = from?.Root.Kind == LibraryRootKind.UserGuide;
+        if (shippedPage)
+        {
+            markdown = MarkdownRenderer.PrepareShippedPage(markdown, trustToken);
+        }
+
         using var writer = new StringWriter();
         var renderer = new Markdig.Renderers.HtmlRenderer(writer)
         {
@@ -148,6 +155,7 @@ public static partial class MarkdownRenderer
         if (noteLibrary is not null && from is not null)
         {
             MarkdownRenderer.LinkNote(document, noteLibrary, from, markdown, trustToken);
+            MarkdownRenderer.LinkPageAnchors(document, from, trustToken);
         }
 
         if (library is not null)
@@ -165,7 +173,7 @@ public static partial class MarkdownRenderer
 
         renderer.Render(document);
 
-        return writer.ToString();
+        return shippedPage ? MarkdownRenderer.RestoreShippedPage(writer.ToString(), trustToken) : writer.ToString();
     }
 
     /// <summary>Links the paths written in chat or Task text and, for a chat Message, turns its images into chat images.</summary>
@@ -1169,6 +1177,12 @@ public static partial class MarkdownRenderer
         if (url is not null && url.StartsWith(trustToken, StringComparison.Ordinal))
         {
             string href = url[trustToken.Length..];
+            // A page's own address, built by LinkPageAnchors from this render's note and carrying the marker.
+            if (href.StartsWith("/library?root=", StringComparison.Ordinal) && href.Contains("#doc-h-", StringComparison.Ordinal))
+            {
+                return href;
+            }
+
             return href.StartsWith(MarkdownRenderer.LibraryFilesPrefix, StringComparison.Ordinal) &&
                 MarkdownRenderer.IsSafeLibraryFilesHref(href[MarkdownRenderer.LibraryFilesPrefix.Length..])
                     ? href

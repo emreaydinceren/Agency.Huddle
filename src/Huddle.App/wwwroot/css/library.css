@@ -805,6 +805,89 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     text-align: center;
 }
 
+/* A fold on a shipped page (<details><summary>): the summary is the click target, the body sits under it. */
+.library-rendered details {
+    margin: 0 0 16px;
+    padding: 0 12px;
+    border: 1px solid var(--hu-line-region);
+    border-radius: var(--hu-radius-card);
+}
+
+.library-rendered summary {
+    margin: 0 -12px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.library-rendered details[open] > summary {
+    border-bottom: 1px solid var(--hu-line-region);
+    margin-bottom: 12px;
+}
+
+/* A picture on a shipped page: never wider than the text, at most as wide as a card. */
+.library-rendered img {
+    max-width: min(100%, 480px);
+    height: auto;
+}
+
+/* GitHub alerts (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]): Markdig writes
+   <div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p>...</div>. One tone per kind, a
+   left rule and a soft ground; the rule and the title take the tone's ink. */
+.library-rendered .markdown-alert {
+    margin: 0 0 16px;
+    padding: 8px 16px;
+    border-left: 3px solid var(--hu-tone-info-ink);
+    border-radius: 0 var(--hu-radius-card) var(--hu-radius-card) 0;
+    background: var(--hu-tone-info-soft);
+}
+
+.library-rendered .markdown-alert > :last-child {
+    margin-bottom: 0;
+}
+
+.library-rendered .markdown-alert-title {
+    margin: 0 0 4px;
+    font-weight: 600;
+    color: var(--hu-tone-info-ink);
+}
+
+.library-rendered .markdown-alert-tip {
+    border-left-color: var(--hu-tone-success-ink);
+    background: var(--hu-tone-success-soft);
+}
+
+.library-rendered .markdown-alert-tip .markdown-alert-title {
+    color: var(--hu-tone-success-ink);
+}
+
+.library-rendered .markdown-alert-important {
+    border-left-color: var(--mud-palette-primary);
+    background: var(--hu-tone-primary-tint);
+}
+
+.library-rendered .markdown-alert-important .markdown-alert-title {
+    color: var(--mud-palette-primary);
+}
+
+.library-rendered .markdown-alert-warning {
+    border-left-color: var(--hu-tone-warning-ink);
+    background: var(--hu-tone-warning-soft);
+}
+
+.library-rendered .markdown-alert-warning .markdown-alert-title {
+    color: var(--hu-tone-warning-ink);
+}
+
+.library-rendered .markdown-alert-caution {
+    border-left-color: var(--hu-tone-error-ink);
+    background: var(--hu-tone-error-soft);
+}
+
+.library-rendered .markdown-alert-caution .markdown-alert-title {
+    color: var(--hu-tone-error-ink);
+}
+
 .library-rendered p,
 .library-rendered ul,
 .library-rendered ol,
@@ -941,6 +1024,18 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
 }
 
 .library-rendered .library-ref:hover {
+    text-decoration-color: currentColor;
+}
+
+/* A plain link (an address on the web, or a jump to a heading on the same page) has no class, so without this it reads as text. */
+.library-rendered a:not([class]) {
+    color: var(--hu-accent-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--mud-palette-primary) 55%, var(--mud-palette-surface));
+    text-underline-offset: 0.2em;
+}
+
+.library-rendered a:not([class]):hover {
     text-decoration-color: currentColor;
 }
 

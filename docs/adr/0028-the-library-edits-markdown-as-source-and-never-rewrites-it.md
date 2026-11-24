@@ -72,4 +72,9 @@ byte-exact save of the minimal change: only the link text differs.
   Agent writing one of them at the same moment. Under
   [ADR-0029](0029-between-the-human-and-an-agent-the-last-write-wins.md) the later write wins.
 - **Callouts and embeds look plain** until a later version renders them. That is a display gap,
-  not data loss.
+  not data loss. (Amended 2026-11-24: the five GitHub alert kinds, `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+  `[!WARNING]` and `[!CAUTION]`, now render as styled blocks through Markdig's `UseAlertBlocks`, because the guide
+  and feature pages that ship with the app use them. Other callout kinds and embeds still look plain. Pages of the User guide root, and only that root, also get
+  `<details>`/`<summary>` folds, `<br>` and `<img>`: the page is rewritten before parsing into Markdown images and
+  unguessable marker words, and the markers become four fixed tags afterwards, so no raw HTML is ever enabled and any
+  other tag stays escaped. See `MarkdownRenderer.ShippedPages.cs`.)

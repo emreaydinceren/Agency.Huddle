@@ -88,7 +88,7 @@ public sealed class UserGuideRootTests
     public void Bundle_HoldsEveryImageTheGuideLinks()
     {
         string root = Path.Combine(AppContext.BaseDirectory, "UserGuide");
-        string[] pages = [Path.Combine(root, "Huddle.UserGuide.md"), .. Directory.GetFiles(Path.Combine(root, "UserGuide"), "*.md")];
+        string[] pages = AllShippedPages(root);
 
         List<string> missing = [];
         foreach (string page in pages)
@@ -105,4 +105,37 @@ public sealed class UserGuideRootTests
 
         Assert.Empty(missing);
     }
+
+    /// <summary>Every page a feature page links by a relative path is shipped, at the place the link resolves.</summary>
+    [Fact]
+    public void Bundle_HoldsEveryPageTheFeatureDocsLink()
+    {
+        string root = Path.Combine(AppContext.BaseDirectory, "UserGuide");
+        string[] pages = Directory.GetFiles(Path.Combine(root, "FeaturesSummary"), "*.md", SearchOption.AllDirectories);
+
+        List<string> missing = [];
+        foreach (string page in pages)
+        {
+            foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(page), @"(?<!!)\[[^\]]*\]\(([^)#\s:]+\.md)(?:#[^)\s]*)?\)", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5)))
+            {
+                string target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(page) ?? root, match.Groups[1].Value));
+                if (!File.Exists(target))
+                {
+                    missing.Add(match.Groups[1].Value);
+                }
+            }
+        }
+
+        Assert.NotEmpty(pages);
+        Assert.Empty(missing);
+    }
+
+    /// <summary>The guide's pages and the feature pages, as laid out beside the application.</summary>
+    /// <param name="root">The <c>UserGuide</c> folder.</param>
+    private static string[] AllShippedPages(string root) =>
+    [
+        Path.Combine(root, "Huddle.UserGuide.md"),
+        .. Directory.GetFiles(Path.Combine(root, "UserGuide"), "*.md"),
+        .. Directory.GetFiles(Path.Combine(root, "FeaturesSummary"), "*.md", SearchOption.AllDirectories),
+    ];
 }
