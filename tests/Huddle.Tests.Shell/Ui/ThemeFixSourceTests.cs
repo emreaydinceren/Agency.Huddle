@@ -31,6 +31,7 @@ public sealed partial class ThemeFixSourceTests
         "status-chip-", // Components/Shared/StatusChip.razor (colour) and Components/Tasks/TaskStatusChip.razor (state)
         "priority-", // Components/Tasks/TaskPriorityChip.razor: the priority level
         "avatar-label-len-", // Components/Shared/AgentAvatar.razor: the label's text-element count, 4 to 6
+        "markdown-alert", // Markdig's UseAlertBlocks writes markdown-alert and markdown-alert-{kind}; Services/MarkdownRenderer.cs turns the extension on
     ];
 
     /// <summary>

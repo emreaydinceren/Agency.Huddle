@@ -835,13 +835,11 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
    <div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p>...</div>. One tone per kind, a
    left rule and a soft ground; the rule and the title take the tone's ink. */
 .library-rendered .markdown-alert {
-    --alert-ink: var(--hu-tone-info-ink);
-    --alert-soft: var(--hu-tone-info-soft);
     margin: 0 0 16px;
     padding: 8px 16px;
-    border-left: 3px solid var(--alert-ink);
+    border-left: 3px solid var(--hu-tone-info-ink);
     border-radius: 0 var(--hu-radius-card) var(--hu-radius-card) 0;
-    background: var(--alert-soft);
+    background: var(--hu-tone-info-soft);
 }
 
 .library-rendered .markdown-alert > :last-child {
@@ -851,27 +849,43 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
 .library-rendered .markdown-alert-title {
     margin: 0 0 4px;
     font-weight: 600;
-    color: var(--alert-ink);
+    color: var(--hu-tone-info-ink);
 }
 
 .library-rendered .markdown-alert-tip {
-    --alert-ink: var(--hu-tone-success-ink);
-    --alert-soft: var(--hu-tone-success-soft);
+    border-left-color: var(--hu-tone-success-ink);
+    background: var(--hu-tone-success-soft);
+}
+
+.library-rendered .markdown-alert-tip .markdown-alert-title {
+    color: var(--hu-tone-success-ink);
 }
 
 .library-rendered .markdown-alert-important {
-    --alert-ink: var(--mud-palette-primary);
-    --alert-soft: color-mix(in srgb, var(--mud-palette-primary) 10%, transparent);
+    border-left-color: var(--mud-palette-primary);
+    background: var(--hu-tone-primary-tint);
+}
+
+.library-rendered .markdown-alert-important .markdown-alert-title {
+    color: var(--mud-palette-primary);
 }
 
 .library-rendered .markdown-alert-warning {
-    --alert-ink: var(--hu-tone-warning-ink);
-    --alert-soft: var(--hu-tone-warning-soft);
+    border-left-color: var(--hu-tone-warning-ink);
+    background: var(--hu-tone-warning-soft);
+}
+
+.library-rendered .markdown-alert-warning .markdown-alert-title {
+    color: var(--hu-tone-warning-ink);
 }
 
 .library-rendered .markdown-alert-caution {
-    --alert-ink: var(--hu-tone-error-ink);
-    --alert-soft: var(--hu-tone-error-soft);
+    border-left-color: var(--hu-tone-error-ink);
+    background: var(--hu-tone-error-soft);
+}
+
+.library-rendered .markdown-alert-caution .markdown-alert-title {
+    color: var(--hu-tone-error-ink);
 }
 
 .library-rendered p,
