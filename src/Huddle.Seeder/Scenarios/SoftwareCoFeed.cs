@@ -35,6 +35,9 @@ internal static class SoftwareCoFeed
         // Asks that are waiting for the Human.
         new(FeedSourceType.TaskAssignedToYou, "Grace", FeedActorKind.Agent, "PLAT-0012", 22, Notify: true),
         new(FeedSourceType.RoomMention, "Owen", FeedActorKind.Agent, "launch-crew", 31, Notify: true),
+        // The two gated Tasks in Needs You: Huddle posts a task-needs-you for each at start-up when none is open (Feed spec 13.2), so the seed holds them.
+        new(FeedSourceType.TaskNeedsYou, "Maya", FeedActorKind.Agent, "GROW-0017", 27, Notify: true, Extra: "0/0"),
+        new(FeedSourceType.TaskNeedsYou, "Dana", FeedActorKind.Agent, "SUPP-0012", 33, Notify: true, Extra: "0/0"),
         new(FeedSourceType.TaskGateOn, SoftwareCoFeed.HelperActor, FeedActorKind.Helper, "SUPP-0008", 38, Notify: true, Detail: "Sends a follow-up to customers outside the Team"),
         new(FeedSourceType.HelperPaused, "Huddle", FeedActorKind.Huddle, HelperId, 47, Notify: true),
         new(FeedSourceType.TaskAssignedToYou, "Owen", FeedActorKind.Agent, "GROW-0013", 55, Notify: true),
