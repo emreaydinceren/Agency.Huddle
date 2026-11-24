@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Agency.Huddle.App.Components.Layout;
 using Agency.Huddle.App.Sidebar;
 using Agency.Huddle.App.Tabs;
+using Agency.Huddle.Tests.Ui.Sidebar;
 using Agency.Huddle.Tests.Factories;
 using Agency.Huddle.App.Components.Shared;
 
@@ -59,7 +60,7 @@ public sealed class RightSidebarTests
         sidebar.WaitForAssertion(() => Assert.True(ctx.Services.GetRequiredService<RightSidebarService>().IsOpen));
     }
 
-    /// <summary>Below 600px a sidebar the viewer left open does not open by itself, so the page keeps its width (issue 782); the Human opens it with the toggle.</summary>
+    /// <summary>Below 960px a sidebar the viewer left open does not open by itself, so the page keeps its width (issues 782, 794); the Human opens it with the toggle.</summary>
     [Fact]
     public async Task RememberedOpen_InANarrowWindow_StaysClosed()
     {
@@ -82,17 +83,89 @@ public sealed class RightSidebarTests
         Assert.True(service.IsOpen);
     }
 
-    /// <summary>At 600px and wider a sidebar the viewer left open opens again, as before.</summary>
-    [Fact]
-    public async Task RememberedOpen_At600px_OpensAgain()
+    /// <summary>Renders the Tabs and the sidebar in a window of the given width, answering the sidebar's size question once it asked.</summary>
+    private static async Task<IRenderedComponent<RightSidebar>> RenderAtAsync(MudBunitContext ctx, int width)
     {
-        await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
-        ctx.JSInterop.Setup<MudBlazor.Services.BrowserWindowSize>("mudResizeListener.getBrowserWindowSize").SetResult(new MudBlazor.Services.BrowserWindowSize { Width = 600, Height = 812 });
-        ctx.RememberSidebarOpen(true);
+        Bunit.JSRuntimeInvocationHandler<MudBlazor.Services.BrowserWindowSize> windowSize = ctx.JSInterop.Setup<MudBlazor.Services.BrowserWindowSize>("mudResizeListener.getBrowserWindowSize");
         _ = ctx.Render<TabHost>();
         IRenderedComponent<RightSidebar> sidebar = ctx.Render<RightSidebar>();
+        sidebar.WaitForAssertion(() => Assert.Contains(ctx.JSInterop.Invocations, static call => call.Identifier == "mudResizeListener.getBrowserWindowSize"));
+        windowSize.SetResult(new MudBlazor.Services.BrowserWindowSize { Width = width, Height = 812 });
+        await sidebar.InvokeAsync(static () => { });
+        return sidebar;
+    }
 
-        sidebar.WaitForAssertion(() => Assert.True(ctx.Services.GetRequiredService<RightSidebarService>().IsOpen));
+    /// <summary>A sidebar the viewer left open opens at 960px and wider, and at an unmeasured width, but starts closed below 960px (issue 794).</summary>
+    [Theory]
+    [InlineData(599, false)]
+    [InlineData(600, false)]
+    [InlineData(768, false)]
+    [InlineData(959, false)]
+    [InlineData(960, true)]
+    [InlineData(1280, true)]
+    [InlineData(0, true)]
+    public async Task RememberedOpen_StartsOpenOnlyFrom960px(int width, bool expectOpen)
+    {
+        await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
+        ctx.RememberSidebarOpen(true);
+        IRenderedComponent<RightSidebar> sidebar = await RenderAtAsync(ctx, width);
+        RightSidebarService service = ctx.Services.GetRequiredService<RightSidebarService>();
+
+        if (expectOpen)
+        {
+            sidebar.WaitForAssertion(() => Assert.True(service.IsOpen));
+        }
+        else
+        {
+            Assert.False(service.IsOpen);
+        }
+    }
+
+    /// <summary>With nothing remembered, a page with panels opens the sidebar by itself from 960px, and never below it (issue 794).</summary>
+    [Theory]
+    [InlineData(599, false)]
+    [InlineData(600, false)]
+    [InlineData(959, false)]
+    [InlineData(960, true)]
+    [InlineData(1280, true)]
+    [InlineData(0, true)]
+    public async Task NothingRemembered_PanelsApplyLater_OpensOnlyFrom960px(int width, bool expectOpen)
+    {
+        SidebarPanel panel = new("narrow-room", "Room panel", "icon", 10, static subject => subject is RoomSubject, typeof(ProbePanel));
+        await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([panel], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
+        ctx.RememberSidebarOpen(null);
+        IRenderedComponent<RightSidebar> sidebar = await RenderAtAsync(ctx, width);
+        RightSidebarService service = ctx.Services.GetRequiredService<RightSidebarService>();
+        string tabId = ctx.Services.GetRequiredService<TabService>().Active?.Id ?? string.Empty;
+
+        await sidebar.InvokeAsync(() => service.Set(service.NewId(), tabId, new RoomSubject("r1")));
+
+        if (expectOpen)
+        {
+            sidebar.WaitForAssertion(() => Assert.True(service.IsOpen));
+        }
+        else
+        {
+            Assert.False(service.IsOpen);
+        }
+    }
+
+    /// <summary>A narrow start neither reads nor writes the remembered value; the toggle then opens it, and that open is remembered as at any width (issue 794).</summary>
+    [Fact]
+    public async Task NarrowStart_TouchesNoStorage_AndTheToggleOpens()
+    {
+        await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
+        ctx.RememberSidebarOpen(true);
+        IRenderedComponent<RightSidebar> sidebar = await RenderAtAsync(ctx, 768);
+        RightSidebarService service = ctx.Services.GetRequiredService<RightSidebarService>();
+
+        Assert.False(service.IsOpen);
+        Assert.DoesNotContain(ctx.Module(JsModule.Storage).Invocations, static call => call.Identifier is BrowserStorage.GetFunction or "set");
+
+        await sidebar.InvokeAsync(service.Toggle);
+
+        Assert.True(service.IsOpen);
+        sidebar.WaitForAssertion(() => Assert.Contains(ctx.Module(JsModule.Storage).Invocations["set"], static call => call.Arguments is ["shell:rightSidebarOpen", "true"]));
     }
 
     /// <summary>The sidebar starts closed; the toggle opens it and says so, then closes it again.</summary>

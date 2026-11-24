@@ -12,7 +12,9 @@ namespace Agency.Huddle.Tests.Ui.Tasks;
 /// </summary>
 public sealed class TaskDetailGatedDoneTests
 {
-    private const string NeedsAcceptance = "needs You's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when You decides.";
+    private const string NeedsAcceptance = "needs your acceptance first. Move it to Needs You, then press Accept.";
+
+    private const string WaitsForAcceptance = "waits for your acceptance. Press Accept to finish it.";
 
     /// <summary>Creates a Task with the Human gate on, in <paramref name="status"/>.</summary>
     private static TaskItem CreateGated(TaskToolHarness harness, TaskState status) =>
@@ -37,6 +39,24 @@ public sealed class TaskDetailGatedDoneTests
         Assert.Equal($"{task.Id} {NeedsAcceptance}", TextOf(cut, ".task-detail-gate-refusal .task-detail-gate-refusal-text"));
         Assert.Empty(cut.FindAll(".task-detail-gate-override"));
         Assert.Equal(start, harness.Store.Get(task.Id)?.Status);
+    }
+
+    /// <summary>A gated Task already in Needs You: Save with Done says it waits for the Human's Accept, never to move it to Needs You (#795).</summary>
+    [Fact]
+    public async Task Save_DoneOnGatedTaskInNeedsYou_SaysItWaitsForYourAccept()
+    {
+        using TaskToolHarness harness = await TaskToolHarness.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        TaskItem task = CreateGated(harness, TaskState.InProgress);
+        TaskPatch toNeedsYou = new() { Status = TaskState.NeedsYou };
+        _ = Assert.IsType<TaskResult.Saved>(harness.Service.Update(task.Id, toNeedsYou, null, new TaskActor(TaskActorKind.Agent, "Nova", "nova-id")));
+        await using MudBunitContext ctx = UiTestHost.Create().WithHarness(harness);
+        IRenderedComponent<ContainerFragment> cut = RenderDetail(ctx, task.Id);
+
+        await SetStatusAsync(cut, TaskState.Done);
+        await cut.InvokeAsync(() => FindButton(cut, "Save").ClickAsync());
+
+        Assert.Equal($"{task.Id} {WaitsForAcceptance}", TextOf(cut, ".task-detail-gate-refusal .task-detail-gate-refusal-text"));
+        Assert.Equal(TaskState.NeedsYou, harness.Store.Get(task.Id)?.Status);
     }
 
     /// <summary>An ungated Task In Progress saves Done with no warning.</summary>

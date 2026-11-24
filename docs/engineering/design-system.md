@@ -434,8 +434,9 @@ small mark below them). A row is 32px; there is no density switch and no other r
 | 44px | The least a touch target gets: a Library tree row on a touch screen |
 
 An icon is 14, 16 or 18px, and 32px in an empty state. The window switches layout at MudBlazor's 600px and
-960px only. The shell has one narrow rule: below 600px the Sidebar lies over the page, written
-`@media not all and (min-width: 600px)` so that 600px and wider are untouched. The 1099px
+960px only. The shell has one narrow CSS rule: below 600px the Sidebar lies over the page, written
+`@media not all and (min-width: 600px)` so that 600px and wider are untouched (the Right sidebar's
+960px rule is in code: it starts closed on load, see the shell rules below). The 1099px
 overlay rule for the Right sidebar was removed because it covered Send and New task on a tablet
 (#701); this one opens only when the Human asks and starts closed, so it covers nothing by default.
 Anything inside a pane uses a container query instead (the Task List does). CV11 checks the sizes and
@@ -1378,18 +1379,22 @@ These are open questions, not decisions. Raise them before relying on them.
 - **No global MudBlazor defaults.** MudBlazor 9.12.0 can't set `Size.Small` and
   `Variant.Outlined` once, so they are set per call site and kept by the convention test
   (CV1, CV2) rather than by a wrapper.
-- **The shell has one narrow rule, below 600px, and nothing between 600px and about 1100px.**
+- **The shell has two narrow rules: the Sidebar's below 600px and the Right sidebar's below 960px. Nothing
+  else changes up to about 1100px.**
   Below 600px the left drawer is the Activity bar alone and the Sidebar lies over the page while
-  the Human has it open (wireframes `S2`), so a 375px window gives every page 322px; the Right
-  sidebar starts closed there and, once opened, pushes the page as at every width. From 600px up the Sidebar (and the
-  Right sidebar on a Room) still push the page, which leaves a Room 27px at 600px and 195px at
-  768px; no rule covers that yet. Only the Task list has a container rule of its own.
+  the Human has it open (wireframes `S2`), so a 375px window gives every page 322px. From 600px up the
+  Sidebar pushes the page. The Right sidebar's rule is at MudBlazor's 960px: in a window narrower than
+  960px it starts closed on load whatever was remembered (the remembered value is not changed), and opens,
+  pushing the page as at every width, when the Human opens it. A Room then keeps 307px at 600px and 475px
+  at 768px. A Task opened by its address or from a row still opens it, at every width. Only the Task list
+  has a container rule of its own.
 - **The Top bar fits the window below 600px, in the same `@media not all and (min-width: 600px)` block.**
   Its wide columns need about 520px beside the "N Tasks need you" pill (every Theme draws it), so at 375px
   Notifications and the two toggles lay past the edge (#793). There the trail may shrink to nothing,
   the search is one icon cell that grows over the whole bar only while its results are open, and the pill keeps its dot and
   number with its words clipped out of view like `.visually-hidden`, never `display: none`, so its accessible
-  name stays "N Tasks need you" (wireframes `S1`). 600px and wider are unchanged.
+  name stays "N Tasks need you" (wireframes `S1`). 600px and wider are unchanged. The Right sidebar's toggle in
+  that bar lies inside the window, so a Human on a phone can open the sidebar the 960px rule starts closed.
 - **Contrast tests cover palettes and chips, not other component states.** A tinted
   background such as the Human's bubble or the selected row is not measured. The measured
   baseline was taken on the former Huddle Themes and is no longer kept; the text

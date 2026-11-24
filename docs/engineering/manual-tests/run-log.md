@@ -376,6 +376,13 @@ File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-48--b
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### SHELLNAV-49 — Below 960px the Right sidebar starts closed, even when it was left open; at 960px and wider it opens as it was left
+
+File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-49--below-960px-the-right-sidebar-starts-closed-even-when-it-was-left-open-at-960px-and-wider-it-opens-as-it-was-left)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
 ## Startup, configuration and first-run state
 
 ### STARTUPCONFIG-01 — The documented launch command serves the styled app shell on http://localhost:5100

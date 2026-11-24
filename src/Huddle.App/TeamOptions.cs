@@ -22,7 +22,10 @@ public sealed class TeamOptions
 
     public string PipeName { get; set; } = "team";
 
-    public string HumanName { get; set; } = "You";
+    /// <summary>The Name the Human has until they set one in Settings: what <see cref="HumanName"/> starts as.</summary>
+    public const string DefaultHumanName = "You";
+
+    public string HumanName { get; set; } = DefaultHumanName;
 
     // The per-Room Budget: how many agent-authored Messages one Room may take before a Human speaks
     // there again. Any Human Message in the Room resets it, so this caps one unattended run rather
