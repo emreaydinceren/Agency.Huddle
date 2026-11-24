@@ -251,15 +251,15 @@ public sealed class BuiltinAgentUpdateTests
         Assert.Equal(BuiltinAgentVersions.CurrentHash, lines[^1]);
     }
 
-    /// <summary>With the Feed off nothing is posted and no marker is written, so a later enable still gets the notice.</summary>
+    /// <summary>With no publisher (the parameter is optional) nothing is posted and no marker is written, so a later start with one still notifies.</summary>
     [Fact]
-    public async Task Start_FeedDisabled_WritesNoMarker_SoALaterEnableStillNotifies()
+    public async Task Start_NoPublisher_WritesNoMarker_SoALaterStartStillNotifies()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TempDataDir dataDir = new();
         using PersonaStore personas = NewStore(dataDir);
         Install(personas, EarlierText.Replace(OldSentence, "My own words.", StringComparison.Ordinal), "Alfred", "alf");
-        BuiltinAgentSeeder off = new(personas, NullLogger<BuiltinAgentSeeder>.Instance, new NullFeedPublisher(), new BuiltinAgentVersions([BuiltinAgentVersions.Hash(EarlierText)]));
+        BuiltinAgentSeeder off = new(personas, NullLogger<BuiltinAgentSeeder>.Instance, null, new BuiltinAgentVersions([BuiltinAgentVersions.Hash(EarlierText)]));
 
         await off.StartAsync(ct);
 

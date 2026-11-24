@@ -48,7 +48,7 @@ public static class ServiceCollectionExtensions
 
         return services
             .AddOptionsAndChatCore(configuration)
-            .AddFeedServices(configuration)
+            .AddFeedServices()
             .AddFileAndStoreSingletons()
             .AddIdentityAndAgentHostServices()
             .AddTaskPromptAndSkillStores()
@@ -270,22 +270,14 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the Feed (ADR-0063): the store and the hub always, so the UI can resolve them, and the queue, the writer and the
-    /// startup reconciler only while <c>Team:Feed:Enabled</c> is true. When it is off, <see cref="Feed.NullFeedPublisher"/> takes
-    /// every producer's calls and nothing is written.
+    /// Registers the Feed (ADR-0063): the store, the hub, the queue that is the publisher, the writer and the startup reconciler.
+    /// The Feed has no off switch (ADR-0104); a leftover <c>Team:Feed:Enabled</c> key is ignored.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="configuration">The application configuration, read for the one switch that decides the shape of the graph.</param>
-    private static IServiceCollection AddFeedServices(this IServiceCollection services, IConfiguration configuration)
+    private static IServiceCollection AddFeedServices(this IServiceCollection services)
     {
         services.AddSingleton<Feed.FeedStore>();
         services.AddSingleton<Feed.FeedEvents>();
-        if (!(configuration.GetSection("Team:Feed").GetValue<bool?>("Enabled") ?? true))
-        {
-            services.AddSingleton<Feed.IFeedPublisher, Feed.NullFeedPublisher>();
-            return services;
-        }
-
         services.AddSingleton<Feed.FeedQueue>();
         services.AddSingleton<Feed.IFeedPublisher>(static sp => sp.GetRequiredService<Feed.FeedQueue>());
         services.AddHostedService<Feed.FeedWriter>();

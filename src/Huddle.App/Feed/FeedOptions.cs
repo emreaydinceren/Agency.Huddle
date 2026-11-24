@@ -3,9 +3,6 @@ namespace Agency.Huddle.App.Feed;
 /// <summary>Configuration for the Feed, bound from <c>Team:Feed</c> (Feed spec 6.11). Public because <see cref="TeamOptions"/> is.</summary>
 public sealed class FeedOptions
 {
-    /// <summary>Off: no publisher, no writer, no button, no Feed link.</summary>
-    public bool Enabled { get; set; } = true;
-
     /// <summary>A dismissed Notification is deleted this many days after its dismissal. Zero or less keeps it forever.</summary>
     public int DismissedRetentionDays { get; set; } = 30;
 

@@ -13,7 +13,6 @@ public sealed class FeedOptionsTests
     {
         FeedOptions options = new TeamOptions().Feed;
 
-        Assert.True(options.Enabled);
         Assert.Equal(30, options.DismissedRetentionDays);
         Assert.Equal(30, options.ActivityRetentionDays);
         Assert.Equal(TimeSpan.FromHours(1), options.CleanupInterval);
@@ -30,7 +29,6 @@ public sealed class FeedOptionsTests
         IConfigurationRoot configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Team:Feed:Enabled"] = "false",
                 ["Team:Feed:DismissedRetentionDays"] = "7",
                 ["Team:Feed:ActivityRetentionDays"] = "0",
                 ["Team:Feed:CleanupInterval"] = "00:05:00",
@@ -44,7 +42,6 @@ public sealed class FeedOptionsTests
 
         configuration.GetSection("Team").Bind(options);
 
-        Assert.False(options.Feed.Enabled);
         Assert.Equal(7, options.Feed.DismissedRetentionDays);
         Assert.Equal(0, options.Feed.ActivityRetentionDays);
         Assert.Equal(TimeSpan.FromMinutes(5), options.Feed.CleanupInterval);

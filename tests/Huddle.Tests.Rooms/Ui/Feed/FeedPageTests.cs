@@ -376,34 +376,18 @@ public sealed partial class FeedPageTests
         Assert.Equal(2, cut.FindAll(".mud-toggle-item").Count);
     }
 
-    /// <summary>With the Feed turned off the page draws only a plain empty state.</summary>
+    /// <summary>Source pin: the Feed link is the first entry of the Activity bar's top toolbar, above Archived, with an icon, label and tooltip, and nothing guards it: there is no Feed switch (ADR-0104).</summary>
     [Fact]
-    public async Task Disabled_DrawsOnlyAnEmptyState()
-    {
-        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
-        host.Feed.Options.Value.Feed.Enabled = false;
-        await using MudBunitContext ctx = NewContext(host);
-
-        IRenderedComponent<ContainerFragment> cut = Render(ctx);
-
-        Assert.Equal("The Feed is turned off.", Text(cut.Find(".empty-state-title")));
-        Assert.Equal("Set Team:Feed:Enabled to turn it on.", Text(cut.Find(".empty-state-text")));
-        Assert.Empty(cut.FindAll("h1"));
-        Assert.Empty(cut.FindAll(".mud-toggle-item"));
-    }
-
-    /// <summary>Source pin: the Feed link is the first entry of the Activity bar's bottom toolbar, above Archived, with an icon, label and tooltip, and only while the Feed is enabled.</summary>
-    [Fact]
-    public void MainLayout_PutsTheFeedLinkAtTheTopOfTheActivityBar_OnlyWhenEnabled()
+    public void MainLayout_PutsTheFeedLinkAtTheTopOfTheActivityBar_Unguarded()
     {
         string layout = File.ReadAllText(CssSource.RepoPath("src", "Huddle.App", "Components", "Layout", "MainLayout.razor"));
 
         int top = layout.IndexOf("<Top>", StringComparison.Ordinal);
         int bottom = layout.IndexOf("<Bottom>", StringComparison.Ordinal);
-        int guard = layout.IndexOf("@if (this.FeedOptions.Value.Feed.Enabled)", StringComparison.Ordinal);
         int link = layout.IndexOf("Href=\"/feed\"", StringComparison.Ordinal);
         int archived = layout.IndexOf("<ArchivedLink", StringComparison.Ordinal);
-        Assert.True(top >= 0 && top < guard && guard < link && link < bottom && bottom < archived, "The Feed link must sit in the Top slot, behind the Enabled guard, above the Bottom slot that holds Archived");
+        Assert.True(top >= 0 && top < link && link < bottom && bottom < archived, "The Feed link must sit in the Top slot, above the Bottom slot that holds Archived");
+        Assert.DoesNotContain("@if", layout[top..link], StringComparison.Ordinal); // contains-ok: a source pin that no guard sits between the Top slot and the Feed link
         string tag = layout[layout.LastIndexOf("<MudTooltip", link, StringComparison.Ordinal)..layout.IndexOf("</MudTooltip>", link, StringComparison.Ordinal)];
         Assert.Contains("Text=\"Feed\"", tag, StringComparison.Ordinal); // contains-ok: a source pin on one element of a layout file
         Assert.Contains("aria-label=\"Feed\"", tag, StringComparison.Ordinal); // contains-ok: a source pin on one element of a layout file

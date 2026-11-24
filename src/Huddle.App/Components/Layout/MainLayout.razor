@@ -7,7 +7,6 @@
 @using Agency.Huddle.App.Themes
 @inject AppearanceStore AppearanceStore
 @inject IHumanIdentity Human
-@inject Microsoft.Extensions.Options.IOptions<TeamOptions> FeedOptions
 @inject NavigationManager Navigation
 @inject TabService Tabs
 
@@ -58,16 +57,13 @@
                 <TeamShortcutBar Selected="@this.ShownShortcut" SelectedChanged="this.OnShortcutChanged" />
             </Shortcuts>
             <Top>
-                @if (this.FeedOptions.Value.Feed.Enabled)
-                {
-                    <div class="activity-bar-page-tiles" @onclick="this.LightPageTile">
-                        <MudNavMenu Class="nav-settings">
-                            <MudTooltip Text="Feed" Placement="Placement.Right">
-                                <NavTabLink Href="/feed" TabTitle="Feed" Icon="@Icons.Material.Outlined.Feed" Highlight="this.PageTileLit" aria-label="Feed" />
-                            </MudTooltip>
-                        </MudNavMenu>
-                    </div>
-                }
+                <div class="activity-bar-page-tiles" @onclick="this.LightPageTile">
+                    <MudNavMenu Class="nav-settings">
+                        <MudTooltip Text="Feed" Placement="Placement.Right">
+                            <NavTabLink Href="/feed" TabTitle="Feed" Icon="@Icons.Material.Outlined.Feed" Highlight="this.PageTileLit" aria-label="Feed" />
+                        </MudTooltip>
+                    </MudNavMenu>
+                </div>
             </Top>
             <Bottom>
                 <div class="activity-bar-page-tiles" @onclick="this.LightPageTile">

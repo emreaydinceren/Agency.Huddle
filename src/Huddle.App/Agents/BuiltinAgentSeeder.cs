@@ -227,9 +227,9 @@ internal sealed class BuiltinAgentSeeder(
     /// <param name="currentHash">The hash of the version this build ships.</param>
     private void NotifyOnce(string name, string currentHash)
     {
-        if (feed is null or NullFeedPublisher)
+        if (feed is null)
         {
-            // Nothing can be shown while the Feed is off, so remember nothing: a later enable still gets the notice.
+            // The publisher is an optional parameter. With none nothing can be shown, so remember nothing: a later start with one still gets the notice.
             return;
         }
 

@@ -10,10 +10,9 @@ namespace Agency.Huddle.Tests.Ui;
 /// <summary>Renders <see cref="NotificationsButton"/>: the Top bar bell with its unseen count (Feed spec §6.8).</summary>
 public sealed class NotificationsButtonTests
 {
-    private static MudBunitContext NewContext(FeedPanelHost host, bool enabled = true)
+    private static MudBunitContext NewContext(FeedPanelHost host)
     {
         MudBunitContext ctx = new();
-        host.Options.Value.Feed.Enabled = enabled;
         host.AddTo(ctx.Services);
         return ctx;
     }
@@ -64,19 +63,6 @@ public sealed class NotificationsButtonTests
         IRenderedComponent<NotificationsButton> cut = ctx.Render<NotificationsButton>();
 
         Assert.Equal("99+", cut.Find(".mud-badge").TextContent.Trim());
-    }
-
-    /// <summary>The button draws nothing while the Feed is disabled.</summary>
-    [Fact]
-    public async Task Disabled_DrawsNothing()
-    {
-        using FeedPanelHost host = new();
-        _ = host.PostNeedsYou();
-        await using MudBunitContext ctx = NewContext(host, enabled: false);
-
-        IRenderedComponent<NotificationsButton> cut = ctx.Render<NotificationsButton>();
-
-        Assert.Empty(cut.FindAll("button"));
     }
 
     /// <summary>Pressing the bell opens the sidebar in Notifications mode and says it is pressed; pressing again closes it.</summary>
