@@ -983,7 +983,7 @@ Avatar library: choosing a face from the library — [area file](avatar-library.
 | --- | --- | --- | --- | --- |
 | [AVATARLIB-01](avatar-library.md#avatarlib-01--a-library-switched-off-no-button-anywhere) |  | Active | |  |
 | [AVATARLIB-02](avatar-library.md#avatarlib-02--masterjson-missing-no-button-but-the-picture-mount-stays) |  | Active | |  |
-| [AVATARLIB-03](avatar-library.md#avatarlib-03--the-button-appears-only-under-an-image-and-the-dialog-opens-at-48-of-252-l1-m1-m2) |  | Active | |  |
+| [AVATARLIB-03](avatar-library.md#avatarlib-03--the-button-is-on-the-library-card-which-shows-a-sample-and-the-library-opens-at-48-of-252-l1-m1-m2) |  | Active | |  |
 | [AVATARLIB-04](avatar-library.md#avatarlib-04--the-dialog-layout-matches-the-mock-up-and-the-filters-stay-in-view-m2) |  | Active | |  |
 | [AVATARLIB-05](avatar-library.md#avatarlib-05--pictures-carry-no-visible-text-caption-or-tooltip-d-4-l15) |  | Active | |  |
 | [AVATARLIB-06](avatar-library.md#avatarlib-06--screen-reader-announces-each-picture-l15) |  | Active | |  |

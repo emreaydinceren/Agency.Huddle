@@ -13,6 +13,14 @@ date: 2026-10-08
 > **Amended by [ADR-0048](0048-the-avatar-library-ships-with-the-app-and-is-the-default.md).** The library now
 > ships in the repository and is used when `Dir` is unset; an unset `Dir` no longer means no library.
 > Where this ADR says the library is a folder the Human maintains outside the repository, read it with that change.
+>
+> **Amended 2026-11-24.** `Avatar` and `avatars.json` gain one field, `fromLibrary`, so the avatar editor reopens a
+> picture on the card it came from instead of calling every one an upload. A pick still copies: the field is a
+> yes or no, not a library file name, so D-1 stands. Comparing the stored picture with the library's was rejected,
+> because a redrawn library no longer matches the copies already taken. The avatar editor also reads the index
+> once, the first time its library card is shown empty, to draw one picture at random as the card's sample, and
+> drops it (D-8 stands). Like any read of the index, this checks every listed picture's file.
+> Pictures stored before this have no field and reopen as uploads.
 
 ## The defect
 

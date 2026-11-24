@@ -26,7 +26,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
    The equivalent command-line flag is `--Team:AvatarLibrary:Dir="E:\tmp\avatar-library"`; the [Engineering Guide](../../Huddle.EngineeringGuide.md#configuration) describes the key. The path is absolute because a library of your own is not under `<data>`. Those tests call the copy "the library folder". To go back to the bundled library, clear the variable (`Remove-Item Env:Team__AvatarLibrary__Dir`) and restart.
 4. Restart the app after any change to `Dir` or after the library folder appears or disappears. The thumbnail mount is added at start-up only, and only when the folder exists (`Program.cs:129`); AVATARLIB-02 depends on this.
 5. Open `http://localhost:5100`. Keep File Explorer open on `<lib>` and on `<repo>\src\Huddle.App\App_Data\avatars` so you can see copied files appear.
-6. Create one scratch Agent for the card tests with the **New agent** card (`P-NEW-PERSONA`, in the `Test` Team), named `Library Test`. Delete it at the end of the area. "Open **New agent**" below means steps 1 and 2 of `P-NEW-PERSONA`. The picker is reached from the card by clicking the avatar at the top of the card, which opens the **Avatar** window, and selecting **An image** there; the tests below call that "open the **Avatar** window".
+6. Create one scratch Agent for the card tests with the **New agent** card (`P-NEW-PERSONA`, in the `Test` Team), named `Library Test`. Delete it at the end of the area. "Open **New agent**" below means steps 1 and 2 of `P-NEW-PERSONA`. The picker is reached from the card by clicking the avatar at the top of the card, which opens the **Avatar** window, titled with the Agent's name (for example `Library Test's avatar`, or just `Avatar` before a Name is typed). The tests below call that "open the **Avatar** window". It offers four choice cards: **Initials of the name**, **A short label**, **Image from the library** (with the **Choose from library** button) and **Upload an image** (with the **Upload…** button).
 
 ## Tests
 
@@ -43,15 +43,15 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Steps**
 
 1. Open the **New agent** card (`P-NEW-PERSONA`, steps 1 and 2).
-2. Click the avatar at the top of the card to open the **Avatar** window, then select **An image**.
-3. Read the buttons beside the upload control.
+2. Click the avatar at the top of the card to open the **Avatar** window.
+3. Read the choice cards and their buttons.
 4. Close the **Avatar** window and the card. Open **Settings → Profile** and click the avatar on the profile card (**Change avatar**) to open the **Avatar** window.
-5. Select **An image** there and read its buttons.
+5. Read the choice cards and their buttons there.
 
 **Pass if — all of these**
 
-- Both places show the upload control only (**Choose an image**), with no **Choose from library** button.
-- The upload control still opens a file chooser.
+- Both places show **Upload an image** with its **Upload…** button, with no **Image from the library** card and no **Choose from library** button.
+- **Upload…** still opens a file chooser.
 
 **Fail if — any of these**
 
@@ -70,7 +70,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Steps**
 
 1. Start the app with `Team:AvatarLibrary:Dir` set to your copy of the library (Setup step 3).
-2. Open **New agent**, click the avatar to open the **Avatar** window, select **An image**, and read the buttons.
+2. Open **New agent**, click the avatar to open the **Avatar** window, and read the choice cards and their buttons.
 3. In a browser tab, open `http://localhost:5100/avatar-library/pixel-avatar_tan_f_01.png`. In another tab open `http://localhost:5100/avatar-library/master.json.bak`.
 4. Stop the app. Rename `master.json.bak` back to `master.json`.
 5. Start the app again. Repeat step 2 and the first URL of step 3. Also open `http://localhost:5100/avatar-library/master.json`.
@@ -89,11 +89,11 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 - The picture URL returns 404 while the folder exists -> the mount is gated on `master.json` instead of the folder (`Program.cs:129`).
 - `master.json` is served -> the mount is not limited to picture types.
 
-### AVATARLIB-03 — The button appears only under **An image**, and the dialog opens at 48 of 252 (L1, M1, M2)
+### AVATARLIB-03 — The button is on the library card, which shows a sample, and the library opens at 48 of 252 (L1, M1, M2)
 
 **Free** · about 6 min
 
-*Proves that the button sits beside the upload control, appears only in the **An image** choice, and that the dialog starts with the first 48 of 252 pictures.*
+*Proves that the button sits on the **Image from the library** card whichever choice is selected, that an empty card shows a sample or a placeholder and only Initials shows the initials, and that the library starts with the first 48 of 252 pictures.*
 
 **Before you start**
 
@@ -102,21 +102,21 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Steps**
 
 1. Open `Library Test`'s card (`P-OPEN-AGENT`) and choose **Edit**, then click the avatar to open the **Avatar** window.
-2. Select **Initials of the name**. Read the **Avatar** window.
-3. Select **A short label**. Read the **Avatar** window.
-4. Select **An image**. Read the **Avatar** window.
-5. Select **Choose from library**.
-6. Read the dialog's title, the count line and the number of pictures in the grid.
+2. Select **Initials of the name**. Read the four cards and their small avatars.
+3. Select **A short label**. Read the cards again.
+4. Press the empty part of the **Image from the library** card. Read which choice is selected. Close the window with **Cancel** and open it again twice more, reading that card's small avatar each time.
+5. Press **Choose from library**.
+6. Read the window's title, the count line and the number of pictures in the grid.
 
 **Pass if — all of these**
 
-- The **Choose from library** button is absent under **Initials** and **A short label**, and present under **An image**, beside the upload button.
-- The dialog is headed `Choose an avatar`. The count line reads `252 of 252`, and the first 48 pictures are shown with a **Show more** control.
+- The **Choose from library** button is on the **Image from the library** card under every choice. While that card holds no picture its small avatar is a library picture, not always the same one, and pressing the card selects nothing. The small avatars of an empty label and an empty upload are icons in a dashed outline; only **Initials of the name** shows the initials.
+- The window is headed `Choose an avatar`, with a **Back** button. The count line reads `252 of 252`, and the first 48 pictures are shown with a **Show more** control.
 - The **Avatar** window matches the first mock-up in the specification (M1).
 
 **Fail if — any of these**
 
-- The button shows under the wrong choice, or the count is anything other than 252 -> the picker is wired to the wrong list, or the library read is wrong.
+- The button is missing or on another card, two cards show the initials, or the count is anything other than 252 -> the cards are wired wrongly, or the library read is wrong.
 
 ### AVATARLIB-04 — The dialog layout matches the mock-up, and the filters stay in view (M2)
 
@@ -482,7 +482,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Before you start**
 
-- `Library Test` is open in **Edit**, with its **Avatar** window open and set to **An image**. Note the current image or lack of one.
+- `Library Test` is open in **Edit**, with its **Avatar** window open. Note the current image or lack of one.
 - Note the file count in `<data>\avatars`.
 
 **Steps**
@@ -518,7 +518,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Steps**
 
-1. Open **Settings → Profile**. Click the avatar on the profile card (**Change avatar**; a pencil shows on hover) to open the **Avatar** window, and select **An image**.
+1. Open **Settings → Profile**. Click the avatar on the profile card (**Change avatar**; a pencil shows on hover) to open the **Avatar** window.
 2. Choose **Choose from library**. Click any picture.
 3. Look at the profile card, at `<data>\avatars` and at `<data>\avatars.json`, without pressing anything else.
 4. Read the commit button at the bottom of the **Avatar** window, then press it.
@@ -549,7 +549,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 **Steps**
 
 1. Start the app with the library configured.
-2. Open **New agent**, click the avatar, select **An image**, and press **Choose from library**.
+2. Open **New agent**, click the avatar, and press **Choose from library**.
 3. Read the dialog. Read the app console for the warning.
 4. Stop the app, restore `master.json` from `master.json.good`, and start again.
 
@@ -585,7 +585,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-FREE`](common.md#p-launch-fre
 
 **Steps**
 
-1. Open the picker from **New agent**: click the avatar, select **An image**, and press **Choose from library**.
+1. Open the picker from **New agent**: click the avatar, and press **Choose from library**.
 2. Read the count line, then read the console once the dialog has opened.
 3. Note how many warnings were logged for the read.
 4. Stop the app, restore `master.json` from `master.json.good`, delete `fake.svg`, and restart.
@@ -642,7 +642,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Before you start**
 
-- `Library Test` is open in **Edit**, with its **Avatar** window open and **An image** selected.
+- `Library Test` is open in **Edit**, with its **Avatar** window open.
 
 **Steps**
 
@@ -712,7 +712,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Free** · about 5 min
 
-*Proves that choosing **An image** or **A short label** in the **Avatar** window opened from the Human's profile card, before any image or text exists, stays chosen while the window is open; that the window's **Save** is what writes the pick; and that a hand edit of `avatars.json` still repaints the card. The old inline editor on the Appearance tab saved on every choice and once snapped back to **Initials of the name** on the avatar store's file-watcher echo of its own save, which hid the library button; the window writes nothing until **Save**, so there is no echo to snap it back.*
+*Proves that choosing **Upload an image** or **A short label** in the **Avatar** window opened from the Human's profile card, before any image or text exists, stays chosen while the window is open; that the window's **Save** is what writes the pick; and that a hand edit of `avatars.json` still repaints the card. The old inline editor on the Appearance tab saved on every choice and once snapped back to **Initials of the name** on the avatar store's file-watcher echo of its own save, which hid the library button; the window writes nothing until **Save**, so there is no echo to snap it back.*
 
 **Before you start**
 
@@ -721,27 +721,27 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Steps**
 
-1. Click the avatar on the profile card (**Change avatar**) to open the **Avatar** window. Select **An image**. Do not press anything else.
+1. Click the avatar on the profile card (**Change avatar**) to open the **Avatar** window. Select **Initials of the name**, then **Upload an image**. Do not press anything else.
 2. Wait a full 5 seconds, watching the radio buttons and the buttons below them, and look at `<data>\avatars.json`.
 3. Select **A short label**. Again wait 5 seconds without typing.
-4. Select **An image** once more, then choose **Choose from library**, click any picture, and press **Save** in the **Avatar** window.
+4. Choose **Choose from library**, click any picture, and press **Save** in the **Avatar** window.
 5. Reload the page and read the profile card. Click its avatar, read which choice the **Avatar** window has selected, and press **Cancel**.
 6. With the page open, edit `<data>\avatars.json` by hand: replace the whole `You` entry with `"You": { "label": "AB" }` (so it no longer has an `image`), and save the file. Wait a few seconds and read the profile card. Click its avatar, read the **Avatar** window, and press **Cancel**.
 7. Undo the hand edit (restore the entry you replaced, or choose **Initials of the name** in the **Avatar** window and press **Save**).
 
 **Pass if — all of these**
 
-- After step 1 and the wait, **An image** is still selected, both **Choose an image** and **Choose from library** are still shown, and `avatars.json` has not changed.
+- After step 1 and the wait, **Upload an image** is still selected, both **Upload…** and **Choose from library** are still shown, and `avatars.json` has not changed.
 - After step 3 and the wait, **A short label** is still selected and its text box is still shown.
 - After step 4 the **Avatar** window closes and the picked picture is the Human's avatar on the profile card.
-- After the reload the card still shows the picked picture, and the **Avatar** window opens with **An image** selected.
+- After the reload the card still shows the picked picture, and the **Avatar** window opens with **Image from the library** selected.
 - After step 6 the profile card shows `AB` without a reload, and the **Avatar** window opens on **A short label** with `AB` in the box, so a genuine outside edit is still honoured.
 
 **Fail if — any of these**
 
-- The radio returns to **Initials of the name** within a second or two of selecting **An image** or **A short label** -> the window is re-seeding from the avatar store while it is open. Note which option and how long it took.
+- The radio returns to **Initials of the name** within a second or two of selecting **Upload an image** or **A short label** -> the window is re-seeding from the avatar store while it is open. Note which option and how long it took.
 - `avatars.json` changes before **Save** in step 4 -> the window is writing on each choice, as the removed Appearance editor did.
-- The card keeps the old avatar after step 6 until a reload, or the window opens on **An image** -> the Profile tab is not following the avatar store's changes.
+- The card keeps the old avatar after step 6 until a reload, or the window opens on an image choice -> the Profile tab is not following the avatar store's changes.
 
 ### AVATARLIB-26 — A library file that vanishes before the pick: "That image could not be read."
 
@@ -751,7 +751,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Before you start**
 
-- The app runs on your copy of the library (Setup step 3). `Library Test` is open in **Edit**, with its **Avatar** window open and **An image** selected and no pending image. Note the file count in `<data>\avatars`.
+- The app runs on your copy of the library (Setup step 3). `Library Test` is open in **Edit**, with its **Avatar** window open and no pending image. Note the file count in `<data>\avatars`.
 
 **Steps**
 
@@ -759,7 +759,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 2. In File Explorer, rename `pixel-avatar_tan_m_08.png`, `pixel-avatar_tan_m_40.png`, `pixel-avatar_tan_f_04.png`, `pixel-avatar_tan_f_06.png`, `pixel-avatar_tan_f_07.png`, `pixel-avatar_tan_f_31.png` and `pixel-avatar_tan_f_37.png` in the library folder to the same names with `.bak` added. Leave the dialog open. The thumbnails stay visible because the browser has already loaded them.
 3. Click any of the seven pictures.
 4. Read the **Avatar** window, and look at `<data>\avatars`.
-5. Cancel the **Avatar** window and the card. Open **Settings → Profile**, click the avatar on the profile card (**Change avatar**), select **An image** in the **Avatar** window, choose **Choose from library**, filter to **Tan**, `medium hair` and `red glasses`, and click any picture.
+5. Cancel the **Avatar** window and the card. Open **Settings → Profile**, click the avatar on the profile card (**Change avatar**), choose **Choose from library** in the **Avatar** window, filter to **Tan**, `medium hair` and `red glasses`, and click any picture.
 6. Read the **Avatar** window and the profile card, and look at `<data>\avatars`. Then press **Cancel** in the **Avatar** window.
 7. Rename the seven files back.
 
@@ -778,7 +778,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Free** · about 12 min
 
-*Proves that the avatar on the card is a button that opens the **Avatar** window in View, Edit and Create; that Create and Edit hold the result until the card is saved while View writes at once; and that the Background controls are hidden under **An image**.*
+*Proves that the avatar on the card is a button that opens the **Avatar** window in View, Edit and Create; that Create and Edit hold the result until the card is saved while View writes at once; and that the Background controls are hidden under the two image choices.*
 
 **Before you start**
 
@@ -787,19 +787,19 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 **Steps**
 
 1. Open `Library Test` (View). Point at its avatar and read the pencil. Press Tab until the avatar has focus and read the ring.
-2. Click the avatar. Read the window's title, its three choices, the **Background** palette and its last button.
-3. Select **A short label**, type `AB`, and read the preview. Select **An image** and read the **Background** controls. Select **Initials of the name** and read them again. Press a swatch and read the preview.
+2. Click the avatar. Read the window's title, its four choices, the **Background** palette and its last button.
+3. Select **A short label**, type `AB`, and read the preview. Select **Upload an image** and read the **Background** controls. Select **Initials of the name** and read them again. Press a swatch and read the preview.
 4. Select **A short label** and `AB` again, then press **Save**. Read the card's avatar and `<data>\avatars.json`.
 5. Press **Edit**, then click the avatar. Read the last button and the line under the preview. Select **A short label**, type `CD`, and press **Apply**. Read the card's avatar and `<data>\avatars.json`.
 6. Press **Cancel** on the card. Reopen `Library Test` and read its avatar.
 7. Press **Edit**, click the avatar, press **Cancel** in the window and read the card's avatar. Click the avatar again and press Esc. Click it again and click the dimmed area outside the window.
-8. Close the card. Open **New agent** and read the card's avatar before touching anything. Close the card and open **New agent** twice more, reading the avatar each time. Then click the avatar, select **An image**, press **Choose from library**, click a picture and press **Apply**. Read the card's avatar. Press **Cancel** on the card and look at `<data>\avatars`.
+8. Close the card. Open **New agent** and read the card's avatar before touching anything. Close the card and open **New agent** twice more, reading the avatar each time. Then click the avatar, press **Choose from library**, click a picture and press **Apply**. Read the card's avatar. Press **Cancel** on the card and look at `<data>\avatars`.
 9. Put `Library Test` back: open it, click the avatar, select **Initials of the name** and press **Save**.
 
 **Pass if — all of these**
 
 - The avatar shows a pencil when pointed at and a visible focus ring on Tab, and its accessible name is `Change avatar`. A text button `Edit avatar…` under it opens the same window.
-- The window is titled `Avatar` and offers `Initials of the name`, `A short label` and `An image`. The **Background** palette of swatches (no text field, no dropdown, and no **Use the theme colour** button) shows under Initials and under Label, and not under **An image**. The preview follows what you type and the swatch you press.
+- The window is titled `Library Test's avatar` and offers `Initials of the name`, `A short label`, `Image from the library` and `Upload an image`. The **Background** palette of swatches (no text field, no dropdown, and no **Use the theme colour** button) shows under Initials and under Label, and not under **Upload an image**. The preview follows what you type and the swatch you press.
 - In View the last button reads **Save**, and `avatars.json` holds `AB` for `Library Test` as soon as you press it, with no Save on the card.
 - In Edit the last button reads **Apply**, with `Written when you save the agent.` under the preview. After Apply the card's avatar shows `CD` while `avatars.json` still holds `AB`. After Cancel on the card and a reopen the avatar is `AB` again.
 - **Cancel** and Esc leave the card's avatar unchanged. A click on the dimmed area outside the **Avatar** window does nothing.
@@ -809,7 +809,7 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 - The avatar cannot be pressed, or the window opens in some modes only -> the avatar is not a button in every mode.
 - In View the avatar is lost on reopening, or in Edit `avatars.json` changes before the card's Save -> the mode is not deciding when the write happens.
-- The **Background** palette shows under **An image** -> the colour controls are not hidden for images.
+- The **Background** palette shows under an image choice -> the colour controls are not hidden for images.
 - The picture is cropped to a corner of the face or shown at full size -> the image is not scaled to its circle (`app.css`, `.mud-avatar img`).
 
 ### AVATARLIB-28 — Nothing configured: the bundled library is offered
@@ -824,14 +824,14 @@ Note for the tester: Escape pressed with focus anywhere other than the search bo
 
 **Steps**
 
-1. Open **New agent**, click the avatar to open the **Avatar** window, and select **An image**.
+1. Open **New agent**, click the avatar to open the **Avatar** window.
 2. Read the buttons, then press **Choose from library** and read the count line.
 3. In a browser tab, open `http://localhost:5100/avatar-library/pixel-avatar_tan_f_01.png`. In another tab open `http://localhost:5100/avatar-library/master.json`.
 4. Close the windows and the card without saving.
 
 **Pass if — all of these**
 
-- **Choose from library** is present beside **Choose an image**, with no configuration.
+- The **Image from the library** card with **Choose from library** is present, with no configuration.
 - The picker reads `252 of 252`, its only chip cloud is **Tags**, with **Show all (23)**, and every picture loads.
 - The `pixel-avatar_tan_f_01.png` URL shows a picture, and the `master.json` URL returns 404.
 

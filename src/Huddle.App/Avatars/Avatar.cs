@@ -10,9 +10,9 @@ namespace Agency.Huddle.App.Avatars;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Rendering picks between the three fields in one fixed order - <see cref="Image"/>, then
+/// Rendering picks between these fields in one fixed order - <see cref="Image"/>, then
 /// <see cref="Label"/>, then initials derived from whichever name the caller already has - and stops at
-/// the first one present. All three fields <see langword="null"/> is exactly today's rendering:
+/// the first one present. All three parameters <see langword="null"/> is exactly today's rendering:
 /// initials are not a stored kind of avatar, they are what rendering falls back to when nothing has
 /// been chosen. That is the same "absent is normal" shape <c>prompts.json</c> and <c>appearance.json</c>
 /// already use for their own per-installation overrides - an absent file, or an absent field, means the
@@ -30,6 +30,12 @@ namespace Agency.Huddle.App.Avatars;
 /// <param name="Background">The background colour behind <see cref="Image"/> or the fallback initials, or <see langword="null"/> for the surface's own default.</param>
 public sealed record Avatar(string? Label, string? Image, string? Background)
 {
+    /// <summary>
+    /// Whether <see cref="Image"/> was picked from the Avatar Library rather than uploaded. Rendering ignores it; it exists so the
+    /// avatar editor reopens on the card the picture came from. Meaningless, and never stored, without a picture.
+    /// </summary>
+    public bool FromLibrary { get; init; }
+
     /// <summary>
     /// The longest a <see cref="Label"/> may be, counted in Unicode text elements rather than in
     /// <see cref="string.Length"/> - see <see cref="TrimLabel(string?)"/> for why the distinction

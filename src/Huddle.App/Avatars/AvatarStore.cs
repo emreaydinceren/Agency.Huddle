@@ -361,7 +361,7 @@ internal sealed partial class AvatarStore : IDisposable
             var image = GetString(entry, "image");
             var background = this.ResolveBackground(GetString(entry, "background"), name);
 
-            result[name] = new Avatar(label, image, background);
+            result[name] = new Avatar(label, image, background) { FromLibrary = image is not null && GetBool(entry, "fromLibrary") };
         }
 
         return result;
@@ -425,6 +425,10 @@ internal sealed partial class AvatarStore : IDisposable
         if (avatar.Image is not null)
         {
             entry["image"] = avatar.Image;
+            if (avatar.FromLibrary)
+            {
+                entry["fromLibrary"] = true;
+            }
         }
 
         if (avatar.Background is not null)
@@ -443,6 +447,14 @@ internal sealed partial class AvatarStore : IDisposable
         return entry.TryGetPropertyValue(key, out var node) && node is JsonValue value && value.TryGetValue<string>(out var text)
             ? text
             : null;
+    }
+
+    /// <summary>Reads one boolean property from <paramref name="entry"/>; absent, or any value that is not a JSON boolean, reads as <see langword="false"/>.</summary>
+    /// <param name="entry">One Name's parsed entry.</param>
+    /// <param name="key">The property to read - <c>"fromLibrary"</c>.</param>
+    private static bool GetBool(JsonObject entry, string key)
+    {
+        return entry.TryGetPropertyValue(key, out var node) && node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
     }
 
     /// <summary>

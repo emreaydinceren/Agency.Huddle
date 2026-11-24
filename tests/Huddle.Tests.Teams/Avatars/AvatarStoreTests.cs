@@ -70,6 +70,41 @@ public sealed class AvatarStoreTests
         Assert.DoesNotContain("Jarvis", File.ReadAllText(path), StringComparison.Ordinal);
     }
 
+    /// <summary>Where a picture came from survives a save and a fresh read of the file, and is not written without a picture or for an upload.</summary>
+    /// <param name="image">The stored picture, or null for none.</param>
+    /// <param name="fromLibrary">Whether the saved avatar says the picture came from the library.</param>
+    /// <param name="expected">What a fresh store reads back, which is also whether the file names the property.</param>
+    [Theory]
+    [InlineData("face.png", true, true)]
+    [InlineData("face.png", false, false)]
+    [InlineData(null, true, false)]
+    public void Save_FromLibrary_RoundTripsOnlyWithAPicture(string? image, bool fromLibrary, bool expected)
+    {
+        using var dataDir = new TempDataDir();
+        using (var store = new AvatarStore(dataDir.Options(), NullLogger<AvatarStore>.Instance))
+        {
+            store.Save("Jarvis", new Avatar(Label: null, Image: image, Background: "#4a154b") { FromLibrary = fromLibrary });
+        }
+
+        using var reread = new AvatarStore(dataDir.Options(), NullLogger<AvatarStore>.Instance);
+
+        Assert.Equal(expected, reread.Get("Jarvis").FromLibrary);
+        Assert.Equal(expected, File.ReadAllText(Path.Combine(dataDir.Path, "avatars.json")).Contains("fromLibrary", StringComparison.Ordinal));
+    }
+
+    /// <summary>A hand-edited <c>fromLibrary</c> that is not a boolean reads as false and leaves the rest of the entry in place.</summary>
+    [Fact]
+    public void Get_WithAFromLibraryThatIsNotABoolean_ReadsFalse()
+    {
+        using var dataDir = new TempDataDir();
+        File.WriteAllText(Path.Combine(dataDir.Path, "avatars.json"), "{\"Jarvis\":{\"image\":\"face.png\",\"fromLibrary\":\"yes\"}}");
+
+        using var store = new AvatarStore(dataDir.Options(), NullLogger<AvatarStore>.Instance);
+
+        Assert.Equal("face.png", store.Get("Jarvis").Image);
+        Assert.False(store.Get("Jarvis").FromLibrary);
+    }
+
     /// <summary>A lookup matches an entry regardless of the case the Name is spelled in.</summary>
     [Fact]
     public void Get_WithDifferentCase_FindsTheStoredEntry()
@@ -95,6 +130,19 @@ public sealed class AvatarStoreTests
         Assert.Equal(Avatar.None, store.Get("Jarvis"));
         Assert.Equal(imageFile, store.Get("JarvisPrime").Image);
         Assert.True(File.Exists(Path.Combine(store.ImageDirectory, imageFile)));
+    }
+
+    /// <summary><see cref="AvatarStore.Rename"/> keeps that a picture came from the library.</summary>
+    [Fact]
+    public void Rename_KeepsFromLibrary()
+    {
+        using TempDataDir dataDir = new();
+        using AvatarStore store = new(dataDir.Options(), NullLogger<AvatarStore>.Instance);
+        store.Save("Jarvis", new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true });
+
+        store.Rename("Jarvis", "JarvisPrime");
+
+        Assert.True(store.Get("JarvisPrime").FromLibrary);
     }
 
     /// <summary><see cref="AvatarStore.Remove"/> deletes both the entry and the image file it references.</summary>
