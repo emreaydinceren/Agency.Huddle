@@ -3,7 +3,7 @@
     The Welcome page: where a Human starts. It opens as a Tab each time the app starts (TabPersistence), unless the
     Human unticked "Show welcome page on startup", and it can be opened again from Settings > Appearance.
 
-    Four cards - the User guide (the bundled guide, opened in the Library), the Human's profile, hiring a first Team and
+    Five cards - the User guide and the feature overview (both bundled, opened in the Library), the Human's profile, hiring a first Team and
     opening a chat - then the Tabs open right now and a link to Appearance. The one preference is WelcomeStore's
     showOnStartup, saved the moment the switch is flipped. The card list is fixed, so there is no WelcomeCard component:
     a card here is a MudPaper, a title, a line and one ActionButton.
@@ -55,6 +55,10 @@
         <MudItem xs="12" sm="6">
             @this.Card("welcome-card-guide", "User guide", "Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library.",
                        "Open the user guide", Icons.Material.Outlined.MenuBook, this.OpenGuide)
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            @this.Card("welcome-card-features", "What Huddle can do", "A tour of every feature, with pictures, and what is not built yet.",
+                       "See the features", Icons.Material.Outlined.Checklist, this.OpenFeatures)
         </MudItem>
         <MudItem xs="12" sm="6">
             @this.Card("welcome-card-profile", "Set up your profile", "Tell your Agents who you are: your name, your avatar and how to address you.",
@@ -155,6 +159,8 @@
     private void OnShowOnStartupChanged(bool value) => this.Store.SaveShowOnStartup(value);
 
     private void OpenGuide() => this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md"));
+
+    private void OpenFeatures() => this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md"));
 
     private void OpenProfile() => this.Navigation.NavigateTo("/settings/profile");
 

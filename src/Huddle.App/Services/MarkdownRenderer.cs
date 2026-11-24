@@ -33,6 +33,7 @@ public static partial class MarkdownRenderer
         .UseEmphasisExtras()
         .UseAutoLinks()
         .UseTaskLists()
+        .UseAlertBlocks()
         .UsePreciseSourceLocation()
         .DisableHtml();
 
@@ -127,6 +128,12 @@ public static partial class MarkdownRenderer
         // the /library-files/ route for exactly that href and refuse the identical text written as a plain
         // "a href" (corrections-B6 item 30).
         string trustToken = Guid.NewGuid().ToString("N");
+        bool shippedPage = from?.Root.Kind == LibraryRootKind.UserGuide;
+        if (shippedPage)
+        {
+            markdown = MarkdownRenderer.PrepareShippedPage(markdown, trustToken);
+        }
+
         using var writer = new StringWriter();
         var renderer = new Markdig.Renderers.HtmlRenderer(writer)
         {
@@ -165,7 +172,7 @@ public static partial class MarkdownRenderer
 
         renderer.Render(document);
 
-        return writer.ToString();
+        return shippedPage ? MarkdownRenderer.RestoreShippedPage(writer.ToString(), trustToken) : writer.ToString();
     }
 
     /// <summary>Links the paths written in chat or Task text and, for a chat Message, turns its images into chat images.</summary>

@@ -10,6 +10,24 @@ namespace Agency.Huddle.Tests.Services;
 
 public sealed class MarkdownRendererTests
 {
+    /// <summary>A GitHub alert (<c>&gt; [!TIP]</c>) renders as an alert block with its kind's class, not as a quote showing the marker.</summary>
+    /// <param name="marker">The alert kind as written.</param>
+    /// <param name="kindClass">The class that styles it.</param>
+    [Theory]
+    [InlineData("NOTE", "markdown-alert-note")]
+    [InlineData("TIP", "markdown-alert-tip")]
+    [InlineData("IMPORTANT", "markdown-alert-important")]
+    [InlineData("WARNING", "markdown-alert-warning")]
+    [InlineData("CAUTION", "markdown-alert-caution")]
+    public void ToHtml_GitHubAlert_RendersAnAlertBlock(string marker, string kindClass)
+    {
+        string html = MarkdownRenderer.ToHtml($"> [!{marker}]\n> Be careful.");
+
+        Assert.Contains(kindClass, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("[!", html, StringComparison.Ordinal);
+        Assert.Contains("Be careful.", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ToHtml_RendersBold()
     {
@@ -388,6 +406,49 @@ public sealed class MarkdownRendererTests
         public TaskReference? Resolve(TaskId id) => this.tasks.TryGetValue(id, out TaskReference? task) ? task : null;
     }
 
+    // Shipped pages
+
+    private static readonly LibraryPath GuidePath = new(
+        new LibraryRoot("user-guide", "User guide", "E:\\app\\UserGuide", LibraryRootKind.UserGuide, ReadOnly: true),
+        "FeaturesSummary/Features/agents.md", "E:\\app\\UserGuide\\FeaturesSummary\\Features\\agents.md", LibraryNodeRole.File, ReadOnly: true);
+
+    private const string ShippedSample = "<details>\n<summary>More `x`</summary>\n\nBody **bold**.<br>Next.\n\n</details>\n\n" +
+        "<img alt=\"A [card]\" src=\"../../images/a.png\" width=\"480\">\n\n<script>alert(1)</script>\n\n```\n<details>\n```\n";
+
+    /// <summary>On a shipped page the fold, the line break and the picture render as the four fixed tags, a picture as an image,
+    /// and anything else HTML stays escaped.</summary>
+    [Fact]
+    public void ShippedPage_FoldBreakAndPicture_RenderAsHtml_OtherHtmlStaysEscaped()
+    {
+        string html = MarkdownRenderer.ToHtml(MarkdownRendererTests.ShippedSample, tasks: null, new FakeLibraryNoteResolver(), MarkdownRendererTests.GuidePath);
+
+        Assert.Contains("<details>", html, StringComparison.Ordinal);
+        Assert.Contains("<summary>More <code>x</code></summary>", html, StringComparison.Ordinal);
+        Assert.Contains("</details>", html, StringComparison.Ordinal);
+        Assert.Contains("<br />", html, StringComparison.Ordinal);
+        Assert.Contains("<img", html, StringComparison.Ordinal);
+        Assert.Contains("alt=\"A [card]\"", html, StringComparison.Ordinal);
+        Assert.Contains("&lt;script&gt;", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script", html, StringComparison.Ordinal);
+        Assert.Contains("&lt;details&gt;", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>The same text in an ordinary note, and in chat, keeps every tag escaped: only the shipped root gets the tags.</summary>
+    [Fact]
+    public void OtherPages_KeepAllHtmlEscaped()
+    {
+        string note = MarkdownRenderer.ToHtml(MarkdownRendererTests.ShippedSample, tasks: null, new FakeLibraryNoteResolver(), MarkdownRendererTests.NotePath);
+        string chat = MarkdownRenderer.ToHtml(MarkdownRendererTests.ShippedSample);
+
+        foreach (string html in new[] { note, chat })
+        {
+            Assert.DoesNotContain("<details>", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("<summary>", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("<br", html, StringComparison.Ordinal);
+            Assert.Contains("&lt;details&gt;", html, StringComparison.Ordinal);
+        }
+    }
+
     // Library notes
 
     private static readonly LibraryRoot NoteRoot = new("teams", "Teams", "E:\\Teams", LibraryRootKind.Teams);
@@ -681,21 +742,20 @@ public sealed class MarkdownRendererTests
         Assert.Equal("[[plan]]", code.TextContent);
     }
 
-    /// <summary>An Obsidian callout and highlight markup are not given special rendering: the callout stays a
-    /// plain blockquote holding the literal marker text, and "==x==" still renders "&lt;mark&gt;" exactly as it
-    /// does today, since <c>UseEmphasisExtras</c> already enables it and the pipeline builder is unchanged
-    /// (corrections-B5 item 20 overrides the plan's "renders literally").</summary>
+    /// <summary>A callout whose marker is one of the five GitHub alert kinds renders as an alert block (the pipeline
+    /// has <c>UseAlertBlocks</c>, so the Library shows the shipped guide's alerts), and "==x==" still renders
+    /// "&lt;mark&gt;" exactly as it does today, since <c>UseEmphasisExtras</c> already enables it.</summary>
     [Fact]
-    public void Note_CalloutAndHighlight_RenderAsPlainMarkdown()
+    public void Note_CalloutAndHighlight_RenderAsAlertAndMark()
     {
         FakeLibraryNoteResolver library = new();
 
         var calloutHtml = MarkdownRenderer.ToHtml("> [!note]", tasks: null, library, from: MarkdownRendererTests.NotePath);
         var calloutDocument = new HtmlParser().ParseDocument(calloutHtml);
-        var blockquote = calloutDocument.QuerySelector("blockquote");
+        var alert = calloutDocument.QuerySelector(".markdown-alert-note");
 
-        Assert.NotNull(blockquote);
-        Assert.Equal("[!note]", blockquote.TextContent.Trim());
+        Assert.NotNull(alert);
+        Assert.Null(calloutDocument.QuerySelector("blockquote"));
 
         var highlightHtml = MarkdownRenderer.ToHtml("==x==", tasks: null, library, from: MarkdownRendererTests.NotePath);
         var highlightDocument = new HtmlParser().ParseDocument(highlightHtml);

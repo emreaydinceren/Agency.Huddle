@@ -805,6 +805,75 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     text-align: center;
 }
 
+/* A fold on a shipped page (<details><summary>): the summary is the click target, the body sits under it. */
+.library-rendered details {
+    margin: 0 0 16px;
+    padding: 0 12px;
+    border: 1px solid var(--hu-line-region);
+    border-radius: var(--hu-radius-card);
+}
+
+.library-rendered summary {
+    margin: 0 -12px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.library-rendered details[open] > summary {
+    border-bottom: 1px solid var(--hu-line-region);
+    margin-bottom: 12px;
+}
+
+/* A picture on a shipped page: never wider than the text, at most as wide as a card. */
+.library-rendered img {
+    max-width: min(100%, 480px);
+    height: auto;
+}
+
+/* GitHub alerts (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]): Markdig writes
+   <div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p>...</div>. One tone per kind, a
+   left rule and a soft ground; the rule and the title take the tone's ink. */
+.library-rendered .markdown-alert {
+    --alert-ink: var(--hu-tone-info-ink);
+    --alert-soft: var(--hu-tone-info-soft);
+    margin: 0 0 16px;
+    padding: 8px 16px;
+    border-left: 3px solid var(--alert-ink);
+    border-radius: 0 var(--hu-radius-card) var(--hu-radius-card) 0;
+    background: var(--alert-soft);
+}
+
+.library-rendered .markdown-alert > :last-child {
+    margin-bottom: 0;
+}
+
+.library-rendered .markdown-alert-title {
+    margin: 0 0 4px;
+    font-weight: 600;
+    color: var(--alert-ink);
+}
+
+.library-rendered .markdown-alert-tip {
+    --alert-ink: var(--hu-tone-success-ink);
+    --alert-soft: var(--hu-tone-success-soft);
+}
+
+.library-rendered .markdown-alert-important {
+    --alert-ink: var(--mud-palette-primary);
+    --alert-soft: color-mix(in srgb, var(--mud-palette-primary) 10%, transparent);
+}
+
+.library-rendered .markdown-alert-warning {
+    --alert-ink: var(--hu-tone-warning-ink);
+    --alert-soft: var(--hu-tone-warning-soft);
+}
+
+.library-rendered .markdown-alert-caution {
+    --alert-ink: var(--hu-tone-error-ink);
+    --alert-soft: var(--hu-tone-error-soft);
+}
+
 .library-rendered p,
 .library-rendered ul,
 .library-rendered ol,

@@ -134,7 +134,7 @@ The toggle pulses once when a panel becomes available. PRs: #190, then #193, #23
 #247, #255, #263, #264, #694, #796.
 
 **2.8 The Welcome page.** A **Welcome** Tab opens on each start unless the Human unticks **Show welcome
-page on startup**, whether or not a profile is saved. It has four cards (**User guide**, **Set up
+page on startup**, whether or not a profile is saved. It has five cards (**User guide**, **What Huddle can do**, which opens the bundled feature overview, **Set up
 your profile**, **Hire your first Team** and **Open a chat**), the Tabs open now, and a link to
 **Settings > Appearance**, where the same switch and an **Open Welcome page** button sit. The
 preference is `welcome.json` in the data folder. The User guide is a built-in, read-only Library root

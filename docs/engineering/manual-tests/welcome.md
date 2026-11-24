@@ -77,15 +77,15 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 
 **Steps**
 
-1. Read the four cards from the top left.
-2. Press **Open the user guide**.
+1. Read the five cards from the top left.
+2. Press **Open the user guide**, go back, then press **See the features**.
 3. Go back to Welcome and press **Open your profile**, then **Build a Team**, then **Open a chat**, returning to Welcome each time.
 4. Look at **Recent**, press one entry, and follow the **Appearance** link.
 
 **Pass if — all of these**
 
-- At step 1 the cards read **User guide**, **Set up your profile**, **Hire your first Team** and **Open a chat**, in that order, and none uses the words "user", "bot" or "assistant" for an Agent.
-- At step 2 the Library opens on **Huddle.UserGuide.md** in the **User guide** root and the guide's pictures are drawn.
+- At step 1 the cards read **User guide**, **What Huddle can do**, **Set up your profile**, **Hire your first Team** and **Open a chat**, in that order, and none uses the words "user", "bot" or "assistant" for an Agent.
+- At step 2 the Library opens on **Huddle.UserGuide.md** in the **User guide** root and the guide's pictures are drawn. **See the features** opens **Features-&-Capabilities.md** in the same root, its links to the feature pages and the guide open, and its pictures are drawn.
 - At step 3 the pages shown are Settings › Profile, the Build a team page, and the root chat.
 - At step 4 **Recent** lists the other open Tabs and not Welcome itself, an entry opens its Tab, and the link opens Settings › Appearance.
 

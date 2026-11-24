@@ -88,7 +88,7 @@ public sealed class WelcomePageTests
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
 
         Assert.Empty(cut.FindAll(".welcome-onboarding"));
-        Assert.Equal(4, cut.FindAll(".welcome-card").Count);
+        Assert.Equal(5, cut.FindAll(".welcome-card").Count);
     }
 
     /// <summary>A session that did not come in on this computer sees a line saying to open Huddle there, and no prompt.</summary>
@@ -106,9 +106,9 @@ public sealed class WelcomePageTests
         Assert.Empty(cut.FindAll(".welcome-onboarding-copy"));
     }
 
-    /// <summary>The page shows the four cards, the User guide first, and the startup switch ticked by default.</summary>
+    /// <summary>The page shows the five cards, the User guide first, and the startup switch ticked by default.</summary>
     [Fact]
-    public async Task Render_ShowsTheFourCardsInOrder_AndTheSwitchOn()
+    public async Task Render_ShowsTheFiveCardsInOrder_AndTheSwitchOn()
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
@@ -117,7 +117,7 @@ public sealed class WelcomePageTests
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
 
         string[] titles = [.. cut.FindAll(".welcome-card h2").Select(static heading => heading.TextContent.Trim())];
-        Assert.Equal(["User guide", "Set up your profile", "Hire your first Team", "Open a chat"], titles);
+        Assert.Equal(["User guide", "What Huddle can do", "Set up your profile", "Hire your first Team", "Open a chat"], titles);
         Assert.Equal("checked", cut.Find(".welcome-startup-switch input").GetAttribute("checked") is null ? "unchecked" : "checked");
     }
 
@@ -149,6 +149,21 @@ public sealed class WelcomePageTests
 
         BunitNavigationManager navigation = ctx.Services.GetRequiredService<BunitNavigationManager>();
         Assert.Equal(LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md"), new Uri(navigation.Uri).PathAndQuery);
+    }
+
+    /// <summary>The features card opens the bundled feature overview in the same Library root as the guide.</summary>
+    [Fact]
+    public async Task FeaturesCard_NavigatesToTheFeatureOverviewInTheLibrary()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        cut.Find(".welcome-card-features button").Click();
+
+        BunitNavigationManager navigation = ctx.Services.GetRequiredService<BunitNavigationManager>();
+        Assert.Equal(LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md"), new Uri(navigation.Uri).PathAndQuery);
     }
 
     /// <summary>The other three cards open the profile, the Team builder and the root chat.</summary>

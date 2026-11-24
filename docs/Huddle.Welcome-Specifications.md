@@ -11,7 +11,7 @@ A page at `/welcome` that opens as a Tab each time the app starts and sends the 
 | # | Decision |
 | --- | --- |
 | W1 | The page is `Components/Pages/WelcomePage.razor`. Its Tab key is `welcome`, its title **Welcome**, its icon `welcome` |
-| W2 | The cards are fixed in markup, not a component: **User guide**, **Set up your profile**, **Hire your first Team**, **Open a chat**, in that order |
+| W2 | The cards are fixed in markup, not a component: **User guide**, **What Huddle can do**, **Set up your profile**, **Hire your first Team**, **Open a chat**, in that order |
 | W3 | The only preference is `showOnStartup`, and it is saved the moment the switch is flipped |
 | W4 | The page has no Activity bar entry and no Settings tab. It is reached on start and from Settings › Appearance |
 | W5 | The user guide is a built-in, read-only Library root and is not searchable |
@@ -22,6 +22,7 @@ A page at `/welcome` that opens as a Tab each time the app starts and sends the 
 | --- | --- |
 | Switch | **Show welcome page on startup**, a `SettingSwitch` bound to `WelcomeStore.ShowOnStartup` |
 | User guide | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md")` |
+| What Huddle can do | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md")`: the feature overview, bundled in the same root as the guide (section 7) |
 | Set up your profile | `/settings/profile` |
 | Hire your first Team | `/teams/build`, the page **Build a team** in the Teams view opens |
 | Open a chat | `/`, the root chat |
@@ -60,7 +61,7 @@ Settings › Appearance has a **Welcome page** section: the same switch and an *
 
 ## 7. The bundled user guide
 
-- `Huddle.App.csproj` copies `docs/Huddle.UserGuide.md`, `docs/UserGuide/**/*.md` and `docs/images/**` to `UserGuide/` beside `Huddle.App.dll`, in the layout `docs/` has, for a build and a publish. The installer packages the publish folder, so it needs no change.
+- `Huddle.App.csproj` copies `docs/Huddle.UserGuide.md`, `docs/UserGuide/**/*.md` and `docs/images/**` to `UserGuide/` beside `Huddle.App.dll`, in the layout `docs/` has, for a build and a publish. The installer packages the publish folder, so it needs no change. The feature documentation (`docs/FeaturesSummary/`, without `UPDATING.md`) ships the same way, under `UserGuide/FeaturesSummary/`, with the pictures its pages link. Both are written for GitHub as well, so they use `<details>`, `<br>` and `<img>`; the Library draws those on this root only (ADR-0028, `MarkdownRenderer.ShippedPages.cs`), and any other HTML stays escaped.
 - `LibraryRootStore` adds the root `user-guide` (**User guide**, kind `UserGuide`, read only) when that folder exists. It can be hidden from Settings › Library like the other built-in roots, and its id is reserved against a pinned root's slug.
 - A refusal on the guide reads "The user guide ships with Huddle and is replaced when Huddle updates, so it is read only." (`LibraryPath.ReadOnlyMessage`); Skill Sources keeps "The Skill Sources folder is read only. Ask your AI tool to change it."
 - An @-referenced guide page is labelled "user guide" in an Agent's Library documents, not as an Agent's file.
