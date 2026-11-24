@@ -80,7 +80,7 @@ internal sealed class MemoryTidyFinisher(
             FeedSourceType.MemoryTidied,
             list,
             FeedActor.Huddle,
-            true,
+            false,
             new MemoryTidiedPayload(HelperId, HelperName, list, counts.Tidied, counts.Dropped, counts.Folders, stopped, !this.EarlierPassPostedAnItem(passFolder))));
     }
 

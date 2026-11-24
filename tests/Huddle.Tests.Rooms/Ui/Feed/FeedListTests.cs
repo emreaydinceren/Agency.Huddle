@@ -50,7 +50,7 @@ public sealed class FeedListTests
         IRenderedComponent<FeedList> cut = Render(ctx, items);
 
         Assert.Equal(2, cut.FindAll(".feed-row").Count);
-        Assert.Equal("and 1 more Rooms", cut.Find("button.feed-row-more").TextContent.Trim());
+        Assert.Equal("and 1 more Room", cut.Find("button.feed-row-more").TextContent.Trim());
         Assert.Equal(2, cut.FindAll(".feed-day-heading").Count);
     }
 

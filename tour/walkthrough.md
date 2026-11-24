@@ -89,13 +89,13 @@ it by hand and Huddle picks the change up.
 ## 4. The big stuff waits for you
 
 Your team does a lot on its own, but some things are yours to decide. Everything waiting on you
-gathers in **Needs you**: a question, a mention, a Room that paused to ask before going on.
+gathers in the Feed, under **Needs you**: a question, a mention, a Room that paused to ask before going on.
 Anything that leaves the house, like paying, sending, publishing or pushing code, waits for your
 **Accept**. The team gets it ready, with its proof; you make the call.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/needs-you--cobalt-soft-dark.png">
-  <img alt="The Needs you page: three decisions, one of them a merge into main, each with Accept and Request changes" src="screens/needs-you--nordic-light.png">
+  <img alt="The Feed's Needs you list with one decision open: a merge into main, with its proof, Accept and Request changes" src="screens/needs-you--nordic-light.png">
 </picture>
 
 A Task waiting for your Accept stays there until you decide. Nothing goes ahead because you were

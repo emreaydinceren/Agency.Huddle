@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Agency.Huddle.Tests.Feed;
 
-/// <summary>Pins <see cref="FeedQueue"/>, <see cref="NullFeedPublisher"/> and <see cref="FeedEvents"/> (spec 6.2, 8).</summary>
+/// <summary>Pins <see cref="FeedQueue"/> and <see cref="FeedEvents"/> (spec 6.2, 8).</summary>
 public sealed class FeedQueueTests
 {
     /// <summary>A Post is queued as a PostCommand stamped with the clock's time at the call, not at the read.</summary>
@@ -96,21 +96,6 @@ public sealed class FeedQueueTests
         Assert.Equal(new MarkSeenCommand(7, FeedTestSupport.T0), a);
         Assert.Equal(new DismissCommand(3, FeedTestSupport.T0), b);
         Assert.Equal(new MarkTabSeenCommand(9, FeedTestSupport.T0), c);
-    }
-
-    /// <summary>The disabled publisher accepts every call and does nothing.</summary>
-    [Fact]
-    public void NullFeedPublisher_DoesNothingAndNeverThrows()
-    {
-        NullFeedPublisher publisher = new();
-
-        Exception? thrown = Record.Exception(() =>
-        {
-            publisher.Post(FeedTestSupport.TaskCreated());
-            publisher.Resolve("GRO-1", FeedSourceType.TaskNeedsYou);
-        });
-
-        Assert.Null(thrown);
     }
 
     /// <summary>The events hub delivers to subscribers and tolerates having none.</summary>

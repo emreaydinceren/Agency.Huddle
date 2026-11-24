@@ -1,6 +1,6 @@
 # Needs You
 
-Prove, in a real browser, that the Needs You card in the sidebar lists a Room while it waits on the Human and stops listing it only when the Human posts there or dismisses it; that opening a Room does not clear it; that dismissing never answers the Question or Form behind it; and that a restart rebuilds the Mention reason from the Transcripts. The automated suite proves the tracker's rules against real events and the two components in bUnit; this page proves what only a browser shows: the card's place and look in the sidebar, the hover-revealed ✕, and the restart. The design is [the Needs You spec](../../Huddle.NeedsYou-Specifications.md) and [ADR-0050](../../adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md).
+Prove, in a real browser, that the `Rooms waiting on you` card in the sidebar lists a Room while it waits on the Human and stops listing it only when the Human posts there or dismisses it; that opening a Room does not clear it; that dismissing never answers the Question or Form behind it; and that a restart rebuilds the Mention reason from the Transcripts. The automated suite proves the tracker's rules against real events and the two components in bUnit; this page proves what only a browser shows: the card's place and look in the sidebar, the hover-revealed ✕, and the restart. The design is [the Needs You spec](../../Huddle.NeedsYou-Specifications.md) and [ADR-0050](../../adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md).
 
 **4 tests** · 4 free · about 0.4 hours. Written 2026-10-12; **not yet run by a person** (the same behaviour was checked once in the app against two seeded Rooms: the card, oldest-first order, Dismiss, and the Reply clearing one row).
 
@@ -47,7 +47,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Pass if — all of these**
 
 - At step 1 there is no card, and no empty box, above `Rooms`.
-- At step 4 a card titled `Needs you` with a count of `2` sits above `Rooms`, holding `Bo` first and `Ada` second (the longer wait first).
+- At step 4 a card titled `Rooms waiting on you` with a count of `2` sits above `Rooms`, holding `Bo` first and `Ada` second (the longer wait first).
 - Each row has an `@` icon, the Room's name, and a second line of the form `Bo · HH:mm` or `Ada · HH:mm`.
 
 ### NEEDSYOU-02 — Opening a Room does not clear it; posting in it does

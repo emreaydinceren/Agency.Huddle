@@ -56,7 +56,7 @@ watches: its own `work/` folder, its Teams' folders and anything you list under 
 - **Overflow notices.** A Memory folder over its limit raises a daily Feed notice, and the manager
   moves old facts into `memory/archive/`.
 - **Memory Tidy.** Once a week a Helper tidies each Agent's own Memory and Huddle-wide Memory, copying every file
-  first, and lists what it changed in one Feed Notification. See [Memory Tidy](#memory-tidy).
+  first, and lists what it changed in one Feed item. See [Memory Tidy](#memory-tidy).
 
 ## Archive what's finished
 
@@ -213,7 +213,7 @@ Memory, leaving every description as it is.
 - **Every step is checked.** Huddle refuses a change that adds a number, date, link or e-mail address the files didn't
   hold, a merge that loses one, a rewrite that makes a file longer, and a description that needn't change. A pass drops
   at most 3 files from one folder (`Team:Memory:Tidy:MaxDropsPerFolder`). A refused change is left out and listed.
-- **You get one list.** A pass that changes anything raises one Feed Notification, such as "Memory Tidy tidied 4 topic
+- **You get one list.** A pass that changes anything posts one Feed item, without ringing the bell, such as "Memory Tidy tidied 4 topic
   files and dropped 2 in 3 Memory folders". Select it to open the list of changes, the reasons and anything refused.
 - **Undoing is by hand.** Open the copy in **Memory backups** and paste its text back into the file. There is no
   **Restore** button.

@@ -308,7 +308,7 @@ internal sealed class TeamMemoryHelper(
                 FeedSourceType.TeamMemoryNotFiled,
                 "team-memory:" + proposal.Team,
                 FeedActor.Huddle,
-                true,
+                false,
                 new TeamMemoryNotFiledPayload(HelperId.Value, this.DisplayName, proposal.Team, proposal.Proposer, fact, reason)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -4,10 +4,14 @@
     The Right sidebar panel draws these rows, and so does the Feed Tab's list. Every word comes from FeedSummary, so the copy of spec 7
     is not repeated here. The row never shows Message text.
 *@
+@using Agency.Huddle.App.Avatars
 @using Agency.Huddle.App.Feed
 @using Agency.Huddle.App.Library
+@using Agency.Huddle.App.Profile
 @using Agency.Huddle.App.Tabs
 @inject TimeProvider Clock
+@inject AvatarStore Avatars
+@inject IHumanIdentity Human
 @inject TabService Tabs
 @inject NavigationManager Navigation
 @inject LibraryPathResolver LibraryResolver
@@ -51,7 +55,7 @@ else
                     @if (this.Group.More > 0)
                     {
                         @(" ")
-                        <button type="button" class="feed-row-more" @onclick="this.Expand" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@($"and {this.Group.More} more {FeedSummary.NounOf(this.Group.Lead.SourceType)}")</button>
+                        <button type="button" class="feed-row-more" @onclick="this.Expand" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@FeedSummary.MoreOf(this.Group.Lead.SourceType, this.Group.More)</button>
                     }
                 }
             </div>
@@ -122,6 +126,8 @@ else
 
     private string ActorName => this.Group.Lead.Actor.Kind == FeedActorKind.Human ? "You" : this.Group.Lead.Actor.Name;
 
+    private string AvatarOwner => FeedCardText.AvatarOwner(this.Group.Lead.Actor, this.Human.Name);
+
     private string RowClass =>
         "feed-row hover-reveal-row"
         + (this.IsNotification && !this.Group.AnyUnresolved ? " feed-row-resolved" : string.Empty)
@@ -151,15 +157,17 @@ else
         {
             case FeedActorKind.Agent:
                 builder.OpenComponent<ProfileAvatar>(0);
-                builder.AddComponentParameter(1, nameof(ProfileAvatar.Name), actor.Name);
-                builder.AddComponentParameter(2, nameof(ProfileAvatar.Size), Size.Small);
-                builder.AddComponentParameter(3, nameof(ProfileAvatar.Team), FeedSummary.TeamOf(this.Group.Lead.Payload) is { Length: > 0 } team ? team : null);
+                builder.AddComponentParameter(1, nameof(ProfileAvatar.Name), this.AvatarOwner);
+                builder.AddComponentParameter(2, nameof(ProfileAvatar.Avatar), this.Avatars.Get(this.AvatarOwner));
+                builder.AddComponentParameter(3, nameof(ProfileAvatar.Size), Size.Small);
+                builder.AddComponentParameter(4, nameof(ProfileAvatar.Team), FeedSummary.TeamOf(this.Group.Lead.Payload) is { Length: > 0 } team ? team : null);
                 builder.CloseComponent();
                 break;
             case FeedActorKind.Human:
                 builder.OpenComponent<AgentAvatar>(0);
-                builder.AddComponentParameter(1, nameof(AgentAvatar.Name), this.ActorName);
-                builder.AddComponentParameter(2, nameof(AgentAvatar.Size), Size.Small);
+                builder.AddComponentParameter(1, nameof(AgentAvatar.Name), this.AvatarOwner);
+                builder.AddComponentParameter(2, nameof(AgentAvatar.Avatar), this.Avatars.Get(this.AvatarOwner));
+                builder.AddComponentParameter(3, nameof(AgentAvatar.Size), Size.Small);
                 builder.CloseComponent();
                 break;
             default:
@@ -180,7 +188,7 @@ else
         }
     };
 
-    /// <summary>The address the row opens: the first reference chip of the lead's line, or <see langword="null"/> when it has none.</summary>
+    /// <summary>The address the row opens: the first reference chip of the lead's line, the Needs you list for a spend cap, or <see langword="null"/> when it has none.</summary>
     private string? TargetAddress()
     {
         FeedSegment? reference = this.Line.Segments.FirstOrDefault(static segment => segment.Kind is FeedSegmentKind.Task or FeedSegmentKind.Room or FeedSegmentKind.Document or FeedSegmentKind.Helper);
@@ -190,7 +198,7 @@ else
             FeedSegmentKind.Room => "/rooms/" + reference.TargetId,
             FeedSegmentKind.Document => FeedTarget.DocumentAddress(this.LibraryResolver, reference.TargetId),
             FeedSegmentKind.Helper => FeedTarget.HelperAddress(reference.TargetId ?? string.Empty),
-            _ => null,
+            _ => FeedTarget.Of(this.Group.Lead) is { Kind: FeedTargetKind.SpendCap } cap ? cap.Address(this.LibraryResolver) : null,
         };
     }
 

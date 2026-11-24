@@ -1,9 +1,12 @@
+using Agency.Huddle.App.Avatars;
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Profile;
 using Agency.Huddle.App.Tabs;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Library;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -43,6 +46,9 @@ internal static class FeedTestData
         ctx.Services.AddSingleton<ITaskReferenceResolver>(tasks ?? new FakeTaskReferenceResolver());
         ctx.Services.AddSingleton(library.Resolver);
         ctx.Services.AddSingleton<TabService>();
+        ctx.Services.AddSingleton<IHumanIdentity>(new AliasedHumanIdentity("You"));
+        ctx.Services.AddSingleton(static _ => new TempDataDir());
+        ctx.Services.AddSingleton(static provider => new AvatarStore(provider.GetRequiredService<TempDataDir>().Options(), NullLogger<AvatarStore>.Instance));
         return ctx;
     }
 }

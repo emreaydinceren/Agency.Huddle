@@ -66,7 +66,7 @@ catalog tables, and [wireframes.md](wireframes.md) names every screen container.
 
 ### Activity bar and Sidebar
 
-![The Activity bar of Team buttons and view icons on the left, beside the Sidebar with Needs you, the Group by switch and the room list](../images/components/shell-activity-bar-sidebar.png)
+![The Activity bar of Team buttons and view icons on the left, beside the Sidebar with Rooms waiting on you, the Group by switch and the room list](../images/components/shell-activity-bar-sidebar.png)
 
 | | |
 | --- | --- |
@@ -261,7 +261,7 @@ chips in `Components/Feed/`.
 
 ### Segmented control
 
-![The Feed header: a Feed title with a green Live chip, a Read-only note, then an All and Needs you 9 switch and a team select](../images/components/feed-header-segmented-control.png)
+![The Feed header: a Feed title with a green Live chip, a note that you can decide here, then an All and Needs you 12 switch and a team select](../images/components/feed-header-segmented-control.png)
 
 ![The Tasks toolbar: a List and Kanban switch, open and need-you counts, a New task button and a menu](../images/components/tasks-toolbar.png)
 
@@ -309,8 +309,7 @@ wave 2 (B2, 2026-11-18); convention rule CV15 counts a raw `MudButton` anywhere 
 
 Two danger roles because a trigger and its confirm look different (`Q-B2-2`): a `Danger` flag on
 the other roles would allow an Outlined Error, which is gone. A Warning button is gone too: the
-Feed's Review in Needs You is `Secondary` with its warning icon, and the Skills update that
-replaces local edits is `Danger`.
+Skills update that replaces local edits is `Danger`.
 
 How the 136 per-site `Class` values split (measured before the move): 127 sites carry only hooks for tests and
 scripts, with no rule or a layout-only one (`feed-show-more`, `library-document-save`, `role-card-add` and
@@ -1208,8 +1207,8 @@ The screenshots do not cover:
 
 - **Cards an Agent puts in the transcript** (`ProposalCard`, `QuestionCard`, `ElicitationCard`,
   `RetroProposalCard`, `SprintProposalCard`, drawn with `AgentCard`). They need a live Agent turn.
-- **The decision card on its own page** (`NeedsYouPage`) and `TaskDecisionDialog`. In the seed, the
-  Needs you page lists only two Rooms, so the card is shown inside the Task detail instead.
+- **The decision card on an expanded Feed card** (`F11e`) and `TaskDecisionDialog`. The card is shown
+  inside the Task detail instead.
 - **Dark theme and the other skins**, and narrow or phone layouts.
 - **Hover, focus and error states** except where noted: the hover menu and the delete confirm.
 - Dialogs not opened: `RoleFormDialog`, `DuplicateTeamDialog`, `FieldsDialog`, `FolderPickerDialog`,

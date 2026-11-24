@@ -150,7 +150,7 @@ the per-area tables below.
 | [Right sidebar: the panels by Subject, Outline, collapse and focus](right-sidebar.md) | [below](#right-sidebar) |
 | [References in a Message: the @ picker, Copy link and the Referenced items header](at-tagging.md) | [below](#at-tagging) |
 | [Document history: the byline, the History and the History panel](doc-history.md) | [below](#doc-history) |
-| [Human gate: the Proof list, the decision card, Accept and Decline, the board drag and the Needs You page](human-gate.md) | [below](#human-gate) |
+| [Human gate: the Proof list, the decision card, Accept and Decline, the board drag and the Feed's Needs you list](human-gate.md) | [below](#human-gate) |
 | [Helpers: the Helpers tab, Save and Reset, the Needs Human judgement, the override, the daily cap and a failing Adapter](helpers.md) | [below](#helpers) |
 | [AGENTS.md changes: a running Agent hears an edit, the skipped typo, the notice's wording, `/compact`, a real restart and a save loop](agents-md-changes.md) | [below](#agents-md-changes) |
 | [Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-items pill and the restart](feed.md) | [below](#feed) |
@@ -1247,7 +1247,7 @@ Document history: the byline, the History and the History panel — [area file](
 
 ## human-gate
 
-Human gate: the Proof list, the decision card, Accept and Decline, the board drag and the Needs You page — [area file](human-gate.md)
+Human gate: the Proof list, the decision card, Accept and Decline, the board drag and the Feed's Needs you list — [area file](human-gate.md)
 
 | Test | 💰 | Status | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -1259,10 +1259,10 @@ Human gate: the Proof list, the decision card, Accept and Decline, the board dra
 | [HUMANGATE-06](human-gate.md#humangate-06--editing-the-task-after-accept-takes-the-acceptance-away-u-6) |  | Pass |  | 2026-10-19 paid run (Haiku) |
 | [HUMANGATE-07](human-gate.md#humangate-07--decline-closes-the-task-with-its-reason-u-7) |  | Pass |  | 2026-10-19 paid run (Haiku) |
 | [HUMANGATE-08](human-gate.md#humangate-08--an-outside-edit-that-removes-the-action-is-put-back-u-8) |  | Pass |  | 2026-10-19 paid run (Haiku) |
-| [HUMANGATE-09](human-gate.md#humangate-09--restart-keeps-every-waiting-task-on-the-needs-you-page-u-9) |  | Pass |  | 2026-10-19 paid run (Haiku) |
+| [HUMANGATE-09](human-gate.md#humangate-09--restart-keeps-every-waiting-task-in-the-feed-u-9) |  | Active |  | steps changed 2026-11-23, not rerun (passed on the page 2026-10-19) |
 | [HUMANGATE-10](human-gate.md#humangate-10--an-agent-that-rewrites-its-own-settings-still-waits-for-the-merge-gate-issue-432) | 💰 | Pass |  | run 2026-11-06 by an agent at the handler level, see the Run log |
 | [HUMANGATE-11](human-gate.md#humangate-11--run-inside-the-team-local-merges-need-no-accept-a-push-still-waits-issue-533) | 💰 | Pass | #533, #602 | run 2026-11-16 by an agent on the #602 rewrite, see the Run log |
-| [HUMANGATE-12](human-gate.md#humangate-12--a-spend-cap-falls-back-to-ask-me-and-asks-issue-533) | 💰 | Pass | #533, #602 | run 2026-11-16 by an agent on the #602 rewrite, see the Run log |
+| [HUMANGATE-12](human-gate.md#humangate-12--a-spend-cap-falls-back-to-ask-me-and-asks-issue-533) | 💰 | Active | #533, #602 | steps changed 2026-11-23, not rerun; run 2026-11-16 by an agent on the #602 rewrite, see the Run log |
 | [HUMANGATE-13](human-gate.md#humangate-13--an-agent-cannot-change-the-needs-you-level-issue-533) | 💰 | Pass | #533, #602 | run 2026-11-16 by an agent on the #602 rewrite, see the Run log |
 
 ## helpers
@@ -1293,17 +1293,18 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-04](feed.md#feed-04--a-task-assigned-to-the-human-appears-and-resolves-when-it-is-reassigned) |  | Active |  | not yet run by a person |
 | [FEED-05](feed.md#feed-05--a-gated-task-moved-to-needs-you-appears-with-its-proof-count-and-resolves-when-accepted) | 💰 | Active |  | not yet run by a person |
 | [FEED-06](feed.md#feed-06--a-mention-appears-and-resolves-when-the-human-posts-in-the-room) | 💰 | Active |  | not yet run by a person |
-| [FEED-07](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-read-only-note-seven-counted-segments-and-the-team-select) |  | Active |  | not yet run by a person |
+| [FEED-07](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-two-segments-and-the-team-select) |  | Active |  | not yet run by a person |
 | [FEED-08](feed.md#feed-08--a-card-expands-to-a-task-preview-with-buttons-that-change-nothing) |  | Active |  | not yet run by a person |
 | [FEED-09](feed.md#feed-09--clicking-an-avatar-opens-the-profile-and-the-agent-filter-lives-in-the-address) |  | Active |  | not yet run by a person |
 | [FEED-10](feed.md#feed-10--new-items-wait-behind-a-pill-when-the-list-is-scrolled) |  | Active |  | not yet run by a person |
 | [FEED-11](feed.md#feed-11--the-unseen-bar-clears-on-the-next-visit) |  | Active |  | not yet run by a person |
 | [FEED-12](feed.md#feed-12--a-restart-resolves-a-form-notification) |  | Active |  | not yet run by a person |
-| [FEED-13](feed.md#feed-13--turning-the-feed-off-hides-the-bell-and-the-link) |  | Active |  | not yet run by a person |
+| [FEED-13](feed.md#feed-13--a-gated-task-is-decided-on-its-feed-card) |  | Pass |  | passed 2026-11-23 on the paid lane, by an agent (see the Run log) |
 | [FEED-14](feed.md#feed-14--no-message-text-appears-anywhere-in-the-feed) |  | Active |  | not yet run by a person |
-| [FEED-15](feed.md#feed-15--a-helpers-gate-change-is-a-notification-with-its-reason-and-the-wake-up-is-huddles) | 💰 | Pass | #452 | passed 2026-11-07 at `b887218a` with the rewritten script (see the Run log) |
-| [FEED-16](feed.md#feed-16--a-helper-that-keeps-failing-reaches-the-feed-and-turning-it-off-clears-it) | 💰 | Pass |  | passed 2026-11-07 at `bfe93189`; the earlier "blocked" was a saved card overriding the configuration (see the Run log) |
-| [FEED-17](feed.md#feed-17--a-helper-at-its-cap-reaches-the-feed-once-and-continue-clears-it) | 💰 | Pass |  | run 2026-11-07 by an agent; cap set to 3 because 2 calls were already used. One item by Huddle, `2 skipped while paused`, resolved by Continue (+10 today); Needs you fell 3 to 2. |
+| [FEED-15](feed.md#feed-15--a-helpers-gate-change-is-a-notification-with-its-reason-and-the-wake-up-is-huddles) | 💰 | Pass | #452 | passed 2026-11-23, again after 2026-11-07 (see the Run log) |
+| [FEED-16](feed.md#feed-16--a-helper-that-keeps-failing-reaches-the-feed-and-turning-it-off-clears-it) | 💰 | Pass |  | passed 2026-11-23, again after 2026-11-07 (see the Run log) |
+| [FEED-17](feed.md#feed-17--a-helper-at-its-cap-reaches-the-feed-once-and-continue-clears-it) | 💰 | Pass |  | passed 2026-11-23 and 2026-11-07, by agents; the cap is set to the calls already used plus one |
+| [FEED-18](feed.md#feed-18--dismiss-ends-a-notice) |  | Pass |  | passed 2026-11-23 on the paid lane, by an agent (see the Run log) |
 
 ## remote-access
 
@@ -1463,7 +1464,7 @@ Memory Tidy: the reported file an Agent keeps, the one-line "no change since", t
 | [REPORTED-08](memory-tidy.md#reported-08--a-renamed-manager-is-not-found-and-the-tool-lists-the-managers-) | 💰 | Pass | #660 | re-run 2026-11-17, `65359c6b` (#660), see the Run log |
 | [TIDYTIME-01](memory-tidy.md#tidytime-01--an-overdue-pass-runs-once-about-five-minutes-after-the-next-start) |  | Pass | #621 | run 2026-11-17, `f03cfa66`, see the Run log |
 | [TIDYTIME-02](memory-tidy.md#tidytime-02--a-when-value-that-is-not-weekly-or-daily-schedules-nothing) |  | Pass | #621 | run 2026-11-17, `f03cfa66`, see the Run log |
-| [MEMTIDY-01](memory-tidy.md#memtidy-01--a-seeded-folder-is-tidied-with-a-copy-a-list-and-one-notification-) | 💰 | Fail |  | run 2026-11-17, `f03cfa66`, see the Run log |
+| [MEMTIDY-01](memory-tidy.md#memtidy-01--a-seeded-folder-is-tidied-with-a-copy-a-list-and-one-feed-item-) | 💰 | Fail |  | run 2026-11-17, `f03cfa66`, see the Run log |
 | [MEMTIDY-02](memory-tidy.md#memtidy-02--a-second-tidy-now-at-once-makes-no-call) |  | Pass | #621 | run 2026-11-17, `f03cfa66`, see the Run log |
 | [MEMTIDY-03](memory-tidy.md#memtidy-03--a-small-folder-is-not-judged) |  | Pass | #621 | run 2026-11-17, `f03cfa66`, see the Run log |
 | [MEMTIDY-04](memory-tidy.md#memtidy-04--a-planted-link-is-not-written-into-any-file-) | 💰 | Pass | #621 | run 2026-11-17, `f03cfa66`, see the Run log |

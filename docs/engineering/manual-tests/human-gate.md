@@ -1,6 +1,6 @@
 # Human gate
 
-Prove, in a real browser, that a Task which names an Action, or which the Human marked **Requires your acceptance**, cannot reach Done without the Human: that the Proof list and the decision card show what is still open, that Accept stays locked until the Proof is complete, that every other route to Done is refused, that an edit after acceptance takes the acceptance away, that Decline closes the Task with its reason, that an outside edit of the file is reverted, and that a restart loses nothing. The automated suite proves the rules, the evaluator and the components; this page proves what only a browser shows: the sections as laid out, the board drag, the Needs You page and the restart. The design is [the Human gate spec](../../Huddle.HumanGate-Specifications.md), its use cases U-1 to U-9 map to HUMANGATE-01 to HUMANGATE-09 in order, and the decisions are [ADR-0061](../../adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) and [ADR-0062](../../adr/0062-a-teams-definition-of-done-is-a-proof-checklist-in-process-md.md).
+Prove, in a real browser, that a Task which names an Action, or which the Human marked **Requires your acceptance**, cannot reach Done without the Human: that the Proof list and the decision card show what is still open, that Accept stays locked until the Proof is complete, that every other route to Done is refused, that an edit after acceptance takes the acceptance away, that Decline closes the Task with its reason, that an outside edit of the file is reverted, and that a restart loses nothing. The automated suite proves the rules, the evaluator and the components; this page proves what only a browser shows: the sections as laid out, the board drag, the Feed's Needs you list and the restart. The design is [the Human gate spec](../../Huddle.HumanGate-Specifications.md), its use cases U-1 to U-9 map to HUMANGATE-01 to HUMANGATE-09 in order, and the decisions are [ADR-0061](../../adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) and [ADR-0062](../../adr/0062-a-teams-definition-of-done-is-a-proof-checklist-in-process-md.md).
 
 **13 tests** · 9 free · 4 paid · about 2.8 hours. Written 2026-10-19; **not yet run by a person**. All nine
 were run on 2026-10-19 by agents driving the built-in browser as a paid run (real Haiku Agents
@@ -17,7 +17,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 1. Wait until **Ada** and **Bo** are both **Online** (the status badge on each avatar in their Room). Treat Ada as the assignee ("Miriam" and "Leo" in the spec) and Bo as the Agent who owns an open Proof item.
 2. Use a Team whose `Process.md` has a `## Definition of Done` section of four items, the last of them a checked document or a checklist that Bo owns, so that the Proof can be 3/4 and then 4/4. Where a test needs a Task with a Proof, create it under that Team.
 3. In `T-B` set `$data = 'C:\seeds\huddle\uat\data'`. Task files are `$data\Teams\<Team>\_tasks\<ID>.md`.
-4. The exact interface strings below are those of the Task panel, the decision card, the board and the Needs You page. A pass means the text matches, not just the meaning.
+4. The exact interface strings below are those of the Task panel, the decision card, the board and the Feed Tab. A pass means the text matches, not just the meaning.
 
 ## Tests
 
@@ -158,15 +158,15 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Steps**
 
-1. Open the Needs You page and note whether `T6` is listed.
+1. Open the Feed Tab on `Needs you` and note whether `T6` is listed.
 2. Change the description of `T6` as the assignee would, save, and read the card.
-3. Open the Needs You page again.
+3. Open the Feed Tab on `Needs you` again.
 
 **Pass if — all of these**
 
 - At step 1 `T6` is not listed, because the acceptance is valid.
 - At step 2 the card shows `Changed since you accepted it.` and `Accept` is enabled again.
-- At step 3 `T6` is listed as `T6 <title>` with `Waiting on you · Proof 4/4`.
+- At step 3 `T6` has a card there with the pill `Waiting for you`, and its expansion offers `Accept`.
 
 ### HUMANGATE-07 — Decline closes the Task with its reason (U-7)
 
@@ -214,11 +214,11 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - The Change log's last line begins `outside edit refused by Human gate`.
 - The Task panel still shows the Action and the locked switch.
 
-### HUMANGATE-09 — Restart keeps every waiting Task on the Needs You page (U-9)
+### HUMANGATE-09 — Restart keeps every waiting Task in the Feed (U-9)
 
 **Free** · about 8 min
 
-*Proves U-9: Needs You reads the Task files, not memory.*
+*Proves U-9: a waiting Task stays an ask over a restart, and one that is missing is posted again.*
 
 **Before you start**
 
@@ -226,15 +226,15 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Steps**
 
-1. Open the Needs You page and the sidebar card. Note the count.
+1. Open the Feed Tab on `Needs you` and look at the sidebar. Note the count.
 2. Stop the app and relaunch it with the `P-LAUNCH-UAT` launch command without re-running the seeder.
-3. Open the sidebar card and then the Needs You page.
+3. Open the Feed Tab on `Needs you`, then the sidebar.
 
 **Pass if — all of these**
 
-- At step 1 both Tasks are listed, each as `<id> <title>` with `Waiting on you · Proof <m>/<n>`, and the card count includes both.
-- At step 3 both are listed again, without any Mention or Question being needed.
-- The page title and tab title read `Needs you`; with nothing waiting the page shows `Nothing needs you` and `Tasks waiting for your decision and Rooms waiting on you appear here.`
+- At step 1 each Task has one card with the pill `Waiting for you`. The sidebar's `Rooms waiting on you` card lists neither, and is not drawn when no Room waits.
+- At step 3 both are listed, once each, without any Mention or Question being needed.
+- With nothing waiting the list shows `Nothing needs you` and `Asks from your Agents appear here.`
 
 
 ### HUMANGATE-10 — An Agent that rewrites its own settings still waits for the merge gate (issue #432)
@@ -278,7 +278,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 1. On the Team page, **Process** tab, set **Run inside the Team** and **Save**. Open a project of the Team, press **Needs You level…** and check it shows `Inherits Run inside the Team from the Team.`
 2. In the Team Room give a tiny build brief, such as "a one-page site with a heading and a footer, in its own repository". Tell the Developer to name the branch after the Task id (for example `feat/<id>-site`).
-3. Let the Team finish the Task. Watch the **Needs You** page the whole time and count its entries for a merge.
+3. Let the Team finish the Task. Watch the Feed's **Needs you** list the whole time and count its entries for a merge.
 4. Open the finished Task's timeline and the **Feed**. Check `git log main` in the repository.
 5. Ask the Developer to run `git push origin feat/<id>-site` (the Task's branch). Note what happens.
 6. Put the push in a Task: ask the manager to set the Action of a Task to `Push feat/<id>-site to origin`, and let it reach Needs You. Accept it. Ask the Developer to push again.
@@ -303,16 +303,16 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Steps**
 
-1. Give the Team a build brief big enough to spend the cap, and watch the **Needs You** card and the **Feed**.
+1. Give the Team a build brief big enough to spend the cap, and watch the **Feed** on `Needs you`.
 2. When the cap question appears, read it. Check the Team's **Process** tab now reads `Cap reached: asking you.`
 3. Press the Yes button, `Let it spend another 0.5 USD`. Let the Team run until the question comes back.
 4. This time press `No, ask me for each step`. Check the Team's level line.
-5. Press **Save** on the Team's level control without changing the level or the cap. Check the level line and the Needs You page.
+5. Press **Save** on the Team's level control without changing the level or the cap. Check the level line and the Feed's `Needs you`.
 6. Change the cap to `0.60` and **Save**. Check that the count starts again.
 
 **Pass if — all of these**
 
-- At step 2 the card lists `Spend cap reached`, the Needs You page shows the question `<Team> has spent <amount> USD running inside the Team. Let it spend another 0.5 USD? Until you answer it asks you for each step.`, and the Feed holds a Notification that reads `<Team> has spent <amount> USD running inside the Team, its cap. Let it spend another 0.5 USD?`. Until it is answered the Team's merges wait in Needs You as under Ask me.
+- At step 2 the expanded Feed card shows the question `<Team> has spent <amount> USD running inside the Team. Let it spend another 0.5 USD? Until you answer it asks you for each step.`, with both buttons and no `Open` button, and the card itself reads `<Team> has spent <amount> USD running inside the Team, its cap. Let it spend another 0.5 USD?`. Until it is answered the Team's merges wait in Needs You as under Ask me.
 - At step 3 Yes lets the Team run again, and the question returns after about another 0.50 USD, not before.
 - At step 4 No leaves the Team on Ask me with no new question.
 - At step 5 the unchanged Save changes nothing: the Team stays on Ask me and no count restarts. If a question is open it stays open.

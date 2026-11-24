@@ -70,7 +70,7 @@ public sealed class MemoryTidyStoppedPassTests
         FeedMessage item = Assert.Single(rig.Feed.Posts);
         MemoryTidiedPayload payload = Assert.IsType<MemoryTidiedPayload>(item.Payload);
         Assert.Equal(FeedSourceType.MemoryTidied, item.SourceType);
-        Assert.True(item.Notify);
+        Assert.False(item.Notify);
         Assert.Equal((1, 0, 1, true, true), (payload.Tidied, payload.Dropped, payload.Folders, payload.Stopped, payload.First));
         Assert.Equal(list, payload.Path);
         Assert.Equal(firstList, await File.ReadAllTextAsync(list, ct));

@@ -5,7 +5,8 @@
     Agent chip when one is set, and the Team select. Every filter is a query parameter (?category=, ?agent=, ?team=), so a Tab
     that remembers its URL remembers its filter, and choosing a filter navigates the Tab. The page pages by id ("Show more"), takes
     live items through the list's "New items" pill, re-reads the counts when items arrive or change, and marks the Tab seen two seconds
-    after it was shown. It is read-only: no dismiss, no accept, no reply. When the Feed is turned off it draws only an empty state.
+    after it was shown. The cards decide: an expanded ask holds its Task decision or spend cap question and a notice its Dismiss, so
+    Needs you draws every item as its own card; nothing here shows or sends message text.
 *@
 @implements IDisposable
 @using Agency.Huddle.App.Avatars
@@ -24,65 +25,58 @@
 @inject IServiceProvider Services
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="page-reading pa-4 feed-page">
-    @if (!this.Enabled)
-    {
-        <EmptyState Title="The Feed is turned off." Text="Set Team:Feed:Enabled to turn it on." />
-    }
-    else
-    {
-        <PageHeader Title="Feed" Subtitle="What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.">
-            <TitleTrailing>
-                <span class="feed-live-wrap">
-                    <Chip T="string" Look="ChipLook.Status" Color="Color.Success" Class="feed-live-chip">
-                        <span class="feed-live-dot" aria-hidden="true"></span>Live
-                    </Chip>
-                </span>
-            </TitleTrailing>
-        </PageHeader>
+    <PageHeader Title="Feed" Subtitle="What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.">
+        <TitleTrailing>
+            <span class="feed-live-wrap">
+                <Chip T="string" Look="ChipLook.Status" Color="Color.Success" Class="feed-live-chip">
+                    <span class="feed-live-dot" aria-hidden="true"></span>Live
+                </Chip>
+            </span>
+        </TitleTrailing>
+    </PageHeader>
 
-        <div class="feed-readonly">
-            <MudIcon Icon="@Icons.Material.Outlined.Visibility" Size="Size.Small" />
-            <MudText Typo="Typo.caption" Class="feed-readonly-text"><strong>Read-only</strong> — the Feed never changes the work and never shows message text.</MudText>
+    <div class="feed-readonly">
+        <MudIcon Icon="@Icons.Material.Outlined.Visibility" Size="Size.Small" />
+        <MudText Typo="Typo.caption" Class="feed-readonly-text">You can decide here. The Feed never shows message text.</MudText>
+    </div>
+
+    <div class="feed-filter-bar">
+        <div class="feed-category-scroller">
+            <SegmentedControl T="FeedCategory" Options="this.CategoryOptions" Value="@this.category" ValueChanged="this.OnCategoryChosen" Class="feed-category-control" />
         </div>
 
-        <div class="feed-filter-bar">
-            <div class="feed-category-scroller">
-                <SegmentedControl T="FeedCategory" Options="this.CategoryOptions" Value="@this.category" ValueChanged="this.OnCategoryChosen" Class="feed-category-control" />
-            </div>
+        <div class="feed-filter-end">
+            @if (this.agent is { } name)
+            {
+                <TaskFilterChip Label="Agent" Value="@name" IsSet="true" NoMenu="true" OnClear="this.ClearAgent" Class="feed-agent-chip" />
+            }
 
-            <div class="feed-filter-end">
-                @if (this.agent is { } name)
+            <SelectField Compact="true" T="string" Value="@(this.team ?? string.Empty)" ValueChanged="this.OnTeamChosen" DenseItems="true" Class="@("feed-team-select" + (this.team is null ? string.Empty : " feed-team-select-set"))" AriaLabel="Team">
+                <MudSelectItem T="string" Value="@string.Empty">All teams</MudSelectItem>
+                @foreach (string teamName in this.TeamNames)
                 {
-                    <TaskFilterChip Label="Agent" Value="@name" IsSet="true" NoMenu="true" OnClear="this.ClearAgent" Class="feed-agent-chip" />
+                    <MudSelectItem T="string" Value="@teamName">
+                        <TeamAvatar Team="@teamName" Avatar="this.Catalog.Find(teamName)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-icon" /> <span class="feed-team-option-name">@teamName</span>
+                    </MudSelectItem>
                 }
-
-                <SelectField Compact="true" T="string" Value="@(this.team ?? string.Empty)" ValueChanged="this.OnTeamChosen" DenseItems="true" Class="@("feed-team-select" + (this.team is null ? string.Empty : " feed-team-select-set"))" AriaLabel="Team">
-                    <MudSelectItem T="string" Value="@string.Empty">All teams</MudSelectItem>
-                    @foreach (string teamName in this.TeamNames)
-                    {
-                        <MudSelectItem T="string" Value="@teamName">
-                            <TeamAvatar Team="@teamName" Avatar="this.Catalog.Find(teamName)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-icon" /> <span class="feed-team-option-name">@teamName</span>
-                        </MudSelectItem>
-                    }
-                </SelectField>
-            </div>
+            </SelectField>
         </div>
+    </div>
 
-        @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
-        {
-            <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
-        }
+    @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
+    {
+        <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
+    }
 
-        <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" TabSeenUpTo="this.tabSeenUpTo" />
+    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" />
 
-        @if (this.Pager.HasMore)
-        {
-            <ActionButton Role="ButtonRole.Secondary" Class="feed-show-more" OnClick="this.ShowMore">Show more</ActionButton>
-        }
-        else if (this.Pager.Items.Count > 0)
-        {
-            <p class="feed-end">Older entries stay in the Feed. It remembers that you were asked, when, and how it was handled, even after a restart.</p>
-        }
+    @if (this.Pager.HasMore)
+    {
+        <ActionButton Role="ButtonRole.Secondary" Class="feed-show-more" OnClick="this.ShowMore">Show more</ActionButton>
+    }
+    else if (this.Pager.Items.Count > 0)
+    {
+        <p class="feed-end">Older entries stay in the Feed. It remembers that you were asked, when, and how it was handled, even after a restart.</p>
     }
 </MudContainer>
 
@@ -95,7 +89,6 @@
     private FeedCounts counts = new(0, 0, 0, 0, 0, 0, 0);
     private FeedList? list;
     private ITimer? seenTimer;
-    private bool subscribed;
     private long tabSeenUpTo;
 
     /// <summary>The Category segments; only Needs you carries a count, the one number that asks something of the Human.</summary>
@@ -122,8 +115,6 @@
     public string? Team { get; set; }
 
     private FeedPager Pager => this.pager ??= new FeedPager(this.Store, this.PageSize);
-
-    private bool Enabled => this.Options.Value.Feed.Enabled;
 
     private int PageSize => Math.Max(1, this.Options.Value.Feed.PageSize);
 
@@ -180,26 +171,15 @@
     /// <summary>Reads the Tab-seen mark once, so the cards above it keep their unseen bar while the page is open, then listens for Feed changes.</summary>
     protected override void OnInitialized()
     {
-        if (!this.Enabled)
-        {
-            return;
-        }
-
         this.tabSeenUpTo = this.Store.TabSeenUpTo();
         this.Events.ItemsAdded += this.OnItemsAdded;
         this.Events.ItemsChanged += this.OnItemsChanged;
         this.Catalog.Changed += this.OnCatalogChanged;
-        this.subscribed = true;
     }
 
     /// <summary>Loads the first page again whenever the address names a different filter.</summary>
     protected override void OnParametersSet()
     {
-        if (!this.Enabled)
-        {
-            return;
-        }
-
         // Inside a Tab the Tab's own address is the filter. The parameters cannot say "removed": a parameter missing from the new
         // address is simply not supplied, so the component keeps the old value (choosing All, or clearing the Agent, did nothing).
         (string? wantedCategory, string? wantedAgent, string? wantedTeam) = this.Page is { } page
@@ -225,7 +205,7 @@
     /// <param name="firstRender">Whether this is the first render.</param>
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender && this.Enabled)
+        if (firstRender)
         {
             this.seenTimer = this.Clock.CreateTimer(this.MarkTabSeen, null, TimeSpan.FromSeconds(2), Timeout.InfiniteTimeSpan);
         }
@@ -234,13 +214,9 @@
     /// <summary>Unsubscribes from the Feed hub and the Team catalog and stops the timer.</summary>
     public void Dispose()
     {
-        if (this.subscribed)
-        {
-            this.Events.ItemsAdded -= this.OnItemsAdded;
-            this.Events.ItemsChanged -= this.OnItemsChanged;
-            this.Catalog.Changed -= this.OnCatalogChanged;
-        }
-
+        this.Events.ItemsAdded -= this.OnItemsAdded;
+        this.Events.ItemsChanged -= this.OnItemsChanged;
+        this.Catalog.Changed -= this.OnCatalogChanged;
         this.seenTimer?.Dispose();
     }
 

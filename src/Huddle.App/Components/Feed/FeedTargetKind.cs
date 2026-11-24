@@ -20,4 +20,7 @@ internal enum FeedTargetKind
 
     /// <summary>A paired device or pairing request, opened on Settings > Remote access.</summary>
     Device,
+
+    /// <summary>A spend cap question, answered on its card in the Feed's Needs you list.</summary>
+    SpendCap,
 }

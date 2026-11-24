@@ -12,13 +12,14 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## See what's waiting on you
 
-The **Needs you** card in the sidebar and the **Needs you** page list:
+The **Feed**'s **Needs you** list holds everything waiting on you, and you decide on its cards:
 
 - Rooms with an unanswered mention, an open question or form, a spent Budget, or a Job for you.
 - Tasks waiting for your decision.
 - A question from a Team that reached its spend cap.
+- A Task assigned to you, a Request only you can confirm, and the other [Notifications](feed-and-notifications.md#what-rings-the-bell).
 
-A Room leaves the list when you post or press ✓.
+The **Rooms waiting on you** card in the sidebar lists the Rooms too. A Room leaves the card when you post or press ×.
 
 ## Decide before work leaves the Team
 
@@ -67,7 +68,7 @@ Adapter, Model, Effort and cap.
 
 ## In more detail
 
-### How the Needs you list works
+### How the Rooms waiting on you card works
 
 Rooms are listed longest wait first, and each row shows who asked and when.
 
@@ -75,15 +76,15 @@ Rooms are listed longest wait first, and each row shows who asked and when.
 | --- | --- |
 | Open the Room | It stays listed, so you can read now and come back |
 | Post in the Room | It leaves the list |
-| Press ✓ | It hides until something new makes it wait. The Question or Form behind it stays unanswered |
+| Press × | It hides until something new makes it wait. The Question or Form behind it stays unanswered |
 | Press **Continue** on a paused Room | Only the paused reason clears |
 
 After a restart, Rooms with an unanswered mention in the last 50 Messages are listed again. A Question an Agent
 asked that is still waiting is listed again too, with its card still in the Room. A waiting Form is gone, and so
-is any ✓ you pressed.
+is any × you pressed.
 
-Task rows show their progress, such as "Waiting on you · Proof 4/4". They have no ✓, leave only when you decide
-or the status changes, and survive restarts because they are read from the Task files.
+Tasks to decide are in the Feed's **Needs you**, not on this card. They leave only when you decide or the status
+changes, and after a restart any that is missing from the Feed is posted again.
 
 ### What gets gated
 
@@ -107,7 +108,7 @@ Any push, any Task Action marked **Requires your acceptance**, and every connect
   one above. A line under the control says which level is in force and where it comes from.
 - **Only you set it.** An Agent, a Helper or a retro proposal can't change it.
 - **Spend cap (USD).** Optional, beside **Run inside the Team**. When the scope has spent that much running inside the
-  Team, it falls back to **Ask me** and asks you here and in the Feed: **Let it spend another** that amount, or **No, ask
+  Team, it falls back to **Ask me** and asks you here and in the Feed's **Needs you**: **Let it spend another** that amount, or **No, ask
   me for each step**. Yes allows one more cap. No keeps it on **Ask me** until you change the level or the cap.
 - **What you see afterwards.** A step that went ahead appears in the Task's Timeline and the Feed.
 - **What it can't catch.** The level reads the command an Agent runs, so a script or an alias in a git config file can

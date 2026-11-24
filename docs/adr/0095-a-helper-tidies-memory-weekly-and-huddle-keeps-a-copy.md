@@ -111,7 +111,7 @@ They do not stop the following. Each is in [known-limits.md](../engineering/know
   process started. See [Helpers](../Huddle.Helpers-Specifications.md).
 - **New keys:** `Team:Memory:Tidy:MinFiles`, `MaxInputChars`, `MaxActions`, `MaxAnswerChars`, `MaxDropsPerFolder`, and
   `Team:Helpers:MemoryTidy:*`. See [the Engineering Guide](../Huddle.EngineeringGuide.md).
-- **A new Feed type**, `MemoryTidied` (`memory-tidied`), a Notification in the Helpers Category that opens the list.
+- **A new Feed type**, `MemoryTidied` (`memory-tidied`), in the Helpers Category, that opens the list. It was a Notification until [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) made it Activity.
 - **New Prompts:** `systemPrompt.memoryTidy`, `helper.memoryTidy.system` and `helper.memoryTidy.folder`; and
   `systemPrompt.memory` gains the optional `{{memoryTidy}}`.
 - **The Helper's card** gains an optional section, container `G9a1` in [wireframes.md](../engineering/wireframes.md).

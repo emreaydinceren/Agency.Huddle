@@ -105,12 +105,21 @@ public sealed class CssStructureTests
     {
         string text = CssText.AppCss(CssNewlines.AsIs);
 
-        foreach (Match rule in Regex.Matches(text, @"(?<sel>[^{}]*:focus-visible[^{}]*)\{(?<body>[^}]*)\}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)))
+        int focusRules = 0;
+        foreach (Match rule in Regex.Matches(text, @"(?<![^{}])(?<sel>[^{}]*)\{(?<body>[^{}]*)\}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)))
         {
+            if (!rule.Groups["sel"].Value.Contains(":focus-visible", StringComparison.Ordinal)) // contains-ok: stylesheet source text, not markup
+            {
+                continue;
+            }
+
+            focusRules++;
             string body = rule.Groups["body"].Value;
             bool accentRing = Regex.IsMatch(body, @"outline:[^;]*--mud-palette-primary\b", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
             Assert.False(accentRing, $"Accent focus ring left on '{rule.Groups["sel"].Value.Trim()}'.");
         }
+
+        Assert.True(focusRules > 0, "app.css has no ':focus-visible' rule, so the accent check examined nothing.");
     }
 
     /// <summary>

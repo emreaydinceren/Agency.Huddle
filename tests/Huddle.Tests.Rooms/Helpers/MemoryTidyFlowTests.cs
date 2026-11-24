@@ -35,7 +35,7 @@ public sealed class MemoryTidyFlowTests
         """;
 
     /// <summary>
-    /// A pass over a seeded folder merges, rewrites and describes: the files, the copies, the journal, the list, the one Notification and the History
+    /// A pass over a seeded folder merges, rewrites and describes: the files, the copies, the journal, the list, the one Activity item and the History
     /// are right, and the Agent's next Turn lists the changed and the removed files as File Changes.
     /// </summary>
     [Fact]
@@ -146,7 +146,7 @@ public sealed class MemoryTidyFlowTests
     {
         FeedMessage item = Assert.Single(rig.Feed.Posts, static post => post.SourceType == FeedSourceType.MemoryTidied);
         MemoryTidiedPayload payload = Assert.IsType<MemoryTidiedPayload>(item.Payload);
-        Assert.True(item.Notify);
+        Assert.False(item.Notify);
         Assert.Equal((3, 0, 1, false), (payload.Tidied, payload.Dropped, payload.Folders, payload.Stopped));
         Assert.Equal(MemoryTidyList.PathIn(pass), payload.Path);
         Assert.Equal(payload.Path, item.TargetKey);

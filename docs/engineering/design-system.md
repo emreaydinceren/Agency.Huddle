@@ -643,7 +643,7 @@ container's code (`S2`, `C7a`, `T3`) is in [wireframes.md](wireframes.md).
 | --- | --- | --- |
 | Top bar | `TopBar` (a `MudAppBar`) | Slots: `Search`, `Actions`. Shows the breadcrumb of the focused pane |
 | Activity bar | `ActivityBar`, 52px, in the left `MudDrawer` | A top toolbar with one button per Sidebar view (Chats, Teams, Agents, Tasks, Library): the selected one is pressed, and clicking it again collapses the Sidebar. A bottom toolbar holds Archived and Settings |
-| Sidebar | `div#sidebar-views` beside the Activity bar, 240px | Shows one view: Chats (Needs you, Rooms), Teams, Agents, Tasks or Library. Section headers are sentence case |
+| Sidebar | `div#sidebar-views` beside the Activity bar, 240px | Shows one view: Chats (Rooms waiting on you, Rooms), Teams, Agents, Tasks or Library. Section headers are sentence case |
 | Workspace | `MudMainContent.main-column` | A flex column, `overflow: hidden`, holding `TabHost` |
 | Tab groups | `TabHost` then `TabGroupPane` | One or two panes side by side, each a `TabStrip` over a `.tab-body`. The focused pane owns the URL; the other dims its active tab |
 | Page | `TabPageHost` mounts a `DynamicComponent` | Only each group's active Tab is mounted |
@@ -673,7 +673,7 @@ The sidebar's content is about 677px tall in an 890px window, so it fits one scr
 - **A section header and its rows share the lines.** The header heads its list; it is not a
   level above it.
 - **Every view starts at one top.** Its first row, a section header, a destination (Agents,
-  Library) or the Needs you card, is 16px below the view's top, and a section that follows
+  Library) or the Rooms waiting on you card, is 16px below the view's top, and a section that follows
   another in the same view is 16px below it. Every row is exactly 32px, an avatar row too, so
   rows fall on a 32px rhythm.
 - **Nesting moves a row in by exactly one step** (`--nav-step`, the slot and the gap): a
@@ -681,15 +681,15 @@ The sidebar's content is about 677px tall in an 890px window, so it fits one scr
   sets its level with `--nav-level`, never a padding of its own. A Team's Rooms and Library
   folders are level 1, and the rows inside them level 1.25; "Build a team" is a top-level action, in line with the Teams.
 - **Trailing details end on one line**, `--nav-end` inside the row's right edge: a Team's
-  member count, a Needs you time and count, a section's collapse arrow. A count gives way to
+  member count, a waiting Room's time and count, a section's collapse arrow. A count gives way to
   the row's hover "..." while the row is hovered or focused; on touch, where the button always
   shows, the count ends just before it.
-- **The selected pill is inset `--nav-inset` from the panel's sides on every row.** The Needs
-  you card's sides sit on that inset, and its rows are pulled back by the card's offset, so they
+- **The selected pill is inset `--nav-inset` from the panel's sides on every row.** The
+  Rooms waiting on you card's sides sit on that inset, and its rows are pulled back by the card's offset, so they
   keep both lines.
 - **A destination is a row, not a header.** "Agents" and "Library" are rows (13px body,
   18px icon in the leading slot); only a group with children wears the section-header style.
-- **The Needs you card is outlined in Line.** Its row is 32px: the reason icon, the Room's
+- **The Rooms waiting on you card is outlined in Line.** Its row is 32px: the reason icon, the Room's
   name, and a trailing time, like every other sidebar row.
 - **A group header is 32px like a row.** Sidebar action rows ("Show all", "New room") are 13px
   in Quiet ink.

@@ -41,6 +41,42 @@ public sealed class FeedPresentationTests
         Assert.True(off.OmitActor);
     }
 
+    /// <summary>A <c>task-needs-you</c> reads by who posted it (Feed spec §13.5): the Human's move, Huddle at startup with no actor name, or an Agent as before.</summary>
+    [Fact]
+    public void Of_TaskNeedsYou_ReadsByTheActorKind()
+    {
+        FeedItem agent = Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-1", "T", "Growth", 1, 2), true);
+
+        FeedSummaryLine byHuman = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.Human, "You") });
+        FeedSummaryLine byHuddle = FeedSummary.Of(agent with { Actor = FeedActor.Huddle });
+        FeedSummaryLine byAgent = FeedSummary.Of(agent);
+
+        Assert.Equal("moved T to Needs you", Flatten(byHuman));
+        Assert.Equal("in Growth", byHuman.Context);
+        Assert.False(byHuman.OmitActor);
+        Assert.Equal("T is waiting for your approval", Flatten(byHuddle));
+        Assert.Equal("in Growth", byHuddle.Context);
+        Assert.True(byHuddle.OmitActor);
+        Assert.Equal("stopped to wait for your approval on T", Flatten(byAgent));
+        Assert.False(byAgent.OmitActor);
+    }
+
+    /// <summary>A <c>task-needs-you</c> from an edit outside Huddle names no one, because an Agent also edits files with its own tools; a Helper keeps the Agent wording.</summary>
+    [Fact]
+    public void Of_TaskNeedsYou_OutsideHuddleNamesNoActorAndHelperReadsAsAgent()
+    {
+        FeedItem agent = Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-1", "T", "Growth", 1, 2), true);
+
+        FeedSummaryLine outside = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.OutsideHuddle, "Outside Huddle") });
+        FeedSummaryLine helper = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.Helper, "Tidy") });
+
+        Assert.Equal("T was moved to Needs you outside Huddle", Flatten(outside));
+        Assert.Equal("in Growth", outside.Context);
+        Assert.True(outside.OmitActor);
+        Assert.Equal("stopped to wait for your approval on T", Flatten(helper));
+        Assert.False(helper.OmitActor);
+    }
+
     /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>
     [Fact]
     public void Of_EachSourceType_ReadsAsTheSpecSentence()
@@ -236,13 +272,27 @@ public sealed class FeedPresentationTests
         Assert.Equal(new FeedTarget(FeedTargetKind.Helper, "NeedsHuman"), target);
         Assert.Equal(target, FeedTarget.Of(failing));
         Assert.Equal("Helpers", FeedCardText.ContextWord(FeedTargetKind.Helper));
-        Assert.Equal("Helpers", FeedSummary.NounOf(FeedSourceType.HelperPaused));
+        Assert.Equal("and 2 more Helpers", FeedSummary.MoreOf(FeedSourceType.HelperPaused, 2));
         Assert.Equal("/settings/helpers#helper-NeedsHuman", FeedTarget.HelperAddress("NeedsHuman"));
         Assert.Null(FeedSummary.TeamOf(paused.Payload));
     }
 
+    /// <summary>A spend cap item targets its scope key as a SpendCap, opens the Feed's Needs you list and has no context word (Feed spec §13.3).</summary>
+    [Fact]
+    public void SpendCapReached_TargetsTheScope_AndOpensTheNeedsYouList()
+    {
+        FeedItem item = Item(FeedSourceType.SpendCapReached, new SpendCapReachedPayload("team:abc", "Growth", 5m, "Growth has spent 5.00 USD."), true);
+        using Agency.Huddle.Tests.Library.LibraryFileServiceFixture library = Agency.Huddle.Tests.Library.LibraryFileServiceFixture.Build();
+
+        FeedTarget target = FeedTarget.Of(item);
+
+        Assert.Equal(new FeedTarget(FeedTargetKind.SpendCap, "team:abc"), target);
+        Assert.Equal("/feed?category=needs-you", target.Address(library.Resolver));
+        Assert.Equal(string.Empty, FeedCardText.ContextWord(FeedTargetKind.SpendCap));
+    }
+
     private static FeedItem Tidied(int tidied, int dropped, int folders, bool stopped = false, bool first = false) =>
-        Item(FeedSourceType.MemoryTidied, new MemoryTidiedPayload("MemoryTidy", "Memory Tidy", "C:/data/MemoryBackups/2026-11-22/changes.md", tidied, dropped, folders, stopped, first), true);
+        Item(FeedSourceType.MemoryTidied, new MemoryTidiedPayload("MemoryTidy", "Memory Tidy", "C:/data/MemoryBackups/2026-11-22/changes.md", tidied, dropped, folders, stopped, first), false);
 
     /// <summary>Memory Tidy's item reads as the §7 sentences: plural, singular, only tidied and only dropped.</summary>
     [Theory]
@@ -274,7 +324,7 @@ public sealed class FeedPresentationTests
         Assert.Equal(StoppedLine + " " + FirstLine, FeedSummary.Of(Tidied(1, 0, 1, stopped: true, first: true)).Context);
     }
 
-    /// <summary>The item opens the pass's list as a document, sits in the Helpers Category and says Tidied in its status line.</summary>
+    /// <summary>The item opens the pass's list as a document, sits in the Helpers Category and, as Activity, has no status line.</summary>
     [Fact]
     public void MemoryTidied_TargetCategoryAndStatus()
     {
@@ -283,7 +333,7 @@ public sealed class FeedPresentationTests
         Assert.Equal(new FeedTarget(FeedTargetKind.Document, "C:/data/MemoryBackups/2026-11-22/changes.md"), FeedTarget.Of(item));
         Assert.Equal(FeedCategory.Helpers, FeedCategories.Of(FeedSourceType.MemoryTidied));
         Assert.Equal("document", FeedCardText.BadgeOf(FeedSourceType.MemoryTidied).Name);
-        Assert.StartsWith("Tidied ", FeedSummary.StatusOf(item, Utc)?.Text, StringComparison.Ordinal);
+        Assert.Null(FeedSummary.StatusOf(item, Utc));
     }
 
     /// <summary>A skipped AGENTS.md edit wears the document badge and is counted as "AGENTS.md files".</summary>
@@ -291,7 +341,27 @@ public sealed class FeedPresentationTests
     public void AgentsMdChangeSkipped_BadgeNounAndSummary()
     {
         Assert.Equal("document", FeedCardText.BadgeOf(FeedSourceType.AgentsMdChangeSkipped).Name);
-        Assert.Equal("AGENTS.md files", FeedSummary.NounOf(FeedSourceType.AgentsMdChangeSkipped));
+        Assert.Equal("and 2 more AGENTS.md files", FeedSummary.MoreOf(FeedSourceType.AgentsMdChangeSkipped, 2));
+    }
+
+    /// <summary>The "and N more" button names the noun in the singular for one and the plural for more, for every noun a group is counted in.</summary>
+    /// <param name="type">The group's source type.</param>
+    /// <param name="one">The singular noun.</param>
+    /// <param name="many">The plural noun.</param>
+    [Theory]
+    [InlineData(FeedSourceType.TaskCreated, "Task", "Tasks")]
+    [InlineData(FeedSourceType.DocumentChanged, "document", "documents")]
+    [InlineData(FeedSourceType.HelperPaused, "Helper", "Helpers")]
+    [InlineData(FeedSourceType.TeamMemoryNotFiled, "proposal", "proposals")]
+    [InlineData(FeedSourceType.AgentsMdChangeSkipped, "AGENTS.md file", "AGENTS.md files")]
+    [InlineData(FeedSourceType.MemoryTidied, "Memory Tidy list", "Memory Tidy lists")]
+    [InlineData(FeedSourceType.DevicePaired, "device", "devices")]
+    [InlineData(FeedSourceType.RoomMention, "Room", "Rooms")]
+    [InlineData(FeedSourceType.SpendCapReached, "item", "items")]
+    public void MoreOf_OneAndMany_UsesTheSingularOnlyForOne(FeedSourceType type, string one, string many)
+    {
+        Assert.Equal("and 1 more " + one, FeedSummary.MoreOf(type, 1));
+        Assert.Equal("and 2 more " + many, FeedSummary.MoreOf(type, 2));
     }
 
     /// <summary>Every badge names its meaning in words for its tooltip, and a created Task or Room says "Created".</summary>

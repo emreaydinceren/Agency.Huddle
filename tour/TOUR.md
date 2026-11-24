@@ -235,14 +235,14 @@ one Task open, with its status, owner, due date and Timeline.
 ## Beat 4: Needs you
 
 **Say:** Your team does a lot on its own, but some things are yours to decide. Everything waiting
-on you gathers in **Needs you**: a question, a mention, a Room that paused to ask before going on.
+on you gathers in the Feed, under **Needs you**: a question, a mention, a Room that paused to ask before going on.
 Anything that leaves the house, like sending, paying, publishing or merging code, waits for your
 **Accept**. The team gets it ready, with its proof; you decide.
 
 **Show:** `screens/needs-you.png`
 
-**Shows:** the Needs you page: decisions waiting, each saying what Accept will do, and the Rooms
-waiting on a reply.
+**Shows:** the Feed's Needs you list, with one decision open: a merge into main, its proof and what
+Accept will do.
 
 **If they ask:**
 

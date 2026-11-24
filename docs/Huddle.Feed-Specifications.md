@@ -1,6 +1,6 @@
 # Huddle.Feed — Design Specification (slice 1)
 
-**Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1) · **Decision record:**
+**Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1); §13 built 2026-11-23 · **Decision record:**
 [ADR-0063](adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md); sits beside
 [ADR-0050](adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md) and
 [ADR-0061](adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) without
@@ -26,6 +26,13 @@ still open are in §10.
 > [rules.md](engineering/rules.md) before editing `src/Huddle.App`, and
 > [agents/CSharpPrinciples.md](../agents/CSharpPrinciples.md) for every C# file. Nothing here
 > overrides either.
+
+---
+
+> [!NOTE]
+> **Built 2026-11-23:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) makes the
+> Feed's Needs you list the one list of asks and replaces the `/needs-you` page. §13 is its design. It amends policy 5, §3, §6.5,
+> §6.9 to §6.11, §6.13, D-2, D-9 and D-11. Where one of them disagrees with §13, §13 is what runs.
 
 ---
 
@@ -983,6 +990,151 @@ exactly one Category.
 | "Zoe changed tasks/…md +9 −0 · 3 evidence items", "Eli froze the v2.8.0 changelog" | `DocHistoryStore` with diff counts | Documents |
 | Budget lines with "80k / 80k tokens · Nadia and Vera paused", "you chose Continue 12:52" | `NeedsYouTracker` and the Budget code, with richer payloads and resolve reasons | Rooms |
 | "Vera opened a 1:1 Room with Nadia · you can observe" | `ChatService`: slice 1's `room-created` already posts it; 1b adds the 1:1 wording and "you can observe" | Rooms |
+
+---
+
+## 13. One list of asks (ADR-0104)
+
+**Status:** built 2026-11-23 (FD-20 to FD-25). **Decision record:**
+[ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md). Where this section and an earlier one
+disagree, this section wins; the earlier text is the slice as it was first built.
+
+The Feed's **Needs you** list becomes the only complete list of what waits on the Human, and the Human can decide there.
+The `/needs-you` page goes. Producers still decide, post and resolve (policy 1).
+
+### 13.1 What a Notification is
+
+Every Notification must have an ending. Each source type that is ever posted with `Notify: true` is one of two kinds:
+
+| Kind | Ends when | Source types |
+| --- | --- | --- |
+| **Ask** | Its producer calls `Resolve` | `task-needs-you`, `task-gate-on` (a Helper's), `task-assigned-to-you`, `request-awaits-you`, `gate-decision-due`, `task-wakes-paused`, `room-mention`, `room-question`, `room-form`, `room-budget`, `room-job`, `room-mention-held`, `spend-cap-reached`, `pairing-requested`, `admin-requested`, `helper-paused`, `helper-failing` |
+| **Notice** | The Human dismisses it | `job-gave-up` (the Human's own Job), `second-brain-over-cap`, `team-rename-stuck`, `builtin-agent-update-available` |
+
+- A pure `FeedSourceTypes.IsNotice(FeedSourceType)` names the notices. A test walks every source type and fails when one
+  that a producer posts as a Notification is in neither row.
+- **Dismissing a notice also resolves it:** the writer's `DismissCommand` sets `resolved_at` as well as `dismissed_at`
+  when the row's source type is a notice. Dismissing an ask sets `dismissed_at` only, as today.
+- **`memory-tidied` and `team-memory-not-filed` become Activity** (`Notify: false`). The first reverses Memory Tidy
+  D-17 (D-34). The second is already specified so ([Team Memory Helper](Huddle.TeamMemoryHelper-Specifications.md) §6.6);
+  `TeamMemoryHelper` posts `true` by mistake.
+- The Needs you condition does not change: `notify = 1 AND resolved_at IS NULL`.
+
+### 13.2 No ask goes missing
+
+- **The Human's own move.** `TaskFeedRules.For` posts `task-needs-you` whoever moved the Task. This is the one exception
+  to "no Notification for the Human's own action" (§6.5, D-11). `task-assigned-to-you` keeps its exemption.
+- **Startup.** After it resolves, each reconciler of §6.10 also posts what is missing, through the same `Post`:
+  - `TaskFeedStartup`: for each open Task where `TaskFeedRules.Holds(TaskNeedsYou, …)` is true and no unresolved
+    `task-needs-you` row exists for its id, one `task-needs-you` with the actor `FeedActor.Huddle`.
+  - `NeedsYouCaps`: for each pending question with no unresolved `spend-cap-reached` row for its scope key, one
+    `spend-cap-reached`.
+
+  Other asks are not posted again. A Mention that the tracker rebuilds is on the Rooms sidebar, and posting it would
+  bring back, at every start, each Mention the Human dismissed.
+- **Retention.** The clean-up deletes a dismissed Notification `DismissedRetentionDays` after its dismissal only when it
+  is also resolved: `notify = 1 AND resolved_at IS NOT NULL AND dismissed_at < $cutoff`.
+- **No off switch.** `FeedOptions.Enabled` goes, with `NullFeedPublisher`'s registration, the checks in `MainLayout`,
+  `NotificationsButton` and `FeedPage`, the turned-off empty state, and the Feed check in `BuiltinAgentSeeder`.
+  `NullFeedPublisher` itself goes too when no caller is left.
+
+### 13.3 Deciding on a card
+
+`FeedCard`, expanded (§6.13), gains one block between the preview and "In the Feed":
+
+| Shown when | Draws |
+| --- | --- |
+| The item is an unresolved Notification about a Task and the Task, read now, is not Closed and satisfies `TaskQuery.WaitsOnHuman` (the rule behind today's **Review in Needs you**) | `TaskDecisionCard` with the Task and its Proof from `IProofSource` |
+| The item is an unresolved `spend-cap-reached` and `NeedsYouCaps.Pending` holds its scope key | `NeedsYouCapAskCard` for that key |
+| The item is an unresolved notice | A **Dismiss** button (Quiet) in the buttons row, sending the existing `Dismiss(id)` |
+
+- **Review in Needs you** goes. **Open Task** stays the filled button, except while a decision block is drawn, when it is
+  outlined: the block's own button is the one primary.
+- While the Task block is drawn, the preview leaves out its gate sentence, which the block already says (owner, 2026-11-23).
+  The Proof list and the Helper's line stay.
+- **Fresh data.** While a block is drawn the card subscribes to `NeedsYouTaskSource.Changed` (a Task) or
+  `NeedsYouCaps.Changed` (a cap) through `RendererDispatch`, reads again on each, and unsubscribes when it collapses or is
+  disposed. `OnReload` of `TaskDecisionCard` reads the Task again. A decision made elsewhere removes the block.
+- **No grouping in Needs you.** With the Category Needs you, `FeedList` draws each item as its own card. A grouped card
+  would put a decision for one Task beside the summaries of others.
+- **Spend cap target.** `FeedTargetKind.SpendCap`, with the scope key as its id and the address
+  `/feed?category=needs-you`, so a row in the bell's panel opens the list. The card draws no Open button for it.
+- The bell's panel keeps `FeedItemRow` and decides nothing.
+- Policy 2 holds: no block shows Message text. `TaskDecisionCard` shows what it shows on the Task panel.
+
+### 13.4 The old places
+
+| Place | Change |
+| --- | --- |
+| `NeedsYouPage` | Deleted with its route |
+| `NeedsYouCard` (`S2a`) | Room rows only. The heading reads "Rooms waiting on you" and links to `/feed?category=needs-you`; the count is Rooms. The Task rows and the spend cap rows go |
+| `TasksNeedYouPill` | Links to `/feed?category=needs-you` instead of `tasks/my-tasks`. Its count and text stay |
+| `NeedsYouTaskSource` | Stays: the card's `Changed` event. `NeedsYouPage` and `NeedsYouCard` stop reading `Entries`; the property goes when no caller is left |
+| `TabKeys`, `TabIcons` | The `needs-you` entries go |
+| `NeedsYouTracker`, `NeedsYouList`, `NeedsYouPill`, the "Needs you" folders of `RoomList` and `TeamsNav`, the Needs You status | Unchanged |
+
+### 13.5 Copy
+
+| Where | Text |
+| --- | --- |
+| Read-only note, replaced | `You can decide here. The Feed never shows message text.` |
+| `task-needs-you`, actor the Human | `You moved {Task} to Needs you` · `in <Team>` |
+| `task-needs-you`, actor Huddle (startup) | `{Task} is waiting for your approval` · `in <Team>` |
+| `task-needs-you`, moved outside Huddle | `{Task} was moved to Needs you outside Huddle` · `in <Team>`. No name: an Agent also edits files with its own tools (owner, 2026-11-23) |
+| Notice, status line | unchanged per source type; after dismissal `… · done <hh:mm>` |
+| Notice button | `Dismiss` |
+| Sidebar card heading | `Rooms waiting on you` |
+
+### 13.6 Decisions
+
+| # | Decision | Alternative it beat |
+| --- | --- | --- |
+| D-28 | The Feed's Needs you list replaces the `/needs-you` page (owner, 2026-11-23). Amends D-2: the page goes, the tracker stays | Widen the page to every ask |
+| D-29 | `TaskDecisionCard` and `NeedsYouCapAskCard` are drawn in the expanded card. Amends D-9 and policy 5 | A button that opens the Task panel |
+| D-30 | Asks end by `Resolve`, notices by Dismiss | A resolver for each notice |
+| D-31 | The Human's own move into Needs You posts an ask. Amends D-11 | Keep it silent, as the page alone listed it |
+| D-32 | Startup posts missing `task-needs-you` and `spend-cap-reached` only. Amends §6.10 | Post every derivable ask; post nothing |
+| D-33 | `Team:Feed:Enabled` is removed | Hide only Activity when it is false |
+| D-34 | `memory-tidied` is Activity: nothing waits on the Human, and the item stays in the Feed (owner, 2026-11-23). Reverses Memory Tidy D-17 (owner, 2026-11-16) | A notice, counted until dismissed |
+
+### 13.7 Open decisions
+
+| # | Question | Recommendation |
+| --- | --- | --- |
+| OD-8 | An archived Room's asks: the page hid them, the Feed lists them | List them until answered or the Room is deleted. Archiving does not answer an Agent |
+| OD-9 | The sidebar card and the "Needs you" folder of the Rooms view's All grouping list the same Rooms | Keep both in this slice. The card has the ✕ and shows in the Team grouping too; decide after use |
+| OD-10 | Confirm a Request, move a refused Task and approve a device from a card | Not in this slice: each opens its own place, which shows its context |
+
+### 13.8 Testing
+
+| Area | Must pin |
+| --- | --- |
+| Source types | Every Notification type is an ask or a notice; `memory-tidied` and `team-memory-not-filed` are posted with `Notify: false` |
+| `FeedWriter` | Dismissing a notice resolves it; dismissing an ask does not |
+| Clean-up | A dismissed, unresolved ask is kept at any age; a dismissed, resolved one goes at the boundary, one second each side |
+| `TaskFeedRules` | A Human's move of a gated Task into Needs You posts; a Human's assignment to themselves does not |
+| Startup | A waiting Task and a pending cap with no open row are posted once; with an open row, dismissed or not, nothing is posted; a second start posts nothing more |
+| `FeedCard` | The decision block is drawn only while the Task waits, and leaves when it is decided elsewhere; Accept, Request changes and Decline save through `TaskService.Decide` with the card's own version; a changed Task is refused and redrawn; the cap block grants and declines; a notice's Dismiss leaves Needs you; no subscription outlives the expanded card |
+| `FeedList` | Needs you draws no groups; All still groups |
+| Old places | No page is routed at `/needs-you`; the sidebar card lists Rooms only; the pill's address |
+| No Message text | The sentinel test of §8 passes with the blocks drawn |
+
+Manual tests change in [feed.md](engineering/manual-tests/feed.md) (new cases; the turned-off case goes),
+[needs-you.md](engineering/manual-tests/needs-you.md) and [human-gate.md](engineering/manual-tests/human-gate.md) (HUMANGATE-09
+and the spend cap case read the Feed instead of the page).
+
+### 13.9 Tasks, in order, test first
+
+Each is one commit that leaves the build and the tests green. The order keeps every ask visible somewhere throughout.
+
+| # | Task | Tests |
+| --- | --- | --- |
+| FD-20 | `IsNotice`, Dismiss on a notice resolves, the two types become Activity (§13.1) | Source types, `FeedWriter` |
+| FD-21 | Retention, the Human's own move, the startup posts (§13.2) | Clean-up, `TaskFeedRules`, Startup |
+| FD-22 | Remove `Team:Feed:Enabled` (§13.2) | The turned-off tests go; the tile and the bell are always drawn |
+| FD-23 | The decision blocks, the notice's Dismiss, no grouping in Needs you, `FeedTargetKind.SpendCap` (§13.3, §13.5) | `FeedCard`, `FeedList`, No Message text |
+| FD-24 | The sidebar card, the pill, the deletions (§13.4) | Old places |
+| FD-25 | Documents: wireframes (`S1c`, `S2a`, Figure 10 removed, `F3`, `F11`), `UXDesignGuidelines.md`, `ComponentCatalog.md`, `code-map.md`, `language.md` (**Needs You**, **Notification**, **Notice**), the Engineering Guide key, the User Guide, `FeaturesSummary`, the manual tests, the tour, its README picture and `tools/tour-screenshots/capture.js`, which show the page, and `agents/scripts/css-snapshot.mjs` and `Css-Snapshot.ps1`, which open it | `Check-All.ps1` |
 
 ---
 

@@ -1,8 +1,8 @@
 # Feed
 
-Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that `Team:Feed:Enabled=false` removes the bell and the link; and that no Message text appears anywhere. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) and [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md).
+Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 
-**17 tests** · 13 free, 4 paid 💰 · about 3.1 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed); **not yet run by a person**.
+**18 tests** · 14 free, 4 paid 💰 · about 3.3 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
 
 Read [the manual test script](../manual-tests.md) first, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below.
 
@@ -13,7 +13,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 1. Wait until **Ada** and **Bo** are both **Online** (the status badge on each avatar in their Room). Two empty one-to-one Rooms, `Ada` and `Bo`, exist from that point.
 2. In `T-B` set `$data = 'C:\seeds\huddle\uat\data'`. The Feed lives in `$data\team.db`; never open it while the app runs.
 3. Find the Human's Name in **Settings → Profile**. The steps call it `<Human>`.
-4. The mock Agents cannot call Task tools or Mention you, so the free tests make a Notification in two ways. A Form: send `[elicit:one]` in the `Ada` Room and Ada puts one Form to you. A Task handed to you: create a Task on the Tasks page with no assignee, find its file with `Get-ChildItem $data -Recurse -Filter '<ID>.md'`, change its `assignee:` line to `<Human>` in an editor and save. The file edit counts as an edit made outside Huddle, so its Feed item has the outside-edit mark where an Agent's avatar would be; the Notification itself is the same. A Task you create or assign in the UI makes Activity only, never a Notification, because a Notification is never posted for the Human's own action.
+4. The mock Agents cannot call Task tools or Mention you, so the free tests make a Notification in two ways. A Form: send `[elicit:one]` in the `Ada` Room and Ada puts one Form to you. A Task handed to you: create a Task on the Tasks page with no assignee, find its file with `Get-ChildItem $data -Recurse -Filter '<ID>.md'`, change its `assignee:` line to `<Human>` in an editor and save. The file edit counts as an edit made outside Huddle, so its Feed item has the outside-edit mark where an Agent's avatar would be; the Notification itself is the same. A Task you create or assign in the UI makes Activity only, never a Notification, because a Notification is not posted for the Human's own action. The one exception is a gated Task you move to Needs You (FEED-13).
 5. The paid tests need a real Agent made with [`P-NEW-PERSONA`](common.md#p-new-persona): Name `Keeper`, Title `Keeper`, **Model** Sonnet (the owner's rule: never Haiku for a test Agent), **Effort** `low`, in a Team named `Growth` whose `Process.md` has a Definition of Done as in [the Human gate page](human-gate.md#setup). Launch them with `P-LAUNCH-PAID` instead of `P-LAUNCH-UAT`.
 6. Restarting means `P-STOP`, then the same launch command **without** re-running the seeder, so the data stays.
 7. The bell is the button labelled `Notifications` at the right of the Top Bar, just left of the Right sidebar toggle. With a count, its label reads `Notifications, <n> new`. The Feed link is the `Feed` icon at the top of the Activity bar, above Chats.
@@ -168,7 +168,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 3 the card shows no Message text, only the Room's name.
 - At step 5 the card is dimmed with a `Done` pill and has left the `Needs you` count; the bell count is lower by one.
 
-### FEED-07 — The Feed Tab header shows the Live chip, the read-only note, seven counted segments and the Team select
+### FEED-07 — The Feed Tab header shows the Live chip, the note, two segments and the Team select
 
 **Free** · about 10 min
 
@@ -189,7 +189,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Pass if — all of these**
 
 - At step 1 a Tab titled `Feed` opens and the tooltip reads `Feed`.
-- At step 2 the title reads `Feed`, a green chip with a dot reads `Live`, the subtitle reads `What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.`, and under it an eye icon and the line `Read-only — the Feed never changes the work and never shows message text.`
+- At step 2 the title reads `Feed`, a green chip with a dot reads `Live`, the subtitle reads `What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.`, and under it an eye icon and the line `You can decide here. The Feed never shows message text.`
 - At step 3 two segments read `All` (no number) and `Needs you` followed by a number, and at the right a select that shows `All teams`.
 - At step 4 the address becomes `/feed?category=needs-you`, then `/feed`, and the list changes each time with the highlighted segment following. The old `/feed?category=rooms` address shows everything, with `All` highlighted.
 - At step 5 the select lists `All teams` first, then every Team, the address gains `?team=<Team>`, and the `Needs you` count covers only that Team.
@@ -198,11 +198,11 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Free** · about 12 min
 
-*Proves D-27 and policy 5: the expansion is a read-only preview, and none of its buttons writes anything.*
+*Proves D-27: for a Task that does not wait on the Human the expansion is a read-only preview, and none of its buttons writes anything. FEED-13 is the Task that waits.*
 
 **Before you start**
 
-- A card for a Task exists in the Feed Tab (the Task from FEED-04 will do). Note the Task's status, assignee and Change log before you start.
+- A card for a Task that is not in Needs You exists in the Feed Tab (the Task from FEED-04 will do). Note the Task's status, assignee and Change log before you start.
 
 **Steps**
 
@@ -210,8 +210,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 2. Press the chevron on a different card.
 3. Press `Escape`.
 4. Expand the Task card again. Press `Open Task`, then go back to the Feed Tab.
-5. For a gated Task waiting in Needs You, expand its card and press `Review in Needs you`.
-6. Compare the Task with your notes from before step 1.
+5. Compare the Task with your notes from before step 1.
 
 **Pass if — all of these**
 
@@ -219,8 +218,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 2 the first card collapses: only one card is expanded at a time.
 - At step 3 the expanded card collapses.
 - At step 4 `Open Task` opens the Task in a Tab.
-- At step 5, where such a Task exists, `Review in Needs you` is outlined with a warning icon and opens the Needs You page on that Task. No card offers Accept, Reply, Dismiss or Decline.
-- At step 6 nothing about the Task has changed, and its Change log has no new entry.
+- The card offers no Accept, Request changes, Decline, Reply or Dismiss.
+- At step 5 nothing about the Task has changed, and its Change log has no new entry.
 
 ### FEED-09 — Clicking an avatar opens the profile, and the Agent filter lives in the address
 
@@ -316,28 +315,33 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 4 the Form card is no longer waiting above the composer (a Form does not survive a restart).
 - No new Feed item was added by the restart itself.
 
-### FEED-13 — Turning the Feed off hides the bell and the link
+### FEED-13 — A gated Task is decided on its Feed card
 
-**Free** · about 8 min
+**Free** · about 12 min
 
-*Proves `Team:Feed:Enabled`: off means no bell, no link and no page content.*
+*Proves D-28, D-29 and D-31: the Human's own move into Needs You is an ask, the decision is offered on the expanded card and nowhere it does not wait, and an open card follows a decision made elsewhere.*
 
 **Before you start**
 
-- A Feed Tab is open on `/feed`.
+- Two Tasks, `T13a` and `T13b`, assigned to Ada in a Team with no `## Definition of Done`, each with **Requires your acceptance** switched on and In Progress. Two browser windows on the app.
 
 **Steps**
 
-1. `P-STOP`. Relaunch the `P-LAUNCH-UAT` command with the extra argument `--Team:Feed:Enabled=false`, without re-running the seeder.
-2. Look at the Top Bar and at the top of the Activity bar.
-3. Open `http://localhost:5100/feed`.
-4. Stop and relaunch without the extra argument. Look again.
+1. Move `T13a` to Needs You yourself, then `T13b`. Look at the bell and open the Feed Tab on `Needs you`.
+2. Expand the `T13a` card. Read it from the preview down, and look at which button is filled.
+3. Open **More decisions** (⋮) on the card, look at its one entry and close the menu. Press the card's `Request changes` button and close the dialog with `Escape`.
+4. Press `Accept`. Look at the list, the `Needs you` count and the `Tasks need you` pill in the Top Bar.
+5. Expand the `T13b` card. In the second window open `T13b` and press `Request changes` with a reason. Look at the first window without touching it.
+6. Choose `All`. The two cards are now one; press `and 1 more Task` on it and expand the `T13a` card.
 
 **Pass if — all of these**
 
-- At step 2 there is no `Notifications` bell and no `Feed` icon.
-- At step 3 the page shows `The Feed is turned off.` and `Set Team:Feed:Enabled to turn it on.` and no header or cards. Tasks and Rooms still work.
-- At step 4 the bell and the link are back and the earlier items are still listed (turning the Feed off kept the table).
+- At step 1 each Task has a card of its own, reading `You moved` the Task `to Needs you`, and the bell counts both.
+- At step 2 under the preview are `Your decision`, what Accept will do, `Request changes` and `Accept`. `Accept` is the only filled button; `Open Task` is outlined. The sentence on what Accept will do appears once. There is no `Review in Needs you`.
+- At step 3 the entry is `Decline`, and after `Escape` the dialog is gone and the card is still expanded.
+- At step 4 the card leaves `Needs you`, the count falls by one and the Task is Done.
+- At step 5 the `T13b` card leaves `Needs you` by itself.
+- At step 6 the card has a `Done` pill, no decision and the preview's own sentence again.
 
 ### FEED-14 — No Message text appears anywhere in the Feed
 
@@ -364,7 +368,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Paid 💰** · about 15 min · one Haiku call and one short Turn
 
-*Proves Helpers in the Feed spec §5.2 and §5.6: the `task-gate-on` item a Helper causes is a Notification with the reason, the Helper mark and the Gates Category, it resolves when you turn the gate off, and the wake-up Message is posted by Huddle and leaves an unanswered Mention in Needs you.*
+*Proves Helpers in the Feed spec §5.2 and §5.6: the `task-gate-on` item a Helper causes is a Notification with the reason, and the Helper mark, it resolves when you turn the gate off, and the wake-up Message is posted by Huddle and leaves an unanswered Mention in Needs you.*
 
 **Before you start**
 
@@ -375,43 +379,43 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Steps**
 
 1. In the Growth `Keeper` chat send `Create a Task in Growth assigned to yourself: Email the pricing sheet to Globex. Then ask me which colour, writing @<Human> in your reply, and wait.` Wait 40 seconds. The Keeper's reply Mentions you after your own message, so the Mention is unanswered.
-2. Look at the bell, then open the Feed Tab on `Gates`.
-3. Read the top card: the avatar, the summary, the pill and, after expanding it, the preview.
+2. Look at the bell, then open the Feed Tab on `Needs you`.
+3. Read the top card: the avatar, the summary, the pill and, after expanding it, the preview. Read the status line of its row in the bell's panel.
 4. In the Growth `Keeper` chat read the line after the Keeper's Mention.
-5. Look at the **Needs you** card and the Feed Tab on `Needs you`.
-6. Open the Task. If it names no Action, switch `Requires your acceptance` off and Save. If the Helper also set an Action, the switch is locked on and Decline only shows once the Task waits for you: set **Status** to `Review` and Save, then choose **Decline** from the ⋮ menu on the **Your decision** card and give a reason. Look at the Feed Tab.
+5. Look at the **Rooms waiting on you** card in the sidebar and the Feed Tab on `Needs you`.
+6. Open the Task. If it names no Action, switch `Requires your acceptance` off and Save. If the Helper also set an Action, the switch is locked on and Decline only shows once the Task waits for you: set **Status** to `Needs You` and Save, then choose **Decline** from the ⋮ menu on the **Your decision** card and give a reason. Look at the Feed Tab.
 
 **Pass if — all of these**
 
-- At step 2 the bell shows a count and the card sits under `Gates` as well as under `Needs you`.
-- At step 3 the avatar is the Helper mark (a head outline), not an Agent's picture; the summary reads `Needs Human (Helper) turned on Requires your acceptance for` with a chip for the Task, or `Needs Human (Helper) set the Action "<step>" on` when the Helper named the step, followed by a reason in the same sentence; the pill reads `Waiting for you`; the status line reads `Asked <hh:mm> · you can turn it off on the Task`, or `Asked <hh:mm> · accept or decline it on the Task` with an Action; and the expanded Task preview ends with a line `Turned on by the Needs Human Helper: …` with no doubled full stop.
+- At step 2 the bell shows a count and the card is listed under `Needs you`.
+- At step 3 the avatar is the Helper mark (a head outline), not an Agent's picture; the summary reads `Needs Human (Helper) turned on Requires your acceptance for` with a chip for the Task, or `Needs Human (Helper) set the Action "<step>" on` when the Helper named the step, followed by a reason in the same sentence; the pill reads `Waiting for you`; the status line in the panel reads `Asked <hh:mm> · you can turn it off on the Task`, or `Asked <hh:mm> · accept or decline it on the Task` with an Action; and the expanded Task preview ends with a line `Turned on by the Needs Human Helper: …` with no doubled full stop.
 - At step 4 the wake-up comes after the Keeper's Mention, names `Needs Human (Helper)`, and is a muted one-line row, not a bubble, not written under your Name. If the wake-up came before the Mention, the order proves nothing: record Inconclusive and rerun with a new title.
-- At step 5 the Growth `Keeper` chat is still in **Needs you** with its Mention, and its Mention Notification is still unresolved.
-- At step 6 the card is dimmed with a `Done` pill and has left the `Needs you` count; it is still listed under `All` and `Gates`.
+- At step 5 the Growth `Keeper` chat is still on the **Rooms waiting on you** card with its Mention, and its Mention Notification is still unresolved.
+- At step 6 the card is dimmed with a `Done` pill and has left the `Needs you` count; it is still listed under `All`.
 
 ### FEED-16 — A Helper that keeps failing reaches the Feed, and turning it off clears it
 
 **Paid 💰** · about 12 min · four short Agent Turns; the Helper makes no call
 
-*Proves Helpers in the Feed spec §5.3: one `helper-failing` item at the third failure in a row, in the `Helpers` Category, linking to the card, resolved when the Helper is turned off.*
+*Proves Helpers in the Feed spec §5.3: one `helper-failing` item at the third failure in a row, linking to the card, resolved when the Helper is turned off.*
 
 **Before you start**
 
-- Set the Needs Human Adapter to `nope` exactly as [HELPERS-07](helpers.md#helpers-07--a-failure-leaves-the-task-as-saved-and-says-why-u-8-u-10) does: the configuration, a relaunch, then **Reset to defaults** on the card. Only an Agent's save is judged, so the Tasks need a real Agent (the mock cast cannot call tools). Note the `Helpers` count on the Feed Tab; an older resolved item may already be counted.
+- Set the Needs Human Adapter to `nope` exactly as [HELPERS-07](helpers.md#helpers-07--a-failure-leaves-the-task-as-saved-and-says-why-u-8-u-10) does: the configuration, a relaunch, then **Reset to defaults** on the card. Only an Agent's save is judged, so the Tasks need a real Agent (the mock cast cannot call tools). Note any older `failed` item under `All`.
 - Run HELPERS-07 first if you like: its Task is this test's first failure.
 - Afterwards relaunch without the setting and press **Reset to defaults**.
 
 **Steps**
 
 1. Ask an Agent to create three Tasks, one after another, each a minute apart, then a fourth. Wait 30 seconds after each.
-2. Look at the bell, then open the Feed Tab on `Helpers`.
-3. Read the card, expand it, and press `Open Helper settings`.
+2. Look at the bell, then open the Feed Tab on `Needs you`.
+3. Read the status line of its row in the bell's panel. Read the card, expand it, and press `Open Helper settings`.
 4. On the Needs Human card switch **On** off and press **Save**. Return to the Feed Tab.
 
 **Pass if — all of these**
 
-- After the first and second Task there is no `failed` item under `Helpers`. After the third there is one, and the fourth Task adds no second item.
-- At step 3 the card's actor is `Huddle`; the summary reads `Needs Human failed 3 times in a row` with the Helper's name as a chip, then the last error; the status line reads `Since <hh:mm> · Tasks are not being judged`; the badge is an alert mark. The expanded preview shows `Status Off`/`On`, what the Helper runs on, today's calls, and the last error with its time. `Open Helper settings` opens **Settings › Helpers** and scrolls the Needs Human card into view.
+- After the first and second Task there is no `failed` item in the Feed. After the third there is one, and the fourth Task adds no second item.
+- At step 3 the card's actor is `Huddle`; the summary reads `Needs Human failed 3 times in a row` with the Helper's name as a chip, then the last error; the status line in the panel reads `Since <hh:mm> · Tasks are not being judged`; the badge is an alert mark. The expanded preview shows `Status Off`/`On`, what the Helper runs on, today's calls, and the last error with its time. `Open Helper settings` opens **Settings › Helpers** and scrolls the Needs Human card into view.
 - At step 4 the card is dimmed with a `Done` pill and has left the `Needs you` count.
 
 ### FEED-17 — A Helper at its cap reaches the Feed once, and Continue clears it
@@ -428,10 +432,35 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 1. Ask an Agent to create a Task. Wait 30 seconds: the card shows `1 of 1 calls today`.
 2. Ask an Agent to create two more Tasks, a minute apart. Wait 30 seconds.
-3. Open the Feed Tab on `Helpers`. Read the card.
+3. Open the Feed Tab on `Needs you`. Read the card, then the status line of its row in the bell's panel.
 4. On the Needs Human card press **Continue (+10 today)**. Return to the Feed Tab.
 
 **Pass if — all of these**
 
-- At step 3 there is exactly one item, by `Huddle`, reading `paused Needs Human: its daily cap of 1 calls is reached` with the explanation that Agents' Tasks are not judged until you continue or the day ends, and the status line `Paused <hh:mm> · Continue is on the Helper's card`. The card shows `2 skipped while paused`.
+- At step 3 there is exactly one item, by `Huddle`, reading `paused Needs Human: its daily cap of 1 calls is reached` with the explanation that Agents' Tasks are not judged until you continue or the day ends, and, in the panel, the status line `Paused <hh:mm> · Continue is on the Helper's card`. The card shows `2 skipped while paused`.
 - At step 4 the item is dimmed with a `Done` pill and has left the `Needs you` count.
+
+### FEED-18 — Dismiss ends a notice
+
+**Free** · about 8 min
+
+*Proves D-30: a Notification nothing else resolves ends when the Human dismisses it, and an ask does not.*
+
+**Before you start**
+
+- A one-off Job for **You**: **Scheduled**, **New job**, **You**, Repeats **Once**, tomorrow.
+
+**Steps**
+
+1. `P-STOP`. In the Job's file set its time to two days ago. Relaunch without re-running the seeder and wait for Ada to be Online. In the `Ada` Room send `[elicit:one]` and do not answer the Form.
+2. Open the Feed Tab on `Needs you`. Expand the Job's card, then the Form's.
+3. Press `Dismiss`.
+4. Choose `All` and find the Job's card.
+5. Open the bell's panel and press the `✕` on the Form's row. Go back to the Feed Tab on `Needs you`.
+
+**Pass if — all of these**
+
+- At step 2 a card reads that the Job `did not run` with the reason, and its expansion holds `Dismiss`. The Form's expanded card has no `Dismiss`.
+- At step 3 the card leaves `Needs you` and the count falls by one.
+- At step 4 the card is dimmed with a `Done` pill.
+- At step 5 the Form is still listed: dismissing an ask hides it from the bell only.

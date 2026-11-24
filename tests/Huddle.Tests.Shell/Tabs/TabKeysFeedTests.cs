@@ -39,4 +39,15 @@ public sealed class TabKeysFeedTests
         Assert.Equal("Nova", page.Parameters["Agent"]);
         Assert.Equal("Growth Team", page.Parameters["Team"]);
     }
+
+    /// <summary>No page answers <c>/needs-you</c> any more: the Needs You page and its route are gone, the Feed's Needs you category replaces it.</summary>
+    [Fact]
+    public void Resolve_NeedsYouAddress_FindsNoPage()
+    {
+        TabPageRoutes app = new(typeof(Agency.Huddle.App.ServiceCollectionExtensions).Assembly);
+
+        TabPage? page = app.Resolve("/needs-you");
+
+        Assert.Null(page);
+    }
 }

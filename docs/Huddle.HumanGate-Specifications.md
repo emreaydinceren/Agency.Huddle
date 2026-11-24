@@ -132,10 +132,10 @@ TaskItem ── HumanGate.IsGated ── ProofEvaluator ◄── ProcessDocumen
 TaskService.Update / Create / OnOutsideEdit ── HumanGateRules.Check(change, proof, acceptance)
         │                                         │ refusal: TaskResult.GateRefused (no override)
         ▼
-TaskService.Decide(id, decision, note, baseVersion)  ◄── Task panel decision card, Needs You page
+TaskService.Decide(id, decision, note, baseVersion)  ◄── Task panel decision card, Feed card
         │ TaskChanged
         ├──► TaskTriggerService (wakes the assignee, ADR-0026; the note rides in the wake Message)
-        └──► NeedsYouTaskSource ──► NeedsYouList / NeedsYouCard / NeedsYouPage
+        └──► TaskFeedRules ──► the Feed's Needs you list (ADR-0104)
 ```
 
 New types live in `src/Huddle.App/Tasks/HumanGate/` except the Process parser addition
@@ -274,6 +274,10 @@ and its note so the Message can quote them; its §10.2 guards (no self-trigger, 
 Budget) are unchanged.
 
 ### 6.7 Needs You
+
+> [!NOTE]
+> **Built 2026-11-23:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) replaced the page below with the Feed's Needs you list, where
+> the decision card is drawn, and took the Task rows off the sidebar card ([Feed spec](Huddle.Feed-Specifications.md) §13).
 
 **Task entries.** `NeedsYouTaskSource` lists every open Task that is gated, in Needs You, and
 whose acceptance is not `Valid`, oldest first by the move into Needs You. It reads `TaskStore`'s

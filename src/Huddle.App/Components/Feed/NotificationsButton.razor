@@ -1,26 +1,21 @@
 @*
     The Top bar's bell (Feed spec 6.8, S1c): a 32px icon button with the number of Notifications not yet seen on a badge (hidden at 0,
     99+ above). Pressing it opens the Right sidebar on the Notifications panel, and pressing it again closes it; it is aria-pressed while
-    that panel shows. It re-reads the count whenever the Feed adds or changes items, and draws nothing while the Feed is off.
+    that panel shows. It re-reads the count whenever the Feed adds or changes items.
 *@
 @using Agency.Huddle.App.Components.Layout
 @using Agency.Huddle.App.Feed
 @using Agency.Huddle.App.Tabs
-@using Microsoft.Extensions.Options
 @implements IDisposable
 @inject FeedStore Store
 @inject FeedEvents Events
 @inject RightSidebarService Sidebar
-@inject IOptions<TeamOptions> Options
 
-@if (this.Options.Value.Feed.Enabled)
-{
-    <MudTooltip Text="Notifications">
-        <MudBadge Content="@this.count" Max="99" Visible="@(this.count > 0)" Overlap="true" Color="Color.Primary" Class="notifications-badge">
-            <ActionIconButton Icon="@Icons.Material.Outlined.Notifications" Label="@this.Label" Pressed="@(this.Showing)" Class="notifications-button" aria-controls="@RightSidebar.ElementId" OnClick="this.Toggle" />
-        </MudBadge>
-    </MudTooltip>
-}
+<MudTooltip Text="Notifications">
+    <MudBadge Content="@this.count" Max="99" Visible="@(this.count > 0)" Overlap="true" Color="Color.Primary" Class="notifications-badge">
+        <ActionIconButton Icon="@Icons.Material.Outlined.Notifications" Label="@this.Label" Pressed="@(this.Showing)" Class="notifications-button" aria-controls="@RightSidebar.ElementId" OnClick="this.Toggle" />
+    </MudBadge>
+</MudTooltip>
 
 @code {
     private int count;

@@ -89,6 +89,12 @@ public sealed class NeedsYouCapTests
 
         public NeedsYouLevels Levels { get; }
 
+        /// <summary>The Feed's store on the rig's data folder, where startup looks for an open row.</summary>
+        public FeedStore FeedStore => new(this.dir.Options());
+
+        /// <summary>The caps as a fresh start sees them: the same stores, nothing posted yet in this run.</summary>
+        public NeedsYouCaps Restarted(IFeedPublisher feed) => new(new NeedsYouCapStore(this.dir.Options()), this.Ids, this.Ledger, this.RoomSpend, feed);
+
         public EffectiveLevel Current => this.Levels.For(NeedsYouCapTests.Dev, null);
 
         public void Spent(string persona, decimal amount, string currency = Usd, string? roomId = null) => this.Spend.Spent(persona, amount, currency, roomId);
@@ -535,6 +541,73 @@ public sealed class NeedsYouCapTests
         Assert.True(after.CapReached);
         Assert.Single(rig.Caps.Pending);
         Assert.Single(rig.Feed.Posts);
+    }
+
+    /// <summary>After a restart a pending question with no open row is posted once, with the asked wording; a second call in the same run posts nothing more.</summary>
+    [Fact]
+    public void PostMissing_PendingQuestionWithNoOpenRow_PostsOnce()
+    {
+        using Rig rig = new();
+        _ = rig.Levels.SetTeam(Dev, NeedsYouLevel.RunInsideTheTeam, 5m);
+        rig.Spent("Nova", 5m);
+        _ = rig.Current;
+        RecordingFeedPublisher restarted = new();
+        NeedsYouCaps caps = rig.Restarted(restarted);
+
+        caps.PostMissing(rig.FeedStore);
+        caps.PostMissing(rig.FeedStore);
+
+        FeedMessage post = Assert.Single(restarted.Posts);
+        Assert.Equal(FeedSourceType.SpendCapReached, post.SourceType);
+        Assert.True(post.Notify);
+        Assert.Equal(rig.TeamKey, post.TargetKey);
+        Assert.Equal(new SpendCapReachedPayload(rig.TeamKey, Dev, 5m, AskText), post.Payload);
+    }
+
+    /// <summary>An unresolved row, dismissed or not, is the question's Notification: startup posts nothing for it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PostMissing_OpenRow_PostsNothing(bool dismissed)
+    {
+        using Rig rig = new();
+        _ = rig.Levels.SetTeam(Dev, NeedsYouLevel.RunInsideTheTeam, 5m);
+        rig.Spent("Nova", 5m);
+        _ = rig.Current;
+        FeedStore feedStore = rig.FeedStore;
+        FeedMessage posted = Assert.Single(rig.Feed.Posts);
+        FeedItem row = Assert.Single(feedStore.Apply([new PostCommand(posted, DateTimeOffset.UnixEpoch)]).Added);
+        if (dismissed)
+        {
+            _ = feedStore.Apply([new DismissCommand(row.Id, DateTimeOffset.UnixEpoch)]);
+        }
+
+        RecordingFeedPublisher restarted = new();
+        rig.Restarted(restarted).PostMissing(feedStore);
+
+        Assert.Empty(restarted.Posts);
+    }
+
+    /// <summary>A question this run already posted is not in the store yet (the writer is asynchronous), so startup must not post it twice; once answered and asked again it posts through the normal path.</summary>
+    [Fact]
+    public void PostMissing_QuestionThisRunPostedAndNotYetStored_IsNotPostedTwice()
+    {
+        using Rig rig = new();
+        _ = rig.Levels.SetTeam(Dev, NeedsYouLevel.RunInsideTheTeam, 5m);
+        rig.Spent("Nova", 5m);
+        _ = rig.Current;
+
+        rig.Caps.PostMissing(rig.FeedStore);
+        Assert.Single(rig.Feed.Posts);
+
+        Assert.True(rig.Caps.Grant(rig.TeamKey));
+        rig.Caps.PostMissing(rig.FeedStore);
+        Assert.Single(rig.Feed.Posts);
+        rig.Spent("Nova", 5m);
+        _ = rig.Current;
+        rig.Caps.PostMissing(rig.FeedStore);
+
+        Assert.Equal(2, rig.Feed.Posts.Count);
     }
 
     /// <summary>Through the Task service and the merge gate: at the cap a ready Task goes to Needs You instead of being released, and a release already written stops carrying a merge.</summary>

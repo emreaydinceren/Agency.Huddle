@@ -39,6 +39,9 @@ internal sealed class NeedsYouCaps(
 
     private readonly Lock gate = new();
 
+    /// <summary>The scope keys whose Notification this run posted; the Feed's store lags the queue, so startup reads this too.</summary>
+    private readonly HashSet<string> postedThisRun = new(StringComparer.Ordinal);
+
     /// <summary>Raised after a question opened, was answered or was cancelled, so a page can repaint. A subscriber that throws is logged and does not stop the others.</summary>
     public event Action? Changed;
 
@@ -105,6 +108,7 @@ internal sealed class NeedsYouCaps(
                 row = row with { Asked = true };
                 store.Save(row);
                 feed.Post(Notification(row, spent));
+                _ = this.postedThisRun.Add(key);
                 opened = true;
             }
         }
@@ -166,6 +170,28 @@ internal sealed class NeedsYouCaps(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         return this.Answer(key, static row => row with { Asked = false, Declined = true });
+    }
+
+    /// <summary>
+    /// Startup (Feed spec §13.2): posts a <c>spend-cap-reached</c> for each pending question that has no unresolved one in the Feed. A question
+    /// this run has already posted is skipped, because the writer is asynchronous and that post is not in the store yet.
+    /// </summary>
+    /// <param name="feedStore">Reads the unresolved Notifications.</param>
+    public void PostMissing(FeedStore feedStore)
+    {
+        ArgumentNullException.ThrowIfNull(feedStore);
+
+        lock (this.gate)
+        {
+            HashSet<string> open = new(feedStore.Unresolved(FeedSourceType.SpendCapReached).Select(static item => item.TargetKey), StringComparer.Ordinal);
+            foreach (CapRow row in store.Asked())
+            {
+                if (!open.Contains(row.Scope) && this.postedThisRun.Add(row.Scope))
+                {
+                    feed.Post(Notification(row, this.Total(row.Scope) - row.Baseline));
+                }
+            }
+        }
     }
 
     /// <summary>The scope's first-line name for a message: <c>Huddle</c>, the Team, or <c>Team / Project</c>.</summary>

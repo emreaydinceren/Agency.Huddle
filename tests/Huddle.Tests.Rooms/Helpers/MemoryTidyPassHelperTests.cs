@@ -449,9 +449,9 @@ public sealed class MemoryTidyPassHelperTests
         Assert.Contains("the copy or the write failed", list, StringComparison.Ordinal);
     }
 
-    /// <summary>A pass that changed topic files posts one <c>MemoryTidied</c> Notification with the counts and the list as its target.</summary>
+    /// <summary>A pass that changed topic files posts one <c>MemoryTidied</c> Activity item (not a Notification) with the counts and the list as its target.</summary>
     [Fact]
-    public async Task RunAsync_ChangedFiles_PostsOneNotificationWithTheCounts()
+    public async Task RunAsync_ChangedFiles_PostsOneActivityItemWithTheCounts()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TidyRig rig = Rig("Nova");
@@ -462,7 +462,7 @@ public sealed class MemoryTidyPassHelperTests
 
         FeedMessage item = Assert.Single(rig.Feed.Posts, static post => post.SourceType == FeedSourceType.MemoryTidied);
         MemoryTidiedPayload payload = Assert.IsType<MemoryTidiedPayload>(item.Payload);
-        Assert.True(item.Notify);
+        Assert.False(item.Notify);
         Assert.Equal((0, 2, 1, false), (payload.Tidied, payload.Dropped, payload.Folders, payload.Stopped));
         Assert.Equal(MemoryTidyList.PathIn(PassFolder(rig)), payload.Path);
         Assert.Equal(payload.Path, item.TargetKey);

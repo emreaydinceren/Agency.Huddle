@@ -319,8 +319,7 @@ All under the `Team:` section — `TeamOptions.cs`, `Acp/AcpOptions.cs`, `FileCh
 | `DocHistory:MaxSummaryLength` | `200` | The longest summary `log_change` accepts. |
 | (silent reply) | `NO_REPLY` | Not a key: the token an Agent ends a reply with when it has nothing to add, defined once as `SilentReply.Token`. A reply that is only the token, or ends with it, loses the token before it is posted, and the token never streams. A silent Turn posts no Message, so it spends no Room Budget. The document History Stop hook asks an Agent to finish with it after logging. |
 | `DocHistory:HumanSaveGroupWindow` | `00:05:00` | How close consecutive Human saves must be to share one row in the panel and the History. |
-| `Feed:Enabled` | `true` | Whether the Feed runs at all ([Feed spec](Huddle.Feed-Specifications.md) §6.11). `false` registers a publisher that does nothing, starts no writer and draws neither the Notifications button nor the Feed link. The `feed_events` rows stay where they are. |
-| `Feed:DismissedRetentionDays` | `30` | A dismissed Notification is deleted this many days after its dismissal. Zero or less keeps them forever. |
+| `Feed:DismissedRetentionDays` | `30` | A Notification that is both dismissed and resolved is deleted this many days after its dismissal; an open ask is never deleted by age ([Feed spec](Huddle.Feed-Specifications.md) §13.2). Zero or less keeps them forever. |
 | `Feed:ActivityRetentionDays` | `30` | An Activity item is deleted this many days after it was created. Zero or less keeps them forever. |
 | `Feed:CleanupInterval` | `01:00:00` | How often the clean-up of expired rows runs. |
 | `Feed:QueueCapacity` | `10000` | Commands waiting for the writer; beyond it new ones are dropped and logged. |

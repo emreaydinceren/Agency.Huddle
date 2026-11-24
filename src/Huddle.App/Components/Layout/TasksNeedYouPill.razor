@@ -1,7 +1,7 @@
 @*
     The Top bar's "N Tasks need you" pill (alignment markup M5): how many Tasks wait on the Human's answer (gated, in
-    Needs You and not yet accepted: TaskQuery.WaitsOnHuman, the Needs you page's Task cards), across the whole store,
-    linking to My Tasks. Tasks merely assigned to the Human are the Tasks header's "assigned to you". Nothing renders
+    Needs You and not yet accepted: TaskQuery.WaitsOnHuman, the Feed's task-needs-you cards), across the whole store,
+    linking to the Feed's Needs you category. Tasks merely assigned to the Human are the Tasks header's "assigned to you". Nothing renders
     while none needs the Human or Tasks are off. Rendered for every Theme and hidden in app.css; a style pack may show
     it (Nordic, ADR-0057).
 *@
@@ -14,7 +14,7 @@
 
 @if (this.Count > 0)
 {
-    <a class="tasks-need-you-pill" href="tasks/my-tasks">
+    <a class="tasks-need-you-pill" href="feed?category=needs-you">
         <span class="tasks-need-you-dot" aria-hidden="true"></span>
         @Plural.Of(this.Count, "Task needs you", "Tasks need you")
     </a>

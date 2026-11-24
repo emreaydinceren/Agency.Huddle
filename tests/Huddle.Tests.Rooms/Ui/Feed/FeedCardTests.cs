@@ -290,6 +290,19 @@ public sealed class FeedCardTests
         Assert.Single(list.FindAll(".feed-card-bar"));
     }
 
+    /// <summary>A card of a group of two says "and 1 more Task", with the noun in the singular.</summary>
+    [Fact]
+    public async Task Card_GroupOfTwo_SaysAndOneMoreTask()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters =>
+            parameters.Add(c => c.Group, new FeedGroup([NeedsYouItem("GRO-2", itemId: 2), NeedsYouItem("GRO-1", itemId: 1)])));
+
+        Assert.Equal("and 1 more Task", Words(card.Find(".feed-card-more").TextContent));
+    }
+
     /// <summary>The default list mode still draws rows, not cards.</summary>
     [Fact]
     public async Task List_DefaultMode_StillDrawsRows()
@@ -311,7 +324,7 @@ public sealed class FeedCardTests
         _ = host.SeedTask("GRO-1", status: TaskState.NeedsYou, gated: true, due: new DateOnly(2026, 10, 13), originRoomId: "room-1");
         await using MudBunitContext ctx = host.NewContext();
 
-        IRenderedComponent<FeedCard> card = Render(ctx, NeedsYouItem(), expanded: true);
+        IRenderedComponent<FeedCard> card = Render(ctx, NeedsYouItem(resolved: true), expanded: true);
 
         Assert.Equal("Task · Growth", Words(card.Find(".feed-card-caption").TextContent));
         Assert.Equal("GRO-0001", card.Find(".feed-preview-id").TextContent.Trim());
@@ -451,30 +464,22 @@ public sealed class FeedCardTests
         Assert.Empty(card.FindAll(".feed-related"));
     }
 
-    /// <summary>Review in Needs you shows only for an unresolved Notification about a gated Task that waits in Needs You, and opens its anchor.</summary>
+    /// <summary>Review in Needs you is gone for every card, a waiting Task's included: the decision is made on the card itself (Feed spec §13.3).</summary>
     [Fact]
-    public async Task Buttons_ReviewInNeedsYou_OnlyForUnresolvedGatedTaskInNeedsYou()
+    public async Task Buttons_NoReviewInNeedsYou_ForAnyCard()
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
         _ = host.SeedTask("GRO-1", status: TaskState.NeedsYou, gated: true);
         _ = host.SeedTask("GRO-2", status: TaskState.InProgress, gated: true);
-        _ = host.SeedTask("GRO-3", status: TaskState.NeedsYou, gated: false);
         await using MudBunitContext ctx = host.NewContext();
 
         IRenderedComponent<FeedCard> waiting = Render(ctx, NeedsYouItem("GRO-1"), expanded: true);
-        IRenderedComponent<FeedCard> resolved = Render(ctx, NeedsYouItem("GRO-1", resolved: true), expanded: true);
         IRenderedComponent<FeedCard> notInNeedsYou = Render(ctx, NeedsYouItem("GRO-2"), expanded: true);
-        IRenderedComponent<FeedCard> ungated = Render(ctx, NeedsYouItem("GRO-3"), expanded: true);
-        IRenderedComponent<FeedCard> activity = Render(ctx, FeedTestData.Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-1", "T", "Growth", null)), expanded: true);
 
-        waiting.Find(".feed-btn-review").Click();
-
-        Assert.Equal("needs-you#GRO-1", Where(ctx.Services.GetRequiredService<NavigationManager>()));
-        Assert.Equal("Review in Needs you", Words(waiting.Find(".feed-btn-review").TextContent));
-        Assert.Empty(resolved.FindAll(".feed-btn-review"));
+        Assert.Single(waiting.FindAll(".feed-btn-open"));
+        Assert.Empty(waiting.FindAll(".feed-btn-review"));
+        Assert.DoesNotContain("Review in Needs you", waiting.Markup, StringComparison.Ordinal);
         Assert.Empty(notInNeedsYou.FindAll(".feed-btn-review"));
-        Assert.Empty(ungated.FindAll(".feed-btn-review"));
-        Assert.Empty(activity.FindAll(".feed-btn-review"));
     }
 
     private static FeedItem WakesPausedItem(string waiting = "Nova", bool resolved = false) =>
@@ -675,7 +680,6 @@ public sealed class FeedCardTests
 
         IRenderedComponent<FeedCard> card = Render(ctx, own, expanded: true);
         card.Find(".feed-btn-open").Click();
-        card.Find(".feed-btn-review").Click();
         card.Find(".feed-btn-room").Click();
 
         Assert.False(host.Feed.Queue.Reader.TryRead(out _));

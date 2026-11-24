@@ -5,6 +5,14 @@ internal static class FeedSourceTypes
 {
     private static readonly Dictionary<string, FeedSourceType> ByWire = BuildIndex();
 
+    private static readonly FeedSourceType[] NoticeTypes =
+    [
+        FeedSourceType.JobGaveUp,
+        FeedSourceType.SecondBrainOverCap,
+        FeedSourceType.TeamRenameStuck,
+        FeedSourceType.BuiltinAgentUpdateAvailable,
+    ];
+
     /// <summary>The wire name the <c>source_type</c> column holds.</summary>
     /// <param name="type">The source type.</param>
     /// <returns>The wire name.</returns>
@@ -49,6 +57,15 @@ internal static class FeedSourceTypes
         FeedSourceType.JobFollowUpSet => "job-follow-up-set",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
+
+    /// <summary>The source types whose Notification ends when the Human dismisses it, not when a producer resolves it.</summary>
+    /// <returns>The notice source types.</returns>
+    public static IReadOnlyList<FeedSourceType> Notices() => NoticeTypes;
+
+    /// <summary>Whether a Notification of this type is a notice: it ends when the Human dismisses it.</summary>
+    /// <param name="type">The source type.</param>
+    /// <returns><see langword="true"/> for a notice; an ask, or a type that is only Activity, is <see langword="false"/>.</returns>
+    public static bool IsNotice(FeedSourceType type) => Array.IndexOf(NoticeTypes, type) >= 0;
 
     /// <summary>Reads a wire name back.</summary>
     /// <param name="wire">The text in the column.</param>

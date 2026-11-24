@@ -2,15 +2,22 @@
     One card of the Feed Tab (Feed spec 6.13): an item, or a group of neighbouring items drawn as one. Collapsed it shows an unseen bar, a
     40px avatar with a kind badge, the summary with its reference chips, a meta line (the context word, the Room chip, the Team chip), a
     status pill for a Notification, the age and a chevron. Expanded, under an Edge line, it shows a read-only preview of the target, the
-    related items under "In the Feed" and navigation buttons. The parent owns which card is expanded; nothing here writes anything.
+    decision block of the lead item (a waiting Task's TaskDecisionCard, or a pending spend cap question), the related items under
+    "In the Feed" and navigation buttons, with Dismiss for a notice. The parent owns which card is expanded. The card writes only
+    through those reused cards and the Dismiss command, and listens for changes only while a decision block is drawn.
     The card never shows Message text.
 *@
+@implements IDisposable
 @using Agency.Huddle.App.Avatars
+@using Agency.Huddle.App.Components.Tasks
 @using Agency.Huddle.App.Feed
 @using Agency.Huddle.App.Goldfish
 @using Agency.Huddle.App.Library
 @using Agency.Huddle.App.NeedsYou
 @using Agency.Huddle.App.Tabs
+@using Agency.Huddle.App.Tasks.HumanGate
+@using Agency.Huddle.App.Tasks.Views
+@using Agency.Huddle.App.Teams
 @inject TimeProvider Clock
 @inject ITeamCatalog Catalog
 @inject TabService Tabs
@@ -53,7 +60,7 @@
                 @if (this.Group.More > 0)
                 {
                     @(" ")
-                    <button type="button" class="feed-card-more" @onclick="this.ToggleMembers" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@($"and {this.Group.More} more {FeedSummary.NounOf(this.Group.Lead.SourceType)}")</button>
+                    <button type="button" class="feed-card-more" @onclick="this.ToggleMembers" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@FeedSummary.MoreOf(this.Group.Lead.SourceType, this.Group.More)</button>
                 }
             </div>
             <div class="feed-card-meta">
@@ -133,7 +140,7 @@
             @switch (this.target.Kind)
             {
                 case FeedTargetKind.Task when this.task is { } found:
-                    <FeedTaskPreview Item="found" />
+                    <FeedTaskPreview Item="found" HideGateSentence="@(this.decisionProof is not null)" />
                     break;
                 case FeedTargetKind.Task:
                     <div class="feed-preview feed-preview-deleted">This Task was deleted</div>
@@ -154,24 +161,42 @@
                 <div class="feed-wake-note">@noted.Waiting no longer has this Task. It is now assigned to @noteName, so Wake starts @noteName.</div>
             }
 
+            @if (this.decisionProof is not null || this.capAsk is not null)
+            {
+                @* Escape pressed to close the block's own menu or dialog must not reach the list, which collapses the card on Escape. *@
+                <div class="feed-card-decision" @onkeydown:stopPropagation="true">
+                    @if (this.decisionProof is { } proof && this.task is { } waiting)
+                    {
+                        <TaskDecisionCard Task="waiting" Proof="proof" OnReload="this.Refresh" />
+                    }
+                    else if (this.capAsk is { } ask)
+                    {
+                        <NeedsYouCapAskCard Key="@ask.Scope" ScopeName="@ask.ScopeName" Cap="@ask.Cap" Spent="@ask.Spent" OnAnswered="this.Refresh" />
+                    }
+                </div>
+            }
+
             <FeedRelated Item="this.Group.Lead" ExtraTargets="this.ExtraTargets" />
 
-            @* A device item has no Open button: its chip already opens Settings > Remote access. *@
-            @if (this.target.Kind is not (FeedTargetKind.None or FeedTargetKind.Device))
+            @* A device or spend cap item has no Open button: a device's chip already opens Settings > Remote access, and the cap is answered above. *@
+            @if (this.ShowOpen || this.CanDismiss)
             {
                 <div class="feed-card-buttons">
-                    <ActionButton Role="ButtonRole.Primary" Class="feed-btn feed-btn-open" OnClick="this.OpenTarget">@this.OpenLabel</ActionButton>
-                    @if (this.CanReview)
+                    @if (this.ShowOpen)
                     {
-                        <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Filled.Warning" Class="feed-btn feed-btn-review" OnClick="this.ReviewInNeedsYou">Review in Needs you</ActionButton>
+                        <ActionButton Role="@(this.decisionProof is null ? ButtonRole.Primary : ButtonRole.Secondary)" Class="feed-btn feed-btn-open" OnClick="this.OpenTarget">@this.OpenLabel</ActionButton>
+                        @if (this.WakeName is { } wakeName)
+                        {
+                            <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Filled.NotificationsActive" Class="feed-btn feed-btn-wake" OnClick="this.WakeAgent">Wake @wakeName</ActionButton>
+                        }
+                        @if (this.OriginRoomId is { } originRoom)
+                        {
+                            <ActionButton StartIcon="@ActionIcons.Chat" Class="feed-btn feed-btn-room" OnClick="@(() => this.Go("/rooms/" + originRoom))">Open Room</ActionButton>
+                        }
                     }
-                    @if (this.WakeName is { } wakeName)
+                    @if (this.CanDismiss)
                     {
-                        <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Filled.NotificationsActive" Class="feed-btn feed-btn-wake" OnClick="this.WakeAgent">Wake @wakeName</ActionButton>
-                    }
-                    @if (this.OriginRoomId is { } originRoom)
-                    {
-                        <ActionButton StartIcon="@ActionIcons.Chat" Class="feed-btn feed-btn-room" OnClick="@(() => this.Go("/rooms/" + originRoom))">Open Room</ActionButton>
+                        <ActionButton Role="ButtonRole.Quiet" Class="feed-btn feed-btn-dismiss" OnClick="this.DismissLead">Dismiss</ActionButton>
                     }
                 </div>
             }
@@ -184,6 +209,13 @@
     private TaskItem? task;
     private bool showMembers;
     private long? openMember;
+    private bool disposed;
+    private Proof? decisionProof;
+    private CapAsk? capAsk;
+    private NeedsYouTaskSource? taskSource;
+    private NeedsYouCaps? caps;
+    private bool listeningToTasks;
+    private bool listeningToCaps;
 
     /// <summary>The item, or the neighbouring items, this card draws. The first item leads the card.</summary>
     [Parameter, EditorRequired]
@@ -218,7 +250,7 @@
     private string ActorName => this.Lead.Actor.Kind == FeedActorKind.Human ? "You" : this.Lead.Actor.Name;
 
     /// <summary>The Name the avatar store knows this card's actor by: the Human's own Name for the Human, whose card says "You".</summary>
-    private string AvatarOwner => this.Lead.Actor.Kind == FeedActorKind.Human ? this.Human.Name : GoldfishStamp.AgentName(this.Lead.Actor.Name);
+    private string AvatarOwner => FeedCardText.AvatarOwner(this.Lead.Actor, this.Human.Name);
 
     private string RootClass =>
         "feed-card feed-kind-" + this.Category
@@ -335,19 +367,135 @@
         }
     }
 
-    /// <summary>Whether Review in Needs you shows: an unresolved Notification about a gated Task that waits in Needs You.</summary>
-    private bool CanReview =>
-        this.Lead.Notify
-        && this.Lead.ResolvedAt is null
-        && this.task is { IsGated: true, Status: TaskState.NeedsYou } waiting
-        && Acceptance.Of(waiting).State != AcceptanceState.Valid;
+    /// <summary>Whether the Open button shows. A device, a spend cap and an item with no target have none.</summary>
+    private bool ShowOpen => this.target.Kind is not (FeedTargetKind.None or FeedTargetKind.Device or FeedTargetKind.SpendCap);
+
+    /// <summary>Whether Dismiss shows: an unresolved notice, which is not an ask and is cleared by the Human alone.</summary>
+    private bool CanDismiss =>
+        this.Lead is { Notify: true, ResolvedAt: null, SourceType: { } type } && FeedSourceTypes.IsNotice(type);
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        this.taskSource = this.Services.GetService<NeedsYouTaskSource>();
+        this.caps = this.Services.GetService<NeedsYouCaps>();
+    }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
         this.target = FeedTarget.Of(this.Lead);
-        this.task = this.target.Kind == FeedTargetKind.Task && TaskId.TryParse(this.target.Id, out TaskId id) ? this.Store.Get(id) : null;
+        this.ReadState();
+        this.SyncSubscriptions();
     }
+
+    /// <summary>Unsubscribes from the sources, so a queued refresh after this point does nothing.</summary>
+    public void Dispose()
+    {
+        this.disposed = true;
+        this.Unsubscribe();
+    }
+
+    /// <summary>
+    /// Decides what is drawn: re-reads the Task, then, only while the card is expanded and its lead is an open ask, the Proof of a Task that
+    /// waits on the Human (never closed) or the pending question of a spend cap. Nothing reads these in markup.
+    /// </summary>
+    private void ReadState()
+    {
+        this.task = this.target.Kind == FeedTargetKind.Task && TaskId.TryParse(this.target.Id, out TaskId id) ? this.Store.Get(id) : null;
+        this.decisionProof = null;
+        this.capAsk = null;
+        if (!this.Expanded || this.Lead is not { Notify: true, ResolvedAt: null })
+        {
+            return;
+        }
+
+        if (this.task is { Location.Closed: false } open && TaskQuery.WaitsOnHuman(open)
+            && this.taskSource is not null && this.Services.GetService<IProofSource>() is { } proofs)
+        {
+            this.decisionProof = proofs.For(open);
+        }
+        else if (this.Lead.Payload is SpendCapReachedPayload cap && this.caps is not null)
+        {
+            this.capAsk = this.caps.Pending.FirstOrDefault(ask => string.Equals(ask.Scope, cap.Scope, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>Listens to the one source the drawn block needs, and to no other. Safe to call at any time: it only moves the subscription to match.</summary>
+    private void SyncSubscriptions()
+    {
+        bool wantTasks = this.decisionProof is not null && !this.disposed;
+        if (wantTasks && !this.listeningToTasks && this.taskSource is not null)
+        {
+            this.taskSource.Changed += this.OnSourceChanged;
+            this.listeningToTasks = true;
+        }
+        else if (!wantTasks)
+        {
+            this.UnsubscribeTasks();
+        }
+
+        bool wantCaps = this.capAsk is not null && !this.disposed;
+        if (wantCaps && !this.listeningToCaps && this.caps is not null)
+        {
+            this.caps.Changed += this.OnSourceChanged;
+            this.listeningToCaps = true;
+        }
+        else if (!wantCaps)
+        {
+            this.UnsubscribeCaps();
+        }
+    }
+
+    private void Unsubscribe()
+    {
+        this.UnsubscribeTasks();
+        this.UnsubscribeCaps();
+    }
+
+    private void UnsubscribeTasks()
+    {
+        if (this.listeningToTasks && this.taskSource is not null)
+        {
+            this.taskSource.Changed -= this.OnSourceChanged;
+        }
+
+        this.listeningToTasks = false;
+    }
+
+    private void UnsubscribeCaps()
+    {
+        if (this.listeningToCaps && this.caps is not null)
+        {
+            this.caps.Changed -= this.OnSourceChanged;
+        }
+
+        this.listeningToCaps = false;
+    }
+
+    /// <summary>Raised from any thread: the work runs on the renderer, and only while the card is still expanded and alive.</summary>
+    private void OnSourceChanged()
+    {
+        _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
+        {
+            if (!this.disposed && this.Expanded)
+            {
+                this.Refresh();
+                this.StateHasChanged();
+            }
+
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>Re-reads the Task and what the block shows and moves the subscription to match. A reused card's callback redraws the card itself.</summary>
+    private void Refresh()
+    {
+        this.ReadState();
+        this.SyncSubscriptions();
+    }
+
+    private void DismissLead() => this.Services.GetService<FeedQueue>()?.Dismiss(this.Lead.Id);
 
     /// <summary>Redraws the ages and the waiting minutes. The list's one minute timer redraws every card by changing <see cref="Tick"/>; this is for a test to call without waiting.</summary>
     /// <returns>A task that completes once the card is redrawn.</returns>
@@ -440,12 +588,6 @@
     /// <summary>Enter on the focused body does what a click does: it expands or collapses the card. Opening the target is the "Open" button's job, and each chip opens its own.</summary>
     private Task OnBodyKeyDown(KeyboardEventArgs args) =>
         string.Equals(args.Key, "Enter", StringComparison.Ordinal) ? this.OnToggle.InvokeAsync() : Task.CompletedTask;
-
-    private void ReviewInNeedsYou()
-    {
-        this.Tabs.Open("/needs-you");
-        this.Navigation.NavigateTo("/needs-you#" + this.target.Id);
-    }
 
     private void Go(string address)
     {

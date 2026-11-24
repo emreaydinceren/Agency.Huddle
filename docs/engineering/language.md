@@ -690,12 +690,11 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
   tracker behind it. A Room is listed when an Agent Mentions the Human, a
   **Question** or **Form** waits there, or its **Budget** is spent; it stays
   listed until the Human posts in it or dismisses it. Opening the Room does not
-  clear it. In interface copy the card reads "Needs you". See
+  clear it. In interface copy the card reads "Rooms waiting on you". See
   [ADR-0050](../adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md).
 : Also the Task status between In Progress and Done that only a **Human-gated** Task can
-  enter, once its **Proof** is complete. A Task in it, not yet accepted, is listed on
-  the card and the `/needs-you` page; it leaves only by a decision or a status change
-  (ADR-0061). The status and the card share the name on purpose.
+  enter, once its **Proof** is complete. A Task in it, not yet accepted, is an ask in
+  the **Feed**; it leaves only by a decision or a status change (ADR-0061).
 : *Avoid*: inbox, notifications (a **Notification** is a stored **Feed item**,
   ADR-0063), unread, alerts, pending. **Unread** in particular is a different
   idea: Needs You is about who is blocked on the Human, not what the Human has read.
@@ -703,9 +702,10 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 **Feed**
 : The stored history of what Agents and Huddle did: one row per event, posted by
   the component that knows it, never worked out from other events. Shown as the
-  Notifications panel and the Feed Tab (`/feed`). Beside **Needs You**, not instead
-  of it. See
-  [ADR-0063](../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md).
+  Notifications panel and the Feed Tab (`/feed`). Its **Needs you** list is the one
+  complete list of what waits on the Human, who decides on its cards. See
+  [ADR-0063](../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and
+  [ADR-0104](../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 : *Avoid*: timeline, activity log, inbox, stream.
 
 **Feed item**
@@ -715,9 +715,17 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 
 **Notification**
 : A Feed item its sender marked for the Human (`notify`). It is shown in the
-  Notifications panel, is counted until seen, and can be dismissed. It is resolved,
-  dimmed and uncounted when its sender says the condition cleared.
-: *Avoid*: alert, unread (the count is **unseen**), Needs You (the live list).
+  Notifications panel, is counted until seen, and can be dismissed. Every one ends. Most
+  ask the Human for something and end when their sender says the condition cleared; a
+  **Notice** ends when the Human dismisses it. An ended one is resolved, dimmed and uncounted.
+: *Avoid*: alert, unread (the count is **unseen**).
+
+**Notice**
+: A Notification that no sender ever resolves (a Job that gave up, a Second Brain folder
+  over its cap, a Team rename that did not finish, a built-in Agent's update). Dismissing
+  it resolves it, where dismissing any other Notification only hides it from the
+  Notifications panel.
+: *Avoid*: alert, Activity.
 
 **Activity**
 : A Feed item that is not a Notification: shown only in the Feed Tab, and deleted

@@ -152,7 +152,7 @@ public sealed class TaskFeedRulesTests
         Assert.False(TaskFeedRules.Holds(FeedSourceType.TaskGateOn, accepted, HumanName, NoConfirmer, null));
     }
 
-    /// <summary>A gated Task entering Needs You posts a Notification with its Proof count; the Human's own move posts none.</summary>
+    /// <summary>A gated Task entering Needs You posts a Notification with its Proof count; the Human's own move posts it too, by the Human.</summary>
     [Fact]
     public void For_GatedTaskMovesToNeedsYou_NotifiesWithProof()
     {
@@ -167,7 +167,10 @@ public sealed class TaskFeedRulesTests
         Assert.True(post.Notify);
         TaskNeedsYouPayload payload = Assert.IsType<TaskNeedsYouPayload>(post.Payload);
         Assert.Equal((1, 2), (payload.ProofMet, payload.ProofTotal));
-        Assert.Empty(byHuman.Posts);
+        FeedMessage byHumanPost = Assert.Single(byHuman.Posts);
+        Assert.Equal(FeedSourceType.TaskNeedsYou, byHumanPost.SourceType);
+        Assert.True(byHumanPost.Notify);
+        Assert.Equal(FeedActorKind.Human, byHumanPost.Actor.Kind);
     }
 
     /// <summary>Leaving Needs You (accepted, moved on) resolves the Needs You Notification.</summary>

@@ -383,6 +383,11 @@
     margin-bottom: 8px;
 }
 
+/* The decision block: the Task decision card or the spend cap question, drawn by the shared cards, which keep their own surface. Only the gap above it is the card's. */
+.feed-card-decision {
+    margin-top: 12px;
+}
+
 .feed-card-buttons {
     display: flex;
     flex-wrap: wrap;

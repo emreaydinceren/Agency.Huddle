@@ -186,13 +186,13 @@ Run [`P-BUILD`](common.md#p-build). The paid tests need the **real** Claude adap
 
 **Before you start**
 
-- Setup is done. In Leo's Room have Leo Mention you and wait (`Ask me which colour, then wait.`). The Room is in the **Needs you** card.
+- Setup is done. In Leo's Room have Leo Mention you and wait (`Ask me which colour, then wait.`). The Room is on the **Rooms waiting on you** card.
 
 **Steps**
 
 1. Ask Leo to create a Task that leaves the team, `Send the signed contract to Acme`. Wait 40 seconds.
 2. Open the Room the Task came from and read the line the Helper's change caused.
-3. Look at the **Needs you** card, then at the Room's Budget bar.
+3. Look at the **Rooms waiting on you** card, then at the Room's Budget bar.
 
 **Pass if — all of these**
 

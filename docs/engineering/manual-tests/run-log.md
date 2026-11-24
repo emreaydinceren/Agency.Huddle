@@ -6007,9 +6007,9 @@ File: [`docs/engineering/manual-tests/human-gate.md`](human-gate.md#humangate-08
 | --- | --- | --- | --- | --- |
 | 2026-10-19 | Pass | 7b46143c |  | The action: line was restored within 4 s and the panel kept the Action; the log text says "Only You can turn off the Human gate…" (spec shares H-1's text; bugs/hg-08-1). |
 
-### HUMANGATE-09 — Restart keeps every waiting Task on the Needs You page (U-9)
+### HUMANGATE-09 — Restart keeps every waiting Task in the Feed (U-9)
 
-File: [`docs/engineering/manual-tests/human-gate.md`](human-gate.md#humangate-09--restart-keeps-every-waiting-task-on-the-needs-you-page-u-9)
+File: [`docs/engineering/manual-tests/human-gate.md`](human-gate.md#humangate-09--restart-keeps-every-waiting-task-in-the-feed-u-9)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6516,9 +6516,9 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-06--a-mention-appea
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### FEED-07 — The Feed Tab header shows the Live chip, the read-only note, seven counted segments and the Team select
+### FEED-07 — The Feed Tab header shows the Live chip, the note, two segments and the Team select
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-read-only-note-seven-counted-segments-and-the-team-select)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-two-segments-and-the-team-select)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6558,12 +6558,13 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-12--a-restart-resol
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### FEED-13 — Turning the Feed off hides the bell and the link
+### FEED-13 — A gated Task is decided on its Feed card
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-13--turning-the-feed-off-hides-the-bell-and-the-link)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-13--a-gated-task-is-decided-on-its-feed-card)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build, Keeper (Sonnet, low) as assignee, about 0.19 USD. Two cards `You moved GROW-0001 T13a to Needs you` and the same for GROW-0002, pill `2 Tasks need you`; `Accept` filled and the sentence once; after Accept the count fell 3 to 2, GROW-0001 is Done, pill `1 Task needs you`; T13b left the first window by itself after `Request changes` in a second one, and Keeper was told `Add a date`. Step 3: Escape was checked on the Decline dialog. Step 6: the two cards are one under `All`; the member T13a opens with a `Done` pill, no decision and the preview's sentence (checked after the run, and steps 3 and 6 reworded). Extra: Keeper moved T13c itself; one card `Keeper stopped to wait for your approval on GROW-0003`, and `Request changes` on it reached Keeper. |
 
 ### FEED-14 — No Message text appears anywhere in the Feed
 
@@ -6581,6 +6582,7 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-15--a-helpers-gate-
 | 2026-11-07 | Fail | `83da2ce2` |  | By an agent; Keeper on Sonnet low (owner rule), Helper on Haiku. Step 3: the summary reads `set the Action ... on`, not `turned on Requires your acceptance for`, and the preview line ends `customer..` (double stop). Step 5 cannot be judged as written: the Human's ask answers the Mention, and the wake-up goes to a separate Task Room. Step 6 blocked: the Helper also set an Action, which locks the gate switch (`This Task names an Action that leaves the team.`) while the card and the Task say you can turn it off. A Task with no assignee gets no wake-up at all. Issue to file. |
 | 2026-11-07 | Partial | `63fea285` | #452 | Paid rerun by an agent after #452; Keeper on Sonnet low, Helper on Haiku, about 0.07 USD. Asked for Globex, not Acme: GROW-0001 already had that title and the Keeper refused a duplicate. Step 2 passes. Step 3: summary `set the Action "Email the pricing sheet to Globex" on` with the reason, Helper mark, `Waiting for you`, status `Asked 20:52 · accept or decline it on the Task`, no doubled stop; but the expanded preview still said `If you turn it off`, because `FeedTaskPreview` was a second caller #452 missed. Fixed on `fix/452-feed-preview-line` and checked in the browser on GROW-0002. Steps 4 and 5 as in the first run: an unassigned Task gets no wake-up, and the step-1 message answers the Mention. Step 6: Decline only shows in Review or Needs You, so the Task was moved to Review (the card turned `Done` then, and left Needs you 3 to 2), then declined; script updated. |
 | 2026-11-07 | Pass | `b887218a` | #452 | Paid run of the rewritten script by an agent; Keeper on Sonnet low, Helper on Haiku, about 0.06 USD. In the Growth `Keeper` chat the Keeper made GROW-0008 "Email the price list to Initech", assigned to itself, and Mentioned `@Tester`; then came Huddle's wake-up. Step 2: bell `3 new`; card under `Gates` and `Needs you`. Step 3: Helper mark; `set the Action "Email the price list to Initech" on` GROW-0008 with the reason; `Waiting for you`; `Asked 21:41 · accept or decline it on the Task`; the preview says to decide the Task, with one stop. Step 4: after the Mention, a `.system-row` naming `Needs Human (Helper)`, not under the Human's Name. Step 5: `Keeper mentioned you in Keeper` (Growth) still Waiting. Step 6: Review, Save, Decline: card `Done · 21:42`, left Needs you, still under All and Gates. The Save's own wake-up is the Human's and answered the Mention, after step 5 was judged. |
+| 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build, Keeper on Sonnet low, Helper on Haiku, about 0.04 USD. GROW-0004: `set the Action "Email the pricing sheet to Globex" on` with the reason, Helper mark, `Waiting for you`, no doubled stop. Step 4: after the Mention, a muted row by `Needs Human (Helper)`. Step 5: Keeper on the Rooms waiting on you card, Mention open. Step 6: the Action locks the gate; Decline left the card dimmed and `Done`, count 0. The status line is drawn in the bell's panel only (`Asked 16:53 · accept or decline it on the Task` on GROW-0005; `Asked 16:49 · done 16:51` on this one), and the Feed has no Gates Category; both reworded. |
 
 ### FEED-16 — A Helper that keeps failing reaches the Feed, and turning it off clears it
 
@@ -6590,6 +6592,7 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-16--a-helper-that-k
 | --- | --- | --- | --- | --- |
 | 2026-11-07 | Active | `83da2ce2` |  | Blocked: an unknown Needs Human Adapter now falls back to claude (`The adapter 'nope' is not configured. It will run on 'claude'.`), so the Helper never fails this way. HELPERS-07's expected text is stale for the same reason. |
 | 2026-11-07 | Pass | `bfe93189` |  | By an agent, set up as HELPERS-07 (whose Task was failure 1). The first run's "blocked" was wrong: `HelperRunner` fails an unknown Adapter; the paid lane's saved card row (from FEED-17) overrode the configuration, and the picker's `It will run on 'claude'` was misleading. Failures 1 and 2 (GROW-0011, GROW-0012): no failing item. Failure 3 (GROW-0013): one item, actor `Huddle`, `Needs Human failed 3 times in a row` + the last error, `Since 23:06 · Tasks are not being judged`, ErrorOutline badge, preview `Status On`, `Runs on nope · haiku · low`, calls today, `Last error 23:06 · …`; `Open Helper settings` opens `/settings/helpers#helper-NeedsHuman` with the card in view. Failure 4 (GROW-0014): still one item. Off and Save: `Done · 23:12`, Needs you 6 to 5. About 0.05 USD of Keeper Turns; the Helper made no call. Lane restored (relaunch, Reset to defaults). |
+| 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build, about 0.09 USD, Keeper on Sonnet low; the Helper made no call. No failing item after Tasks 1 and 2, one after the third (GROW-0010), none added by the fourth. Panel: `Since 17:07 · Tasks are not being judged`; preview `Status On`, `Runs on nope · haiku · low`, `Last error 17:08 · …`; `Open Helper settings` opens the Needs Human card in view. Switched off and saved: resolved, dimmed with `Done`, `Needs you` 2 to 1. |
 
 ### FEED-17 — A Helper at its cap reaches the Feed once, and Continue clears it
 
@@ -6598,6 +6601,15 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-17--a-helper-at-its
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-11-07 | Pass | `83da2ce2` |  | By an agent; cap set to 3 because 2 calls were already used. One item by Huddle, `2 skipped while paused`, resolved by Continue (+10 today); Needs you fell 3 to 2. |
+| 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build, about 0.06 USD. Cap set to 2 because 1 call was already used. One item by Huddle, `its daily cap of 2 calls is reached`, `2 skipped while paused`; after Continue it left `Needs you` and reads `Done`. The panel's status line was read only after it resolved: `Paused 16:54 · done 16:56`. |
+
+### FEED-18 — Dismiss ends a notice
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-18--dismiss-ends-a-notice)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build: a real Form from Keeper (Sonnet, low) instead of `[elicit:one]`. After the restart `Once job F18 did not run: it was more than 24 hours late`; its expansion holds `Dismiss`, the Form's only `Open Room`. Dismiss: `Needs you` 3 to 2, the row has both `dismissed_at` and `resolved_at`, `Done` under `All`. The Form's cross in the panel: gone from the panel, still in `Needs you`, `resolved_at` empty. |
 
 ## Remote access: the connect page, pairing, Tailscale Serve and Funnel, the LAN bind, revocation and the Open action
 
@@ -7373,9 +7385,9 @@ File: [`docs/engineering/manual-tests/memory-tidy.md`](memory-tidy.md#tidytime-0
 | --- | --- | --- | --- | --- |
 | 2026-11-17 | Pass | `f03cfa66` |  | `When=every 1 hours`: one Error at start-up, "Memory Tidy's When 'every 1 hours' must be weekly or daily, so no pass is scheduled."; no pass folder in 10 minutes. |
 
-### MEMTIDY-01 — A seeded folder is tidied, with a copy, a list and one Notification 💰
+### MEMTIDY-01 — A seeded folder is tidied, with a copy, a list and one Feed item 💰
 
-File: [`docs/engineering/manual-tests/memory-tidy.md`](memory-tidy.md#memtidy-01--a-seeded-folder-is-tidied-with-a-copy-a-list-and-one-notification-)
+File: [`docs/engineering/manual-tests/memory-tidy.md`](memory-tidy.md#memtidy-01--a-seeded-folder-is-tidied-with-a-copy-a-list-and-one-feed-item-)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

@@ -124,7 +124,7 @@ nothing. A Task's level is fixed where Huddle put it (or where you last moved it
 **Run inside the Team** project does not lax it, and a Task Huddle did not place is on **Ask me**.
 
 Beside **Run inside the Team** you can enter a **Spend cap (USD)**. When the Team (or project) has spent that much running inside the Team it
-falls back to **Ask me** and asks you, in Needs you and in the Feed: **Let it spend another** that amount, or **No, ask me for each step**.
+falls back to **Ask me** and asks you, in the Feed under **Needs you** and under the level itself: **Let it spend another** that amount, or **No, ask me for each step**.
 
 - **Yes** lets it spend exactly one more cap, then it asks again.
 - **No** keeps it on Ask me until you change the level or the cap.
