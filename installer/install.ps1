@@ -2409,6 +2409,26 @@ function Show-ClaudeSignIn {
     }
 }
 
+# The closing onboarding prompt: a line to paste into the person's own AI assistant, which then
+# follows <InstallRoot>\onboarding\START.md to set Huddle up with them. Advice only, like the sign-in note.
+function Show-OnboardingPrompt {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $Paths
+    )
+
+    try {
+        $start = Join-Path $Paths.InstallRoot 'onboarding\START.md'
+        Write-Host 'Want help setting it up? Paste this into an AI assistant that can run commands (Claude Code, Codex, GitHub Copilot):'
+        Write-Host ('  Help me set up Agency.Huddle. Read "' + $start + '" and follow it.')
+    }
+    catch {
+        # The prompt is advice only: a host that cannot print it must not fail a finished install.
+        $null = $_
+    }
+}
+
 # Steps 1 to 5 of Spec section 6 (release, app, node, adapter, launcher) plus summary, sign-in note and launch.
 # Returns the exit code; it prints [!!] with a fix line instead of throwing.
 function Invoke-InstallSteps {
@@ -2518,6 +2538,7 @@ function Invoke-InstallSteps {
 
     Write-Host 'Start it from the Start menu (Agency Huddle), or open a new terminal and run: huddle'
     Show-ClaudeSignIn -Paths $Paths
+    Show-OnboardingPrompt -Paths $Paths
 
     if (-not $NoLaunch) {
         try {

@@ -355,6 +355,13 @@ File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-45--w
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### SHELLNAV-46 — Below 600px the Sidebar starts closed and opens over the page; at 600px and wider nothing changes
+
+File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-46--below-600px-the-sidebar-starts-closed-and-opens-over-the-page-at-600px-and-wider-nothing-changes)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
 ### SHELLNAV-47 — One Escape closes a ⋮ menu, and focus goes back to its button
 
 File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-47--one-escape-closes-a--menu-and-focus-goes-back-to-its-button)

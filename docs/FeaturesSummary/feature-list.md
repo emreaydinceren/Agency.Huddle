@@ -171,8 +171,9 @@ avatar and Tasks with you. PRs: #200.
 
 **3.8 The Chief of Staff.** A built-in Agent that helps assemble a Team: it proposes Agents and
 nothing is created until the Human approves. Its card has **Reset to default** instead of
-**Remove**. It carries the `team-building`, `team-rollup`, `ingest`, `wrap-up` and
-`brain-check` Skills and summarises digests and declined Requests.
+**Remove**. It carries the `team-building`, `team-rollup`, `ingest`, `wrap-up`,
+`brain-check` and `huddle-guide` Skills, summarises digests and declined Requests, and answers
+questions about Huddle itself from the User Guide.
 
 It is also the front door for quick captures. A Team's fact goes to that Team's Memory
 through the Helper, a dated item or an undecided idea becomes a Task, a Huddle-wide fact goes
@@ -745,9 +746,9 @@ goldfish mode reads "Goldfish review by" its name. PRs: #220, then #255, #261, #
 ## 14. Skills and Skill Packs
 
 **14.1 Skills.** A Skill is a folder of Markdown instructions (`Skills/<name>/SKILL.md`) that an
-Agent reads on demand with `read_skill`. It is assigned on the Agent's card. Nine ship built
+Agent reads on demand with `read_skill`. It is assigned on the Agent's card. Ten ship built
 in: `team-building`, `team-rollup`, `team-management`, `request-confirmation`, `retrospective`, `ingest`, `wrap-up`,
-`brain-check` and `browser-check`. `request-confirmation` is held by every role that verifies,
+`brain-check`, `browser-check` and `huddle-guide` (the User Guide, for the Chief of Staff). `request-confirmation` is held by every role that verifies,
 and `browser-check` by a Development Team's QA Engineer and manager. A built-in Skill can be
 overridden file by file and restored. PRs: #71, then #136, #335, #553, #589.
 
