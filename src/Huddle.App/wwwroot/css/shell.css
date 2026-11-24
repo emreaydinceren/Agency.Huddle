@@ -1648,11 +1648,161 @@ body.sidebar-resizing {
     white-space: nowrap;
 }
 
-/* ---- Welcome page: the onboarding prompt, a block of text the Human selects or copies ------------ */
+/* ---- Welcome page: the assistant panel on top, then Learn (a third) and Get started (two thirds); rows sit on the page ground between hairlines ------------ */
 
+/* Three classes outrank `.mud-container.page-reading` (task-form.css), as for .feed-page above. */
+.mud-container.page-reading.welcome-page {
+    max-width: 1080px;
+    margin-inline: auto;
+}
+
+/* The page's own width, not the viewport's, decides the columns: the Left sidebar takes up to ~300px of it. */
+.welcome-body {
+    container: welcome-page / inline-size;
+}
+
+/* One column by default, in DOM order: Get started, Learn, Recent (setup first on a phone). */
+.welcome-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "start"
+        "learn"
+        "recent";
+    column-gap: 32px;
+}
+
+.welcome-start {
+    grid-area: start;
+}
+
+.welcome-learn {
+    grid-area: learn;
+}
+
+.welcome-recent-group {
+    grid-area: recent;
+}
+
+/* Two columns from 720px of page width: Learn and Recent stacked at the left, Get started at the right across both rows. */
+@container welcome-page (min-width: 720px) {
+    .welcome-columns {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "learn start"
+            "recent start";
+    }
+}
+
+/* The assistant is the primary path: a raised panel above the columns. */
+.welcome-assistant {
+    container: welcome-assistant / inline-size;
+    margin-block: 16px 8px;
+    padding-inline: 16px;
+    background: var(--hu-ground-raised);
+    border: 1px solid var(--ink-line);
+    border-radius: var(--hu-radius-card);
+}
+
+.welcome-assistant .welcome-item {
+    border-bottom: 0;
+}
+
+.welcome-group {
+    container: welcome-group / inline-size;
+    margin-block-start: 16px;
+}
+
+/* A row is the tick, the text and the button: `auto 1fr auto`, the tick and the title on the first line. */
+.welcome-item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "check body action";
+    column-gap: 8px;
+    align-items: start;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--ink-line);
+}
+
+.welcome-item-check {
+    grid-area: check;
+}
+
+.welcome-item-body {
+    grid-area: body;
+    min-width: 0;
+}
+
+.welcome-item-action {
+    grid-area: action;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+}
+
+/* The title line is as high as the tick (32px) and centres both on it. */
+.welcome-item-check .mud-checkbox {
+    margin: 0;
+    min-height: 32px;
+}
+
+.welcome-item-title {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    margin: 0;
+}
+
+.welcome-item-text {
+    max-width: 72ch;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* Done: the title in secondary ink, nothing else but the quiet button. */
+.welcome-item-done .welcome-item-title {
+    color: var(--mud-palette-text-secondary);
+}
+
+/* An open row stacks its button under the text below 440px of its column; a done row is one line at every width. */
+@container (max-width: 439.98px) {
+    .welcome-item:not(.welcome-item-done) {
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "check body"
+            ". action";
+    }
+
+    .welcome-item:not(.welcome-item-done) .welcome-item-action {
+        justify-self: start;
+        margin-block-start: 4px;
+    }
+}
+
+/* The prompt is a block of text the Human selects or copies. The sunk ground alone cannot carry it (it equals the raised
+   ground in Lumen and Fluent Light), so the hairline and the radius do. */
 .welcome-onboarding-prompt {
+    margin: 8px 0;
+    padding: 8px;
+    background: var(--hu-ground-sunk);
+    border: 1px solid var(--ink-line);
+    border-radius: var(--hu-radius-card);
+    font-family: var(--font-mono);
+    font-size: var(--mud-typography-body2-size);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+/* The footer: the startup switch at the left, the Appearance link at the right, a hairline above. */
+.welcome-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block-start: 24px;
+    padding-block-start: 12px;
+    border-top: 1px solid var(--ink-line);
 }
 
 /* ---- Archived page: a toolbar, then one selectable row per archived Team, Project or Room ------ */

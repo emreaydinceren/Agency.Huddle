@@ -143,7 +143,7 @@ the per-area tables below.
 | [Team rename: the dialogs, the confirmation, the folder and Rooms, Tasks and Requests, old links, the Agent notice, case-only, refusals, recovery and the paid checks](team-rename.md) | [below](#team-rename) |
 | [Chat uploads: the paperclip, paste and drop, the chips, the Message's path lines, the Uploads root and Room delete](uploads.md) | [below](#uploads) |
 | [Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image](chat-images.md) | [below](#chat-images) |
-| [Welcome page: the startup Tab, the switch, the cards, Settings and the bundled user guide](welcome.md) | [below](#welcome) |
+| [Welcome page: the startup Tab, the switch, the checklist items, Settings and the bundled user guide](welcome.md) | [below](#welcome) |
 | [Teams: Sidebar, Members, Files, Tasks and Shared Memory](team-pages.md) | [below](#team-pages) |
 | [Turn detail and Spend](turn-detail.md) | [below](#turn-detail) |
 | [Global Search: the box, the dropdown and the jump](global-search.md) | [below](#global-search) |
@@ -1557,7 +1557,8 @@ Welcome page — [area file](welcome.md)
 | --- | --- | --- | --- | --- |
 | [WELCOME-01](welcome.md#welcome-01--the-welcome-tab-opens-on-start-on-a-first-run-too) |  | Active |  |  |
 | [WELCOME-02](welcome.md#welcome-02--unticking-the-switch-is-saved-at-once-and-stops-it-opening) |  | Active |  |  |
-| [WELCOME-03](welcome.md#welcome-03--each-card-goes-where-it-says) |  | Active |  |  |
+| [WELCOME-03](welcome.md#welcome-03--each-item-goes-where-it-says) |  | Active |  |  |
 | [WELCOME-04](welcome.md#welcome-04--settings-can-open-the-page-again-and-shows-the-same-switch) |  | Active |  |  |
 | [WELCOME-05](welcome.md#welcome-05--the-user-guide-is-a-read-only-library-root-that-no-search-returns) |  | Active |  |  |
-| [WELCOME-06](welcome.md#welcome-06--the-onboarding-card-offers-the-prompt-only-here-and-only-when-startmd-is-there) |  | Active |  |  |
+| [WELCOME-06](welcome.md#welcome-06--the-assistant-item-offers-the-prompt-only-here-and-only-when-startmd-is-there) |  | Active |  |  |
+| [WELCOME-07](welcome.md#welcome-07--a-tick-is-set-by-hand-kept-and-shrinks-its-item-in-place) |  | Active |  |  |

@@ -253,7 +253,7 @@ the [Tracker](manual-tests/tracker.md), never here.
 - [Tasks](manual-tests/tasks.md): creating, moving, viewing and referencing a Task.
 - [Chat uploads](manual-tests/uploads.md): the paperclip, paste and drop in the composer, the chips, the Message's path lines, the Library's Uploads root and Room delete.
 - [Chat images](manual-tests/chat-images.md): a linked image in a Message, the grid, the click-to-preview dialog, the pane beside the chat and its toggle, and their keys, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image.
-- [Welcome page](manual-tests/welcome.md): the Welcome Tab on start, its switch, the cards, opening it again from Settings and the bundled, read-only user guide.
+- [Welcome page](manual-tests/welcome.md): the Welcome Tab on start, its switch, the checklist items and their ticks, opening it again from Settings and the bundled, read-only user guide.
 - [Team chats](manual-tests/team-chats.md): the Team Room, Team chats in the sidebar, the Agents-tab Message, archiving and Task wakes and digests in a Team's Room.
 - [Team rename](manual-tests/team-rename.md): renaming a Team or a Project: the name dialog, the confirmation, the folder and Rooms, old links, the Agent notice, case-only, refusals, recovery from a stopped rename, and the paid checks of V-1 and V-2.
 - [Teams](manual-tests/team-pages.md): the sidebar, Members, Files, Tasks and Shared Memory.

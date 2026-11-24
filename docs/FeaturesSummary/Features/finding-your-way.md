@@ -8,10 +8,12 @@ everything. For step-by-step help, see the
 
 ## Start from the Welcome page
 
-Each time Huddle starts, a **Welcome** tab opens unless you untick **Show welcome page on startup**. It has five cards:
-**User guide**, **What Huddle can do** (this feature tour, shipped with the app), **Set up your profile**,
-**Hire your first Team** and **Open a chat**. Below them it lists the Tabs
-you have open and links to **Appearance**. To bring it back, choose **Open Welcome page** in **Settings > Appearance**.
+Each time Huddle starts, a **Welcome** tab opens unless you untick **Show welcome page on startup**. It is a checklist
+in two groups. **Get started** holds **Set up your profile**, **Hire your first Team** and **Open a chat**. **Learn**
+holds the **User guide** and **What Huddle can do** (this feature tour, shipped with the app). Each item has a checkbox:
+tick it when you don't need to worry about it anymore, and the item shrinks to one line. Huddle never ticks one for
+you. Below the groups it lists the Tabs you have open, and at the foot are the startup switch and a link to
+**Appearance**. To bring the page back, choose **Open Welcome page** in **Settings > Appearance**.
 
 ## Search everything
 
@@ -97,10 +99,13 @@ window. The Right sidebar starts closed in a window narrower than 960 px.
 - **When it opens.** On each start, after your saved Tabs return, unless one is already open or you turned it off. On
   a first run it opens before you have saved a profile.
 - **Setting up with an assistant.** When the setup script ships beside the app and you are on the computer running
-  Huddle, a card at the top offers a prompt to copy into your own AI assistant. The assistant sets Huddle up with you.
-  A remote session sees "Open Huddle on that computer to use guided onboarding." instead.
-- **The cards.** **User guide** opens the guide in the Library. **Set up your profile** opens **Settings > Profile**,
+  Huddle, the first thing on the page, **Set up with your AI assistant**, offers a prompt to copy into your own AI
+  assistant. The assistant sets Huddle up with you. A remote session sees "Open Huddle on that computer to use guided
+  onboarding." instead.
+- **The items.** **User guide** opens the guide in the Library. **Set up your profile** opens **Settings > Profile**,
   **Hire your first Team** opens **Build a team**, and **Open a chat** opens the root chat.
+- **The ticks.** Ticking an item saves at once to `welcome.json`, together with the startup switch. A ticked item keeps
+  its button, so it still opens its page. Ticking the assistant item hides its prompt; unticking brings it back.
 - **Open Tabs.** The list shows up to six, and each opens its page.
 - **First run.** The Chief of Staff starts on Sonnet, the model tiers have defaults, and Huddle itself posts the first
   onboarding message, not an Agent. The hire step of **Build a team** has **Add all suggested**.

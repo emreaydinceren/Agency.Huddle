@@ -1,6 +1,7 @@
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
+using MudBlazor;
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Components.Pages;
 using Agency.Huddle.App.Components.Shared;
@@ -13,9 +14,16 @@ using Agency.Huddle.App.WelcomePrefs;
 
 namespace Agency.Huddle.Tests.Ui;
 
-/// <summary>Renders <see cref="WelcomePage"/>: the startup switch saves at once, the four cards are there with the User guide first, and each card opens its place.</summary>
+/// <summary>
+/// Renders <see cref="WelcomePage"/>, the checklist: the groups and items come in their order (the assistant item only where it is
+/// offered), each item opens its place whether ticked or not, a tick saves at once and shows the done line in the same place, the
+/// startup switch and a tick never lose each other, and the page repaints when the store changes.
+/// </summary>
 public sealed class WelcomePageTests
 {
+    private const string Prompt = ".welcome-onboarding-prompt";
+    private const string TeamText = "Pick a Team type and hire the Agents who will do the work with you.";
+
     private static MudBunitContext NewContext(TempDataDir dataDir, out WelcomeStore store, out TabService tabs, bool withStart = false, bool loopback = true)
     {
         MudBunitContext ctx = new();
@@ -40,9 +48,28 @@ public sealed class WelcomePageTests
         return ctx;
     }
 
-    /// <summary>With <c>START.md</c> beside the application and a session on this computer, the card shows the lead sentence, the prompt and the words.</summary>
+    private static string[] ItemTitles(IRenderedComponent<WelcomePage> cut) =>
+        [.. cut.FindAll(".welcome-item .welcome-item-title").Select(static heading => heading.TextContent.Trim())];
+
+    /// <summary>The five fixed items and the address each opens, path and query.</summary>
+    public static TheoryData<string, string> Places => new()
+    {
+        { "profile", "/settings/profile" },
+        { "team", "/teams/build" },
+        { "chat", "/" },
+        { "guide", LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md") },
+        { "features", LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md") },
+    };
+
+    /// <summary>The checkbox component of the item at <paramref name="position"/> in the page, so a test can tell a kept checkbox from a re-created one (bUnit re-parses the markup on every render, so a DOM node says nothing).</summary>
+    private static MudCheckBox<bool> CheckBoxAt(IRenderedComponent<WelcomePage> cut, int position) =>
+        cut.FindComponents<MudCheckBox<bool>>()[position].Instance;
+
+    private static string TickSelector(string id) => $".welcome-item-{id} input[type=checkbox]";
+
+    /// <summary>With <c>START.md</c> beside the application and a session on this computer, the assistant item shows the lead sentence, the prompt and the words.</summary>
     [Fact]
-    public async Task OnboardingCard_WithStartAndALoopbackSession_ShowsThePrompt()
+    public async Task AssistantItem_WithStartAndALoopbackSession_ShowsThePrompt()
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
@@ -52,24 +79,23 @@ public sealed class WelcomePageTests
 
         Assert.Equal("Copy and paste this into your AI assistant for guided quick onboarding.", cut.Find(".welcome-onboarding-lead").TextContent.Trim());
         string start = Path.GetFullPath(Path.Combine(dataDir.Path, "app", "onboarding", "START.md"));
-        Assert.Equal($"Help me set up Agency.Huddle. Read \"{start}\" and follow it.", cut.Find(".welcome-onboarding-prompt").TextContent.Split('\n')[0]);
+        Assert.Equal($"Help me set up Agency.Huddle. Read \"{start}\" and follow it.", cut.Find(Prompt).TextContent.Split('\n')[0]);
         Assert.Equal(
             "Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.",
             cut.Find(".welcome-onboarding-words").TextContent.Trim());
-        string[] titles = [.. cut.FindAll(".welcome-onboarding, .welcome-card").Select(static card => card.QuerySelector("h2")?.TextContent.Trim() ?? string.Empty)];
-        Assert.Equal("Set up with your AI assistant", titles[0]);
-        Assert.Equal("User guide", titles[1]);
+        Assert.Equal("Your Agents run on your own Claude account and cost money. The assistant tells you what a click costs before you press it.", cut.Find(".welcome-onboarding-cost").TextContent.Trim());
+        Assert.Equal("Huddle sends this nowhere. It goes to your clipboard only.", cut.Find(".welcome-onboarding-nowhere").TextContent.Trim());
     }
 
     /// <summary>Copy puts exactly the text shown in the block on the clipboard.</summary>
     [Fact]
-    public async Task OnboardingCard_Copy_PutsTheExactTextOnTheClipboard()
+    public async Task AssistantItem_Copy_PutsTheExactTextOnTheClipboard()
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
         using WelcomeStore owned = store;
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
-        string shown = cut.Find(".welcome-onboarding-prompt").TextContent;
+        string shown = cut.Find(Prompt).TextContent;
 
         await cut.InvokeAsync(() => cut.Find(".welcome-onboarding-copy").ClickAsync());
 
@@ -77,9 +103,9 @@ public sealed class WelcomePageTests
         Assert.Equal(shown, Assert.Single(copies).Arguments[0]);
     }
 
-    /// <summary>Without <c>START.md</c> there is no onboarding card at all, and no remote-session notice either.</summary>
+    /// <summary>Without <c>START.md</c> there is no assistant item at all, and no remote-session notice either.</summary>
     [Fact]
-    public async Task OnboardingCard_WithoutStart_IsNotShown()
+    public async Task AssistantItem_WithoutStart_IsNotShown()
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: false);
@@ -87,13 +113,14 @@ public sealed class WelcomePageTests
 
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
 
-        Assert.Empty(cut.FindAll(".welcome-onboarding"));
-        Assert.Equal(5, cut.FindAll(".welcome-card").Count);
+        Assert.Empty(cut.FindAll(".welcome-item-assistant"));
+        Assert.Empty(cut.FindAll(".welcome-onboarding-remote"));
+        Assert.Equal(["Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do"], ItemTitles(cut));
     }
 
-    /// <summary>A session that did not come in on this computer sees a line saying to open Huddle there, and no prompt.</summary>
+    /// <summary>A session that did not come in on this computer sees a line saying to open Huddle there, and no prompt; the item still has its tick.</summary>
     [Fact]
-    public async Task OnboardingCard_RemoteSession_ShowsTheNoticeOnly()
+    public async Task AssistantItem_RemoteSession_ShowsTheNoticeOnly()
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true, loopback: false);
@@ -102,13 +129,36 @@ public sealed class WelcomePageTests
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
 
         Assert.Equal("Open Huddle on that computer to use guided onboarding.", cut.Find(".welcome-onboarding-remote").TextContent.Trim());
-        Assert.Empty(cut.FindAll(".welcome-onboarding-prompt"));
+        Assert.Empty(cut.FindAll(Prompt));
         Assert.Empty(cut.FindAll(".welcome-onboarding-copy"));
+        Assert.Single(cut.FindAll(TickSelector("assistant")));
     }
 
-    /// <summary>The page shows the five cards, the User guide first, and the startup switch ticked by default.</summary>
+    /// <summary>The page reads the assistant first, then Get started (profile, Team, chat), Learn (guide, features) and Recent in DOM order, the groups inside the columns grid and the assistant outside it, with the prompt drawn.</summary>
     [Fact]
-    public async Task Render_ShowsTheFiveCardsInOrder_AndTheSwitchOn()
+    public async Task Render_WithThePrompt_ShowsTheAssistantFirstThenTheGroupsInOrder()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Equal(
+            ["Set up with your AI assistant", "Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do"],
+            ItemTitles(cut));
+        Assert.Equal(["Get started", "Learn", "Recent"], cut.FindAll("h2.group-label").Select(static heading => heading.TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".welcome-columns .welcome-item-assistant"));
+        Assert.Equal(
+            ["welcome-group welcome-start", "welcome-group welcome-learn", "welcome-group welcome-recent-group"],
+            cut.FindAll(".welcome-columns > section").Select(static section => section.ClassName));
+        Assert.Equal("Welcome", cut.Find("h1").TextContent.Trim());
+        Assert.Equal("Start here. Tick anything you don't need to worry about anymore.", cut.Find(".page-header-subtitle").TextContent.Trim());
+    }
+
+    /// <summary>The startup switch is on by default, and the footer links to the Appearance tab of Settings.</summary>
+    [Fact]
+    public async Task Render_ShowsTheSwitchOn_AndTheAppearanceLink()
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
@@ -116,9 +166,11 @@ public sealed class WelcomePageTests
 
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
 
-        string[] titles = [.. cut.FindAll(".welcome-card h2").Select(static heading => heading.TextContent.Trim())];
-        Assert.Equal(["User guide", "What Huddle can do", "Set up your profile", "Hire your first Team", "Open a chat"], titles);
-        Assert.Equal("checked", cut.Find(".welcome-startup-switch input").GetAttribute("checked") is null ? "unchecked" : "checked");
+        Assert.Equal("checked", cut.Find(".welcome-footer .welcome-startup-switch input").GetAttribute("checked") is null ? "unchecked" : "checked");
+        AngleSharp.Dom.IElement link = cut.Find(".welcome-footer a");
+        Assert.Equal("Appearance settings", link.TextContent.Trim());
+        Assert.Equal("/settings/appearance", link.GetAttribute("href"));
+        Assert.DoesNotContain("Pick a light and a dark theme", cut.Markup, StringComparison.Ordinal);
     }
 
     /// <summary>Unticking the switch saves <c>showOnStartup: false</c> to the store at once.</summary>
@@ -136,44 +188,12 @@ public sealed class WelcomePageTests
         Assert.True(File.Exists(Path.Combine(dataDir.Path, "welcome.json")));
     }
 
-    /// <summary>The first card opens the bundled guide in the Library.</summary>
-    [Fact]
-    public async Task UserGuideCard_NavigatesToTheGuideInTheLibrary()
-    {
-        using TempDataDir dataDir = new();
-        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
-        using WelcomeStore owned = store;
-        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
-
-        cut.Find(".welcome-card-guide button").Click();
-
-        BunitNavigationManager navigation = ctx.Services.GetRequiredService<BunitNavigationManager>();
-        Assert.Equal(LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md"), new Uri(navigation.Uri).PathAndQuery);
-    }
-
-    /// <summary>The features card opens the bundled feature overview in the same Library root as the guide.</summary>
-    [Fact]
-    public async Task FeaturesCard_NavigatesToTheFeatureOverviewInTheLibrary()
-    {
-        using TempDataDir dataDir = new();
-        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
-        using WelcomeStore owned = store;
-        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
-
-        cut.Find(".welcome-card-features button").Click();
-
-        BunitNavigationManager navigation = ctx.Services.GetRequiredService<BunitNavigationManager>();
-        Assert.Equal(LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md"), new Uri(navigation.Uri).PathAndQuery);
-    }
-
-    /// <summary>The other three cards open the profile, the Team builder and the root chat.</summary>
-    /// <param name="selector">The card's hook class.</param>
-    /// <param name="expected">The address it opens.</param>
+    /// <summary>The five fixed items open their place when not ticked: the guide and the features in the Library, the rest in the app.</summary>
+    /// <param name="id">The item's id.</param>
+    /// <param name="expected">The address it opens, path and query.</param>
     [Theory]
-    [InlineData(".welcome-card-profile button", "/settings/profile")]
-    [InlineData(".welcome-card-team button", "/teams/build")]
-    [InlineData(".welcome-card-chat button", "/")]
-    public async Task OtherCards_NavigateToTheirPlace(string selector, string expected)
+    [MemberData(nameof(Places))]
+    public async Task Items_NotDone_OpenTheirPlace(string id, string expected)
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
@@ -181,9 +201,178 @@ public sealed class WelcomePageTests
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
         ctx.Services.GetRequiredService<BunitNavigationManager>().NavigateTo("/welcome");
 
-        cut.Find(selector).Click();
+        cut.Find($".welcome-item-{id} .welcome-item-action button").Click();
 
-        Assert.Equal(expected, new Uri(ctx.Services.GetRequiredService<BunitNavigationManager>().Uri).AbsolutePath);
+        Assert.Equal(expected, new Uri(ctx.Services.GetRequiredService<BunitNavigationManager>().Uri).PathAndQuery);
+    }
+
+    /// <summary>A ticked item still has its button, and the button still opens the same place.</summary>
+    /// <param name="id">The item's id.</param>
+    /// <param name="expected">The address it opens, path and query.</param>
+    [Theory]
+    [MemberData(nameof(Places))]
+    public async Task Items_Done_StillOpenTheirPlace(string id, string expected)
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+        store.SaveDone(id, true);
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        ctx.Services.GetRequiredService<BunitNavigationManager>().NavigateTo("/welcome");
+        Assert.Equal($"welcome-item welcome-item-{id} welcome-item-done", cut.Find($".welcome-item-{id}").ClassName);
+
+        cut.Find($".welcome-item-{id} .welcome-item-action button").Click();
+
+        Assert.Equal(expected, new Uri(ctx.Services.GetRequiredService<BunitNavigationManager>().Uri).PathAndQuery);
+    }
+
+    /// <summary>Ticking an item saves it at once and shows its done line in the same place: the same row, the title only, a quiet button, and the same checkbox.</summary>
+    [Fact]
+    public async Task Tick_SavesAtOnce_AndShowsTheDoneLineInTheSamePlace()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        string[] before = ItemTitles(cut);
+        AngleSharp.Dom.IElement checkbox = cut.Find(TickSelector("team"));
+        MudCheckBox<bool> keptCheckbox = CheckBoxAt(cut, 1);
+        Assert.Equal(TeamText, cut.Find(".welcome-item-team .welcome-item-text").TextContent.Trim());
+
+        checkbox.Change(true);
+
+        Assert.True(store.IsDone(WelcomeItemIds.Team));
+        Assert.Equal(before, ItemTitles(cut));
+        Assert.Equal("welcome-item welcome-item-team welcome-item-done", cut.Find(".welcome-item-team").ClassName);
+        Assert.Empty(cut.FindAll(".welcome-item-team .welcome-item-text"));
+        Assert.Equal("Build a Team", cut.Find(".welcome-item-team .welcome-item-action button").TextContent.Trim());
+        Assert.Same(keptCheckbox, CheckBoxAt(cut, 1));
+        Assert.NotNull(cut.Find(TickSelector("team")).GetAttribute("checked"));
+    }
+
+    /// <summary>Unticking a done item restores its description and saves the removal.</summary>
+    [Fact]
+    public async Task Untick_RestoresTheItem()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+        store.SaveDone(WelcomeItemIds.Guide, true);
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        Assert.Empty(cut.FindAll(".welcome-item-guide .welcome-item-text"));
+
+        cut.Find(TickSelector("guide")).Change(false);
+
+        Assert.False(store.IsDone(WelcomeItemIds.Guide));
+        Assert.Equal("welcome-item welcome-item-guide", cut.Find(".welcome-item-guide").ClassName);
+        Assert.Equal(
+            "Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library.",
+            cut.Find(".welcome-item-guide .welcome-item-text").TextContent.Trim());
+    }
+
+    /// <summary>A done assistant item is its title line only: no prompt, no Copy prompt, no small print; ticking it again brings them back.</summary>
+    [Fact]
+    public async Task AssistantItem_Done_HidesThePromptAndCopy()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        cut.Find(TickSelector("assistant")).Change(true);
+
+        Assert.True(store.IsDone(WelcomeItemIds.Assistant));
+        Assert.Empty(cut.FindAll(Prompt));
+        Assert.Empty(cut.FindAll(".welcome-onboarding-copy"));
+        Assert.Empty(cut.FindAll(".welcome-onboarding-lead"));
+        Assert.Empty(cut.FindAll(".welcome-onboarding-nowhere"));
+        Assert.Empty(cut.FindAll(".welcome-item-assistant button"));
+        Assert.Equal("Set up with your AI assistant", cut.Find(".welcome-assistant h2.welcome-item-title").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".welcome-assistant h3"));
+
+        cut.Find(TickSelector("assistant")).Change(false);
+
+        Assert.Single(cut.FindAll(Prompt));
+        Assert.Single(cut.FindAll(".welcome-onboarding-copy"));
+    }
+
+    /// <summary>A tick saved through the store, as a hand edit or another window would, repaints the page.</summary>
+    [Fact]
+    public async Task StoreSave_RepaintsThePage()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        Assert.Equal("welcome-item welcome-item-chat", cut.Find(".welcome-item-chat").ClassName);
+
+        await cut.InvokeAsync(() => store.SaveDone(WelcomeItemIds.Chat, true));
+
+        cut.WaitForAssertion(() => Assert.Equal("welcome-item welcome-item-chat welcome-item-done", cut.Find(".welcome-item-chat").ClassName));
+    }
+
+    /// <summary>Items under a group heading are h3 by default, and the assistant item (no group heading above it) is an h2, so the outline has no gap.</summary>
+    [Fact]
+    public async Task ItemTitles_AreH3InGroups_AndH2ForTheAssistant()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Equal(5, cut.FindAll(".welcome-columns .welcome-item h3.welcome-item-title").Count);
+        Assert.Empty(cut.FindAll(".welcome-columns .welcome-item h2"));
+        Assert.Single(cut.FindAll(".welcome-assistant > .welcome-item-assistant h2.welcome-item-title"));
+    }
+
+    /// <summary>Without the assistant item the columns come first inside the page body, and there is no assistant panel.</summary>
+    [Fact]
+    public async Task Render_WithoutTheAssistant_ColumnsComeFirst()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: false);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Empty(cut.FindAll(".welcome-assistant"));
+        Assert.Equal("welcome-columns", cut.Find(".welcome-body").FirstElementChild?.ClassName);
+    }
+
+    /// <summary>The checkbox's accessible name is on the <c>input</c> itself: the item's title, then what the tick means.</summary>
+    [Fact]
+    public async Task Checkbox_NamesItsItem_OnTheInput()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Equal("Open a chat: I don't need to worry about this anymore", cut.Find(TickSelector("chat")).GetAttribute("aria-label"));
+        Assert.Equal("I don't need to worry about this anymore", cut.Find(".welcome-item-chat .welcome-item-check").GetAttribute("title"));
+    }
+
+    /// <summary>Flipping the switch keeps the ticks, and a tick keeps the switch, through the page.</summary>
+    [Fact]
+    public async Task SwitchAndTicks_KeepEachOther()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        cut.Find(TickSelector("profile")).Change(true);
+        cut.Find(".welcome-startup-switch input").Change(false);
+        cut.Find(TickSelector("guide")).Change(true);
+
+        Assert.False(store.ShowOnStartup);
+        Assert.True(store.IsDone(WelcomeItemIds.Profile));
+        Assert.True(store.IsDone(WelcomeItemIds.Guide));
+        using WelcomeStore reloaded = new(dataDir.Options(), NullLogger<WelcomeStore>.Instance);
+        Assert.False(reloaded.ShowOnStartup);
+        Assert.True(reloaded.IsDone(WelcomeItemIds.Profile));
     }
 
     /// <summary>Recent lists the open Tabs other than Welcome itself.</summary>

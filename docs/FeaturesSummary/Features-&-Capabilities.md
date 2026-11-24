@@ -25,8 +25,9 @@ choose for each one.
 
 1. **Install** with one command, without admin rights. See [Install](../Huddle.UserGuide.md#install).
 2. **Run** `huddle` to start it and `huddle stop` to stop it.
-3. **Start on the Welcome page.** It opens on each start, with cards for the user guide, your profile, your first Team
-   and a chat. Or paste the prompt it offers into your own AI assistant, and let it set Huddle up with you.
+3. **Start on the Welcome page.** It opens on each start, as a checklist for your profile, your first Team, a chat
+   and the user guide; tick what you don't need to worry about anymore. Or paste the prompt at the top of the page
+   into your own AI assistant, and let it set Huddle up with you.
 4. **Message the Chief of Staff** and ask it to help you build a Team, or to explain how something works.
 
 > [!TIP]

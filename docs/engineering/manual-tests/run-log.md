@@ -7905,9 +7905,9 @@ File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-02--untick
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### WELCOME-03 — Each card goes where it says
+### WELCOME-03 — Each item goes where it says
 
-File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-03--each-card-goes-where-it-says)
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-03--each-item-goes-where-it-says)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -7926,9 +7926,16 @@ File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-05--the-us
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### WELCOME-06 — The onboarding card offers the prompt only here, and only when START.md is there
+### WELCOME-06 — The assistant item offers the prompt only here, and only when START.md is there
 
-File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-06--the-onboarding-card-offers-the-prompt-only-here-and-only-when-startmd-is-there)
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-06--the-assistant-item-offers-the-prompt-only-here-and-only-when-startmd-is-there)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### WELCOME-07 — A tick is set by hand, kept, and shrinks its item in place
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-07--a-tick-is-set-by-hand-kept-and-shrinks-its-item-in-place)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

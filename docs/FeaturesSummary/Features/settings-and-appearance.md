@@ -74,8 +74,9 @@ choice always wins. Older saved Theme choices map to Lumen.
 <summary>Where the switch is saved</summary>
 
 **Settings > Appearance** ends with a **Welcome page** section: the **Show welcome page on startup** switch and an
-**Open Welcome page** button. The choice is saved in `welcome.json`, and a hand edit of that file is picked up while
-Huddle runs. A missing or unreadable file counts as on.
+**Open Welcome page** button. The choice is saved in `welcome.json` beside the ticks you set on the Welcome page, which
+the switch keeps. A hand edit of that file is picked up while Huddle runs. A missing or unreadable file counts as on,
+with nothing ticked.
 
 </details>
 

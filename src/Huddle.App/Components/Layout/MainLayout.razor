@@ -325,7 +325,7 @@
         var relative = this.Navigation.ToBaseRelativePath(this.Navigation.Uri);
         var end = relative.IndexOfAny(['?', '#']);
         var path = (end < 0 ? relative : relative[..end]).TrimEnd('/');
-        // The Welcome page is let through: a first-run Human is shown it on start, and its onboarding card is how they set up.
+        // The Welcome page is let through: a first-run Human is shown it on start, and its assistant item is how they set up.
         if (string.Equals(path, ProfileRoute, StringComparison.OrdinalIgnoreCase) || string.Equals(path, WelcomeRoute, StringComparison.OrdinalIgnoreCase))
         {
             return;
