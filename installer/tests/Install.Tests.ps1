@@ -3020,6 +3020,17 @@ Describe 'Invoke-Main orchestration' {
         $result.Text | Should -BeLike '*auth login*'
     }
 
+    It 'prints the onboarding prompt with the installed START.md path, after the sign-in note' {
+        Mock Test-InteractiveSession { return $true }
+        Mock Invoke-ClaudeAuthStatus { return 0 }
+        $result = Invoke-MainCapture -Arguments $script:OArgs
+        $start = Join-Path $script:OInstall 'onboarding\START.md'
+        $result.Code | Should -Be 0
+        $prompt = [array]::IndexOf($result.Lines, ('  Help me set up Agency.Huddle. Read "' + $start + '" and follow it.'))
+        $prompt | Should -BeGreaterThan ([array]::IndexOf($result.Lines, 'Claude: signed in.'))
+        $result.Lines[$prompt - 1] | Should -BeLike 'Want help setting it up? Paste this into an AI assistant*'
+    }
+
     It 'prints how to start Agency Huddle after the summary' {
         $result = Invoke-MainCapture -Arguments $script:OArgs
         $summary = [array]::IndexOf($result.Lines, 'Agency Huddle 1.2.3 installed.')

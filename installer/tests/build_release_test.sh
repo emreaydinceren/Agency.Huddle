@@ -70,7 +70,8 @@ ZIP="$OUT/huddle-win-x64.zip"
 [ -f "$ZIP" ] || fail "missing $ZIP"
 LISTING=$(list_zip "$ZIP")
 for entry in app/Huddle.App.exe app/Huddle.App.dll app/wwwroot/x.txt \
-    tools/acp/package.json tools/acp/package-lock.json release-info.json; do
+    tools/acp/package.json tools/acp/package-lock.json release-info.json \
+    onboarding/START.md onboarding/AGENTS.md onboarding/screens/profile--nordic-light.png; do
     has_entry "$LISTING" "$entry" || fail "zip does not list $entry"
 done
 
@@ -112,7 +113,8 @@ TGZ="$OUT/huddle-osx-arm64.tar.gz"
 [ -f "$TGZ" ] || fail "missing $TGZ"
 LISTING=$(list_targz "$TGZ")
 for entry in app/HuddleApp app/Huddle.App.dll app/wwwroot/x.txt \
-    tools/acp/package.json tools/acp/package-lock.json release-info.json; do
+    tools/acp/package.json tools/acp/package-lock.json release-info.json \
+    onboarding/START.md onboarding/screens/profile--cobalt-soft-dark.png; do
     has_entry "$LISTING" "$entry" || fail "tar.gz does not list $entry"
 done
 # macOS kills an executable whose name ends in .app, so the host must not ship as app/Huddle.App.

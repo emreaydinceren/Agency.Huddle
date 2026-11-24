@@ -55,7 +55,7 @@ your data separate so upgrades never touch it.
 | | Windows | macOS |
 | --- | --- | --- |
 | InstallRoot | `%LOCALAPPDATA%\Programs\Agency.Huddle` | `~/Library/Application Support/Agency.Huddle/install` |
-| Inside InstallRoot | `app\`, `node\`, `tools\acp\`, `huddle.cmd`, `install-state.json`, `release-info.json` | `app/`, `node/`, `tools/acp/`, `bin/huddle`, `install-state`, `release-info.json` |
+| Inside InstallRoot | `app\`, `node\`, `tools\acp\`, `onboarding\`, `huddle.cmd`, `install-state.json`, `release-info.json` | `app/`, `node/`, `tools/acp/`, `onboarding/`, `bin/huddle`, `install-state`, `release-info.json` |
 | DataRoot | `%LOCALAPPDATA%\Agency.Huddle` | `~/Library/Application Support/Agency.Huddle` |
 | DataRoot sub-folders | `data/` (the rooms and personas), `cache/` (npm downloads, logs) | same |
 | Entry point | Start menu `Agency Huddle.lnk`; InstallRoot appended to user PATH | `~/Applications/Agency Huddle.app`; symlink `~/.local/bin/huddle` |
@@ -363,8 +363,8 @@ The `Release` workflow (`.github/workflows/release.yaml`) runs these jobs in ord
 
 Release files: `huddle-win-x64.zip`, `huddle-win-arm64.zip`, `huddle-osx-arm64.tar.gz`,
 `install.ps1`, `install.sh`, `SHA256SUMS`. Each archive holds `app/` (self-contained .NET),
-`tools/acp/package.json` and `package-lock.json`, and `release-info.json` (schema, version,
-RID, Node version). Node and the Claude adapter are **not** in the archive: the installer
+`tools/acp/package.json` and `package-lock.json`, `onboarding/` (the assistant-led setup
+script and its screenshots), and `release-info.json` (schema, version, RID, Node version). Node and the Claude adapter are **not** in the archive: the installer
 fetches the pinned Node and runs `npm ci` on the user's machine.
 
 **Manual steps not done yet** (they need the first sync, a Mac and real accounts):
@@ -416,6 +416,12 @@ found, it prints the sign-in instruction but does not fail — you can sign in a
 starting the app for the first time.
 
 For scripted/non-interactive installs (SSH, CI), the sign-in step is skipped.
+
+Last, both installers print a prompt to paste into the person's own AI assistant
+(`Show-OnboardingPrompt`, `show_onboarding_prompt`), with the installed path of
+`onboarding/START.md`. The assistant follows that script to set Huddle up with them
+(see [onboarding/README.md](../../onboarding/README.md)). Like the sign-in note, it is
+advice only and never fails the install.
 
 ## Files in the installer folder
 
