@@ -1,0 +1,18 @@
+@*
+    No markup. Starts menu-keys.js once the page can run script: one Escape closes an open MudMenu however it was opened, and
+    focus goes back to the button that opened it (MudBlazor's own handling needs a second Escape after a mouse click and
+    never refocuses a custom activator; agents/MudBlazorImplementation.md, MudMenu rows). The script keeps no .NET reference,
+    so there is nothing to dispose; attaching again replaces the earlier listener.
+*@
+@inject IJSRuntime JS
+
+@code {
+    /// <summary>Attaches the Escape listener on the first interactive render.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.MenuKeys, "attach");
+        }
+    }
+}

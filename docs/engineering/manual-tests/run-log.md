@@ -355,6 +355,13 @@ File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-45--w
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### SHELLNAV-46 — One Escape closes a ⋮ menu, and focus goes back to its button
+
+File: [`docs/engineering/manual-tests/shell-nav.md`](shell-nav.md#shellnav-46--one-escape-closes-a--menu-and-focus-goes-back-to-its-button)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
 ## Startup, configuration and first-run state
 
 ### STARTUPCONFIG-01 — The documented launch command serves the styled app shell on http://localhost:5100

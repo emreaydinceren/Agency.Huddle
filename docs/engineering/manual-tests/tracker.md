@@ -250,6 +250,7 @@ Application shell, navigation and layout — [area file](shell-nav.md)
 | [SHELLNAV-43](shell-nav.md#shellnav-43--two-rooms-side-by-side-keep-their-own-unsent-text) |  | Active |  |  |
 | [SHELLNAV-44](shell-nav.md#shellnav-44--every-page-in-a-tab-has-a-breadcrumb-bar-and-an-ancestor-crumb-navigates-that-tab-in-place) |  | Active |  |  |
 | [SHELLNAV-45](shell-nav.md#shellnav-45--with-two-panes-each-has-its-own-bar-and-a-crumb-acts-on-its-own-pane) |  | Active |  |  |
+| [SHELLNAV-46](shell-nav.md#shellnav-46--one-escape-closes-a--menu-and-focus-goes-back-to-its-button) |  | Active |  |  |
 
 ## startup-config
 
