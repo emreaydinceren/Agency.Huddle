@@ -20,6 +20,7 @@ resolved.
 
 - **Filter** by Team and Agent.
 - **Expand** a card for a preview.
+- **Decide** on the card: accept a Task, answer a spend cap.
 - **Stay current** with a live "↑ n new items" pill.
 
 The cards sit in a centred reading column, so lines stay short.
@@ -37,9 +38,9 @@ The **Feed** icon is the first button in the Activity bar.
 
 ## Good to know
 
-- The Feed never shows Message text and never changes the work.
-- Items are kept for 30 days.
-- Setting `Team:Feed:Enabled` to false turns the Feed off.
+- The Feed never shows Message text.
+- **Needs you** is the one complete list of what waits on you.
+- Items are kept for 30 days. An ask that is still open is never deleted.
 
 ## In more detail
 
@@ -51,8 +52,12 @@ The **Feed** icon is the first button in the Activity bar.
 - A Room that reached its Budget
 - A Request only you can confirm
 - A Task move that a gate stopped
+- A spend cap that was reached
+- A Job of yours that did not run
+- A Team rename that did not finish
+- A device asking to pair
 
-An item you caused yourself never rings the bell.
+An item you caused yourself does not ring the bell, except a gated Task you move to **Needs you**.
 
 ### How Notifications behave
 
@@ -63,7 +68,8 @@ An item you caused yourself never rings the bell.
 | Select **See all activity** | The Feed tab opens on the same category |
 
 A Notification fades and leaves **Needs you** once its reason is gone, such as when you post in the Room, accept the
-Task, or the Task is reassigned.
+Task, or the Task is reassigned. One that only tells you something, such as a Job that did not run, leaves when you
+dismiss it, from the bell or with **Dismiss** on its card.
 
 ### Reading a Feed card
 
@@ -72,12 +78,13 @@ such as "Waiting for you". A thin bar at its left edge marks items you haven't s
 tab.
 
 Press the chevron or the card's empty space to expand it. You get a preview, the other items about the same thing
-under "In the Feed", and **Open Task**, **Open Room** or **Open document**. **Review in Needs you** appears for a gated
-Task that's waiting. These buttons only open things, so deciding and replying stay in **Needs you** and the Room.
+under "In the Feed", and **Open Task**, **Open Room** or **Open document**. A gated Task that's waiting also
+holds its decision, **Accept**, **Request changes** or **Decline**, and a spend cap holds its question. Replying stays in
+the Room.
 
 ### Filtering
 
-- **All | Needs you:** everything, or only what waits for you, with its count.
+- **All | Needs you:** everything, or only what waits for you, with its count and one card per item.
 - **Team:** the **All teams** select narrows the list to one Team.
 - **Agent:** click an Agent's avatar to see only its items. The tab remembers this in its address.
 
@@ -97,7 +104,7 @@ you**.
 
 | Item | What it tells you |
 | --- | --- |
-| **Memory Tidy** tidied Agents' Memory | A Notification such as "Memory Tidy tidied 4 topic files and dropped 2 in 3 Memory folders". Select it to open the list of what changed and why, including anything Huddle refused |
+| **Memory Tidy** tidied Agents' Memory | An Activity card such as "Memory Tidy tidied 4 topic files and dropped 2 in 3 Memory folders". Select it to open the list of what changed and why, including anything Huddle refused |
 | An Agent set a Follow-up | An Activity card naming the Agent, the Room and the time. Cancel it from the Room |
 | A Job or Follow-up **did not run** | The Job's title and the reason, such as its Room or Agent no longer being available, or being more than a day late |
 | A Team or Project reached its spend cap | A Notification asking whether to let it spend another amount. It leaves **Needs you** when you answer, or change the level or cap |
@@ -108,5 +115,5 @@ you**.
 
 The Memory Tidy list stays in the Library under the **Memory backups** root.
 
-Items are kept for 30 days, and a dismissed Notification for 30 days after you dismissed it. With the Feed off, the
-bell and the **Feed** icon disappear.
+Activity is kept for 30 days, and a Notification that is over for 30 days after you dismissed it. An ask that is still
+open is never deleted.

@@ -73,7 +73,7 @@ remembered per browser. PRs: #277, then #278, #517.
 
 **2.3 Sidebar views.**
 
-- **Rooms** shows the **Needs you** card, then **Group by: All | Team**. **All** has a
+- **Rooms** shows the **Rooms waiting on you** card, then **Group by: All | Team**. **All** has a
   **Needs you** folder above an **All** folder; **Team** puts every Room in a folder per
   Team, in name order. Waiting Rooms wear a **Needs you** pill. A
   one-to-one Room's row shows the Agent's picture and title.
@@ -623,12 +623,12 @@ Progress, and a Team can ask for one Task at a time in each Project (see 8.1). P
 
 ## 10. The Human gate, Needs you and Helpers
 
-**10.1 Needs you.** The sidebar card and the **Needs you** page list Rooms waiting on the Human
-(an unanswered mention, an open Question or Form, a spent Budget, a Job for the Human) and
-gated Tasks waiting for a decision, and a question from a Team or Project that reached its
-Needs You spend cap. A Room leaves the list when the Human posts or presses the check mark.
-The Task rows survive restarts; a Room's unanswered mention and a waiting Question are listed
-again after one, and a Form and any check mark are not. PRs: #166, then #230, #334, #601, #656.
+**10.1 Needs you.** The Feed's **Needs you** list holds every ask, and the Human decides on its
+cards: gated Tasks, a Team's or Project's Needs You spend cap, Rooms, Requests and the rest. The
+sidebar's **Rooms waiting on you** card lists the Rooms (an unanswered mention, an open Question or
+Form, a spent Budget, a Job for the Human). A Room leaves the card when the Human posts or
+dismisses it. A Room's unanswered mention and a waiting Question are listed again after a restart;
+a Form and any dismissal are not. PRs: #166, then #230, #334, #601, #656.
 
 **10.2 The Human gate.** A Task can require the Human's acceptance. It must if it names an
 **Action** that leaves the Team, such as sending, paying, signing, publishing or merging. Its
@@ -683,12 +683,12 @@ PRs: #667.
 ## 12. Feed and notifications
 
 **12.1 Feed.** One stored history of what Agents and Huddle did: Tasks created, Rooms started,
-documents changed, asks raised and resolved. It never shows Message text and never changes
-the work. The **Notifications** bell in the Top Bar counts items that need the Human and
+documents changed, asks raised and resolved. It never shows Message text, and the
+Human decides Tasks and spend caps on its cards. The **Notifications** bell in the Top Bar counts items that need the Human and
 opens the **Notifications** panel, with categories (Needs you, All, Tasks, Documents, Rooms,
 Gates, Helpers). The **Feed** tab shows cards by day, with Team and Agent filters,
-expandable previews and a live "↑ n new items" pill. Items are kept 30 days.
-`Team:Feed:Enabled` turns it off. PRs: #242.
+expandable previews and a live "↑ n new items" pill. Items are kept 30 days;
+an open ask is never deleted. PRs: #242.
 
 **12.2 Helpers in the Feed.** A Helper's gate change appears as a Notification with its reason. A
 Helper that pauses at its cap or keeps failing is reported by **Huddle** in the Helpers

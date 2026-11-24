@@ -1,6 +1,6 @@
 # Huddle.Feed — Design Specification (slice 1)
 
-**Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1); §13 proposed 2026-11-23 · **Decision record:**
+**Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1); §13 built 2026-11-23 · **Decision record:**
 [ADR-0063](adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md); sits beside
 [ADR-0050](adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md) and
 [ADR-0061](adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) without
@@ -30,9 +30,9 @@ still open are in §10.
 ---
 
 > [!NOTE]
-> **Proposed 2026-11-23, not built:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) makes the
+> **Built 2026-11-23:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) makes the
 > Feed's Needs you list the one list of asks and replaces the `/needs-you` page. §13 is its design. It amends policy 5, §3, §6.5,
-> §6.9 to §6.11, §6.13, D-2, D-9 and D-11, which below still describe what runs today.
+> §6.9 to §6.11, §6.13, D-2, D-9 and D-11. Where one of them disagrees with §13, §13 is what runs.
 
 ---
 
@@ -993,11 +993,11 @@ exactly one Category.
 
 ---
 
-## 13. One list of asks (proposed, ADR-0104)
+## 13. One list of asks (ADR-0104)
 
-**Status:** proposed 2026-11-23, not built. **Decision record:**
+**Status:** built 2026-11-23 (FD-20 to FD-25). **Decision record:**
 [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md). Where this section and an earlier one
-disagree, this section wins once built; the earlier text describes what runs today.
+disagree, this section wins; the earlier text is the slice as it was first built.
 
 The Feed's **Needs you** list becomes the only complete list of what waits on the Human, and the Human can decide there.
 The `/needs-you` page goes. Producers still decide, post and resolve (policy 1).

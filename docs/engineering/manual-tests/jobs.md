@@ -37,7 +37,7 @@ Room is unchanged.
 
 1. **New job** for **You**, title `Stretch`, Repeats **Every few hours**, `1`. Click **Schedule**, then **Run now**.
 
-**Expect**: a snackbar `"Stretch" ran.`; a Room `⏰ Stretch` holding only you, listed on the Needs You card with the
+**Expect**: a snackbar `"Stretch" ran.`; a Room `⏰ Stretch` holding only you, listed on the Rooms waiting on you card with the
 schedule icon; a Feed Notification from Huddle. Posting `done` in the Room removes it from Needs You.
 
 ### JOBS-03 — The file is the source of truth

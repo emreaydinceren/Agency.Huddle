@@ -11,7 +11,7 @@ date: 2026-10-12
 > entries are read from the Task files, not held in this tracker, so they survive a restart and
 > have no ✕. Everything below still holds for Rooms.
 >
-> **Would be amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (proposed 2026-11-23).** The sidebar card lists Rooms only, and the Feed
+> **Amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (built 2026-11-23).** The sidebar card lists Rooms only, and the Feed
 > is the one complete list of asks. The tracker does not change.
 
 **Needs You** is a card in the sidebar listing every Room that waits on the Human. A Room

@@ -127,7 +127,7 @@ per Team, its shortcut. To hide or bring back a Team's tile, open the Team's pag
 
 | Activity bar button | What the sidebar shows |
 | --- | --- |
-| **Rooms** | Your Rooms, grouped by **All** or by **Team**, under a **Needs you** card that is drawn only while a Room is waiting on you (see [Needs you](#needs-you)). Details below the table. |
+| **Rooms** | Your Rooms, grouped by **All** or by **Team**, under a **Rooms waiting on you** card that is drawn only while a Room is waiting (see [Needs you](#needs-you)). Details below the table. |
 | **Teams** | One row per Team. Expand it to see its Team Room, its other Rooms and its Projects. **Build a team** sits at the bottom. The More (⋮) menu on a Team row has **New room**, **New project** and **Archive team**. A Project row has its own More (⋮) menu with **Archive project**. |
 | **Tasks** | Your saved Views of Tasks: **All Tasks**, **My Tasks**, any you saved, and **New view**. Not shown when Tasks are turned off. |
 | **Library** | One **Library** link. The Library's roots (see [Library roots](UserGuide/library.md#library-roots)) are on the Library page; pin a folder in **Settings › Library**. Not shown when the Library is turned off. |
@@ -135,7 +135,7 @@ per Team, its shortcut. To hide or bring back a Team's tile, open the Team's pag
 
 The **Rooms** view in more detail:
 
-- **Needs you** is a card drawn only while a Room is waiting on you (see [Needs you](#needs-you)), above **Group by: All | Team**.
+- **Rooms waiting on you** is a card drawn only while a Room is waiting (see [Needs you](#needs-you)), above **Group by: All | Team**.
 - **All** lists your root Rooms in two folders: **Needs you** on top, holding the Rooms waiting on you, and **All** with the rest, plus **New room**. It never folds the list behind "Show all". A Team's Rooms are not listed under **All**; see [Team rooms](UserGuide/rooms.md#team-rooms).
 - **Team** lists every Room in a folder per Team ("No team" first); click a folder to close or open it. The choice and the closed folders are remembered.
 - A Room that is waiting on you also wears a **Needs you** pill in the list.
@@ -143,7 +143,7 @@ The **Rooms** view in more detail:
 The two buttons at the bottom of the Activity bar are **Archived** and **Settings**. **Archived**
 opens the [Archived page](UserGuide/second-brain.md#the-archived-page).
 
-![The Activity bar beside the sidebar, which shows Rooms with Grace selected and the Needs you card on top](images/user-guide/sidebar.png)
+![The Activity bar beside the sidebar, which shows Rooms with Grace selected and the card of Rooms waiting on you on top](images/user-guide/sidebar.png)
 
 <details>
 <summary>What the numbers point to</summary>
@@ -157,14 +157,14 @@ opens the [Archived page](UserGuide/second-brain.md#the-archived-page).
 7. **Scheduled**.
 8. **Archived**.
 9. **Settings**.
-10. The **Needs you** card, with the Rooms and Tasks waiting on you.
+10. The **Rooms waiting on you** card.
 11. **Group by: All | Team**.
 12. The **All** folder. The arrow folds it away.
 13. A Room. Its More (⋮) menu sits at the end of the row.
 
 </details>
 
-When a Room is waiting on you, the **Needs you** card sits above **Rooms**.
+When a Room is waiting on you, the **Rooms waiting on you** card sits above **Rooms**.
 
 <details>
 <summary>Every page has its own address</summary>
@@ -186,7 +186,9 @@ Every page has its own address, so you can bookmark it:
 
 ### Needs you
 
-When several Rooms are running, **Needs you** at the top of the sidebar's **Rooms** view lists the ones waiting on you, longest wait first. A Room is listed when:
+Everything that waits on you is in the [Feed](#feed), under **Needs you**: Tasks to decide, Rooms, Requests, spend caps and the rest. You decide on its cards.
+
+When several Rooms are running, **Rooms waiting on you** at the top of the sidebar's **Rooms** view also lists those Rooms, longest wait first. Select its heading to open the Feed's **Needs you**. A Room is listed when:
 
 - an Agent **mentions you** in a Message you have not answered (the row shows who and when);
 - an Agent has asked you a **Question** or opened a **Form** that is still waiting;
@@ -203,13 +205,11 @@ The list lives in memory. After a restart, Rooms with an unanswered mention (wit
 
 </details>
 
-**Tasks waiting for your decision** are listed too, after the Rooms and under the same count. A Task row shows its id and title with "Waiting on you · Proof 4/4", and opens the **Needs you** page at that Task. A Task is listed while it is under the [Human gate](UserGuide/human-gate.md), in the Needs you status, and not yet accepted. It has no **Dismiss** (×): it leaves the list only when you decide, or when its status changes. These rows are read from the Task files, so a restart loses none of them.
-
-The **Needs you** page lists the Tasks first, each as a decision card where you can Accept, Request changes or Decline, then the Rooms. When nothing waits, it says "Nothing needs you".
+**Tasks waiting for your decision** are in the Feed's **Needs you**. A Task waits while it is under the [Human gate](UserGuide/human-gate.md), in the Needs you status, and not yet accepted. Expand its card to Accept, Request changes or Decline. It leaves the list only when you decide, or when its status changes; a restart loses none of them. The **Tasks need you** pill in the Top Bar opens the same list.
 
 ### Feed
 
-The **Feed** is one list of what your Agents and Huddle did, and what is waiting for you. It is the way to catch up after an hour away: the Tasks Agents created, the Rooms that started, the documents that changed, and the asks that came and went. It is read-only. It never changes the work, and it never shows the text of a Message.
+The **Feed** is one list of what your Agents and Huddle did, and what is waiting for you. It is the way to catch up after an hour away: the Tasks Agents created, the Rooms that started, the documents that changed, and the asks that came and went. Its **Needs you** list is the one place that holds every ask, and you can decide there. It never shows the text of a Message.
 
 **The Notifications bell.** The **Notifications** button at the right of the Top Bar shows how many new items ask for you:
 
@@ -222,15 +222,15 @@ The **Feed** is one list of what your Agents and Huddle did, and what is waiting
 - a Spend cap that was reached
 - a Job of yours that did not run
 - a Team rename that did not finish
-- a Memory Tidy pass that changed files
+- a device asking to pair
 
 Opening it shows the **Notifications** panel in the Right sidebar and marks what it shows as seen, so the number goes away; the items stay. The panel opens on **Needs you**, with the number of items waiting for you. Choose **All** to see the rest of the Feed. Hover a row and press its ✕ to hide that Notification from the bell. It stays in the Feed. **See all activity** at the bottom opens the Feed Tab on the same Category.
 
-An item you caused yourself never rings the bell. A Notification fades and leaves **Needs you** once the reason is gone: you posted in the Room, you accepted the Task, the Task was reassigned.
+An item you caused yourself does not ring the bell, with one exception: a gated Task you move to Needs you. A Notification fades and leaves **Needs you** once the reason is gone: you posted in the Room, you accepted the Task, the Task was reassigned. A few only tell you something, such as a Job that did not run or a Team rename that did not finish. Nothing else ends those, so they leave when you dismiss them, from the bell or with **Dismiss** on the expanded card.
 
-**The Feed Tab.** The **Feed** icon at the top of the Activity bar opens the Feed in a Tab. The header shows a **Live** chip, because new items arrive on their own, and the note "Read-only — the Feed never changes the work and never shows message text." Below it, **All** shows everything and **Needs you** (with its count) only what waits for you, and the **All teams** select narrows the list to one Team. Click an Agent's avatar to open their profile, as you would in a Room. Hover the small badge on an avatar to see what kind of item it is.
+**The Feed Tab.** The **Feed** icon at the top of the Activity bar opens the Feed in a Tab. The header shows a **Live** chip, because new items arrive on their own, and the note "You can decide here. The Feed never shows message text." Below it, **All** shows everything and **Needs you** (with its count) only what waits for you, and the **All teams** select narrows the list to one Team. Click an Agent's avatar to open their profile, as you would in a Room. Hover the small badge on an avatar to see what kind of item it is.
 
-Items are cards, newest first, under day headings. A card shows who did what, a chip for the Task, Room or document it is about, the Team, and for a Notification a pill such as "Waiting for you". Press the chevron, or the empty space on the card, to expand a card into a preview of the Task, Room or document, with the other items about it under "In the Feed", and **Open Task**, **Open Room** or **Open document**. **Review in Needs you** appears for a gated Task that is waiting. Those buttons only open things; deciding, replying and accepting stay in the Needs you page and the Room. A thin bar at a card's left edge marks items you have not seen in the Feed Tab yet; it clears the next time you open the Tab. If new items arrive while you are scrolled down, a "↑ n new items" pill appears at the top. Press it to add them.
+Items are cards, newest first, under day headings. A card shows who did what, a chip for the Task, Room or document it is about, the Team, and for a Notification a pill such as "Waiting for you". Press the chevron, or the empty space on the card, to expand a card into a preview of the Task, Room or document, with the other items about it under "In the Feed", and **Open Task**, **Open Room** or **Open document**. On a gated Task that is waiting, the expanded card also holds the decision: **Accept**, **Request changes** and, under **More decisions**, **Decline**. On a spend cap it holds the question with its two answers. Replying to an Agent stays in the Room. Under **Needs you** each item is a card of its own, so a decision never sits beside another item's summary. A thin bar at a card's left edge marks items you have not seen in the Feed Tab yet; it clears the next time you open the Tab. If new items arrive while you are scrolled down, a "↑ n new items" pill appears at the top. Press it to add them.
 
 <details>
 <summary>Every kind of Feed item</summary>
@@ -239,13 +239,13 @@ Items are cards, newest first, under day headings. A card shows who did what, a 
 
 **Other items you may see.** These ring the bell (they are Notifications):
 
-- **A Spend cap reached.** "*Team* has spent 5 USD running inside the Team, its cap. Let it spend another 5 USD?" Decide it as described under [The Needs You level](UserGuide/team-process.md#the-needs-you-level).
+- **A Spend cap reached.** "*Team* has spent 5 USD running inside the Team, its cap. Let it spend another 5 USD?" Expand the card to answer, or decide it as described under [The Needs You level](UserGuide/team-process.md#the-needs-you-level).
 - **A Job that did not run.** "*Title* did not run: *reason*", for a one-off Job of yours that was removed without posting, such as one more than a day late. The same item for an Agent's Job or Follow-up is only Activity, not a Notification, and the Agent finds a line about it in its Job Room.
 - **A Team rename that did not finish.** "Renaming *Old* to *New* did not finish: *what*. Huddle will try again at the next start."
-- **Memory Tidy.** One item per pass that changed topic files, as under [Memory Tidy](UserGuide/settings.md#memory-tidy).
 
 These are Activity only, in the Feed without ringing the bell:
 
+- **Memory Tidy.** One item per pass that changed topic files, as under [Memory Tidy](UserGuide/settings.md#memory-tidy).
 - **A Follow-up set.** "*Agent* set a Follow-up in *Room* for *time*."
 - **A Team archived.** "Team *Name* archived."
 - **A Task or Sprint that went ahead.** "proceeded under Team level Run inside the Team", naming the Task that merged into main without an Accept, or the Sprint approved without you.
@@ -254,7 +254,7 @@ These are Activity only, in the Feed without ringing the bell:
 </details>
 
 > [!NOTE]
-> Feed items are kept for 30 days (a Notification you dismissed, 30 days after you dismissed it). To turn the Feed off, set `Team:Feed:Enabled` to `false`; the bell and the **Feed** icon then disappear. See the [Engineering Guide](Huddle.EngineeringGuide.md) for the keys.
+> Activity is kept for 30 days, and a Notification that is over for 30 days after you dismissed it. An ask that is still open is never deleted. See the [Engineering Guide](Huddle.EngineeringGuide.md) for the keys.
 
 ### Tabs
 

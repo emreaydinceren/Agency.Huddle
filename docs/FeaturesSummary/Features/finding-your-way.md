@@ -87,7 +87,7 @@ Notifications bell and the Right sidebar toggle.
 
 | Button | What the sidebar shows |
 | --- | --- |
-| **Rooms** | The **Needs you** card, then **Group by: All \| Team**. **All** has **Needs you** and **All** folders. **Team** puts every Room in a folder per Team, in name order |
+| **Rooms** | The **Rooms waiting on you** card, then **Group by: All \| Team**. **All** has **Needs you** and **All** folders. **Team** puts every Room in a folder per Team, in name order |
 | **Teams** | One Team at a time, the one whose page you have open, with a Team selector, its **Projects**, and the **Rooms**, **Tasks** and **Library** of what you select. See [The Teams sidebar](#the-teams-sidebar) |
 | **Tasks** | **All Tasks**, **My Tasks**, your Views and **New view**, listed right at the top with no group over them |
 | **Library** | The folders and files of every root, with a search box, **New note** and **New folder** |

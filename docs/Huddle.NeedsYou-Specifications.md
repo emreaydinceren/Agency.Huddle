@@ -32,7 +32,7 @@ alternative it beat.
 > ([needs-you.md](engineering/manual-tests/needs-you.md)) and have not been run by a person.
 
 > [!NOTE]
-> **Proposed 2026-11-23, not built:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) makes the sidebar card Rooms only and moves the
+> **Built 2026-11-23:** [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) made the sidebar card Rooms only, headed "Rooms waiting on you", and moved the
 > spend cap question (§11) to the Feed ([Feed spec](Huddle.Feed-Specifications.md) §13.4). The tracker does not change.
 
 ---
@@ -406,9 +406,8 @@ Accept on a push Task lets the Team push anything for up to 24 hours. For a guar
 ## 11. The spend cap question (ADR-0088)
 
 A scope whose Needs You level is Run inside the Team may carry a spend cap. When the scope has spent its cap it falls back to Ask me, and
-`NeedsYouCaps` holds one open question for it. This is not a Room entry and has no reason flag: `NeedsYouCard` lists one row per open
-question ("Spend cap reached", linking to `/needs-you#cap`), and the Needs You page draws `NeedsYouCapAskCard` with Yes and No buttons.
-The count of the card includes these rows.
+`NeedsYouCaps` holds one open question for it. This is not a Room entry and has no reason flag, and `NeedsYouCard` does not list it. It is
+an ask in the Feed: the expanded card draws `NeedsYouCapAskCard` with Yes and No buttons ([Feed spec](Huddle.Feed-Specifications.md) §13.3).
 
 - The spend is counted from a ledger written at spend time against `global` and each Team the Agent belongs to then; a Project counts its own
   spend instead, the USD recorded against its Rooms (`room_spend`, summed over `room_projects` when read, #557). A member leaving or a rename moves no count. A Save that changes neither the level nor the cap restarts nothing and leaves an open

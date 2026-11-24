@@ -94,9 +94,8 @@ Proof items, such as role coverage or an edit to the Team's process, can complet
 no such change; Huddle does not move the Task then, and the assignee may move it. Agents do not ask you for approval
 in chat: you accept in Needs you, and the Action happens after that.
 
-Gated Tasks waiting for you appear in the sidebar's **Needs you** card (see
-[Needs you](../Huddle.UserGuide.md#needs-you)) and on the **Needs you** page, oldest wait first. The page
-shows each Task as a **decision card**:
+Gated Tasks waiting for you are in the [Feed](../Huddle.UserGuide.md#feed), under **Needs you**. Expand a
+Task's card to see its **decision card**:
 
 - the chip **Your decision**, and "All Proof is in." (or "3 of 4 Proof items are in.");
 - what Accept will do, and the trail: "Drafted by Miriam · Checked by Ruth · Tracked
@@ -106,7 +105,7 @@ shows each Task as a **decision card**:
 If the Proof is incomplete, Accept is locked: "Proof 3/4 — citation check still
 open (Ruth, 19 of 23 in #RSH-209). Accept unlocks when it's in." You can still
 **Request changes**, and use **Ask <name>**. A gated Task still In Progress is not
-listed here; it moves to Needs you by itself once the Proof is in. Save any edits
+listed there; it moves to Needs you by itself once the Proof is in. Save any edits
 to the Task before deciding.
 
 ## Accept, Request changes, Decline

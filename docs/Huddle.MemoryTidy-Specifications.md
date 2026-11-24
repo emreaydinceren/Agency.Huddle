@@ -1329,9 +1329,7 @@ internal sealed record MemoryTidiedPayload(string HelperId, string Name, string 
 
 `FeedTarget.Of` maps it to `FeedTargetKind.Document` with `Path`, so a click opens the list in the Library.
 
-- [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (proposed, not built) makes it Activity instead (owner, 2026-11-23; Feed spec §13.6 D-34, which reverses D-17).
-- **It is a Notification** (`notify: true`, decision D-17): files changed without the Human being asked, so the item
-  is counted until seen.
+- [ADR-0104](adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (built 2026-11-23) makes it Activity (`notify: false`; owner, 2026-11-23; Feed spec §13.6 D-34, which reverses D-17).
 - **No item when no topic file changed.** A pass that judged nothing, found nothing, or only dropped `reported.md`
   lines posts nothing. Its list is still written when lines were dropped or a folder was left out.
 - A paused Helper posts `HelperPaused` only under Tidy now (§6.7). A failing Helper posts `HelperFailing` through

@@ -203,8 +203,7 @@ gauge (paused) and a new `alert` badge (`Icons.Material.Outlined.ErrorOutline`) 
 
 - `FeedTargetKind.Helper`; `FeedTarget.Of` maps both new payloads to it, with `Id` the Helper id.
   `Address` is `/settings/helpers#helper-<id>`.
-- `HelperCard.razor`'s root gets `id="helper-<id>"`, as `NeedsYouPage.razor` gives each Task entry
-  the id that `/needs-you#<id>` names.
+- `HelperCard.razor`'s root gets `id="helper-<id>"`, the id the address names.
 - **Expanded card** (Feed spec §6.13): a new `FeedHelperPreview.razor`, read-only. It shows the
   Helper's name and whether it is on; Adapter, Model and Effort; today's usage ("50 of 50 calls,
   12 Tasks not judged"), from `HelperBudget.Today`; the last result and the last error with their

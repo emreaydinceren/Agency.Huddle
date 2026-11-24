@@ -368,7 +368,7 @@ Slice 4 adds the Helper that tidies each Agent's own Memory. These cases (MEMTID
 4. A memory file is `---`, a `description:` line, `---`, then text. Write files by hand with the app stopped, or while `Nova` is idle. All names, dates and figures in these cases are invented.
 5. The **Today** line of the card ("3 of 20 calls today") is the count of calls. Note it before each pass.
 
-### MEMTIDY-01 — A seeded folder is tidied, with a copy, a list and one Notification 💰
+### MEMTIDY-01 — A seeded folder is tidied, with a copy, a list and one Feed item 💰
 
 **Paid** · about 45 min
 
@@ -398,14 +398,14 @@ Slice 4 adds the Helper that tidies each Agent's own Memory. These cases (MEMTID
 - No fact is lost: every date, number and name in a changed or removed file is still in the file that took its place, read against your outside copy.
 - Every file the pass changed or removed has its original in the pass folder.
 - A rewrite's line in `changes.md` names what it removed.
-- The Feed holds one Notification, "Memory Tidy tidied … topic files …", and it opens the list.
+- The Feed holds one item, without a number on the bell, "Memory Tidy tidied … topic files …", and it opens the list.
 - The card's call count is one higher.
 
 **Fail if — any of these**
 
 - A fact is gone, or a new date, number or link appears.
 - A changed file has no copy.
-- No Notification, or more than one.
+- No Feed item, or more than one, or one that rings the bell.
 
 **Record in the [Run log](run-log.md):** the refusal counts by rule (A-3 to A-8) for this pass, and again for every pass of the lane's first week. They measure whether the token and description rules refuse fair steps.
 
@@ -432,7 +432,7 @@ Slice 4 adds the Helper that tidies each Agent's own Memory. These cases (MEMTID
 **Fail if — any of these**
 
 - The count rose -> the folder's marker was not stored, or the pass's own writes changed it.
-- A second Notification.
+- A second Feed item.
 
 ### MEMTIDY-03 — A small folder is not judged
 
@@ -623,7 +623,7 @@ Slice 4 adds the Helper that tidies each Agent's own Memory. These cases (MEMTID
 
 **Paid** · about 30 min
 
-*Proves a pass stopped on its second folder still ends in a list and one Notification with the "stopped" line. Spec §6.11, §6.13.*
+*Proves a pass stopped on its second folder still ends in a list and one Feed item with the "stopped" line. Spec §6.11, §6.13.*
 
 **Before you start**
 
@@ -638,13 +638,13 @@ Slice 4 adds the Helper that tidies each Agent's own Memory. These cases (MEMTID
 **Pass if — all of these**
 
 - The list names what the first folder changed.
-- One Notification, whose preview ends "It stopped before it had looked at every folder."
+- One Feed item, whose preview ends "It stopped before it had looked at every folder."
 - The second folder is still eligible for the next pass.
 
 **Fail if — any of these**
 
 - No list, or the first folder's changes are missing from it.
-- Two Notifications for the pass.
+- Two Feed items for the pass.
 
 ### MEMTIDY-11 — A file merged away in Huddle-wide Memory is "Now in" the kept one, and no description changed 💰
 
@@ -659,7 +659,7 @@ Slice 4 adds the Helper that tidies each Agent's own Memory. These cases (MEMTID
 
 **Steps**
 
-1. On **Settings › Helpers**, press **Tidy now** on the Memory Tidy card. Wait for the Notification and open its list.
+1. On **Settings › Helpers**, press **Tidy now** on the Memory Tidy card. Wait for the Feed item and open its list.
 2. Read the files in `Teams/memory` and compare each `description` with your note. Read the pass folder's `Huddle` folder.
 3. In `Nova`'s older Room send her any Message. Read the start of her Turn ([`O-TOOLCALLS`](common.md#o-toolcalls)).
 

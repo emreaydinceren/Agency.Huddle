@@ -6,6 +6,9 @@ date: 2026-11-15
 # A Needs You level per scope lets a Team's local work run without an Accept
 
 > Amended by [ADR-0096](0096-a-review-is-a-task-owned-by-the-reviewer-not-a-state.md): there is no Review state; read "in Review" below as In Progress.
+>
+> Amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (built 2026-11-23): the spend cap question is asked on a Feed card
+> and under the level, not on the Needs you page.
 
 In the 2026-11-14 from-scratch run, a development Team built a small website in its own local repository with no remote.
 To finish it, the Human pressed Accept four times. Each Accept was only there so the Developer could fast-forward a

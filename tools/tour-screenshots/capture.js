@@ -54,7 +54,18 @@ const SHOTS = [
   { file: 'team-room.png', url: () => `/rooms/${teamRoomId('Home and Family')}` },
   { file: 'board.png', url: '/tasks/home-board' },
   { file: 'task.png', url: '/tasks/item/HOME-0007' },
-  { file: 'needs-you.png', url: '/needs-you' },
+  {
+    // The merge Task's card open on its decision, at the top of the window.
+    file: 'needs-you.png',
+    url: '/feed?category=needs-you',
+    step: async (page) => {
+      const card = page.locator('.feed-card', { hasText: 'STOR-0001' }).first();
+      await card.locator('.feed-card-chevron').click();
+      await card.locator('.task-decision-card').waitFor();
+      await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+      await page.waitForTimeout(600);
+    },
+  },
   {
     // The note open, and its Team's folder unfolded in the tree so raw, memory and outputs show.
     file: 'library.png',

@@ -261,9 +261,8 @@ shapes that have no component yet.
 | `TaskHumanGate` | `Components/Tasks/TaskHumanGate.razor` | `T10` | `Task`, `AssigneeName` | The Human gate section of the Task panel: the acceptance switch, the Action field and the Done rule. Lives in `TaskDetail` |
 | `TaskProofList` | `Components/Tasks/TaskProofList.razor` | `T11` | the Task, its `Proof` | The Definition of Done as a tick list with an Ask button on each open line. Lives in `TaskDetail` and on the decision card |
 | `TaskTimeline` | `Components/Tasks/TaskTimeline.razor` | `T15g` to `T15i`, `K3b` to `K3d` | `Task`, `ReadOnly` | A Task's Timeline, oldest first (event rows, Markdown comments, Evidence entries with a chip, command, exit chip and full log path), and the comment box under it. Lives in `TaskDetail` and `TaskReadView`, so the two never drift. Entries have no edit or delete control |
-| `TaskDecisionCard` | `Components/Tasks/TaskDecisionCard.razor` | `T12` | `Task`, `Proof`, `OnReload` | The Human's decision on a gated Task: Accept, Request changes, Decline. Lives in `TaskDetail`, on `NeedsYouPage` and in `TaskDecisionDialog` |
+| `TaskDecisionCard` | `Components/Tasks/TaskDecisionCard.razor` | `T12` | `Task`, `Proof`, `OnReload` | The Human's decision on a gated Task: Accept, Request changes, Decline. Lives in `TaskDetail`, on an expanded `FeedCard` (`F11e`) and in `TaskDecisionDialog` |
 | `TaskDecisionDialog` | `Components/Tasks/TaskDecisionDialog.razor` | `T14` | the Task | `TaskDecisionCard` in a dialog over the board, opened by a drop into Done from Needs You. Lives on the Tasks page |
-| `NeedsYouPage` | `Components/NeedsYou/NeedsYouPage.razor` | `N1` to `N4` | none (route `/needs-you`) | The page listing gated Tasks as decision cards, then the Rooms waiting on the Human |
 | `HumanGateCopy` | `Components/Tasks/HumanGateCopy.cs` | none | static strings and builders | Every word of the Human gate interface in one place. Add or change gate copy here, never inline |
 | `SearchCard` and the five `*SearchCard`s | `Components/Search/` | `S1b` dropdown | the hit, `Phrase` | A result row in Global search |
 
@@ -399,7 +398,7 @@ feature's name. A new rule goes in the file of the feature it styles, after the 
 | `.long-text-field` | An editable long-text field: `body1` size, weight 400, line height 1.55. Written by `TextField`'s `LongText` and `Markdown` shapes; no caller writes it |
 | `.room-notice-column` | A notice in a Room (`member-health-alert`, `budget-prompt`, `reply-note`): the Transcript's 760px column, centred |
 | `.nav-row-link` | A top-level sidebar destination (Agents, Library): an ordinary 32px, 13px row with the section header's icon geometry, not a header |
-| `.needs-you-heading` | The Needs You card's title, in the sidebar section-header style |
+| `.needs-you-heading` | The "Rooms waiting on you" card's title, in the sidebar section-header style |
 | `.card-title` | The 14px heading of a card, a panel section or a row, at 600 (the `subtitle1` role itself is 400) |
 | `.group-label` | The Label, the one small-label style: 12px at 600 in Quiet ink, 8px above its fields; `labels=upper` uppercases it |
 | `.selected-shape` | The chosen row of a list, tree or menu: Accent tint at 14% (20% hovered), Accent ink at 500, inset 4px, rounded to the control radius step |

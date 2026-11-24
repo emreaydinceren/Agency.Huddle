@@ -65,7 +65,7 @@
     expected data-huddle-theme marker; every page is checked again against its own marker, and a Theme that did not take
     fails the run. appearance.json is restored afterwards.
 
-    ROUTES (about 46, from the seed's manifest.md so Room ids need no editing): /feed, /needs-you, /agents, /teams/build,
+    ROUTES (about 46, from the seed's manifest.md so Room ids need no editing): /feed, /feed?category=needs-you, /agents, /teams/build,
     /scheduled, /library, two open Library notes, five Rooms (group, one-to-one, Needs you, incident, Team Room, Team
     chat), /teams/Platform with each of its five tabs, /teams/Sandbox, a second Team, a Project page (Files, Tasks),
     /tasks/all-tasks, a Kanban View, a List View, /tasks/item/PLAT-0002 (read view) and its /edit page, a Request Task,

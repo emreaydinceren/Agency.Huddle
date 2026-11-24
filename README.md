@@ -78,10 +78,10 @@ by hand.
 ### The big stuff waits for you
 
 Anything that leaves the house, like paying, sending, publishing or pushing code,
-waits in **Needs you** with its proof. Each decision says exactly what **Accept**
+waits in the Feed, under **Needs you**, with its proof. Each decision says exactly what **Accept**
 will do.
 
-![The Needs you page: three decisions, one of them a merge into main, each with Accept and Request changes](tour/screens/needs-you--nordic-light.png)
+![The Feed's Needs you list with one decision open: a merge into main, with its proof, Accept and Request changes](tour/screens/needs-you--nordic-light.png)
 
 ### Nothing gets lost in the scrollback
 

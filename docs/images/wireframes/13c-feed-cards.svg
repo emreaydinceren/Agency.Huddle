@@ -98,9 +98,8 @@
 <text x="856" y="1282" font-size="12" font-weight="400" fill="#6b7280" text-anchor="end">2 h</text>
 <line x1="44" y1="1294" x2="856" y2="1294" stroke="#f1f2f4"/>
 <rect x="44" y="1306" width="98" height="28" rx="4" fill="#2563eb"/><text x="93" y="1325" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Open Task →</text>
-<rect x="152" y="1306" width="160" height="28" rx="4" fill="#fff" stroke="#1f2430"/><text x="232" y="1325" font-size="13" font-weight="600" fill="#1f2430" text-anchor="middle">⚠ Review in Needs you</text>
-<text x="330" y="1325" font-size="13" font-weight="600" fill="#1f2430" text-anchor="start">○ Open Room</text>
-<rect x="430" y="1309" width="36" height="17" rx="8.5" fill="#b45309"/><text x="448.0" y="1321.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">F11d</text><text x="471" y="1322" font-size="10" font-weight="600" fill="#1f2430" stroke="#fff" stroke-width="4" paint-order="stroke">Navigation buttons only</text>
+<text x="160" y="1325" font-size="13" font-weight="600" fill="#1f2430" text-anchor="start">○ Open Room</text>
+<rect x="430" y="1309" width="36" height="17" rx="8.5" fill="#b45309"/><text x="448.0" y="1321.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">F11d</text><text x="471" y="1322" font-size="10" font-weight="600" fill="#1f2430" stroke="#fff" stroke-width="4" paint-order="stroke">Buttons</text>
 <rect x="30" y="516" width="29" height="17" rx="8.5" fill="#b45309"/><text x="44.5" y="528.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">F11</text><text x="64" y="529" font-size="10" font-weight="600" fill="#1f2430" stroke="#fff" stroke-width="4" paint-order="stroke">Expanded card (one at a time)</text>
 <rect x="30" y="1366" width="29" height="17" rx="8.5" fill="#b45309"/><text x="44.5" y="1378.5" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">F12</text><text x="64" y="1379" font-size="10" font-weight="600" fill="#1f2430" stroke="#fff" stroke-width="4" paint-order="stroke">Card list: the Feed Tab body, under the F8 day headings</text>
 </svg>

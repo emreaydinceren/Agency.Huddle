@@ -179,7 +179,7 @@ for you. An Agent in no Team is refused every push it is seen making.
 - **Tasks only get stricter.** A Task keeps the level of where it was placed. An Agent that moves it into a Run inside the
   Team Project does not loosen it.
 - **Spend cap (USD).** An optional amount beside **Run inside the Team**. When the Team (or Project) has spent that much
-  running inside the Team, it falls back to **Ask me** and asks you in **Needs you** and the Feed: **Let it spend another**
+  running inside the Team, it falls back to **Ask me** and asks you in the Feed's **Needs you**: **Let it spend another**
   that amount, or **No, ask me for each step**. Yes allows exactly one more cap, then it asks again. No keeps it on
   **Ask me** until you change the level or the cap. A Project's cap counts only the Turns run in its Rooms. A cap does not
   stop a Turn already running.

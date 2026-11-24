@@ -365,7 +365,7 @@ function buildRoutes(manifestText, settingsPaths) {
   };
   const routes = [
     { name: 'feed', path: '/feed' },
-    { name: 'needs-you', path: '/needs-you' },
+    { name: 'feed-needs-you', path: '/feed?category=needs-you' },
     { name: 'agents', path: '/agents' },
     { name: 'teams-build', path: '/teams/build' },
     { name: 'scheduled', path: '/scheduled' },

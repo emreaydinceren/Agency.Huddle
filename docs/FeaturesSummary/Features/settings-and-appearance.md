@@ -130,6 +130,6 @@ days, set by `Team:Memory:Tidy:KeepBackupDays`.
 
 ### Other switches
 
-Some features are turned on or off in configuration under the `Team:` root, such as `Team:Feed:Enabled`,
+Some features are turned on or off in configuration under the `Team:` root, such as
 `Team:Jobs:Enabled`, `Team:Library:Enabled` and `Team:Tasks:Enabled`. A feature that's off also disappears from the
 Activity bar or its page. For every key, see the [Engineering Guide](../../Huddle.EngineeringGuide.md).

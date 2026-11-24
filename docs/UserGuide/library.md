@@ -60,7 +60,7 @@ is scheduled. Huddle reads the value at start-up, so a change needs a restart.
   back, about five minutes after start. If the regular time is less than an hour away, it
   waits for that.
 - If a pass stops at the Helper's daily cap, it goes on at the start of the next day.
-  One weekly round can therefore take several days and raise several Notifications.
+  One weekly round can therefore take several days and post several Feed items.
 - A pass that failed is not tried again: the next regular time is used. Closing Huddle
   during a pass does not restart it.
 
