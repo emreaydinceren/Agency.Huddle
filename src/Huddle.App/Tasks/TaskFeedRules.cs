@@ -54,7 +54,8 @@ internal static class TaskFeedRules
             resolutions.Add(new(id, FeedSourceType.TaskGateOn));
         }
 
-        if (waits && !waited && !byHuman)
+        // Whoever moved it: the Human's own move is the one exception to "no Notification for the Human's own action" (Feed spec §13.2).
+        if (waits && !waited)
         {
             Proof proof = proofOf(after);
             posts.Add(new(FeedSourceType.TaskNeedsYou, id, actor, true, new TaskNeedsYouPayload(id, after.Title, team, proof.MetCount, proof.Total)));

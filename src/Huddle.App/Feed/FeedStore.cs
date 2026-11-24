@@ -209,7 +209,7 @@ internal sealed class FeedStore
         int deleted = 0;
         if (dismissedCutoff is { } dismissed)
         {
-            deleted += Run(connection, transaction, "DELETE FROM feed_events WHERE notify = 1 AND dismissed_at IS NOT NULL AND dismissed_at < $cutoff;", ("$cutoff", FormatTime(dismissed)));
+            deleted += Run(connection, transaction, "DELETE FROM feed_events WHERE notify = 1 AND resolved_at IS NOT NULL AND dismissed_at IS NOT NULL AND dismissed_at < $cutoff;", ("$cutoff", FormatTime(dismissed)));
         }
 
         if (activityCutoff is { } activity)
@@ -256,15 +256,29 @@ internal sealed class FeedStore
             "UPDATE feed_events SET seen_at = $at WHERE id <= CAST($upTo AS INTEGER) AND notify = 1 AND seen_at IS NULL;",
             ("$at", FormatTime(seen.At)),
             ("$upTo", Text(seen.UpToId))),
-        DismissCommand dismiss => Run(
-            connection,
-            transaction,
-            "UPDATE feed_events SET dismissed_at = $at WHERE id = CAST($id AS INTEGER) AND notify = 1 AND dismissed_at IS NULL;",
-            ("$at", FormatTime(dismiss.At)),
-            ("$id", Text(dismiss.Id))),
+        DismissCommand dismiss => Dismiss(connection, transaction, dismiss),
         MarkTabSeenCommand tab => MarkTabSeen(connection, transaction, tab),
         _ => 0,
     };
+
+    /// <summary>Dismisses one Notification. A notice ends with the dismissal, so its <c>resolved_at</c> is set too (an earlier one stays); an ask stays unresolved.</summary>
+    private static int Dismiss(SqliteConnection connection, SqliteTransaction transaction, DismissCommand dismiss)
+    {
+        IReadOnlyList<FeedSourceType> notices = FeedSourceTypes.Notices();
+        List<(string Name, object Value)> parameters = [("$at", FormatTime(dismiss.At)), ("$id", Text(dismiss.Id))];
+        List<string> names = [];
+        for (int index = 0; index < notices.Count; index++)
+        {
+            string name = "$notice" + index.ToString(CultureInfo.InvariantCulture);
+            names.Add(name);
+            parameters.Add((name, FeedSourceTypes.ToWire(notices[index])));
+        }
+
+        string sql = "UPDATE feed_events SET dismissed_at = $at, "
+            + "resolved_at = CASE WHEN source_type IN (" + string.Join(", ", names) + ") THEN COALESCE(resolved_at, $at) ELSE resolved_at END "
+            + "WHERE id = CAST($id AS INTEGER) AND notify = 1 AND dismissed_at IS NULL;";
+        return Run(connection, transaction, sql, [.. parameters]);
+    }
 
     private static int MarkTabSeen(SqliteConnection connection, SqliteTransaction transaction, MarkTabSeenCommand tab)
     {

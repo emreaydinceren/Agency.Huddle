@@ -26,7 +26,7 @@ internal static class FeedSummary
             TaskGatePayload p => TaskGate(p),
             TaskProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: "), TaskChip(p.Id, p.Title), Text(" merges into main without an Accept")], InTeam(p.Team)),
             SprintProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: Sprint "), Strong(p.Name), Text(" approved without the Human")], InTeam(p.Team)),
-            TaskNeedsYouPayload p => new([Text("stopped to wait for your approval on "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
+            TaskNeedsYouPayload p => TaskNeedsYou(item.Actor.Kind, p),
             TaskAssignedPayload p => new([Text("assigned you "), TaskChip(p.Id, p.Title)], null),
             TaskWakesPausedPayload { RoomId: not null } p => new(
                 [Text("held a hand-off on "), TaskChip(p.Id, p.Title), Text(": its Room is paused")],
@@ -181,6 +181,14 @@ internal static class FeedSummary
     };
 
     private static FeedSegment DeviceChip(string name) => new(FeedSegmentKind.Device, name);
+
+    /// <summary>The line of a Task waiting in Needs You (Feed spec §13.5): by the Human's own move, by Huddle at startup, or by an Agent as before.</summary>
+    private static FeedSummaryLine TaskNeedsYou(FeedActorKind actor, TaskNeedsYouPayload p) => actor switch
+    {
+        FeedActorKind.Human => new([Text("moved "), TaskChip(p.Id, p.Title), Text(" to Needs you")], InTeam(p.Team)),
+        FeedActorKind.Huddle => new([TaskChip(p.Id, p.Title), Text(" is waiting for your approval")], InTeam(p.Team), OmitActor: true),
+        _ => new([Text("stopped to wait for your approval on "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
+    };
 
     private static FeedSummaryLine TaskGate(TaskGatePayload p)
     {

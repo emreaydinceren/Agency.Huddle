@@ -9,13 +9,26 @@ public sealed class FeedCleanupTests
 
     private static FeedQuery Everything => new(null, 1000, null, null);
 
-    /// <summary>A dismissed Notification is kept one second before its retention ends and deleted one second after.</summary>
+    /// <summary>A dismissed, unresolved ask is kept at any age: it still waits on the Human.</summary>
+    [Fact]
+    public void RunCleanup_DismissedButUnresolvedAsk_IsKeptAtAnyAge()
+    {
+        using FeedHarness harness = new();
+        FeedItem item = FeedTestSupport.Post(harness.Store, FeedTestSupport.NeedsYou("GRO-1"), T0.AddDays(-400));
+        _ = harness.Store.Apply([new DismissCommand(item.Id, T0.AddDays(-300))]);
+
+        harness.Writer.RunCleanup();
+
+        Assert.Equal("GRO-1", Assert.Single(harness.Store.Page(Everything)).TargetKey);
+    }
+
+    /// <summary>A dismissed, resolved Notification is kept one second before its retention ends and deleted one second after.</summary>
     [Fact]
     public void RunCleanup_DismissedBoundary_OneSecondEachSide()
     {
         using FeedHarness harness = new();
         FeedItem item = FeedTestSupport.Post(harness.Store, FeedTestSupport.NeedsYou("GRO-1"), T0.AddDays(-100));
-        _ = harness.Store.Apply([new DismissCommand(item.Id, T0)]);
+        _ = harness.Store.Apply([new ResolveCommand("GRO-1", FeedSourceType.TaskNeedsYou, T0), new DismissCommand(item.Id, T0)]);
 
         harness.Clock.UtcNow = T0.AddDays(30).AddSeconds(-1);
         harness.Writer.RunCleanup();

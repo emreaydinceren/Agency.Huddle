@@ -41,6 +41,26 @@ public sealed class FeedPresentationTests
         Assert.True(off.OmitActor);
     }
 
+    /// <summary>A <c>task-needs-you</c> reads by who posted it (Feed spec §13.5): the Human's move, Huddle at startup with no actor name, or an Agent as before.</summary>
+    [Fact]
+    public void Of_TaskNeedsYou_ReadsByTheActorKind()
+    {
+        FeedItem agent = Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-1", "T", "Growth", 1, 2), true);
+
+        FeedSummaryLine byHuman = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.Human, "You") });
+        FeedSummaryLine byHuddle = FeedSummary.Of(agent with { Actor = FeedActor.Huddle });
+        FeedSummaryLine byAgent = FeedSummary.Of(agent);
+
+        Assert.Equal("moved T to Needs you", Flatten(byHuman));
+        Assert.Equal("in Growth", byHuman.Context);
+        Assert.False(byHuman.OmitActor);
+        Assert.Equal("T is waiting for your approval", Flatten(byHuddle));
+        Assert.Equal("in Growth", byHuddle.Context);
+        Assert.True(byHuddle.OmitActor);
+        Assert.Equal("stopped to wait for your approval on T", Flatten(byAgent));
+        Assert.False(byAgent.OmitActor);
+    }
+
     /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>
     [Fact]
     public void Of_EachSourceType_ReadsAsTheSpecSentence()
@@ -242,7 +262,7 @@ public sealed class FeedPresentationTests
     }
 
     private static FeedItem Tidied(int tidied, int dropped, int folders, bool stopped = false, bool first = false) =>
-        Item(FeedSourceType.MemoryTidied, new MemoryTidiedPayload("MemoryTidy", "Memory Tidy", "C:/data/MemoryBackups/2026-11-22/changes.md", tidied, dropped, folders, stopped, first), true);
+        Item(FeedSourceType.MemoryTidied, new MemoryTidiedPayload("MemoryTidy", "Memory Tidy", "C:/data/MemoryBackups/2026-11-22/changes.md", tidied, dropped, folders, stopped, first), false);
 
     /// <summary>Memory Tidy's item reads as the §7 sentences: plural, singular, only tidied and only dropped.</summary>
     [Theory]
@@ -274,7 +294,7 @@ public sealed class FeedPresentationTests
         Assert.Equal(StoppedLine + " " + FirstLine, FeedSummary.Of(Tidied(1, 0, 1, stopped: true, first: true)).Context);
     }
 
-    /// <summary>The item opens the pass's list as a document, sits in the Helpers Category and says Tidied in its status line.</summary>
+    /// <summary>The item opens the pass's list as a document, sits in the Helpers Category and, as Activity, has no status line.</summary>
     [Fact]
     public void MemoryTidied_TargetCategoryAndStatus()
     {
@@ -283,7 +303,18 @@ public sealed class FeedPresentationTests
         Assert.Equal(new FeedTarget(FeedTargetKind.Document, "C:/data/MemoryBackups/2026-11-22/changes.md"), FeedTarget.Of(item));
         Assert.Equal(FeedCategory.Helpers, FeedCategories.Of(FeedSourceType.MemoryTidied));
         Assert.Equal("document", FeedCardText.BadgeOf(FeedSourceType.MemoryTidied).Name);
-        Assert.StartsWith("Tidied ", FeedSummary.StatusOf(item, Utc)?.Text, StringComparison.Ordinal);
+        Assert.Null(FeedSummary.StatusOf(item, Utc));
+    }
+
+    /// <summary>A memory-tidied row stored as a Notification before the change still reads "Tidied" and points at the list, not "Asked ... waiting for you".</summary>
+    [Fact]
+    public void StatusOf_StoredMemoryTidiedNotification_ReadsTidied()
+    {
+        DateTimeOffset at = new(2026, 10, 20, 14, 31, 0, TimeSpan.Zero);
+
+        string? status = FeedSummary.StatusOf(Tidied(4, 2, 3) with { Notify = true, At = at }, Utc)?.Text;
+
+        Assert.Equal("Tidied 14:31 · open the list to see what changed", status);
     }
 
     /// <summary>A skipped AGENTS.md edit wears the document badge and is counted as "AGENTS.md files".</summary>
