@@ -146,13 +146,13 @@ public sealed class WelcomeStoreTests
         using TempDataDir dataDir = new();
         using WelcomeStore store = new(dataDir.Options(), NullLogger<WelcomeStore>.Instance);
 
-        store.SaveDone(WelcomeItemIds.Guide, true);
+        store.SaveDone(WelcomeItemIds.Profile, true);
         store.SaveShowOnStartup(false);
 
-        Assert.True(store.IsDone(WelcomeItemIds.Guide));
-        Assert.Equal(["guide"], DoneIdsInFile(dataDir));
+        Assert.True(store.IsDone(WelcomeItemIds.Profile));
+        Assert.Equal(["profile"], DoneIdsInFile(dataDir));
 
-        store.SaveDone(WelcomeItemIds.Features, true);
+        store.SaveDone(WelcomeItemIds.Team, true);
 
         Assert.False(store.ShowOnStartup);
         using JsonDocument document = JsonDocument.Parse(ReadFile(dataDir));
@@ -171,6 +171,20 @@ public sealed class WelcomeStoreTests
 
         Assert.Equal(["alpha", "chat", "zeta"], DoneIdsInFile(dataDir));
         Assert.True(store.IsDone("zeta"));
+    }
+
+    /// <summary>The retired ids "guide" and "features" in an existing file load without a report and stay in the file when something else is saved.</summary>
+    [Fact]
+    public void SaveDone_KeepsTheRetiredGuideAndFeaturesIds()
+    {
+        using TempDataDir dataDir = new();
+        File.WriteAllText(Path.Combine(dataDir.Path, "welcome.json"), "{ \"showOnStartup\": true, \"done\": [\"guide\", \"features\"] }");
+        using WelcomeStore store = new(dataDir.Options(), NullLogger<WelcomeStore>.Instance);
+
+        store.SaveDone(WelcomeItemIds.Chat, true);
+
+        Assert.Null(store.LoadError);
+        Assert.Equal(["chat", "features", "guide"], DoneIdsInFile(dataDir));
     }
 
     /// <summary>Saving the same tick twice raises <see cref="WelcomeStore.Changed"/> once, and so does a save that finds the ticks already in that set.</summary>
@@ -201,10 +215,10 @@ public sealed class WelcomeStoreTests
         TaskCompletionSource raised = new(TaskCreationOptions.RunContinuationsAsynchronously);
         store.Changed += () => raised.TrySetResult();
 
-        File.WriteAllText(Path.Combine(dataDir.Path, "welcome.json"), "{ \"showOnStartup\": true, \"done\": [\"guide\"] }");
+        File.WriteAllText(Path.Combine(dataDir.Path, "welcome.json"), "{ \"showOnStartup\": true, \"done\": [\"profile\"] }");
         await raised.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
 
-        Assert.True(store.IsDone(WelcomeItemIds.Guide));
+        Assert.True(store.IsDone(WelcomeItemIds.Profile));
     }
 
     /// <summary>A missing <c>done</c> means none; a <c>done</c> that is not a list of strings means none with a reason, and the switch keeps its own value.</summary>

@@ -4,24 +4,25 @@ The decision is [ADR-0105](adr/0105-the-welcome-page-opens-on-start-and-the-user
 
 ## 1. What it is
 
-A page at `/welcome` that opens as a Tab each time the app starts. It is a checklist: it sends the Human to their profile, a first Team, a chat, an AI assistant that sets Huddle up and the guide, and the Human ticks an item by hand when they do not need to worry about it anymore. Nothing is detected: the page never reads the profile or the Teams. It is modelled on the welcome page of a code editor.
+A page at `/welcome` that opens as a Tab each time the app starts. It is a checklist: it sends the Human to their profile, a first Team, a chat, an AI assistant that sets Huddle up, and it points to the guide. The Human ticks a setup item by hand when they do not need to worry about it anymore. The two guide entries have no tick. Nothing is detected: the page never reads the profile or the Teams. It is modelled on the welcome page of a code editor.
 
 ## 2. Decisions
 
 | # | Decision |
 | --- | --- |
 | W1 | The page is `Components/Pages/WelcomePage.razor`. Its Tab key is `welcome`, its title **Welcome**, its icon `welcome` |
-| W2 | The items are fixed in markup, each a `WelcomeItem` (a tick, a title, a line and one button), in two groups: **Get started** (**Set up your profile**, **Hire your first Team**, **Open a chat**) and **Learn** (**User guide**, **What Huddle can do**). **Set up with your AI assistant**, where it is offered, is the primary path: it sits above both groups, outside any group |
-| W3 | The page keeps two things in `welcome.json`: `showOnStartup`, saved the moment the switch is flipped, and `done`, the ids of the items the Human ticked, saved the moment a tick is set. A tick means "I don't need to worry about this anymore"; it is never set by the app |
+| W2 | The items are fixed in markup, each a `WelcomeItem` (a title, a line and one button, and a tick where the item has a `DoneChanged` handler), in two groups: **Get started** (**Set up your profile**, **Hire your first Team**, **Open a chat**) and **Learn** (**User guide**, **What Huddle can do**). **Set up with your AI assistant**, where it is offered, is the primary path: it sits at the top of the same column as Get started, outside any group. The Learn entries have no tick, no done state and no stored id |
+| W3 | The page keeps two things in `welcome.json`: `showOnStartup`, saved the moment the switch is flipped, and `done`, the ids of the setup items the Human ticked, saved the moment a tick is set. A tick means "I don't need to worry about this anymore"; it is never set by the app |
 | W4 | The page has no Activity bar entry and no Settings tab. It is reached on start and from Settings › Appearance |
 | W5 | The user guide is a built-in, read-only Library root and is not searchable |
 
 ## 3. The page
 
-The page is 1080px wide at most, centred. The title is **Welcome**, the subtitle "Start here. Tick anything you don't need to worry about anymore." Then, in order: the assistant panel (where it is offered), a grid of the groups **Get started**, **Learn** and **Recent**, and a footer. An item in a group sits on the page ground between hairlines, with no box around it.
+The page is 1080px wide at most, centred. The title is **Welcome**, the subtitle "Start here. Tick anything you don't need to worry about anymore." Then a grid of two stacks and a footer. The main stack is the assistant panel (where it is offered) and the group **Get started**. The side stack is the groups **Learn** and **Recent**. An item in a group sits on the page ground between hairlines, with no box around it.
 
-- **Columns.** The page's own width decides, through a container query (`welcome-page`, not the viewport: the Left sidebar takes up to about 300px of it). From 720px of page width the grid has two columns, `minmax(0, 1fr) minmax(0, 2fr)` with a 32px gap: **Learn** and **Recent** stacked at the left, packed at the top, and **Get started** at the right across both rows. Under 720px it is one column: Get started, Learn, Recent.
-- **DOM order** puts Get started before Learn, so a phone shows setup first; the grid areas (`grid-template-areas`) place Learn at the left, with no `order` and no reordering of the DOM. With no assistant item the columns come first.
+- **Columns.** The page's own width decides, through a container query (`welcome-page`, not the viewport: the Left sidebar takes up to about 300px of it). From 720px of page width the grid has two columns, `minmax(0, 1fr) minmax(0, 2fr)` with a 32px gap: the side stack at the left and the main stack at the right, both starting on the same line, so **Learn** sits beside the assistant panel (the top of its heading level with the top of the panel). With no assistant item, the headings of **Get started** and **Learn** sit on the same line. Under 720px it is one column: the assistant, Get started, Learn, Recent.
+- **Two stacks, not shared rows.** Each stack flows on its own. When the assistant item is ticked and shrinks, Get started moves up under it and leaves no gap.
+- **DOM order** is main, then side (`welcome-main`, `welcome-side`), so a phone shows setup first; the grid areas (`grid-template-areas`) place the side stack at the left, with no `order` and no reordering of the DOM.
 - **Running text** is capped at 72ch (`.welcome-item-text`); the prompt block uses the full panel width.
 - **Rows** stack by the width of their own column: below 440px an open row puts its button under its text (a container query on the group and on the assistant panel), and a done row stays one line.
 
@@ -29,10 +30,11 @@ The page is 1080px wide at most, centred. The title is **Welcome**, the subtitle
 | --- | --- |
 | Item, not ticked | A checkbox at the left, the title and a line of secondary text in the middle, a secondary button at the right (below the text when its column is under 440px). The checkbox is named "{title}: I don't need to worry about this anymore" and ticking it saves at once through `WelcomeStore.SaveDone` |
 | Item, ticked | The same row shrinks to one line: the title in secondary ink, no text, and the button kept but quiet. The checkbox is the same element, so keyboard focus stays on it. Unticking restores the row |
+| Item, plain | An item with no `DoneChanged` handler (the Learn entries) has no checkbox, is never drawn done, and has the class `welcome-item-plain`. Its title sits flush left under the group heading, with the button at the right, or under the text when its column is under 440px |
 | Set up your profile | `/settings/profile` |
 | Hire your first Team | `/teams/build`, the page **Build a team** in the Teams view opens |
 | Open a chat | `/`, the root chat |
-| Set up with your AI assistant | First on the page, in its own raised panel above the columns (no group heading, so its title is an `h2`), drawn as section 8 says. It has no button of its own: its Copy prompt button is in its body. Ticked, the panel stays and is its title line only |
+| Set up with your AI assistant | At the top of the main stack, in its own raised panel above Get started (no group heading, so its title is an `h2`), drawn as section 8 says. It has no button of its own: its Copy prompt button is in its body. Ticked, the panel stays and is its title line only |
 | User guide | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md")` |
 | What Huddle can do | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md")`: the feature overview, bundled in the same root as the guide (section 7) |
 | Recent | The open Tabs except Welcome, at most six, each opening its address |
@@ -59,7 +61,7 @@ It runs once per layout, so a re-render never opens it again after the Human clo
 { "showOnStartup": true, "done": ["profile", "team"] }
 ```
 
-- The ids are the constants of `WelcomeItemIds`: `assistant`, `profile`, `team`, `chat`, `guide`, `features`. `IsDone(id)` reads one; `SaveDone(id, done)` and `SaveShowOnStartup(value)` save, and each writes both keys, so a tick never loses the switch and the switch never loses the ticks.
+- The ids are the constants of `WelcomeItemIds`: `assistant`, `profile`, `team`, `chat`. The Learn entries have no id here; a `done` list that holds "guide" or "features" from an earlier build still loads, the ids are ignored by the page and kept through a save. `IsDone(id)` reads one; `SaveDone(id, done)` and `SaveShowOnStartup(value)` save, and each writes both keys, so a tick never loses the switch and the switch never loses the ticks.
 - Ids are written in ordinal order without duplicates. An id the store does not know, read from the file, is kept through a save.
 - An absent file is normal, means true with nothing done, and is never created by a read. The first save writes it with `AtomicFile.WriteText`. A missing `done` means nothing done.
 - A malformed file means true with nothing done and sets `LoadError`. A `showOnStartup` that is not true or false means true and sets `LoadError`; a `done` that is not a list of strings means nothing done and sets `LoadError`, and `showOnStartup` keeps its own value. When both are bad, `LoadError` is the `showOnStartup` one.
@@ -103,4 +105,4 @@ The item **Set up with your AI assistant**, the primary path and the first thing
 
 ## 9. Tests
 
-`WelcomeStoreTests` (the switch, the ticks, and neither losing the other), `OnboardingPromptTests`, `WelcomePageTests` (the order: assistant, then Get started, Learn, Recent; the columns grid; h2 for the assistant and h3 for the rest; each item's place ticked and not, a tick saved and shown in the same place, the checkbox name), `WelcomeStartupTests`, `FirstRunRedirectTests`, `TabKeysTests` (Welcome), `UserGuideRootTests`, and the Settings and Library panel tests that list roots.
+`WelcomeStoreTests` (the switch, the ticks, and neither losing the other), `OnboardingPromptTests`, `WelcomePageTests` (the order: assistant, then Get started, Learn, Recent; the two stacks, main then side; no checkbox in Learn; an old file that lists "guide" as done; h2 for the assistant and h3 for the rest; each item's place ticked and not, a tick saved and shown in the same place, the checkbox name), `WelcomeStartupTests`, `FirstRunRedirectTests`, `TabKeysTests` (Welcome), `UserGuideRootTests`, and the Settings and Library panel tests that list roots.

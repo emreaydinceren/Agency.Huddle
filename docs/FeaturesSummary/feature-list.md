@@ -134,15 +134,16 @@ The toggle pulses once when a panel becomes available. PRs: #190, then #193, #23
 #247, #255, #263, #264, #694, #796.
 
 **2.8 The Welcome page.** A **Welcome** Tab opens on each start unless the Human unticks **Show welcome page on
-startup**, whether or not a profile is saved. It is a checklist, each item with a checkbox the Human ticks by hand and
-that shrinks the item to one line (nothing is ticked by Huddle). First comes the primary path: when the setup script
-ships beside the app and the session is on this computer, the item **Set up with your AI assistant**, in a panel of its
-own, holds a prompt to copy into the Human's own AI assistant (see 1.3). Below it are two columns: **Learn** (**User
-guide**, **What Huddle can do**, which opens the bundled feature overview) and the Tabs open now at the left, a third of
-the width, and **Get started** (**Set up your profile**, **Hire your first Team**, **Open a chat**) at the right, two
-thirds; on a narrow page they stack, Get started first. A footer holds the startup switch and a link to **Settings >
+startup**, whether or not a profile is saved. It is a checklist: the setup items have a checkbox the Human ticks by hand
+and that shrinks the item to one line (nothing is ticked by Huddle); the two **Learn** entries have none. Two stacks
+share the page. At the right, two thirds of the width, come first the primary path, when the setup script
+ships beside the app and the session is on this computer: the item **Set up with your AI assistant**, in a panel of its
+own, holds a prompt to copy into the Human's own AI assistant (see 1.3); then **Get started** (**Set up your profile**,
+**Hire your first Team**, **Open a chat**). At the left, a third of the width and level with the assistant panel,
+come **Learn** (**User guide**, **What Huddle can do**, which opens the bundled feature overview) and the Tabs open
+now; on a narrow page they stack, the assistant and Get started first. A footer holds the startup switch and a link to **Settings >
 Appearance**, where the same switch and an **Open Welcome page** button sit. The preferences are `welcome.json` in the
-data folder: `showOnStartup` and the ticked ids in `done`. The User guide is a built-in, read-only Library root (`User
+data folder: `showOnStartup` and the ticked setup ids in `done`. The User guide is a built-in, read-only Library root (`User
 guide`, left out of search) fed from the guide that ships beside the app. PRs: #792.
 
 **2.9 Narrow windows.** Below 600 px the Sidebar starts closed and opens over the page, and the Top

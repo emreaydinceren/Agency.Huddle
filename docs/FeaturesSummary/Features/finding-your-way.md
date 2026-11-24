@@ -10,10 +10,10 @@ everything. For step-by-step help, see the
 
 Each time Huddle starts, a **Welcome** tab opens unless you untick **Show welcome page on startup**. It is a checklist
 in two groups. **Get started** holds **Set up your profile**, **Hire your first Team** and **Open a chat**. **Learn**
-holds the **User guide** and **What Huddle can do** (this feature tour, shipped with the app). Each item has a checkbox:
-tick it when you don't need to worry about it anymore, and the item shrinks to one line. Huddle never ticks one for
-you. Below the groups it lists the Tabs you have open, and at the foot are the startup switch and a link to
-**Appearance**. To bring the page back, choose **Open Welcome page** in **Settings > Appearance**.
+holds the **User guide** and **What Huddle can do** (this feature tour, shipped with the app), at the left of the page,
+beside the setup items. The setup items have a checkbox: tick one when you don't need to worry about it anymore, and
+the item shrinks to one line. Huddle never ticks one for you. The two **Learn** entries have no checkbox. Below
+**Learn** it lists the Tabs you have open, and at the foot are the startup switch and a link to **Appearance**. To bring the page back, choose **Open Welcome page** in **Settings > Appearance**.
 
 ## Search everything
 
@@ -104,7 +104,7 @@ window. The Right sidebar starts closed in a window narrower than 960 px.
   onboarding." instead.
 - **The items.** **User guide** opens the guide in the Library. **Set up your profile** opens **Settings > Profile**,
   **Hire your first Team** opens **Build a team**, and **Open a chat** opens the root chat.
-- **The ticks.** Ticking an item saves at once to `welcome.json`, together with the startup switch. A ticked item keeps
+- **The ticks.** The setup items (the assistant, profile, Team and chat) have a tick; the two **Learn** entries do not. Ticking an item saves at once to `welcome.json`, together with the startup switch. A ticked item keeps
   its button, so it still opens its page. Ticking the assistant item hides its prompt; unticking brings it back.
 - **Open Tabs.** The list shows up to six, and each opens its page.
 - **First run.** The Chief of Staff starts on Sonnet, the model tiers have defaults, and Huddle itself posts the first

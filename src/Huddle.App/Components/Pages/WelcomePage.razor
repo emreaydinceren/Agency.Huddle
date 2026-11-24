@@ -3,13 +3,14 @@
     The Welcome page: where a Human starts. It opens as a Tab each time the app starts (TabPersistence), unless the
     Human unticked "Show welcome page on startup", and it can be opened again from Settings > Appearance.
 
-    A checklist the Human ticks by hand ("I don't need to worry about this anymore"); nothing is detected. At the top, where
-    START.md is bundled, the primary path: setting up with an AI assistant, in a raised panel. Below it two columns (a grid in
-    the page's own width, two columns from 720px): Learn and Recent at the left (a third), Get started at the right (two
-    thirds). The DOM order is Get started, Learn, Recent so a phone shows setup first; the grid areas place Learn at the left.
-    Get started: the profile, a first Team and a chat. Learn: the User guide and the feature overview, both bundled and opened
-    in the Library. Recent: the Tabs open right now. Then a footer with the startup switch and a link to Appearance. Each item
-    is a WelcomeItem; a tick and the switch are saved the moment they change (WelcomeStore.SaveDone, SaveShowOnStartup).
+    A checklist the Human ticks by hand ("I don't need to worry about this anymore"); nothing is detected. Two independent
+    stacks in a grid on the page's own width (two columns from 720px). The main stack (right, two thirds) holds, where
+    START.md is bundled, the primary path: setting up with an AI assistant, in a raised panel, then Get started: the profile,
+    a first Team and a chat. The side stack (left, a third) holds Learn then Recent, so Learn sits beside the assistant panel.
+    The DOM order is main then side so a phone shows setup first; the grid areas place the side stack at the left. Learn: the
+    User guide and the feature overview, both bundled and opened in the Library; they have no tick (a plain WelcomeItem).
+    Recent: the Tabs open right now. Then a footer with the startup switch and a link to Appearance. Each tickable item is a
+    WelcomeItem; a tick and the switch are saved the moment they change (WelcomeStore.SaveDone, SaveShowOnStartup).
 
     Subscribes to WelcomeStore.Changed so a hand edit of welcome.json, or a flip from Settings, repaints the page.
     See docs/Huddle.Welcome-Specifications.md.
@@ -32,74 +33,77 @@
     <PageHeader Title="Welcome" Subtitle="Start here. Tick anything you don't need to worry about anymore." />
 
     <div class="welcome-body">
-        @if (this.onboardingText is { } prompt)
-        {
-            <section class="welcome-assistant">
-                <WelcomeItem Id="@WelcomeItemIds.Assistant" Title="Set up with your AI assistant" HeadingTag="h2"
-                             Done="@this.Store.IsDone(WelcomeItemIds.Assistant)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Assistant, on))">
-                    <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-lead">Copy and paste this into your AI assistant for guided quick onboarding.</MudText>
-                    <pre class="welcome-onboarding-prompt" aria-label="The prompt to paste">@prompt</pre>
-                    <ActionButton Role="ButtonRole.Primary" StartIcon="@Icons.Material.Outlined.ContentCopy" Class="welcome-onboarding-copy" OnClick="this.CopyPromptAsync">Copy prompt</ActionButton>
-                    <MudText Typo="Typo.body2" Class="welcome-item-text mt-2 welcome-onboarding-words">Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.</MudText>
-                    <MudText Typo="Typo.body2" Class="welcome-item-text mt-1 welcome-onboarding-cost">Your Agents run on your own Claude account and cost money. The assistant tells you what a click costs before you press it.</MudText>
-                    <MudText Typo="Typo.caption" Class="welcome-item-text mt-1 d-block welcome-onboarding-nowhere">Huddle sends this nowhere. It goes to your clipboard only.</MudText>
-                </WelcomeItem>
-            </section>
-        }
-        else if (this.onboardingOffered)
-        {
-            <section class="welcome-assistant">
-                <WelcomeItem Id="@WelcomeItemIds.Assistant" Title="Set up with your AI assistant" HeadingTag="h2"
-                             Done="@this.Store.IsDone(WelcomeItemIds.Assistant)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Assistant, on))">
-                    <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-remote">Open Huddle on that computer to use guided onboarding.</MudText>
-                </WelcomeItem>
-            </section>
-        }
-
         <div class="welcome-columns">
-            <section class="welcome-group welcome-start">
-                <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Get started</MudText>
-                <WelcomeItem Id="@WelcomeItemIds.Profile" Title="Set up your profile" Text="Tell your Agents who you are: your name, your avatar and how to address you."
-                             Done="@this.Store.IsDone(WelcomeItemIds.Profile)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Profile, on))"
-                             ActionLabel="Open your profile" ActionIcon="@Icons.Material.Outlined.Person" OnAction="this.OpenProfile" />
-                <WelcomeItem Id="@WelcomeItemIds.Team" Title="Hire your first Team" Text="Pick a Team type and hire the Agents who will do the work with you."
-                             Done="@this.Store.IsDone(WelcomeItemIds.Team)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Team, on))"
-                             ActionLabel="Build a Team" ActionIcon="@Icons.Material.Filled.Group" OnAction="this.OpenBuildTeam" />
-                <WelcomeItem Id="@WelcomeItemIds.Chat" Title="Open a chat" Text="Talk to your Agents in a Room. Nothing needs setting up first."
-                             Done="@this.Store.IsDone(WelcomeItemIds.Chat)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Chat, on))"
-                             ActionLabel="Open a chat" ActionIcon="@ActionIcons.Chat" OnAction="this.OpenChat" />
-            </section>
-
-            <section class="welcome-group welcome-learn">
-                <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Learn</MudText>
-                <WelcomeItem Id="@WelcomeItemIds.Guide" Title="User guide" Text="Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library."
-                             Done="@this.Store.IsDone(WelcomeItemIds.Guide)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Guide, on))"
-                             ActionLabel="Open the user guide" ActionIcon="@Icons.Material.Outlined.MenuBook" OnAction="this.OpenGuide" />
-                <WelcomeItem Id="@WelcomeItemIds.Features" Title="What Huddle can do" Text="A tour of every feature, with pictures, and what is not built yet."
-                             Done="@this.Store.IsDone(WelcomeItemIds.Features)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Features, on))"
-                             ActionLabel="See the features" ActionIcon="@Icons.Material.Outlined.Checklist" OnAction="this.OpenFeatures" />
-            </section>
-
-            <section class="welcome-group welcome-recent-group">
-                <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Recent</MudText>
-                @if (this.RecentTabs.Count == 0)
+            <div class="welcome-main">
+                @if (this.onboardingText is { } prompt)
                 {
-                    <MudText Typo="Typo.body2" Class="welcome-recent-empty">Nothing else is open yet.</MudText>
+                    <section class="welcome-assistant">
+                        <WelcomeItem Id="@WelcomeItemIds.Assistant" Title="Set up with your AI assistant" HeadingTag="h2"
+                                     Done="@this.Store.IsDone(WelcomeItemIds.Assistant)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Assistant, on))">
+                            <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-lead">Copy and paste this into your AI assistant for guided quick onboarding.</MudText>
+                            <pre class="welcome-onboarding-prompt" aria-label="The prompt to paste">@prompt</pre>
+                            <ActionButton Role="ButtonRole.Primary" StartIcon="@Icons.Material.Outlined.ContentCopy" Class="welcome-onboarding-copy" OnClick="this.CopyPromptAsync">Copy prompt</ActionButton>
+                            <MudText Typo="Typo.body2" Class="welcome-item-text mt-2 welcome-onboarding-words">Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.</MudText>
+                            <MudText Typo="Typo.body2" Class="welcome-item-text mt-1 welcome-onboarding-cost">Your Agents run on your own Claude account and cost money. The assistant tells you what a click costs before you press it.</MudText>
+                            <MudText Typo="Typo.caption" Class="welcome-item-text mt-1 d-block welcome-onboarding-nowhere">Huddle sends this nowhere. It goes to your clipboard only.</MudText>
+                        </WelcomeItem>
+                    </section>
                 }
-                else
+                else if (this.onboardingOffered)
                 {
-                    <MudStack Spacing="1" Class="welcome-recent">
-                        @foreach (Tab tab in this.RecentTabs)
-                        {
-                            string url = tab.Url;
-                            <div>
-                                <ActionButton Role="ButtonRole.Quiet" StartIcon="@TabIcons.For(tab.Icon)" Class="welcome-recent-tab"
-                                              OnClick="@(() => this.Navigation.NavigateTo(url))">@tab.Title</ActionButton>
-                            </div>
-                        }
-                    </MudStack>
+                    <section class="welcome-assistant">
+                        <WelcomeItem Id="@WelcomeItemIds.Assistant" Title="Set up with your AI assistant" HeadingTag="h2"
+                                     Done="@this.Store.IsDone(WelcomeItemIds.Assistant)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Assistant, on))">
+                            <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-remote">Open Huddle on that computer to use guided onboarding.</MudText>
+                        </WelcomeItem>
+                    </section>
                 }
-            </section>
+
+                <section class="welcome-group welcome-start">
+                    <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Get started</MudText>
+                    <WelcomeItem Id="@WelcomeItemIds.Profile" Title="Set up your profile" Text="Tell your Agents who you are: your name, your avatar and how to address you."
+                                 Done="@this.Store.IsDone(WelcomeItemIds.Profile)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Profile, on))"
+                                 ActionLabel="Open your profile" ActionIcon="@Icons.Material.Outlined.Person" OnAction="this.OpenProfile" />
+                    <WelcomeItem Id="@WelcomeItemIds.Team" Title="Hire your first Team" Text="Pick a Team type and hire the Agents who will do the work with you."
+                                 Done="@this.Store.IsDone(WelcomeItemIds.Team)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Team, on))"
+                                 ActionLabel="Build a Team" ActionIcon="@Icons.Material.Filled.Group" OnAction="this.OpenBuildTeam" />
+                    <WelcomeItem Id="@WelcomeItemIds.Chat" Title="Open a chat" Text="Talk to your Agents in a Room. Nothing needs setting up first."
+                                 Done="@this.Store.IsDone(WelcomeItemIds.Chat)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Chat, on))"
+                                 ActionLabel="Open a chat" ActionIcon="@ActionIcons.Chat" OnAction="this.OpenChat" />
+                </section>
+            </div>
+
+            <div class="welcome-side">
+                @* The Learn entries are plain items: no DoneChanged, so no tick and no stored id. *@
+                <section class="welcome-group welcome-learn">
+                    <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Learn</MudText>
+                    <WelcomeItem Id="guide" Title="User guide" Text="Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library."
+                                 ActionLabel="Open the user guide" ActionIcon="@Icons.Material.Outlined.MenuBook" OnAction="this.OpenGuide" />
+                    <WelcomeItem Id="features" Title="What Huddle can do" Text="A tour of every feature, with pictures, and what is not built yet."
+                                 ActionLabel="See the features" ActionIcon="@Icons.Material.Outlined.Checklist" OnAction="this.OpenFeatures" />
+                </section>
+
+                <section class="welcome-group welcome-recent-group">
+                    <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Recent</MudText>
+                    @if (this.RecentTabs.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="welcome-recent-empty">Nothing else is open yet.</MudText>
+                    }
+                    else
+                    {
+                        <MudStack Spacing="1" Class="welcome-recent">
+                            @foreach (Tab tab in this.RecentTabs)
+                            {
+                                string url = tab.Url;
+                                <div>
+                                    <ActionButton Role="ButtonRole.Quiet" StartIcon="@TabIcons.For(tab.Icon)" Class="welcome-recent-tab"
+                                                  OnClick="@(() => this.Navigation.NavigateTo(url))">@tab.Title</ActionButton>
+                                </div>
+                            }
+                        </MudStack>
+                    }
+                </section>
+            </div>
         </div>
 
         <div class="welcome-footer">

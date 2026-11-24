@@ -69,7 +69,7 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 
 **Free** · about 15 min
 
-*Proves the items (spec §3): the assistant panel first, then Learn (the User guide and the feature overview) and Recent at the left and Get started (profile, Team, chat) at the right, and the Recent list.*
+*Proves the items (spec §3): Learn (the User guide and the feature overview) and Recent at the left, beside the assistant panel and Get started (profile, Team, chat) at the right, and the Recent list.*
 
 **Before you start**
 
@@ -84,7 +84,7 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 
 **Pass if — all of these**
 
-- At step 1 the page shows **Set up with your AI assistant** first, in its own raised panel across the page, when WELCOME-06 applies. Below it are two columns: **Learn** and **Recent** stacked at the left, about a third of the width and packed at the top, and **Get started** at the right, about two thirds, with a clear gap between them. At the narrow width the page is one column in the order assistant panel, **Get started**, **Learn**, **Recent**. Get started holds **Set up your profile**, **Hire your first Team** and **Open a chat**, in that order, Learn holds **User guide** and **What Huddle can do**, and none of the items uses the words "user", "bot" or "assistant" for an Agent.
+- At step 1 the page shows two stacks with a clear gap between them. At the left, about a third of the width, **Learn** and **Recent** are stacked at the top. At the right, about two thirds, come **Set up with your AI assistant** in its own raised panel (when WELCOME-06 applies) and then **Get started**. The top of the **Learn** heading is level with the top of the panel. Without the assistant item the **Get started** and **Learn** headings are on the same line. At the narrow width the page is one column in the order assistant panel, **Get started**, **Learn**, **Recent**. Get started holds **Set up your profile**, **Hire your first Team** and **Open a chat**, in that order, Learn holds **User guide** and **What Huddle can do** with no checkbox, and none of the items uses the words "user", "bot" or "assistant" for an Agent.
 - At step 2 the Library opens on **Huddle.UserGuide.md** in the **User guide** root and the guide's pictures are drawn. **See the features** opens **Features-&-Capabilities.md** in the same root, its links to the feature pages and the guide open, and its pictures are drawn.
 - At step 3 the pages shown are Settings › Profile, the Build a team page, and the root chat.
 - At step 4 **Recent** lists the other open Tabs and not Welcome itself, an entry opens its Tab, and the link opens Settings › Appearance.
@@ -148,7 +148,7 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 
 **Steps**
 
-1. Read the item **Set up with your AI assistant**, the first thing on the page, in its own panel above the columns.
+1. Read the item **Set up with your AI assistant**, the first thing in the right stack, in its own panel above **Get started**.
 2. Press **Copy prompt**, paste into a text editor and compare it with the block.
 3. Delete `START.md`, reload and look at the Welcome page. Put it back.
 4. Open Huddle from another device or through Tailscale, if one is set up, and open the Welcome page there.
@@ -184,4 +184,6 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 - At step 2 the assistant item is its title line only, with no prompt and no **Copy prompt**. **Open a chat** still opens the root chat and its item is not ticked.
 - At step 3 the file keeps both ticks (`"done": ["assistant", "team"]`) and shows `"showOnStartup": false`. After the reload the same two items are ticked.
 - At step 4 the descriptions return, and the assistant item shows its prompt and **Copy prompt** again.
-- At 375px wide the page is one column with no horizontal scroll, and each open item's button sits under its text while a ticked item stays on one line.
+- **User guide** and **What Huddle can do** have no checkbox at any time, and `welcome.json` never gains "guide" or "features".
+- With the assistant ticked and shrunk, **Get started** moves up directly under it and leaves no gap.
+- At 375px wide the page is one column with no horizontal scroll, and each open item's button sits under its text while a ticked item stays on one line. The Learn entries' buttons sit under their text too.

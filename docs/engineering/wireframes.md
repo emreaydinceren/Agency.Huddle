@@ -652,33 +652,29 @@ static page (`ConnectPage`, `auth.js`, `auth.css`), not a Razor component. Its f
 ```text
 ┌ Welcome ───────────────────────────────────────────────┐   H1
 │ Start here. Tick anything you don't need to worry …     │
-│ ┌─────────────────────────────────────────────────────┐ │   H6 (raised panel)
-│ │ [ ] Set up with your AI assistant                   │ │
-│ │     ┌ prompt text … ──────────────────────────────┐ │ │
-│ │     └──────────────────────────────────────────────┘ │ │
-│ │     [Copy prompt]                                   │ │
-│ └─────────────────────────────────────────────────────┘ │
-│ Learn                  │ Get started                    │   H7
-│ [ ] User guide         │ [ ] Set up your profile        │   H3
-│     Read how …  [Open] │     Tell your Agents …  [Open] │
-│ ────────────────────── │ ────────────────────────────── │
-│ [ ] What Huddle can do │ [x] Hire your first Team [Build]│   (ticked: one line)
-│     A tour of … [See]  │ ────────────────────────────── │
-│ Recent                 │ [ ] Open a chat         [Open] │
-│ [ ] a Tab              │                                │   H4
+│ Learn                  │ ┌────────────────────────────┐ │   H7, H6 (raised panel)
+│ User guide             │ │ [ ] Set up with your AI …  │ │   H3 (plain: no tick)
+│ Read how …  [Open]     │ │ ┌ prompt text … ┐          │ │
+│ ────────────────────── │ │ └───────────────┘          │ │
+│ What Huddle can do     │ │ [Copy prompt]              │ │
+│ A tour of …  [See]     │ └────────────────────────────┘ │
+│                        │ Get started                    │   H7
+│ Recent                 │ [ ] Set up your profile [Open] │   H7, H3
+│ a Tab                  │ [x] Hire first Team   [Build]  │   H4, H3 (ticked: one line)
+│                        │ [ ] Open a chat         [Open] │   H3
 │ ─────────────────────────────────────────────────────── │
 │ [x] Show welcome page on startup      Appearance settings│   H2, H5
 └─────────────────────────────────────────────────────────┘
 ```
 
-The two columns (a third and two thirds, 32px apart) show from 720px of page width, by the page's own width and not the viewport's. Narrower, the page is one column in DOM order: the assistant panel, **Get started**, **Learn**, **Recent**, then the footer. A phone therefore shows setup first.
+The two stacks (`.welcome-side` a third, `.welcome-main` two thirds, 32px apart) show side by side from 720px of page width, by the page's own width and not the viewport's, both starting on the same line. They are independent, so a ticked assistant item lets **Get started** move up under it with no gap. With no assistant item, the **Get started** and **Learn** headings sit on the same line. Narrower, the page is one column in DOM order: the assistant panel, **Get started**, **Learn**, **Recent**, then the footer. A phone therefore shows setup first.
 
 | Code | Name | Component | Notes |
 | --- | --- | --- | --- |
-| `H1` | Page container | `MudContainer` (`page-reading`, `pa-4`, `.welcome-page`, 1080px at most; inside it `.welcome-body`, a named container `welcome-page`, and the grid `.welcome-columns`) with `PageHeader` "Welcome" and the subtitle "Start here. Tick anything you don't need to worry about anymore." | Opened as a Tab on start when `WelcomeStore` says so, with or without a saved profile |
-| `H7` | Group heading | `MudText` `Typo.caption` as `h2` with `.group-label` | Three, in DOM order **Get started**, **Learn**, **Recent**; the grid puts Learn and Recent at the left and Get started at the right. The assistant item has none, so its title is an h2 |
-| `H3` | Item | `WelcomeItem` (`.welcome-item`, `.welcome-item-{id}`): a `MudCheckBox` (`Color.Primary`, `Dense`), the title as an h3 (`HeadingTag`; the assistant's is an h2), one line of secondary text and one `ActionButton` | Six with the assistant: the assistant stands alone above the columns; Get started holds Set up your profile, Hire your first Team and Open a chat; Learn holds User guide (opens the bundled guide in the Library) and What Huddle can do. A row is on the page ground between hairlines. Ticked (`.welcome-item-done`), it is one line: the title in secondary ink and a quiet button, with no text. The tick saves at once and is named "{title}: I don't need to worry about this anymore"; an open row's button goes under the text when its column is under 440px wide |
-| `H6` | Assistant item | A `WelcomeItem` in a raised panel (`.welcome-assistant`: raised ground, hairline border, card radius), with no button of its own: the lead "Copy and paste this into your AI assistant for guided quick onboarding.", a `<pre class="welcome-onboarding-prompt">` with the prompt, the page's one primary **Copy prompt** `ActionButton` and the suggested words | The first thing on the page, above the columns. Drawn only when `onboarding/START.md` is beside the application and the session is a loopback one; a remote session sees "Open Huddle on that computer to use guided onboarding." in its place, with its tick, and no `START.md` means no item. Ticked, the panel stays and it is its title line only |
+| `H1` | Page container | `MudContainer` (`page-reading`, `pa-4`, `.welcome-page`, 1080px at most; inside it `.welcome-body`, a named container `welcome-page`, and the grid `.welcome-columns`, holding the stacks `.welcome-main` then `.welcome-side`) with `PageHeader` "Welcome" and the subtitle "Start here. Tick anything you don't need to worry about anymore." | Opened as a Tab on start when `WelcomeStore` says so, with or without a saved profile |
+| `H7` | Group heading | `MudText` `Typo.caption` as `h2` with `.group-label` | Three, in DOM order **Get started**, **Learn**, **Recent**; the grid puts the side stack (Learn, Recent) at the left and the main stack (the assistant, Get started) at the right. The assistant item has none, so its title is an h2 |
+| `H3` | Item | `WelcomeItem` (`.welcome-item`, `.welcome-item-{id}`): a `MudCheckBox` (`Color.Primary`, `Dense`) where the item has a `DoneChanged` handler, the title as an h3 (`HeadingTag`; the assistant's is an h2), one line of secondary text and one `ActionButton` | Six with the assistant: the assistant stands alone at the top of the main stack; Get started holds Set up your profile, Hire your first Team and Open a chat; Learn holds User guide (opens the bundled guide in the Library) and What Huddle can do, which are plain (`.welcome-item-plain`): no checkbox, never done, title flush left. A row is on the page ground between hairlines. Ticked (`.welcome-item-done`), it is one line: the title in secondary ink and a quiet button, with no text. The tick saves at once and is named "{title}: I don't need to worry about this anymore"; an open row's button goes under the text when its column is under 440px wide |
+| `H6` | Assistant item | A `WelcomeItem` in a raised panel (`.welcome-assistant`: raised ground, hairline border, card radius), with no button of its own: the lead "Copy and paste this into your AI assistant for guided quick onboarding.", a `<pre class="welcome-onboarding-prompt">` with the prompt, the page's one primary **Copy prompt** `ActionButton` and the suggested words | The first thing in the main stack, above Get started and level with the Learn heading. Drawn only when `onboarding/START.md` is beside the application and the session is a loopback one; a remote session sees "Open Huddle on that computer to use guided onboarding." in its place, with its tick, and no `START.md` means no item. Ticked, the panel stays and it is its title line only |
 | `H4` | Recent | `.welcome-recent`, one quiet `ActionButton` per open Tab other than Welcome | At most six; "Nothing else is open yet." when there are none |
 | `H2` | Startup switch | `SettingSwitch` "Show welcome page on startup" (`.welcome-startup-switch`) at the left of the footer (`.welcome-footer`, a hairline above) | Saves to `welcome.json` the moment it is flipped, keeping the ticks; the same switch is on Settings › Appearance (`G`) |
 | `H5` | Appearance link | `MudLink` "Appearance settings" to `/settings/appearance`, at the right of the footer | The page's only other link |
