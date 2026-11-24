@@ -1764,7 +1764,7 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 **Fail if — any of these**
 
 - The Right sidebar is open on load below 960px, or flashes open and closes.
-- The Right sidebar opens by itself at 959px or lower after a navigation.
+- The Right sidebar opens by itself at 959px or lower after a navigation (a Task opened by its address or from a row is the exception: it opens the Right sidebar at every width).
 - At 960px or wider a Right sidebar that was left open starts closed.
 - **Send** or **New task** is covered, or the page scrolls sideways.
 
