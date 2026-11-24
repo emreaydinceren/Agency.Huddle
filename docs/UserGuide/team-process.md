@@ -51,18 +51,20 @@ lists gates that are on; to turn one on, edit `_team.md`. A Team with neither an
 ## Playbooks
 
 A Playbook is how the Team's Agents work, in any kind of work: how they ask you, when
-they write to everyone, how a manager triages and runs a mission. There are two, a
-**Member Playbook** that every member reads (the manager too) and a **Manager
+they write to everyone, how a manager triages and runs a mission. There are two, an
+**Agent Playbook** that every member reads (the manager too) and a **Manager
 Playbook** that the manager reads as well. Agents read them in full at the start of
 every session. Your Team's [Process](#the-process-tab) holds only what is special to
 that kind of work.
 
-A Team page has a **Playbooks** tab after **Process**. It shows the Manager Playbook
-first, then the Member Playbook. Each section has a chip, the text and its buttons.
+A Team page has two tabs after **Process**, **Manager playbook** and **Agent
+playbook**, one for each Playbook. Each tab shows one section with a chip, the text
+and its buttons.
 
 - **Huddle default.** The Team reads the default that ships with Huddle. You can
   change it for every Team on the default under **Settings > Prompts**, in the
-  **Playbooks** group. Running Agents hear of the edit at their next Turn.
+  **Playbooks** group, where the Agent Playbook is the field named **Member Playbook**.
+  Running Agents hear of the edit at their next Turn.
 - **Customize for this Team.** Writes the Team's own copy, starting from the default,
   and opens it in the Library editor. The chip reads "Customized for this Team", and
   from the next Turn the Team's Agents read your file instead of the default. It needs

@@ -1722,6 +1722,14 @@ show_claude_signin() {
     return 0
 }
 
+# The closing onboarding prompt: a line to paste into the person's own AI assistant, which then
+# follows <InstallRoot>/onboarding/START.md to set Huddle up with them. Advice only.
+show_onboarding_prompt() {
+    printf 'Want help setting it up? Paste this into an AI assistant that can run commands (Claude Code, Codex, GitHub Copilot):\n'
+    printf '  Help me set up Agency.Huddle. Read "%s/onboarding/START.md" and follow it.\n' "${INSTALL_ROOT%/}"
+    return 0
+}
+
 # Copies or downloads SHA256SUMS into the cache and parses it into SUMS (3 attempts for a URL).
 fetch_sums() {
     local dest attempt
@@ -1827,6 +1835,7 @@ install_steps() {
     fi
     printf 'Start it from Launchpad or Spotlight (Agency Huddle), or open a new terminal and run: huddle\n'
     show_claude_signin
+    show_onboarding_prompt
     if [ "${OPT_NO_LAUNCH:-0}" != 1 ]; then
         if run_open "$APP_BUNDLE"; then
             log_step ok launch "started Agency Huddle"

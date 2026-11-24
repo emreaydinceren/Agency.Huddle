@@ -48,9 +48,11 @@ invalid Skill is listed under **Problems** with the reason.
 
 ## Changing a built-in Skill
 
-Huddle ships nine Skills:
+Huddle ships ten Skills:
 
 - `team-building` and `team-rollup`, used by the Chief of Staff;
+- `huddle-guide`, used by the Chief of Staff to answer your questions about Huddle itself.
+  Its pages are this user guide, so a change to the guide changes what the Chief of Staff reads;
 - `team-management`, used by Team managers to see other Teams, file and triage Requests,
   answer and close a Task that only asks a question, and propose Sprints;
 - `request-confirmation`, used by whoever verifies on a Team to confirm a Request their Team filed;

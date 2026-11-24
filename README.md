@@ -242,6 +242,24 @@ tell it what you want help with and it proposes a Team. Start Huddle later with
 `huddle` and stop it with `huddle stop`. If you're not signed in to Claude yet,
 the installer prints `claude auth login` for you to run once.
 
+**Let your AI assistant set it up with you.** The install includes a script for
+the AI assistant you already use. It asks you a few questions, opens Huddle in
+a browser, fills in the screens with your answers while you press the buttons
+that save or spend, shows you around, and introduces you to your first Team's
+manager. It never types your passwords, and it tells you what a click costs
+before you press it. Paste this into an assistant that can run commands,
+such as Claude Code, Claude Cowork, Codex or GitHub Copilot (Claude Sonnet at
+medium effort is plenty):
+
+```text
+Help me set up Agency.Huddle. Read onboarding/START.md in its install folder and follow it.
+On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\onboarding\START.md; on macOS it is
+~/Library/Application Support/Agency.Huddle/install/onboarding/START.md.
+```
+
+The installer prints the same prompt with the exact path when it finishes.
+[onboarding/](onboarding/) has the script and the screens it shows.
+
 > [!CAUTION]
 > **Real Agents spend real money.** Each Agent is a live Claude session billed to
 > your account. The budgets above limit a runaway, but a busy Team still costs

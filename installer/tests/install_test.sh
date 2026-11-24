@@ -2803,6 +2803,14 @@ test_main_sign_in_note_when_not_interactive_only_prints_the_instruction() {
     t_assert_eq "0" "$(ap_count_calls '^auth_status ')" "auth status is not run without a terminal"
 }
 
+test_main_prints_the_onboarding_prompt() {
+    mn_setup
+    mn_run
+    t_assert_eq "0" "$MN_RC" "exit code: $MN_OUT"
+    t_assert_contains "$MN_OUT" "Want help setting it up? Paste this into an AI assistant" "heading"
+    t_assert_contains "$MN_OUT" "  Help me set up Agency.Huddle. Read \"$MN_ROOT/onboarding/START.md\" and follow it." "prompt with the installed path"
+}
+
 test_main_no_launch_omits_open() {
     mn_setup
     mn_run --no-launch
@@ -3707,6 +3715,7 @@ t_run test_main_bad_arguments_print_a_fix_and_return_3
 t_run test_main_sign_in_note_when_interactive_and_signed_in
 t_run test_main_sign_in_note_when_interactive_and_not_signed_in
 t_run test_main_sign_in_note_when_not_interactive_only_prints_the_instruction
+t_run test_main_prints_the_onboarding_prompt
 t_run test_main_no_launch_omits_open
 t_run test_main_launch_failure_is_reported_but_does_not_fail_the_install
 t_run test_main_uninstall_removes_the_install_and_keeps_data
