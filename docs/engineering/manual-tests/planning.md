@@ -74,6 +74,7 @@ is done. Within an area, tests run top to bottom — free tests first, paid test
 | 49 | [Goldfish mode: a clean copy of an Agent takes one Room, the chip and Call Ruth back, the stamp, Mentions, the restart, the deny list and the spec review Task](goldfish.md) | 16 | 16 | 4.8h |
 | 50 | [Team Playbooks: the Playbooks tab, delivery to an Agent, the Turn notice and Project missions](team-playbooks.md) | 12 | 2 | 2.6h |
 | 51 | [Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image](chat-images.md) | 16 | 4 | 2.4h |
+| 52 | [Welcome page: the startup Tab, the switch, the cards, Settings and the bundled user guide](welcome.md) | 6 | 0 | 1.1h |
 
 💰 marks a test that spends real money. Estimates assume you already know the app; first time
 through, roughly double them.

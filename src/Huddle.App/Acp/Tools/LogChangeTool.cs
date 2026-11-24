@@ -170,7 +170,7 @@ internal sealed class LogChangeTool(
 
         if (file.ReadOnly)
         {
-            return LibraryPath.ReadOnlyReason;
+            return file.ReadOnlyMessage;
         }
 
         return File.Exists(file.FullPath)

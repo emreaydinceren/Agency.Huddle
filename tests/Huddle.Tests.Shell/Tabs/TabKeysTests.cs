@@ -27,6 +27,7 @@ public sealed class TabKeysTests
     [InlineData("/tasks/item/PLAT-0013/copy", "task-copy:PLAT-0013")]
     [InlineData("/settings", "settings")]
     [InlineData("/settings/appearance", "settings")]
+    [InlineData("/welcome", "welcome")]
     [InlineData("/library", "library")]
     [InlineData("/library?scopeRoot=a&scopePath=", "library")]
     [InlineData("/library?root=a&path=b.md", "library")]
@@ -93,5 +94,21 @@ public sealed class TabKeysTests
         Assert.Equal("Growth Team", page.Parameters["Team"]);
         Assert.Equal("Q4", page.Parameters["Project"]);
         Assert.Equal("my-tasks", page.Parameters["ViewId"]);
+    }
+
+    /// <summary>The Welcome page opens as one Tab titled "Welcome" with an icon of its own, and its address resolves to the page.</summary>
+    [Fact]
+    public void Describe_Welcome_IsTitledWelcome_AndResolvesToThePage()
+    {
+        TabDescriptor descriptor = TabKeys.Describe("/welcome");
+        TabPageRoutes app = new(typeof(Agency.Huddle.App.ServiceCollectionExtensions).Assembly);
+
+        TabPage? page = app.Resolve("/welcome");
+
+        Assert.Equal("Welcome", descriptor.Title);
+        Assert.Equal("welcome", descriptor.Icon);
+        Assert.NotEqual(TabIcons.For("page"), TabIcons.For("welcome"));
+        Assert.NotNull(page);
+        Assert.Equal(typeof(Agency.Huddle.App.Components.Pages.WelcomePage), page.Component);
     }
 }

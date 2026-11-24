@@ -476,7 +476,9 @@ Skill Packs and are not sent to a model as such: `installSkillPack.body`, the fi
 `InstallSkillPack.md`, and the six prompts the Human copies into an AI tool —
 `skillPrompt.add`, `skillPrompt.findForRole`, `skillPrompt.update`, `skillPrompt.fix`,
 `skillPrompt.fetchSkill` and `skillPrompt.needsSetup` (`SkillPromptBuilder`). They are Prompts so
-the Human can reword them on Settings › Prompts like any other.
+the Human can reword them on Settings › Prompts like any other. The same holds for
+`welcomePrompt.onboarding`, the prompt the Welcome page copies for the Human's AI assistant
+(`OnboardingPrompt`; [Huddle.Welcome-Specifications.md](Huddle.Welcome-Specifications.md) section 8).
 
 A Theme is an embedded JSON skin loaded into a MudBlazor `MudTheme` in `ThemeCatalog` ([ADR-0058](adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)), carrying **one** palette and the
 `ThemeMode` naming it, picked on the Appearance tab of `/settings` from two lists, Light theme and Dark theme.

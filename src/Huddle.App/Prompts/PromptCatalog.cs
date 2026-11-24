@@ -2688,6 +2688,21 @@ internal static class PromptCatalog
             Placeholders: ["{{installFile}}", "{{roleTitle}}", "{{roleId}}", "{{missing}}"],
             RequiredPlaceholders: ["{{installFile}}", "{{roleId}}", "{{missing}}"],
             Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "welcomePrompt.onboarding",
+            Label: "Guided onboarding (prompt you paste)",
+            HelperText:
+                "The prompt the Welcome page copies for your AI assistant. Keep the first sentence as it is: the installers print it too. Must keep {{start}}: without it the assistant does not know what to read.",
+            Default:
+                """
+                Help me set up Agency.Huddle. Read "{{start}}" and follow it.
+                {{running}} "{{data}}".{{installLine}}
+                Use these in place of the standard folders and address.
+                """,
+            Placeholders: ["{{start}}", "{{running}}", "{{data}}", "{{installLine}}"],
+            RequiredPlaceholders: ["{{start}}", "{{data}}"],
+            Timing: PromptTiming.Live),
     ];
 
     /// <summary>Builds one contiguous slice of the catalog, from <c>systemPrompt.agentsMdCut</c> to <c>systemPrompt.rawRefusal</c>.</summary>

@@ -727,6 +727,10 @@ public static class ServiceCollectionExtensions
         // than bound onto TeamOptions - see rules.md's "Collection options need no initialiser."
         services.AddSingleton<AppearanceStore>();
 
+        // No interface, same reasoning: the Welcome page's one preference (docs/Huddle.Welcome-Specifications.md).
+        services.AddSingleton<WelcomePrefs.WelcomeStore>();
+        services.AddSingleton<WelcomePrefs.OnboardingPrompt>();
+
         // No interface, for the same reason as AppearanceStore just above: nothing needs to
         // substitute this, and a plain registration cannot produce the two-watchers-on-one-path
         // hazard the aliased registrations elsewhere in this file exist to avoid.

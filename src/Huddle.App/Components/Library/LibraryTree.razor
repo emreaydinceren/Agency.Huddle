@@ -561,7 +561,7 @@
     {
         if (path.ReadOnly)
         {
-            return LibraryPath.ReadOnlyReason;
+            return path.ReadOnlyMessage;
         }
 
         LibraryProtection protection = LibraryProtection.For(path, scope);

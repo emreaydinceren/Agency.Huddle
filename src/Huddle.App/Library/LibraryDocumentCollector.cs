@@ -348,6 +348,11 @@ internal sealed class LibraryDocumentCollector(LibraryPathResolver resolver, Lib
             return "skill sources";
         }
 
+        if (path.Root.Kind == LibraryRootKind.UserGuide)
+        {
+            return "user guide";
+        }
+
         string[] segments = path.RelativePath.Split('/');
 
         if (path.Root.Kind == LibraryRootKind.Teams)

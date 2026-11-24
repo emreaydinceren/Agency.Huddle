@@ -40,6 +40,19 @@ public sealed class FirstRunRedirectTests
         Assert.Contains("profile-welcome", html, StringComparison.Ordinal);
     }
 
+    /// <summary>The Welcome page is let through the first-run redirect: a new Human is shown it, with its onboarding card.</summary>
+    [Fact]
+    public async Task WelcomePage_WithNoProfile_IsServedNotRedirected()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using TeamWebApplicationFactory factory = new() { SeedProfile = false };
+        using HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using HttpResponseMessage response = await client.GetAsync("/welcome", ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     /// <summary>Once a profile is saved, <c>/</c> is served as asked.</summary>
     [Fact]
     public async Task Root_WithASavedProfile_IsNotRedirected()

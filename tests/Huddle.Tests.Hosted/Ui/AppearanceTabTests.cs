@@ -30,6 +30,38 @@ public sealed class AppearanceTabTests
         Assert.Equal("nordic-dark", appearance.Current.DarkThemeId);
     }
 
+    /// <summary>The Welcome page's switch on the Appearance tab saves the preference to the store.</summary>
+    [Fact]
+    public async Task WelcomeSwitch_Unticked_SavesToTheStore()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = NewContext(factory);
+        Agency.Huddle.App.WelcomePrefs.WelcomeStore store = ctx.Services.GetRequiredService<Agency.Huddle.App.WelcomePrefs.WelcomeStore>();
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".welcome-startup-switch input").ChangeAsync(false));
+
+        Assert.False(store.ShowOnStartup);
+    }
+
+    /// <summary>Open Welcome page opens the Welcome Tab, kept and active, shows its address, and leaves the Settings Tab it was pressed in open.</summary>
+    [Fact]
+    public async Task OpenWelcomeButton_OpensAKeptWelcomeTab_AndKeepsSettings()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = NewContext(factory);
+        Agency.Huddle.App.Tabs.TabService tabs = ctx.Services.GetRequiredService<Agency.Huddle.App.Tabs.TabService>();
+        _ = tabs.Open("/settings/appearance");
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        await cut.InvokeAsync(() => cut.Find(".welcome-open-button").ClickAsync());
+
+        Assert.Equal(["settings", "welcome"], tabs.Tabs.Select(static tab => tab.Key));
+        Assert.Equal("welcome", tabs.Active?.Key);
+        Assert.All(tabs.Tabs, static tab => Assert.False(tab.IsPreview));
+        Assert.Equal("/welcome", new Uri(ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().Uri).AbsolutePath);
+    }
+
     /// <summary>The avatar editor is gone from Appearance; the tab points to the Profile tab instead.</summary>
     [Fact]
     public async Task AvatarEditor_IsNotHere_AndTheTabLinksToProfile()
@@ -78,7 +110,7 @@ public sealed class AppearanceTabTests
 
         IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
 
-        Assert.Equal(["Light theme", "Dark theme"], cut.FindAll("h3").Select(heading => heading.TextContent.Trim()));
+        Assert.Equal(["Light theme", "Dark theme", "Welcome page"], cut.FindAll("h3").Select(heading => heading.TextContent.Trim()));
         Assert.Empty(cut.FindAll("h2"));
         Assert.NotEmpty(cut.FindAll(".theme-picker-accent-colour .mud-input-outlined"));
         Assert.Empty(cut.FindAll(".theme-picker-accent-colour .mud-input-underline"));
@@ -232,6 +264,9 @@ public sealed class AppearanceTabTests
     {
         MudBunitContext ctx = new();
         ctx.Services.AddSingleton(factory.Services.GetRequiredService<AppearanceStore>());
+        ctx.Services.AddSingleton(factory.Services.GetRequiredService<Agency.Huddle.App.WelcomePrefs.WelcomeStore>());
+        // The factory's store lives in the factory's data folder, so a test that saves through it changes nothing outside the test.
+        ctx.Services.AddSingleton(new Agency.Huddle.App.Tabs.TabService());
         IWebHostEnvironment environment = factory.Services.GetRequiredService<IWebHostEnvironment>();
         environment.EnvironmentName = environmentName;
         ctx.Services.AddSingleton(environment);

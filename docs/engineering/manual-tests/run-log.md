@@ -7876,3 +7876,45 @@ File: [`docs/engineering/manual-tests/team-playbooks.md`](team-playbooks.md#play
 | 2026-11-18 | Fail | 891f9848 |  | Third run, Chief of Staff on Haiku 5.5, low. Said `Build me a Team that launches a spring catalogue.`, answered its three questions, approved the Proposal card (two Agents, Catalogue Writer and Catalogue Editor, Teams `Spring Catalogue`; no manager role). Its last Message asks for the product brief and holds none of `When you create this Team's first Project, move`, `into it;` or `will treat it as the Project's goal.` No Task was filed: `Teams/Spring Catalogue/` has no `_tasks` folder and no Task exists beyond SALE-0001 and SALE-0002. Possible cause: the CoS used the Agent-proposal path with no manager to assign. The two new Agents came up on the default Model, not Haiku. Step 4 not run (no Task). |
 | 2026-11-18 | Fail | 9c5945ea |  | Fourth run, paid lane, Chief of Staff on Sonnet 5.5, low (it was seeded on Opus, Medium). Said `Build me a Team that launches a spring catalogue.`, answered its three questions (plus `Please build the Team with a manager.`), approved the Proposal card (Mara Lead, Wren, Pixel, Sage; Team `Spring Catalogue`). Goal Task filed: SPRI-0001 `Launch the spring catalogue web page (about 20 products)`, assigned to Mara Lead, Backlog, description `Finished means: a responsive, accessible catalogue web page ...`. Chief of Staff's last Message: `When you create this Team's first Project, move SPRI-0001 into it. Mara will treat it as the Project's goal.` (wording differs from the Pass-if: `into it.` not `into it;`, and `Mara`, not the full name). Step 4 failed: created Project `Spring` and set SPRI-0001's Project; the move saved (timeline `moved: Spring Catalogue -> Spring Catalogue/Spring`) but no manager woke and no `mission.md` appeared: `Teams/Spring Catalogue/` has no `_team.md`, and Mara's card lists Huddle rules (Member), not (Manager). The Agent-proposal path makes a Team with no manager role even when asked for one. Mara had already triaged the Task in Backlog on approval (`State: waiting for the Human`). Wren, Pixel, Sage were never used and keep the hire default (Sonnet, Effort default); Mara was changed to Sonnet 5.5, low before step 4. |
 
+
+### WELCOME-01 — The Welcome Tab opens on start, on a first run too
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-01--the-welcome-tab-opens-on-start-on-a-first-run-too)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### WELCOME-02 — Unticking the switch is saved at once and stops it opening
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-02--unticking-the-switch-is-saved-at-once-and-stops-it-opening)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### WELCOME-03 — Each card goes where it says
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-03--each-card-goes-where-it-says)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### WELCOME-04 — Settings can open the page again and shows the same switch
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-04--settings-can-open-the-page-again-and-shows-the-same-switch)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### WELCOME-05 — The user guide is a read-only Library root that no search returns
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-05--the-user-guide-is-a-read-only-library-root-that-no-search-returns)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### WELCOME-06 — The onboarding card offers the prompt only here, and only when START.md is there
+
+File: [`docs/engineering/manual-tests/welcome.md`](welcome.md#welcome-06--the-onboarding-card-offers-the-prompt-only-here-and-only-when-startmd-is-there)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |

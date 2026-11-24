@@ -12,6 +12,12 @@ public sealed record LibraryPath(LibraryRoot Root, string RelativePath, string F
     /// <summary>Why a read-only path cannot be changed, as the Human reads it.</summary>
     public const string ReadOnlyReason = "The Skill Sources folder is read only. Ask your AI tool to change it.";
 
+    /// <summary>Why the bundled user guide cannot be changed: it ships with Huddle and a new version replaces it.</summary>
+    public const string UserGuideReadOnlyReason = "The user guide ships with Huddle and is replaced when Huddle updates, so it is read only.";
+
+    /// <summary>The reason this path cannot be changed, as the Human reads it: the guide's own text for the User guide root, else <see cref="ReadOnlyReason"/>.</summary>
+    public string ReadOnlyMessage => this.Root.Kind == LibraryRootKind.UserGuide ? UserGuideReadOnlyReason : ReadOnlyReason;
+
     /// <summary>
     /// Whether this node is a file rather than a folder. Two roles are files: an ordinary
     /// <see cref="LibraryNodeRole.File"/>, and an Agent's own <c>&lt;Name&gt;.md</c>, which the

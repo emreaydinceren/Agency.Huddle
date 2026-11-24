@@ -38,11 +38,11 @@ public sealed class LibraryRecordsTests
         Assert.Equal(a, b);
     }
 
-    /// <summary>LibraryRootKind has exactly Teams, Agents, Pinned, Raw, SkillSources, Archive, Prompts, Workspace and MemoryBackups members, the new ones appended so no stored value moves.</summary>
+    /// <summary>LibraryRootKind has exactly Teams, Agents, Pinned, Raw, SkillSources, Archive, Prompts, Workspace, MemoryBackups and UserGuide members, the new ones appended so no stored value moves.</summary>
     [Fact]
     public void LibraryRootKind_Members_AreTeamsAgentsPinnedRawSkillSourcesArchivePromptsWorkspace()
     {
-        string[] expected = ["Teams", "Agents", "Pinned", "Raw", "SkillSources", "Archive", "Prompts", "Workspace", "MemoryBackups"];
+        string[] expected = ["Teams", "Agents", "Pinned", "Raw", "SkillSources", "Archive", "Prompts", "Workspace", "MemoryBackups", "UserGuide"];
 
         Assert.Equal(expected, Enum.GetNames<LibraryRootKind>());
     }

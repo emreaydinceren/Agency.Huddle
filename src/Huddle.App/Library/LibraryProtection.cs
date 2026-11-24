@@ -22,7 +22,7 @@ internal sealed record LibraryProtection(bool CanRename, bool CanMove, bool CanD
 
         if (path.ReadOnly)
         {
-            return new LibraryProtection(false, false, false, LibraryPath.ReadOnlyReason);
+            return new LibraryProtection(false, false, false, path.ReadOnlyMessage);
         }
 
         // Check if this path equals the scope (UI-only protection). Compare using FolderSnapshot.PathComparer.

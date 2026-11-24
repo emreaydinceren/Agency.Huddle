@@ -26,6 +26,7 @@ internal static class TabIcons
         "feed" => Icons.Material.Outlined.Feed,
         "scheduled" => Icons.Material.Outlined.Schedule,
         "archived" => Icons.Material.Outlined.Archive,
+        "welcome" => Icons.Material.Outlined.Home,
         _ => Icons.Material.Filled.Description,
     };
 }

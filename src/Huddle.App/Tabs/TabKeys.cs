@@ -70,6 +70,7 @@ internal static class TabKeys
             ["scheduled", var jobId, ..] => new($"job:{jobId}", "Job", "scheduled"),
             ["feed"] => new("feed", "Feed", "feed"),
             ["archived", ..] => new("archived", "Archived", "archived"),
+            ["welcome"] => new("welcome", "Welcome", "welcome"),
             _ => new(path, segments[^1], "page"),
         };
     }

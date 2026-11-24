@@ -98,6 +98,23 @@ public sealed class LibraryDocumentCollectorTests
         Assert.Equal(0, report.NotListed);
     }
 
+    /// <summary>A bundled user guide page mentioned in a Message is labelled "user guide", not as an Agent's definition file.</summary>
+    [Fact]
+    public async Task Collect_UserGuidePage_IsLabelledUserGuide()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        (LibraryFileServiceFixture fixture, IOptions<TeamOptions> options) = BuildFixture();
+        using LibraryFileServiceFixture owned = fixture;
+        bool resolved = fixture.Resolver.TryResolve("user-guide", "Huddle.UserGuide.md", out LibraryPath? guide, out _);
+        Assert.True(resolved);
+        Assert.NotNull(guide);
+        LibraryDocumentCollector collector = new(fixture.Resolver, fixture.CreateService(), options);
+
+        LibraryDocumentsReport report = await collector.CollectAsync([new Uri(guide.FullPath).AbsoluteUri], readsFiles: true, ct);
+
+        Assert.Equal("user guide", Assert.Single(report.Items).Location);
+    }
+
     /// <summary>Every §6.14 location shape: Team+Project, Team alone, an Agent's Work Dir, an Agent's
     /// definition file ("agent {Name}", corrections-B6 item 4) and a pinned root.</summary>
     [Fact]

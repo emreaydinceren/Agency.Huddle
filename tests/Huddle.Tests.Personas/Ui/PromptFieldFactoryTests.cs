@@ -35,7 +35,7 @@ public sealed class PromptFieldFactoryTests
         var groups = PromptFieldFactory.Build(prompts, NoPendingEdits);
 
         Assert.Equal(
-            ["System prompt", "Playbooks", "Turn", "Team Room lines", "Get help", "Tool descriptions", "Tasks", "Cadence", "Skill Packs: install file", "Skill Packs: prompts you paste", "Helpers"],
+            ["System prompt", "Playbooks", "Turn", "Team Room lines", "Get help", "Tool descriptions", "Tasks", "Cadence", "Skill Packs: install file", "Skill Packs: prompts you paste", "Welcome page: prompt you paste", "Helpers"],
             groups.Select(group => group.Label).ToList());
     }
 

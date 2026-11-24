@@ -746,7 +746,7 @@ internal sealed class LibraryFileService(
 
         if (fresh.ReadOnly)
         {
-            return new LibraryResult<LibraryEntry>(null, LibraryPath.ReadOnlyReason);
+            return new LibraryResult<LibraryEntry>(null, fresh.ReadOnlyMessage);
         }
 
         string fileName = Path.GetFileName(fresh.FullPath);
@@ -853,7 +853,7 @@ internal sealed class LibraryFileService(
 
         if (fresh.ReadOnly)
         {
-            return new LibraryResult<LibraryPath>(null, LibraryPath.ReadOnlyReason);
+            return new LibraryResult<LibraryPath>(null, fresh.ReadOnlyMessage);
         }
 
         string finalName = LibraryFileKinds.HasKnownExtension(name) ? name : name + DefaultNoteExtension;
@@ -923,7 +923,7 @@ internal sealed class LibraryFileService(
 
         if (fresh.ReadOnly)
         {
-            return Task.FromResult(new LibraryResult<LibraryPath>(null, LibraryPath.ReadOnlyReason));
+            return Task.FromResult(new LibraryResult<LibraryPath>(null, fresh.ReadOnlyMessage));
         }
 
         string? agentsError = AgentsDestinationRefusal(fresh, null);
@@ -1032,7 +1032,7 @@ internal sealed class LibraryFileService(
 
         if (fresh.ReadOnly)
         {
-            return new LibraryResult<LibraryUpload>(null, LibraryPath.ReadOnlyReason);
+            return new LibraryResult<LibraryUpload>(null, fresh.ReadOnlyMessage);
         }
 
         string couldNotSave = string.Format(CultureInfo.InvariantCulture, UploadCouldNotSaveFormat, name);
@@ -1270,7 +1270,7 @@ internal sealed class LibraryFileService(
 
         if (fresh.ReadOnly)
         {
-            refusal = LibraryPath.ReadOnlyReason;
+            refusal = fresh.ReadOnlyMessage;
             return false;
         }
 
@@ -1381,7 +1381,7 @@ internal sealed class LibraryFileService(
         refusal = null;
         if (fresh.ReadOnly || freshTarget.ReadOnly)
         {
-            refusal = LibraryPath.ReadOnlyReason;
+            refusal = (fresh.ReadOnly ? fresh : freshTarget).ReadOnlyMessage;
             return true;
         }
 
@@ -1567,7 +1567,7 @@ internal sealed class LibraryFileService(
 
         if (fresh.ReadOnly)
         {
-            return Task.FromResult(new LibraryResult<LibraryPath>(null, LibraryPath.ReadOnlyReason));
+            return Task.FromResult(new LibraryResult<LibraryPath>(null, fresh.ReadOnlyMessage));
         }
 
         LibraryProtection protection = LibraryProtection.For(fresh);
