@@ -62,6 +62,12 @@ dotnet build Huddle.slnx
 dotnet test  Huddle.slnx --
 ```
 
+## Running the app
+
+When an agent starts `run.ps1`, it always passes `-NoBrowser`. Without it the script opens a tab in
+the owner's own browser as soon as the app listens, a background run included. `-DryRun` needs no
+flag: it starts nothing. The `preview_start` configurations in `.claude/launch.json` already pass it.
+
 ## CI
 
 Gitea Actions validates every PR into `main` and every push to `main`: restore,

@@ -61,7 +61,7 @@ public sealed class ThemeCustomizationTests
     [InlineData("lumen-light", "#6e78da")]
     [InlineData("lumen-dark", "#6e78da")]
     [InlineData("nordic-light", "#ffeb3b")]
-    [InlineData("cobalt-soft-dark", "#1a0033")]
+    [InlineData("cobalt-dark", "#1a0033")]
     [InlineData("fluent-dark", "#ffeb3b")]
     public void Customize_AnyAccent_HasReadableTextOnAccent(string themeId, string accent)
     {

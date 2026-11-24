@@ -2,8 +2,8 @@
 
 `capture.js` takes the product tour's pictures in `tour/screens/` from a running seeded app, so
 they can be retaken when the screens change. Each picture is the whole 1440 x 900 window, taken
-twice: in Nordic Light and in Cobalt Soft Dark, saved as `<shot>--nordic-light.png` and
-`<shot>--cobalt-soft-dark.png`. `TOUR.md` names each shot without the Theme suffix.
+twice: in Nordic Light and in Cobalt Dark, saved as `<shot>--nordic-light.png` and
+`<shot>--cobalt-dark.png`. `TOUR.md` names each shot without the Theme suffix.
 
 The pictures are published on GitHub, so take them only from a seed root whose path holds no
 user name (the default, `C:\seeds\tour`), and look at every one before committing it.

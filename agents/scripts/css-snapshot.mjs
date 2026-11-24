@@ -23,7 +23,7 @@ import { decodePng, diffImages, encodePng } from './css-png.mjs';
 const FORMAT_VERSION = 1;
 
 /** The eight Theme and mode combinations: four skins, each with a light and a dark Theme. */
-const ALL_THEMES = ['lumen-light', 'lumen-dark', 'fluent-light', 'fluent-dark', 'nordic-light', 'nordic-dark', 'cobalt-soft-light', 'cobalt-soft-dark'];
+const ALL_THEMES = ['lumen-light', 'lumen-dark', 'fluent-light', 'fluent-dark', 'nordic-light', 'nordic-dark', 'cobalt-light', 'cobalt-dark'];
 const ALL_WIDTHS = [1280, 768];
 const VIEWPORT_HEIGHT = 900;
 

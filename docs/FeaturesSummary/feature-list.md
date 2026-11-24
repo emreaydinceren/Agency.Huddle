@@ -859,8 +859,8 @@ next start. PRs: #654, then #655, #657.
 ## 17. Appearance and Settings
 
 **17.1 Themes.** Four built-in Theme sets, each in light and dark: **Lumen**,
-**Fluent**, **Nordic** and **Cobalt Soft**, aligned with the HuddleUX mockups. Out of the box Huddle opens in
-Nordic Light, and its dark Theme is Cobalt Soft Dark. A Theme is a
+**Fluent**, **Nordic** and **Cobalt**, aligned with the HuddleUX mockups. Out of the box Huddle opens in
+Nordic Light, and its dark Theme is Cobalt Dark. A Theme is a
 JSON skin (palette, `--hu-*` tokens and structural traits), so adding one means editing data.
 The user picks one light and one dark Theme on **Settings > Appearance**, plus an accent
 colour, and the Top Bar button switches between them. PRs: #9 (dark mode), then #58, #64,

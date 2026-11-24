@@ -738,7 +738,7 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     min-width: 0;
 }
 
-/* A Theme sets how its headings read (the note.* tokens; the prose ink is on .library-rendered itself): Cobalt Soft's
+/* A Theme sets how its headings read (the note.* tokens; the prose ink is on .library-rendered itself): Cobalt's
    tight, heavy h1, Lumen's and Fluent's larger one. */
 .library-rendered :is(h1, h2, h3, h4, h5, h6) {
     margin: 32px 0 12px;

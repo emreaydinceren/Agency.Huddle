@@ -598,7 +598,7 @@ so, and names its [Roadmap](roadmap.md) item or its ADR. Back to the hub: [Huddl
   two High Contrast ones, were removed on 2026-10-17
   ([ADR-0016](../adr/0016-vs-codes-bundled-themes-are-converted-once-not-imported.md),
   superseded; [ADR-0058](../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md) removed the Huddle and
-  Custom Accent pairs). The picker offers the eight Lumen, Fluent, Nordic and Cobalt Soft Themes, and none of them is designed as a high-contrast mode. A Human who
+  Custom Accent pairs). The picker offers the eight Lumen, Fluent, Nordic and Cobalt Themes, and none of them is designed as a high-contrast mode. A Human who
   stored a removed id in `appearance.json` gets the default Theme and a log warning, not an error.
 - **An Agent chooses its own Avatar, and here is what that does not cover.**
   Initials, a short label or an uploaded image, over a background colour —

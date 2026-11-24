@@ -25,9 +25,9 @@ build, a test or any script from the repository.
    If that fails (for example the visitor downloaded a ZIP, which already has everything), carry
    on: the paths below are the same.
 2. **Check that you can show a picture.** The pictures are PNG files in `tour/screens/`, each
-   taken twice: in Huddle's light Theme, Nordic Light, and its dark one, Cobalt Soft Dark. A beat
+   taken twice: in Huddle's light Theme, Nordic Light, and its dark one, Cobalt Dark. A beat
    below that says `screens/board.png` means `screens/board--nordic-light.png` or
-   `screens/board--cobalt-soft-dark.png`, whichever the person chose in the opening (light if
+   `screens/board--cobalt-dark.png`, whichever the person chose in the opening (light if
    they didn't say). Show each one the most direct way your environment offers, in this order:
    - a tool that sends or displays a file to the person (an image appears in the conversation);
    - otherwise open it in their system viewer: `start "" <file>` on Windows, `open <file>` on

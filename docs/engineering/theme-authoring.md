@@ -28,7 +28,7 @@ A **Theme** is one JSON **skin** file per Theme and mode, embedded in `Huddle.Ap
 `SkinLoader`. A skin holds a MudBlazor **palette**, **tokens** (named design decisions that become `--hu-*`
 custom properties), nine **traits** (structural variants that become `data-hu-*` attributes), the
 **faces**, **radius**, **typography** and **shadows**. The shipped Themes are Lumen,
-Fluent, Nordic and Cobalt Soft, each light and dark: eight files. There is no per-Theme stylesheet, no
+Fluent, Nordic and Cobalt, each light and dark: eight files. There is no per-Theme stylesheet, no
 C# Theme class and no run-time importer.
 
 ## Adding a Theme
@@ -119,7 +119,7 @@ The Task pages (the detail panel, the edit page, the Tasks List and Board) read 
 
 The Feed Tab and its filter bar read 20 of them (`feed.*` and `control.*`: hover and open lines and shadows, the unseen fill, dot, weight and bar, the Cobalt kind bar and detail panel, the read-only note, and the segmented control states). Each defaults to the Feed's plain look, so a skin lists only what it changes; `SkinTokens` has the full list and descriptions.
 
-The Library note reads 3 (`note.prose.ink`, `note.h1.size`, `note.h1.tracking`): how a Theme's headings and prose read. The body size stays the one derived from the scale; Lumen, Fluent and Cobalt Soft set a larger h1 (Cobalt Soft's with tight tracking), and the dark Lumen and Fluent skins set their prose a step below the heading white. `SkinContrastPairs` holds the prose ink to 4.5:1 on the page ground.
+The Library note reads 3 (`note.prose.ink`, `note.h1.size`, `note.h1.tracking`): how a Theme's headings and prose read. The body size stays the one derived from the scale; Lumen, Fluent and Cobalt set a larger h1 (Cobalt's with tight tracking), and the dark Lumen and Fluent skins set their prose a step below the heading white. `SkinContrastPairs` holds the prose ink to 4.5:1 on the page ground.
 
 The colour tokens obey the colour rules in [The colour rules a skin keeps](#the-colour-rules-a-skin-keeps), and a token
 whose last key segment is `padding`, `margin` or `gap` is written on the 4px scale: 0, 4, 8, 12, 16, 24 or 32px
@@ -148,7 +148,7 @@ layout renders it as a `data-hu-<trait>` attribute on `.theme-marker`.
 `SkinLoader.TraitValues` is the live list. The enums are in `src/Huddle.App/Themes/Skins/Traits/`. `voice=book` gives
 headings, the outline and prose a reading face (`--font-read`); `status=pill` draws the status chip as a pill. A trait's
 default value usually has no rules of its own: `nav=tint` and `labels=sentence` have none, and `surface=flat`, the default
-surface, holds only Cobalt Soft's form-group label and blocked-card rules.
+surface, holds only Cobalt's form-group label and blocked-card rules.
 
 ### Adding a variant
 
@@ -209,8 +209,8 @@ wwwroot/css/*.css and *.razor.css read only --mud-*, --hu-* and the four --ink-*
 - **The Human picks one light Theme and one dark Theme.** The top-bar toggle switches between them.
 - **Switching is live,** and the correct skin is already in the prerendered HTML, so there is no flash of the wrong
   Theme on first paint.
-- **The default is Nordic Light / Cobalt Soft Dark** (`ThemeCatalog.DefaultLightId`, `DefaultDarkId`), used only while
-  nothing is saved: a saved choice always wins, and changing the default moves no stored choice. A stored `huddle`, `huddle-dark` or Custom Accent id migrates to Lumen.
+- **The default is Nordic Light / Cobalt Dark** (`ThemeCatalog.DefaultLightId`, `DefaultDarkId`), used only while
+  nothing is saved: a saved choice always wins, and changing the default moves no stored choice. A stored `huddle`, `huddle-dark` or Custom Accent id migrates to Lumen, and a `cobalt-soft-*` id to Cobalt with its customization (the Theme was named Cobalt Soft until 2026-11-24).
 - **Faces and shadows.** The `ui` face sets the MudBlazor typography; `read` and `mono` become `--font-read` and
   `--font-mono`. Shadows write MudBlazor's elevations.
 

@@ -66,7 +66,7 @@ public sealed class SkinColourRulesTests
 
     /// <summary>
     /// The current row always carries a cue that hover lacks (plan D3): its ink is the Accent ink, which is at least ΔE 3
-    /// from the Primary text a hovered row keeps. Lumen, Fluent, Nordic and Cobalt Soft once set it to Primary text.
+    /// from the Primary text a hovered row keeps. Lumen, Fluent, Nordic and Cobalt once set it to Primary text.
     /// </summary>
     /// <param name="skinId">The skin under test.</param>
     [Theory]
@@ -111,14 +111,14 @@ public sealed class SkinColourRulesTests
 
     /// <summary>
     /// Grounds a Theme's owner chose by exact hex, per skin, knowing each sits under ΔE 3 from its neighbours: the
-    /// activity bar and tab strip of Nordic Light (#e6e6de), its Left sidebar (#edede6), the activity bar of Cobalt Soft Light
+    /// activity bar and tab strip of Nordic Light (#e6e6de), its Left sidebar (#edede6), the activity bar of Cobalt Light
     /// (#f5f7fb), and the Left sidebar of Fluent Dark (#1a1a1a).
     /// A pair with one of these names is not reported; every other pair in the skin is still held to the rule.
     /// </summary>
     private static readonly Dictionary<string, string[]> ChosenGrounds = new(StringComparer.Ordinal)
     {
         ["nordic-light"] = ["ground.rail", "ground.sidebar", "ink.strip"],
-        ["cobalt-soft-light"] = ["ground.rail"],
+        ["cobalt-light"] = ["ground.rail"],
         ["fluent-dark"] = ["ground.sidebar"],
     };
 

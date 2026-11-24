@@ -108,7 +108,7 @@ If the page will not load at all (connection refused, or an ASP.NET error page),
 
 1. Go to http://localhost:5100/settings/appearance.
 2. Read the paragraph above the Theme picker. Compare it word for word with: `Pick a theme. Each theme is either a light or a dark one, so choosing it sets the application's light or dark colours too.`
-3. Read the credit line: the paragraph below the accent picker. Compare it word for word with: `The accent is adjusted if needed so it stays readable, and belongs to the Theme named above.` Then open the `Licences` disclosure below it and compare its text with: `Lumen, Fluent, Nordic and Cobalt Soft are this application's own Themes. None of them is taken from a third-party colour theme.`
+3. Read the credit line: the paragraph below the accent picker. Compare it word for word with: `The accent is adjusted if needed so it stays readable, and belongs to the Theme named above.` Then open the `Licences` disclosure below it and compare its text with: `Lumen, Fluent, Nordic and Cobalt are this application's own Themes. None of them is taken from a third-party colour theme.`
 4. Read the paragraph directly after the credit line. Compare it word for word with: `The selection is stored at <path>. The file does not exist until you save a choice here, so it being absent is expected, not a bug.` (It is not the last paragraph: the closing `Your own avatar is set on the Profile tab.` follows it. There is no `Your avatar` section and no `avatars.json` path on this tab any more.)
 5. Read the path rendered in monospace in the selection paragraph. Write it down. It must be an absolute path, e.g. `<repo>\src\Huddle.App\App_Data\appearance.json` written out in full.
 6. Scan the whole Appearance panel for the sentence `A prompt is one piece of wording this application sends to a model` and for any mention of `prompts.json`, and for any mention of a token name such as `--font-chat` or an "Overrides" heading.
@@ -122,7 +122,7 @@ If the page will not load at all (connection refused, or an ASP.NET error page),
 - The path shown is absolute and ends in `\appearance.json`.
 - Neither the Prompts intro sentence nor any mention of `prompts.json` appears anywhere on the Appearance panel, and there is no token name and no "Overrides" section — that whole layer is gone, not merely hidden.
 - Both of the Prompts paragraphs DO appear on the Prompts panel.
-- The credit line sits directly below the accent picker, and the `Licences` disclosure names this application's own four families (`Lumen`, `Fluent`, `Nordic`, `Cobalt Soft`) as its own, and attributes no one. It must not name Visual Studio Code, Solarized or Monokai: those Themes were removed on 2026-10-17.
+- The credit line sits directly below the accent picker, and the `Licences` disclosure names this application's own four families (`Lumen`, `Fluent`, `Nordic`, `Cobalt`) as its own, and attributes no one. It must not name Visual Studio Code, Solarized or Monokai: those Themes were removed on 2026-10-17.
 
 **Fail if — any of these**
 
@@ -141,7 +141,7 @@ If the path shown differs from `<repo>\src\Huddle.App\App_Data\appearance.json`,
 
 **Free** · about 3 min
 
-*Proves the picker is rendered from code (`ThemeCatalog.Grouped`) rather than a hand-maintained second list, in the declared order and in the declared lists — and that the light/dark control that used to sit beside it is gone ([ADR-0017](../../adr/0017-a-theme-is-a-palette-not-a-pair.md)). The catalog holds eight entries: the Lumen (the default), Fluent, Nordic and Cobalt Soft pairs mapped from the approved mockup directions ([ADR-0058](../../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)); the Huddle and Custom Accent pairs were removed with it. The seventeen VS Code ports imported on 2026-09-16 ([ADR-0016](../../adr/0016-vs-codes-bundled-themes-are-converted-once-not-imported.md)) were removed on 2026-10-17.*
+*Proves the picker is rendered from code (`ThemeCatalog.Grouped`) rather than a hand-maintained second list, in the declared order and in the declared lists — and that the light/dark control that used to sit beside it is gone ([ADR-0017](../../adr/0017-a-theme-is-a-palette-not-a-pair.md)). The catalog holds eight entries: the Lumen (the default), Fluent, Nordic and Cobalt pairs mapped from the approved mockup directions ([ADR-0058](../../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)); the Huddle and Custom Accent pairs were removed with it. The seventeen VS Code ports imported on 2026-09-16 ([ADR-0016](../../adr/0016-vs-codes-bundled-themes-are-converted-once-not-imported.md)) were removed on 2026-10-17.*
 
 **Before you start**
 
@@ -157,8 +157,8 @@ If the path shown differs from `<repo>\src\Huddle.App\App_Data\appearance.json`,
 **Pass if — all of these**
 
 - The picker holds exactly eight Themes in two lists, in this order, and draws no group heading and no `High contrast` group:
-  - **Light theme** — `Lumen Light`, `Fluent Light`, `Nordic Light`, `Cobalt Soft Light`
-  - **Dark theme** — `Lumen Dark`, `Fluent Dark`, `Nordic Dark`, `Cobalt Soft Dark`
+  - **Light theme** — `Lumen Light`, `Fluent Light`, `Nordic Light`, `Cobalt Light`
+  - **Dark theme** — `Lumen Dark`, `Fluent Dark`, `Nordic Dark`, `Cobalt Dark`
 - `Lumen Light` is **first** in `Light theme` (the skin files' `order`). The order no longer picks the default: that is `ThemeCatalog.DefaultLightId`, Nordic Light.
 - None of the removed VS Code ports (`Dark Modern`, `Light+`, `Solarized Dark`, `Monokai`, `Abyss`, `Dark High Contrast` and the rest) is listed.
 - **There is no light/dark/system control.** Besides the intro paragraph, the picker and the credit line, the panel holds only: the accent picker (`Accent for <Theme>`, always shown, with `Reset` once the Theme has a customization), the credit line, the `Open the Theme lab` link (Development only), the `Licences` disclosure, the selection-file path, and the closing paragraph `Your own avatar is set on the Profile tab.` with its `Profile` link. There is no `Your avatar` section and no second file path.
@@ -177,7 +177,7 @@ If the path shown differs from `<repo>\src\Huddle.App\App_Data\appearance.json`,
 If the list renders but the page is visibly still loading (the Blazor circuit has not connected yet), wait five seconds, reload with F5, and read it again. Record INCONCLUSIVE only if it still will not render after a reload.
 
 > [!NOTE]
-> Labels are what you see; ids are what get stored (`lumen-light`, `lumen-dark`, `nordic-dark`, `cobalt-soft-light`). Test 04 checks the id half. A Theme's id is its label lowercased and hyphenated. The retired `huddle`, `lumen-dark`, `custom-accent` and `custom-accent-dark` ids migrate to Lumen (APPEARANCETHEME-34).
+> Labels are what you see; ids are what get stored (`lumen-light`, `lumen-dark`, `nordic-dark`, `cobalt-light`). Test 04 checks the id half. A Theme's id is its label lowercased and hyphenated. The retired `huddle`, `lumen-dark`, `custom-accent` and `custom-accent-dark` ids migrate to Lumen (APPEARANCETHEME-34), and the `cobalt-soft-*` ids to Cobalt, which was named Cobalt Soft until 2026-11-24.
 
 ### APPEARANCETHEME-04 — Choosing a Theme stores its id and applies immediately, with no page reload
 
@@ -255,7 +255,7 @@ If DevTools was opened AFTER the selection, redo it: clear the Network panel, se
 
 - With `"theme": "lumen-dark"` in the file, the picker marks `Lumen Dark` selected and the page is dark.
 - With `"theme": "nordic-light"` in the file, it marks `Nordic Light` and the page is light, on Nordic Light's own birch ground (`#f6f6f1`).
-- With no file, it marks `Nordic Light` and `Cobalt Soft Dark` — the default pair — and the page is Nordic Light.
+- With no file, it marks `Nordic Light` and `Cobalt Dark` — the default pair — and the page is Nordic Light.
 - The file value, the marked row and the page's colours agree in every case, at every moment after the page has settled.
 
 **Fail if — any of these**
@@ -821,7 +821,7 @@ If the dialog never appears when you stop the server, reload the page, interact 
 **Pass if — all of these**
 
 - The paragraph sits BETWEEN the Theme lists (and the accent picker) and the `The selection is stored at` line, not above the lists.
-- The `Licences` disclosure names Lumen, Fluent, Nordic and Cobalt Soft as this application's own Themes and says none is taken from a third-party colour theme.
+- The `Licences` disclosure names Lumen, Fluent, Nordic and Cobalt as this application's own Themes and says none is taken from a third-party colour theme.
 - None of the four names scanned for in step 4 appears.
 - It attributes **no** theme to any person or organisation.
 - It remains legible in Dark — it is muted text (`--mud-palette-text-secondary`), which must still read comfortably against the dark surface.
@@ -853,7 +853,7 @@ If the Appearance panel will not render, this is INCONCLUSIVE, not a failure —
 1. Select Theme `Lumen Dark`. Without reloading, look at the sidebar, the transcript, an Agent card, and the fenced code block.
 2. Open DevTools → Elements → `<body>` → Computed, and read `background-color`. It must be `rgb(11, 11, 15)` — Lumen Dark's own `#0b0b0f`, not Lumen Dark's `rgb(11, 11, 15)`.
 3. Hover a Room in the sidebar and confirm the row changes colour. Tab to a link or button and confirm a visible focus outline.
-4. Select Theme `Cobalt Soft Dark`. Confirm the whole surface changes again, and that nothing is left painted in Lumen Dark's colours.
+4. Select Theme `Cobalt Dark`. Confirm the whole surface changes again, and that nothing is left painted in Lumen Dark's colours.
 5. Select Theme `Nordic Dark` and read `background-color` on `<body>` again. It must be `rgb(22, 26, 29)` — Nordic Dark's own `#161a1d`, **not** `rgb(255, 255, 255)` and not Lumen Dark's `rgb(11, 11, 15)`.
 6. Select Theme `Nordic Light`. Confirm the surface becomes Nordic Light's own birch palette (`#f6f6f1`), and that `background-color` is not plain white.
 7. Select Theme `Fluent Dark`. Read the transcript and the sidebar.
@@ -981,8 +981,8 @@ If the Appearance tab will not render, this is INCONCLUSIVE, not a failure; re-r
 **Pass if — all of these**
 
 - The button is the right-most thing in the top bar. Its icon is a moon and its tooltip reads `Switch to dark theme` while the page is light.
-- Before any click the page is Nordic Light. After the first click the page is dark (Cobalt Soft Dark), the icon is a sun and the tooltip reads `Switch to light theme`.
-- After the first click the file holds `"theme": "cobalt-soft-dark"` together with `"lightTheme": "nordic-light"` and `"darkTheme": "cobalt-soft-dark"`. After the second click `theme` is `nordic-light` again and the other two keys are unchanged.
+- Before any click the page is Nordic Light. After the first click the page is dark (Cobalt Dark), the icon is a sun and the tooltip reads `Switch to light theme`.
+- After the first click the file holds `"theme": "cobalt-dark"` together with `"lightTheme": "nordic-light"` and `"darkTheme": "cobalt-dark"`. After the second click `theme` is `nordic-light` again and the other two keys are unchanged.
 - No page load happens on a click, and a hard reload paints the right mode from the first frame with no flash of the other one.
 
 **Fail if — any of these**
@@ -1014,8 +1014,8 @@ If the shell will not load, re-run APPEARANCETHEME-01 first.
 
 **Pass if — all of these**
 
-- `Light theme` holds 4 Themes, with no group heading: `Lumen Light`, `Fluent Light`, `Nordic Light`, `Cobalt Soft Light`.
-- `Dark theme` holds 4, with no group heading: `Lumen Dark`, `Fluent Dark`, `Nordic Dark`, `Cobalt Soft Dark`.
+- `Light theme` holds 4 Themes, with no group heading: `Lumen Light`, `Fluent Light`, `Nordic Light`, `Cobalt Light`.
+- `Dark theme` holds 4, with no group heading: `Lumen Dark`, `Fluent Dark`, `Nordic Dark`, `Cobalt Dark`.
 - With no file, `Lumen Light` is marked in the first list and `Lumen Dark` in the second.
 - Clicking the marked row again leaves it marked: a slot is never left empty.
 - The intro paragraph mentions the button in the top bar.
@@ -1044,7 +1044,7 @@ If the page is still loading, wait five seconds, press F5 and read again.
 
 1. In `Dark theme` click `Nordic Dark`. Look at the page colours, the mode button's tooltip and `<data>\appearance.json`.
 2. Click the mode button. Look at the page, both lists and the file.
-3. While dark, click `Cobalt Soft Dark` in `Dark theme`. Look at the page.
+3. While dark, click `Cobalt Dark` in `Dark theme`. Look at the page.
 4. While dark, click `Lumen Light` in `Light theme`. Look at the page and the file.
 5. Click the mode button.
 
@@ -1052,8 +1052,8 @@ If the page is still loading, wait five seconds, press F5 and read again.
 
 - Step 1: the page stays light and the tooltip still reads `Switch to dark theme`; the file gains `"darkTheme": "nordic-dark"` and `theme` is absent or `nordic-light`.
 - Step 2: the page turns Nordic Dark's fjord slate ground (`#161a1d`); `Nordic Light` and `Nordic Dark` are the marked rows.
-- Step 3: the page repaints at once to Cobalt Soft Dark's deep navy ground (`#0e1220`) and `theme` becomes `cobalt-soft-dark`.
-- Step 4: the page stays dark, and the file now holds `"lightTheme": "lumen-light"` with `theme` still `cobalt-soft-dark`.
+- Step 3: the page repaints at once to Cobalt Dark's deep navy ground (`#0e1220`) and `theme` becomes `cobalt-dark`.
+- Step 4: the page stays dark, and the file now holds `"lightTheme": "lumen-light"` with `theme` still `cobalt-dark`.
 - Step 5: the page becomes Lumen Light's white ground (`#ffffff`).
 
 **Fail if — any of these**
@@ -1087,7 +1087,7 @@ If a click on a row does nothing at all, check APPEARANCETHEME-04 first.
 
 - Step 1: the page repaints to Nordic Dark by itself, `Nordic Dark` is marked in `Dark theme`, `Nordic Light` (the default) in `Light theme`, and the tooltip reads `Switch to light theme`.
 - Step 2: the first click goes to Nordic Light, the second back to Nordic Dark. The file keeps `"dark": "light"` and `"note"`, and gains `"lightTheme": "nordic-light"` and `"darkTheme": "nordic-dark"`.
-- Step 3: the console carries two warnings naming `lightTheme` ... `not a known Light theme` and `darkTheme` ... `not a known Dark theme`; the lists mark `Lumen Light` and `Cobalt Soft Dark` (the dark default).
+- Step 3: the console carries two warnings naming `lightTheme` ... `not a known Light theme` and `darkTheme` ... `not a known Dark theme`; the lists mark `Lumen Light` and `Cobalt Dark` (the dark default).
 - Step 4: the file is exactly as hand-written in step 3 — the warnings never rewrite it.
 
 **Fail if — any of these**

@@ -492,7 +492,7 @@
     backdrop-filter: blur(var(--hu-detail-blur)) saturate(150%);
 }
 
-/* Cobalt Soft's 3px gradient across the top of the header; both ends are transparent in every other Theme. */
+/* Cobalt's 3px gradient across the top of the header; both ends are transparent in every other Theme. */
 .task-read-view-header::before {
     content: "";
     position: absolute;
@@ -767,7 +767,7 @@
     font-weight: 400;
 }
 
-/* ---- surface=flat: Cobalt Soft --------------------------------------------------------------- */
+/* ---- surface=flat: Cobalt --------------------------------------------------------------- */
 :root:has([data-hu-surface="flat"]) .task-edit-page .task-detail-group > .group-label {
     font-size: var(--mud-typography-body2-size);
     font-weight: 600;
@@ -808,7 +808,7 @@
    sees it. They sit after the base rules above because the :has() argument makes them more specific, and a Theme's
    palette variables or skin tokens decide every colour. */
 
-/* ---- labels=upper: Cobalt Soft, Nordic ------------------------------------------------------- */
+/* ---- labels=upper: Cobalt, Nordic ------------------------------------------------------- */
 
 :root:has([data-hu-labels="upper"]) .group-label {
     font-size: var(--mud-typography-caption-size);

@@ -1,7 +1,7 @@
 {
   "$schema": "skin.schema.json",
-  "id": "cobalt-soft-light",
-  "label": "Cobalt Soft Light",
+  "id": "cobalt-light",
+  "label": "Cobalt Light",
   "mode": "light",
   "order": 110,
   "radius": "8px",
