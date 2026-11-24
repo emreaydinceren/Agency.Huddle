@@ -1009,7 +1009,9 @@ body.sidebar-resizing {
    The Top bar fits the window here too (#793). Its wide columns (8rem trail, 8rem search, the end cell's content) need about
    520px with the "N Tasks need you" pill, so at 375px Notifications, the Right sidebar toggle and the mode toggle lay past the
    edge. Below 600px the trail may shrink to nothing, the search cell is one icon wide and grows over the whole bar only while
-   it has focus (so there is room to type and to read the results), and the pill keeps its dot and number: its words are
+   its results are open (aria-expanded: SearchBar sets it on focus, Ctrl K and typing and clears it on Escape and when a result
+   is chosen; :focus-within would leave the bar covered, because the box keeps focus after Escape and after a Library result),
+   and the pill keeps its dot and number: its words are
    clipped out of view the way .visually-hidden does, so the link's accessible name stays "N Tasks need you".
    600px and wider are not in this block. */
 @media not all and (min-width: 600px) {
@@ -1034,22 +1036,22 @@ body.sidebar-resizing {
         display: none;
     }
 
-    .top-bar-center .search-bar:not(:focus-within) .mud-input.mud-input-outlined {
+    .top-bar-center .search-bar:not(:has(input[aria-expanded="true"])) .mud-input.mud-input-outlined {
         justify-content: center;
         padding-inline: 0;
     }
 
-    .top-bar-center .search-bar:not(:focus-within) .mud-input-slot.mud-input-root {
+    .top-bar-center .search-bar:not(:has(input[aria-expanded="true"])) .mud-input-slot.mud-input-root {
         min-width: 0;
         padding: 0;
         width: 0;
     }
 
-    .top-bar-center .search-bar:not(:focus-within) .mud-input-adornment {
+    .top-bar-center .search-bar:not(:has(input[aria-expanded="true"])) .mud-input-adornment {
         margin: 0;
     }
 
-    .top-bar-center .search-bar:focus-within {
+    .top-bar-center .search-bar:has(input[aria-expanded="true"]) {
         left: 8px;
         position: absolute;
         right: 8px;

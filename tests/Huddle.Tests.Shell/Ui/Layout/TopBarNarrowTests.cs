@@ -34,11 +34,15 @@ public sealed class TopBarNarrowTests
         Assert.DoesNotContain("visibility", body, StringComparison.Ordinal);
     }
 
-    /// <summary>The search box is an icon until it has focus, then it grows over the whole bar so there is room to type and read the results.</summary>
+    /// <summary>
+    /// The search box is an icon until its results are open (aria-expanded), then it grows over the whole bar so there is room to type and
+    /// read them. It never keys on :focus-within: the box keeps focus after Escape and after a Library result, which left the bar covered.
+    /// </summary>
     [Fact]
-    public void NarrowBlock_Search_ShrinksToTheIconAndGrowsWhileFocused()
+    public void NarrowBlock_Search_ShrinksToTheIconAndGrowsWhileOpen()
     {
-        string focused = CssText.RuleBodyLoose(NarrowBlock(), ".top-bar-center .search-bar:focus-within");
+        Assert.DoesNotContain(":focus-within", NarrowBlock(), StringComparison.Ordinal);
+        string focused = CssText.RuleBodyLoose(NarrowBlock(), ".top-bar-center .search-bar:has(input[aria-expanded=\"true\"])");
         string hint = CssText.RuleBodyLoose(NarrowBlock(), ".top-bar-center .search-shortcut-hint");
 
         Assert.Contains("position: absolute;", focused, StringComparison.Ordinal); // contains-ok: a source pin on the declaration that lifts the box out of its one-icon cell
@@ -56,7 +60,7 @@ public sealed class TopBarNarrowTests
         Assert.Contains("grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 32rem) minmax(max-content, 1fr);", CssText.RuleBodyLoose(outside, ".top-bar-grid"), StringComparison.Ordinal); // contains-ok: a source pin on the wide columns in a rule that holds other declarations
         Assert.Contains("column-gap: 16px;", CssText.RuleBodyLoose(outside, ".top-bar-grid"), StringComparison.Ordinal); // contains-ok: a source pin on the wide gap in a rule that holds other declarations
         Assert.DoesNotContain(".tasks-need-you-words", outside, StringComparison.Ordinal);
-        Assert.DoesNotContain(".search-bar:focus-within", outside, StringComparison.Ordinal);
+        Assert.DoesNotContain(".top-bar-center .search-bar", outside, StringComparison.Ordinal);
         Assert.DoesNotContain(".top-bar-center .search-shortcut-hint", outside, StringComparison.Ordinal);
     }
 
@@ -64,7 +68,7 @@ public sealed class TopBarNarrowTests
     private static string Css() => CssText.StripComments(CssText.AppCss(CssNewlines.Lf));
 
     /// <summary>The first block for a window narrower than 600px, at-rule prelude and both braces included.</summary>
-    private static string NarrowBlockOnly()
+    private static string NarrowBlock()
     {
         string css = Css();
         int start = css.IndexOf(NarrowBlockStart, StringComparison.Ordinal);
@@ -91,9 +95,6 @@ public sealed class TopBarNarrowTests
         return string.Empty;
     }
 
-    /// <summary>The rules inside the block for a window narrower than 600px.</summary>
-    private static string NarrowBlock() => NarrowBlockOnly();
-
     /// <summary>The stylesheet with the block for a window narrower than 600px cut out.</summary>
-    private static string OutsideNarrowBlock() => Css().Replace(NarrowBlockOnly(), string.Empty, StringComparison.Ordinal);
+    private static string OutsideNarrowBlock() => Css().Replace(NarrowBlock(), string.Empty, StringComparison.Ordinal);
 }

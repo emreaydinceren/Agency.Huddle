@@ -1387,7 +1387,7 @@ These are open questions, not decisions. Raise them before relying on them.
 - **The Top bar fits the window below 600px, in the same `@media not all and (min-width: 600px)` block.**
   Its wide columns need about 520px beside the "N Tasks need you" pill (every Theme draws it), so at 375px
   Notifications and the two toggles lay past the edge (#793). There the trail may shrink to nothing,
-  the search is one icon cell that grows over the whole bar while it has focus, and the pill keeps its dot and
+  the search is one icon cell that grows over the whole bar only while its results are open, and the pill keeps its dot and
   number with its words clipped out of view like `.visually-hidden`, never `display: none`, so its accessible
   name stays "N Tasks need you" (wireframes `S1`). 600px and wider are unchanged.
 - **Contrast tests cover palettes and chips, not other component states.** A tinted

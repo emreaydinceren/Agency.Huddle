@@ -1784,6 +1784,7 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 1. Load `/feed` and look at the Top bar without clicking anything. Try both Nordic Light and Lumen Light (Settings › Appearance).
 2. Hover the pill, then click it.
 3. Click the search icon, type `retro`, and look at where the box and its results lie.
+   Repeat with a click on a Library result, then on a Room result. Type `retro` again and click the **Library** filter chip. On a touch screen (or the device toolbar with touch) do the same by tapping, opening the box by tapping too.
 4. Press Escape and click the page. Press **Tab** until the focus ring reaches the Top bar and keep going to its last control.
 5. Click Notifications, then the Right sidebar toggle, then the mode toggle.
 6. Open a Room and a Library document with a long location, and look at the bar again.
@@ -1793,8 +1794,8 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 
 - Step 1: the page does not scroll sideways; the search icon, the pill (a dot and the number, no words), Notifications, the Right sidebar toggle and the mode toggle all lie inside the window with a gap between each, nothing overlaps, and the trail takes the room left on its left. With no Task waiting the pill is absent and nothing else moves.
 - Step 2: the pill is still read as "3 Tasks need you" by a screen reader (the AX name or a read-aloud); clicking it opens the Feed's **Needs you** category.
-- Step 3: one click on the icon puts the cursor in the box, the box grows over the whole bar from edge to edge less 8px, what you type is visible, and the results open inside the window.
-- Step 4: the box shrinks back to an icon; every control gets a full focus ring that nothing cuts off, in the order search, pill, Notifications, Right sidebar, mode; no hidden crumb takes a focus stop.
+- Step 3: one click on the icon puts the cursor in the box, the box grows over the whole bar from edge to edge less 8px, what you type is visible, and the results open inside the window. A click or tap on a Library result opens that document and a Room result opens that Room, each time with the box back to an icon and Notifications and the toggles reachable. The filter chip keeps the box grown with your text kept (it reads `lib:retro`).
+- Step 4: Escape shrinks the box to an icon (the text is kept, the icon has the focus ring) and the other controls are reachable at once; the box shrinks back to an icon; every control gets a full focus ring that nothing cuts off, in the order search, pill, Notifications, Right sidebar, mode; no hidden crumb takes a focus stop.
 - Step 5: the Notifications panel and the Right sidebar open, and the mode toggle switches Light and Dark, both of which draw correctly.
 - Step 6: the bar still fits; a long trail is cut off at the trail's edge.
 - Step 7: at 600px and at 1280px the bar is as before: the search box has its field and its "Ctrl K" hint, the pill shows its words, and the trail starts at the left edge with the 8rem it always had.
