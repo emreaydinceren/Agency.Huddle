@@ -1013,6 +1013,18 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     text-decoration-color: currentColor;
 }
 
+/* A plain link (an address on the web, or a jump to a heading on the same page) has no class, so without this it reads as text. */
+.library-rendered a:not([class]) {
+    color: var(--hu-accent-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--mud-palette-primary) 55%, var(--mud-palette-surface));
+    text-underline-offset: 0.2em;
+}
+
+.library-rendered a:not([class]):hover {
+    text-decoration-color: currentColor;
+}
+
 .library-rendered .library-ref.library-ref-missing {
     color: var(--mud-palette-text-secondary);
     text-decoration-style: dashed;
