@@ -367,10 +367,15 @@ public sealed class AgentConnectionTurnAcksTests
         internal TurnQueueRowSnapshot Row(string agentId, string roomId, string messageId) =>
             TurnQueueRows.Find(this.DataDir, agentId, roomId, messageId);
 
-        /// <summary>How many connections have logged their end.</summary>
+        /// <summary>
+        /// How many connections have logged their end, after closing their own running rows. A connection the app replaced
+        /// closes while its Welcome is still being flushed, even though the client already read it: it logs the pre-Welcome
+        /// Warning instead of the Information line, so both count.
+        /// </summary>
         internal int Disconnects() =>
-            this.Fixture.LogEntries.Count(entry => entry.Message.EndsWith("disconnected.", StringComparison.Ordinal)
-                && entry.Level == LogLevel.Information);
+            this.Fixture.LogEntries.Count(entry =>
+                (entry.Level == LogLevel.Information && entry.Message.EndsWith("disconnected.", StringComparison.Ordinal))
+                || (entry.Level == LogLevel.Warning && entry.Message.Contains("ended before its Welcome was sent", StringComparison.Ordinal)));
 
         internal static Task UntilAsync(Func<bool> condition, CancellationToken ct) =>
             Eventually.UntilAsync(condition, ct, timeout: TestBudgets.Standard, interval: TimeSpan.FromMilliseconds(20));
