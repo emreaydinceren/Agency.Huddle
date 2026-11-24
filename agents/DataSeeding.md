@@ -437,6 +437,13 @@ then `## Timeline`. The seeder takes the line format from the app's
   `assignee: — → Nova` (`—` means empty), `tags: +finance`,
   `moved: Business → Business/Website`, `closed`, `reopened`,
   `description edited`.
+- **A Task in `Needs You` carries the move into it.** Huddle reads an Accept
+  as valid only after an entry `status: In Progress → Needs You` (the
+  Human gate, ADR-0061), so a gated Task that has only `status: Needs You` in its
+  front matter shows an **Accept** button that the app refuses. Write
+  `status: To Do → In Progress`, the `human gate on` line and then
+  `status: In Progress → Needs You`, by the assignee, in that order
+  (Seeder spec SEED-INV-15).
 
 **Set each Task file's modified time to its last timeline entry.** When
 Huddle starts, it compares the two. If the file is more than two seconds newer,
