@@ -10,8 +10,9 @@ Each area links to a page that opens with a quick overview and ends with the ful
 
 1. **Install** with one command, without admin rights. See [Install](../Huddle.UserGuide.md#install).
 2. **Run** `huddle` to start it and `huddle stop` to stop it. Installing again upgrades and keeps your data.
-3. **Set up your profile** on the first page you see.
-4. **Message the Chief of Staff** and ask it to help you build a Team.
+3. **Start on the Welcome page.** It opens on each start, with cards for the user guide, your profile, your first Team
+   and a chat. Or paste the prompt it offers into your own AI assistant, and let it set Huddle up with you.
+4. **Message the Chief of Staff** and ask it to help you build a Team, or to explain how something works.
 
 ## The foundations
 

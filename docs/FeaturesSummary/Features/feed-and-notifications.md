@@ -20,7 +20,8 @@ resolved.
 
 - **Filter** by Team and Agent.
 - **Expand** a card for a preview.
-- **Decide** on the card: accept a Task, answer a spend cap.
+- **Decide** on the card: accept a Task, answer a spend cap. The **Needs you** filter is the one list of what
+  waits on you, and there is no separate page for it.
 - **Stay current** with a live "↑ n new items" pill.
 
 The cards sit in a centred reading column, so lines stay short.
@@ -40,7 +41,8 @@ The **Feed** icon is the first button in the Activity bar.
 
 - The Feed never shows Message text.
 - **Needs you** is the one complete list of what waits on you.
-- Items are kept for 30 days. An ask that is still open is never deleted.
+- Every Notification ends. An ask ends when whatever raised it settles it, and a notice ends when you dismiss it.
+- Items are kept for 30 days. An ask that is still open is never deleted by age.
 
 ## In more detail
 
@@ -52,6 +54,7 @@ The **Feed** icon is the first button in the Activity bar.
 - A Room that reached its Budget
 - A Request only you can confirm
 - A Task move that a gate stopped
+- A request held while its Room was paused
 - A spend cap that was reached
 - A Job of yours that did not run
 - A Team rename that did not finish
@@ -67,9 +70,10 @@ An item you caused yourself does not ring the bell, except a gated Task you move
 | Press ✕ on a row | It's hidden from the bell and stays in the Feed |
 | Select **See all activity** | The Feed tab opens on the same category |
 
-A Notification fades and leaves **Needs you** once its reason is gone, such as when you post in the Room, accept the
-Task, or the Task is reassigned. One that only tells you something, such as a Job that did not run, leaves when you
-dismiss it, from the bell or with **Dismiss** on its card.
+An ask fades and leaves **Needs you** once its reason is gone, such as when you post in the Room, accept the
+Task, or the Task is reassigned. A notice only tells you something, such as a Job that did not run, and leaves when you
+dismiss it, from the bell or with **Dismiss** on its card. Dismissing an ask hides it from the bell, but it keeps
+waiting in **Needs you** until it is settled. A gated Task you move to **Needs you** is posted as an ask.
 
 ### Reading a Feed card
 
@@ -79,8 +83,9 @@ tab.
 
 Press the chevron or the card's empty space to expand it. You get a preview, the other items about the same thing
 under "In the Feed", and **Open Task**, **Open Room** or **Open document**. A gated Task that's waiting also
-holds its decision, **Accept**, **Request changes** or **Decline**, and a spend cap holds its question. Replying stays in
-the Room.
+holds its decision, **Accept**, **Request changes** or **Decline**, and a spend cap holds its question,
+**Let it spend another** or **No**. A notice has **Dismiss**, and a card that was held while a Room was paused keeps its
+**Wake** button. Replying stays in the Room.
 
 ### Filtering
 
@@ -115,5 +120,5 @@ you**.
 
 The Memory Tidy list stays in the Library under the **Memory backups** root.
 
-Activity is kept for 30 days, and a Notification that is over for 30 days after you dismissed it. An ask that is still
-open is never deleted.
+Activity is kept for 30 days. A Notification is deleted 30 days after you dismissed it, and only once it is also
+settled. An ask that is still open is never deleted by age.

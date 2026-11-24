@@ -12,14 +12,20 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## See what's waiting on you
 
-The **Feed**'s **Needs you** list holds everything waiting on you, and you decide on its cards:
+The **Feed** is the one list of what waits on you. Open it with the **Needs you** filter, and you decide on its
+cards. There is no separate page for it. The list is complete:
 
 - Rooms with an unanswered mention, an open question or form, a spent Budget, or a Job for you.
-- Tasks waiting for your decision.
+- Tasks waiting for your decision, and Tasks assigned to you.
 - A question from a Team that reached its spend cap.
-- A Task assigned to you, a Request only you can confirm, and the other [Notifications](feed-and-notifications.md#what-rings-the-bell).
+- A Request only you can confirm, a Task move a gate refused, and a request held while its Room was paused.
+- A device asking to pair, and the other [Notifications](feed-and-notifications.md#what-rings-the-bell).
 
-The **Rooms waiting on you** card in the sidebar lists the Rooms too. A Room leaves the card when you post or press ×.
+Expand a card to decide: a gated Task that waits shows the same **Accept**, **Request changes** and **Decline**
+card as on the Task, and a spend cap shows **Let it spend another** and **No**. The **Wake** buttons stay on their cards.
+
+The **Rooms waiting on you** card in the sidebar lists the Rooms too, and its heading opens the Feed's **Needs you**.
+A Room leaves the card when you post or press ×.
 
 ## Decide before work leaves the Team
 
@@ -177,6 +183,9 @@ Save any Task edits before deciding.
 | Needs you, Proof complete | The decision card opens. **Accept** completes the move |
 
 There is no **Move anyway** for a gated Task.
+
+When an Agent tries to finish a gated Task itself, the refusal says whose acceptance the Task needs, whether it is
+already in Needs You or must be moved there when its Proof is complete, and that the Agent is woken when you decide.
 
 ### Helpers in depth
 

@@ -14,6 +14,12 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 **Fluent**, **Nordic** and **Cobalt Soft**; out of the box they are Nordic Light and Cobalt Soft Dark. Choose one light and one dark Theme plus an accent colour. The
 Top Bar button switches between them.
 
+## Bring back the Welcome page
+
+Huddle opens a **Welcome** tab on each start. Untick **Show welcome page on startup** under **Settings > Appearance**
+to stop that, and choose **Open Welcome page** there whenever you want it back. See
+[The Welcome page](finding-your-way.md#the-welcome-page).
+
 ## See what you've spent
 
 **Settings > Spending** shows what the Adapters reported: a line per Team, the Chief of Staff, each Agent
@@ -35,7 +41,7 @@ root, and deleting the file restores the default.
 | **Prompts** | The text sent to models |
 | **Helpers** | Each Helper's on/off, Adapter, Model, Effort and daily cap, and **Tidy now** on the Memory Tidy card |
 | **Spending** | Reported cost |
-| **Appearance** | Themes and accent colour |
+| **Appearance** | Themes, accent colour and the Welcome page |
 | **Needs You level** | How much of the Teams' work waits for you |
 | **Skills** | Skills, Packs and Sources |
 | **Team types** | Built-in and custom types, and any **Problems** |
@@ -54,7 +60,14 @@ save a profile.
 ### Themes
 
 A Theme is a JSON skin of palette, tokens and structural traits, so adding one means editing data. The picker lists
-Light Themes and Dark Themes separately. Older saved Theme choices map to Lumen.
+Light Themes and Dark Themes separately. Nordic Light and Cobalt Soft Dark apply until you choose others, and your own
+choice always wins. Older saved Theme choices map to Lumen.
+
+### The Welcome page switch
+
+**Settings > Appearance** ends with a **Welcome page** section: the **Show welcome page on startup** switch and an
+**Open Welcome page** button. The choice is saved in `welcome.json`, and a hand edit of that file is picked up while
+Huddle runs. A missing or unreadable file counts as on.
 
 ### Spending in depth
 
@@ -110,7 +123,7 @@ confirmation appears.
 | **Profile** | `profile.json`, with the avatar in `avatars.json` |
 | **Prompts** | One file per changed prompt in `Prompts/` |
 | **Helpers** | `team.db` |
-| **Appearance** | `appearance.json` |
+| **Appearance** | `appearance.json`, and `welcome.json` for the Welcome page switch |
 | **Needs You level** | `team.db` |
 | **Skills** | `Skills/…` and `SkillSources/` |
 | **Team types** | `TeamTypes/…`. This section is a read-only list with **Reload** |
@@ -127,6 +140,11 @@ The add row in **Settings > Library** is one task: type a **Name** and a **Path*
 Memory Tidy keeps its copies in the **Memory backups** root of the [Library](library.md), under `MemoryBackups/`. It is
 a read-only root, and Search leaves it out. Pass folders are deleted after 90
 days, set by `Team:Memory:Tidy:KeepBackupDays`.
+
+### The User guide root
+
+The **User guide** is a built-in, read-only root of the [Library](library.md). It ships with Huddle and is replaced
+when Huddle updates. Search leaves it out, and you can hide it in **Settings > Library** like the other built-in roots.
 
 ### Other switches
 

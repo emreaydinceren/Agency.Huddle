@@ -26,6 +26,7 @@ The built-in roots are:
 | **Skill Sources** | Where Skills come from, read-only |
 | **Prompts** | Your changes to the text Huddle sends to models |
 | **Memory backups** | What each Memory Tidy pass changed, read-only |
+| **User guide** | The user guide that ships with Huddle, read-only and left out of search |
 
 Pin any other folder in **Settings > Library**. A Team's or Project's page has a **Library** tab that shows just its
 own folder.
@@ -68,6 +69,8 @@ on `/`. Huddle reads these and writes nothing back.
 
 - Delete sends a file to the Recycle Bin.
 - Roots, Teams, Projects and Agent folders are protected from moving.
+- A reference to a Library file in a Message keeps working if you move or copy your data folder. Files outside it keep
+  their full path.
 
 ## In more detail
 
@@ -79,6 +82,8 @@ on `/`. Huddle reads these and writes nothing back.
   hide a root. Hand edits to it are read only at startup.
 - **Start over.** **Reset pinned folders** deletes the file and returns to the configured list.
 - **Hidden folders.** Task folders (`_tasks`) don't show in the **Teams** root.
+- **The User guide root.** It appears only when the bundled guide is present. Huddle replaces it when it updates, so
+  it can't be edited, and Library search skips it.
 
 ### How files open
 

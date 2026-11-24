@@ -50,8 +50,8 @@ Both switches are on the Agent's card. For the rules, see [Browsing the web](#br
 
 - **Initials** or **a short label** of up to six characters, with an emoji picker, on a background
   colour you choose.
-- **A ready-made picture.** 252 pixel-art people ship with Huddle, and you can filter them by skin
-  tone and tag (hair, glasses, top colour).
+- **A ready-made picture.** 252 pixel-art people ship with Huddle, covering every hair and glasses look in a range of
+  faces and skin tones. Filter them by skin tone and tag (hair, glasses, top colour).
 - **Your own image.** PNG, JPEG or WebP, up to 512 KB.
 
 ## Look after a running Agent
@@ -248,6 +248,8 @@ may notice:
 - **Short labels.** Small avatars in rows and the sidebar show a label's first three characters.
 - **Colours.** A colour can be changed to another swatch but not cleared. An image covers it, and the colour
   comes back if you return to initials or a label.
+- **Drafts in Build a team.** A new draft Agent on the hire step can be renamed and have its avatar changed on its
+  card, before anything is saved.
 - **Saving.** While you create or edit an Agent, **Apply** holds the avatar until you save the card. On a
   viewed Agent, **Save** writes it at once.
 - **Filtering the library.** Filter by skin tone, by text and by tags. Two tags show only pictures with both.

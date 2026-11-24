@@ -43,6 +43,8 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 - **Tool calls appear as rows** with the file and line. An edit row opens an **Edit preview**.
 - **Pictures show in the Message.** A screenshot an Agent took shows right in the Room, shrunk to the Message's
   width. Several pictures together form a grid, and a click opens one larger.
+- **Text around tool calls stays apart.** What an Agent wrote before and after its tool calls is kept a paragraph
+  apart, not run together.
 - **A failed Turn says so** in the Room.
 - **Spend appears on the card**, per currency.
 - **Context fill appears in the Members panel**, as a percentage and a bar that turns amber at 75%
@@ -52,7 +54,8 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 
 An Agent can ask you a question with options, drawn as a card in the Room. Your answer comes back to
 it as a Message. Questions, retry dialogs and forms from its tools use the same kind of card. A question
-with option buttons is still waiting if Huddle restarts.
+with option buttons is still waiting if Huddle restarts. The cards scroll with the Transcript, so an old one moves
+up out of view instead of staying pinned.
 
 ## Keep long chats under control
 
@@ -84,6 +87,8 @@ and listed under **All**.
 - **Archive** hides a Room, and it still works. **Delete** permanently removes the transcript, after
   a confirmation.
 - Half-written Messages are kept per Room.
+- Small Team avatars stay square.
+- One Escape closes a menu you opened with the mouse, and focus returns to the button that opened it.
 - Team Rooms can't be renamed.
 - The Chief of Staff can search every Room.
 

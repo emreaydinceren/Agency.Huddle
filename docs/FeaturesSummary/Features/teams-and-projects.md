@@ -14,10 +14,12 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 Open **Teams**, then **Build a team**:
 
 1. **Team type.** Pick a template, or start blank.
-2. **Team details.** Name, purpose and Library folder.
-3. **Hire.** Each role's **Add** drafts an Agent you can re-roll, edit or remove. You can also write
-   your own roles.
+2. **Team details.** Name, purpose and Library folder. The folder starts as the Team's own folder.
+3. **Hire.** Each role's **Add** drafts an Agent you can re-roll, edit or remove, and **Add all suggested**
+   drafts the type's suggested roles in one go. You can also write your own roles.
 4. **Approve & hire.** Huddle creates the Team and its process, and hires the drafts.
+
+The four steps stay pinned at the top of the page as you scroll.
 
 Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in your one-to-one Room,
 and creates it only after you say yes.
@@ -89,8 +91,8 @@ They are unique regardless of case.
 | Step | Details |
 | --- | --- |
 | **Team type** | Cards show what each type does, how many roles it has besides the manager, and **You have one** if you already run it. **Blank Team** has no roles or process |
-| **Team details** | **Library folder** becomes the Team's workspace, and stays empty for a Team with none. A type that needs one, such as **Development Team**, asks before you can go on. Choose a **Process** if the type offers more than one |
-| **Hire** | Suggested roles come first, then your own, then the hiring pool. **Add** again drafts a second Agent in that role. A dashed avatar ring means not hired yet |
+| **Team details** | **Library folder** starts as the Team's own folder under your Teams folder, follows the name as you type it, and is created when you approve. Type or pick another folder to use it as the Team's workspace, or clear the field for none. A type that needs a repository, such as **Development Team**, starts empty and asks for one before you can go on. Choose a **Process** if the type offers more than one |
+| **Hire** | Suggested roles come first, then your own, then the hiring pool. Role cards show their whole description and share one height, and the roster wraps so no Agent is cut off. **Add** again drafts a second Agent in that role. **Add all suggested** drafts only as many roles as fit, the manager first, and says how many it left out. A dashed avatar ring means not hired yet |
 | **Approve & hire** | Off until the details are complete and the roster has at least one Agent. A hint says which is missing |
 
 - **Your own roles.** The **Add** (+) card takes a title, what it does, instructions and model strength. They
@@ -109,6 +111,7 @@ On the **Agents** tab, nothing changes until **Save changes**:
 | --- | --- |
 | **Add an Agent** | The first tile on the roster. **From roles catalog** puts a new draft for a Role on the roster, **From other teams** adds an existing Agent, and **From scratch** opens a blank **New agent** card |
 | **Edit** on a member | Opens their Agent card, which saves at once |
+| A draft's name or avatar | In Build a team's **Hire** step, select the name to type a new one, or the avatar to pick another. It changes the draft in place, before you approve |
 | **Message** | On a member's roster card. Opens this Team's one-to-one, once the member has connected at least once |
 | **Remove** | **Remove from team** keeps the Agent. **Delete agent** deletes it, and Huddle asks first when saving |
 | **Manager** | Picks from members and drafts in a manager role |
@@ -197,7 +200,7 @@ Changes to the Tasks tab's filters last for the current visit only, and stay ins
 | `Team:Acp:MaxAgentsPerTeam` | 8 | Agents in one Team |
 | `Team:Acp:MaxLiveProcesses` | 16 | Agent processes at once, across every Team |
 
-A hire past either limit is refused with a plain sentence. A value of zero turns a limit off.
+A hire past either limit is refused with a plain sentence, worded the same wherever you hire. In **Build a team**, the roster stops at the Team's limit: every **Add** is off with the reason beside it, and removing a draft makes room. A value of zero turns a limit off.
 
 ### Household in depth
 
