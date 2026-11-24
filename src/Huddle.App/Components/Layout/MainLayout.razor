@@ -29,6 +29,7 @@
    are never rebuilt in the render path, and they swap whole when the Theme changes. *@
 @((MarkupString)this.descriptor.StyleBlock)
 <span class="theme-marker" data-huddle-theme="@this.descriptor.Id" @attributes="this.descriptor.TraitAttributes" hidden></span>
+<NarrowWindowWatcher NarrowChanged="this.OnNarrowChanged" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -51,7 +52,9 @@
        its --mud-drawer-width-left, which the workspace and the breadcrumb follow, is their combined width.
        Every view stays mounted and only the selected one is shown, so a view keeps its open groups and its
        subscriptions when the Human switches away and back. *@
-    <MudDrawer Open="true" Variant="DrawerVariant.Persistent" Width="@this.DrawerWidth" Elevation="0" ClipMode="DrawerClipMode.Always" Class="shell-nav">
+    @* Below 600px the stylesheet makes this drawer the Activity bar alone and draws the Sidebar over the page, only while
+       sidebar-overlay-open is set; at 600px and wider the class does nothing and the Sidebar is part of the drawer as before. *@
+    <MudDrawer Open="true" Variant="DrawerVariant.Persistent" Width="@this.DrawerWidth" Elevation="0" ClipMode="DrawerClipMode.Always" Class="@(this.overlay.Open ? "shell-nav sidebar-overlay-open" : "shell-nav")">
         <ActivityBar Selected="this.ShownView" SelectedChanged="this.OnSidebarViewChanged">
             <Shortcuts>
                 <TeamShortcutBar Selected="@this.ShownShortcut" SelectedChanged="this.OnShortcutChanged" />
@@ -139,10 +142,20 @@
     private bool PageTileLit => this.highlight.PageTileLit;
 
     /// <summary>The view the Activity bar draws as pressed. A click on an unlit view tile therefore selects it rather than collapsing the Sidebar.</summary>
-    private SidebarView? ShownView => this.highlight.ViewTileLit(this.Tabs.Active?.Url) ? this.sidebarView : null;
+    private SidebarView? ShownView => this.highlight.ViewTileLit(this.Tabs.Active?.Url) && this.overlay.Visible ? this.sidebarView : null;
 
     /// <summary>The Team shortcut the Activity bar draws as pressed, under the same rule as <see cref="ShownView"/>.</summary>
-    private string? ShownShortcut => this.highlight.ViewTileLit(this.Tabs.Active?.Url) ? this.ShortcutSelected : null;
+    private string? ShownShortcut => this.highlight.ViewTileLit(this.Tabs.Active?.Url) && this.overlay.Visible ? this.ShortcutSelected : null;
+
+    /// <summary>Whether the Sidebar is drawn over a narrow page (below 600px) and whether the Human opened it; see <see cref="SidebarOverlay"/>.</summary>
+    private readonly SidebarOverlay overlay = new();
+
+    /// <summary>The window crossed 600px, or was measured for the first time.</summary>
+    /// <param name="narrow">Whether the window is now narrower than 600px.</param>
+    private void OnNarrowChanged(bool narrow)
+    {
+        this.overlay.SetNarrow(narrow);
+    }
 
     /// <summary>A page tile was clicked: it is the last tile clicked, so it is the one lit.</summary>
     private void LightPageTile()
@@ -175,7 +188,7 @@
     /// <param name="view">The view to show, or <see langword="null"/> to collapse.</param>
     private void OnSidebarViewChanged(SidebarView? view)
     {
-        this.sidebarView = view;
+        this.sidebarView = this.overlay.Select(view, this.sidebarView);
         this.highlight.ViewClicked(collapsed: view is null);
     }
 
@@ -186,12 +199,12 @@
         this.highlight.ViewClicked(collapsed: team is null);
         if (team is null)
         {
-            this.sidebarView = null;
+            this.sidebarView = this.overlay.Select(null, this.sidebarView);
             return;
         }
 
         this.shortcutTeam = team;
-        this.sidebarView = SidebarView.Team;
+        this.sidebarView = this.overlay.Select(SidebarView.Team, this.sidebarView);
     }
 
     /// <summary>
@@ -265,7 +278,14 @@
         {
             bool activeMoved = this.highlight.ActiveTabSeen(this.Tabs.Active?.Url);
             bool viewMoved = this.FollowFocusedArea();
-            if (activeMoved || viewMoved)
+            bool overlayClosed = activeMoved && this.overlay.Open;
+            if (activeMoved)
+            {
+                // A page chosen in the Sidebar over a narrow page ends the overlay; a navigation by itself never opens it.
+                this.overlay.Navigated();
+            }
+
+            if (activeMoved || viewMoved || overlayClosed)
             {
                 this.StateHasChanged();
             }

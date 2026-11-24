@@ -1,0 +1,68 @@
+@*
+    Tells the shell whether the window is narrower than 600px (MudBlazor's Xs breakpoint), so a click on an Activity bar
+    tile can open the Sidebar over the page there and keep its usual open/collapse meaning at 600px and wider. The
+    layout itself never waits for this: the stylesheet decides what is drawn with a media query, so the first
+    paint is right before the circuit connects. It draws nothing.
+*@
+@using MudBlazor.Services
+@implements IBrowserViewportObserver
+@implements IAsyncDisposable
+@inject IBrowserViewportService Viewport
+
+@code {
+    private bool subscribed;
+
+    /// <inheritdoc />
+    public Guid Id { get; } = Guid.NewGuid();
+
+    /// <inheritdoc />
+    public ResizeOptions? ResizeOptions { get; } = new() { NotifyOnBreakpointOnly = true };
+
+    /// <summary>Raised with <see langword="true"/> when the window is narrower than 600px, and again whenever that changes.</summary>
+    [Parameter]
+    public EventCallback<bool> NarrowChanged { get; set; }
+
+    /// <summary>Subscribes once the circuit is live; the first notification reports the current width.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            await this.Viewport.SubscribeAsync(this, fireImmediately: true);
+            this.subscribed = true;
+        }
+        catch (JSDisconnectedException)
+        {
+            // The tab closed before the subscription went through: nothing is listening, and nothing to undo.
+        }
+    }
+
+    /// <inheritdoc />
+    public Task NotifyBrowserViewportChangeAsync(BrowserViewportEventArgs browserViewportEventArgs)
+    {
+        ArgumentNullException.ThrowIfNull(browserViewportEventArgs);
+        return this.InvokeAsync(() => this.NarrowChanged.InvokeAsync(browserViewportEventArgs.Breakpoint == Breakpoint.Xs));
+    }
+
+    /// <summary>Unsubscribes, unless the circuit is already gone.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (!this.subscribed)
+        {
+            return;
+        }
+
+        try
+        {
+            await this.Viewport.UnsubscribeAsync(this);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The tab closed first: the browser dropped its listener with the page.
+        }
+    }
+}

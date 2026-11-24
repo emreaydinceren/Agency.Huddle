@@ -434,7 +434,10 @@ small mark below them). A row is 32px; there is no density switch and no other r
 | 44px | The least a touch target gets: a Library tree row on a touch screen |
 
 An icon is 14, 16 or 18px, and 32px in an empty state. The window switches layout at MudBlazor's 600px and
-960px only; the shell has no breakpoint of its own (the 1099px one went with the narrow-window overlay rule).
+960px only. The shell has one narrow rule: below 600px the Sidebar lies over the page, written
+`@media not all and (min-width: 600px)` so that 600px and wider are untouched. The 1099px
+overlay rule for the Right sidebar was removed because it covered Send and New task on a tablet
+(#701); this one opens only when the Human asks and starts closed, so it covers nothing by default.
 Anything inside a pane uses a container query instead (the Task List does). CV11 checks the sizes and
 the window widths in every stylesheet: a width or height from 17px to 47px must be on the ladder, a
 glyph on the icon sizes, and a window `@media` width one of its allowed set.
@@ -1375,8 +1378,12 @@ These are open questions, not decisions. Raise them before relying on them.
 - **No global MudBlazor defaults.** MudBlazor 9.12.0 can't set `Size.Small` and
   `Variant.Outlined` once, so they are set per call site and kept by the convention test
   (CV1, CV2) rather than by a wrapper.
-- **No narrow-width guidance for the shell.** The drawer is persistent at 240px with no
-  collapse, and only the Task list has a narrow-width rule.
+- **The shell has one narrow rule, below 600px, and nothing between 600px and about 1100px.**
+  Below 600px the left drawer is the Activity bar alone and the Sidebar lies over the page while
+  the Human has it open (wireframes `S2`), so a 375px window gives every page 322px; the Right
+  sidebar starts closed there and, once opened, pushes the page as at every width. From 600px up the Sidebar (and the
+  Right sidebar on a Room) still push the page, which leaves a Room 27px at 600px and 195px at
+  768px; no rule covers that yet. Only the Task list has a container rule of its own.
 - **Contrast tests cover palettes and chips, not other component states.** A tinted
   background such as the Human's bubble or the selected row is not measured. The measured
   baseline was taken on the former Huddle Themes and is no longer kept; the text

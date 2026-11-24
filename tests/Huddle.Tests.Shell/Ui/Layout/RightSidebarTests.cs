@@ -59,6 +59,37 @@ public sealed class RightSidebarTests
         sidebar.WaitForAssertion(() => Assert.True(ctx.Services.GetRequiredService<RightSidebarService>().IsOpen));
     }
 
+    /// <summary>Below 600px a sidebar the viewer left open does not open by itself, so the page keeps its width (issue 782); the Human opens it with the toggle.</summary>
+    [Fact]
+    public async Task RememberedOpen_InANarrowWindow_StaysClosed()
+    {
+        await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
+        ctx.JSInterop.Setup<MudBlazor.Services.BrowserWindowSize>("mudResizeListener.getBrowserWindowSize").SetResult(new MudBlazor.Services.BrowserWindowSize { Width = 375, Height = 812 });
+        ctx.RememberSidebarOpen(true);
+        _ = ctx.Render<TabHost>();
+        IRenderedComponent<RightSidebar> sidebar = ctx.Render<RightSidebar>();
+        RightSidebarService service = ctx.Services.GetRequiredService<RightSidebarService>();
+
+        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+        Assert.False(service.IsOpen);
+        await sidebar.InvokeAsync(service.Toggle);
+
+        Assert.True(service.IsOpen);
+    }
+
+    /// <summary>At 600px and wider a sidebar the viewer left open opens again, as before.</summary>
+    [Fact]
+    public async Task RememberedOpen_At600px_OpensAgain()
+    {
+        await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
+        ctx.JSInterop.Setup<MudBlazor.Services.BrowserWindowSize>("mudResizeListener.getBrowserWindowSize").SetResult(new MudBlazor.Services.BrowserWindowSize { Width = 600, Height = 812 });
+        ctx.RememberSidebarOpen(true);
+        _ = ctx.Render<TabHost>();
+        IRenderedComponent<RightSidebar> sidebar = ctx.Render<RightSidebar>();
+
+        sidebar.WaitForAssertion(() => Assert.True(ctx.Services.GetRequiredService<RightSidebarService>().IsOpen));
+    }
+
     /// <summary>The sidebar starts closed; the toggle opens it and says so, then closes it again.</summary>
     [Fact]
     public async Task Toggle_OpensAndClosesTheSidebar()
