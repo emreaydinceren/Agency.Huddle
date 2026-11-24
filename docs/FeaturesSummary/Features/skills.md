@@ -15,6 +15,7 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 | --- | --- |
 | `team-building` | Assembling a Team |
 | `team-rollup` | Summarising across Teams |
+| `huddle-guide` | Answering the Human's questions about Huddle itself from the User Guide. The Chief of Staff holds it |
 | `team-management` | Managing a Team |
 | `request-confirmation` | Confirming a Request your Team filed once the other Team has finished it. Every role that verifies holds it |
 | `retrospective` | Running a retro |
