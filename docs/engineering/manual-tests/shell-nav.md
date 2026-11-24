@@ -2,7 +2,7 @@
 
 Prove the Agency.Huddle shell holds together: that the five routes this page exercises (`/`, `/rooms/{RoomId}`, `/library`, `/settings`, `/settings/{Tab}`) resolve, that the fixed 240px `MudDrawer` is identical on every one of them, and above all that the shell's own assets actually load. The drawer holds the `Rooms` group (the room list, with **New room** inside it), the `Teams` group, the `Tasks` and `Library` groups, and a bottom row of two icon-only links, Archived and **Settings**. There is no Agents page: `/agents` shows "not found". The Tasks and Teams pages (`/tasks…`, `/teams/…`) have no shell-level test here, and the Library page (`/library`) is used only as a page that is not a Room. The asset check is the reason this area is tested by hand: `@Assets["..."]` hands back an unresolved key verbatim instead of throwing, so a stale stylesheet or script name renders as an ordinary-looking href that 404s with no build warning, no startup error, no log line and no visual error. That exact failure shipped live for a month after the 2026-09-12 namespace rename. Nothing in this area needs a Claude turn, so every test below is free.
 
-**43 tests** · 43 free, none paid · about 3.5 hours.
+**44 tests** · 44 free, none paid · about 3.6 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -1689,6 +1689,44 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 
 - Both panes show the same trail, or the click changes the right pane's tab.
 - The browser URL does not name the left pane's page after the click.
+
+---
+
+### SHELLNAV-46 — Below 600px the Sidebar starts closed and opens over the page; at 600px and wider nothing changes
+
+**Free** · about 6 min
+
+*Issue 782; wireframes `S2` and `S5a`.*
+
+**Before you start**
+
+- `P-LAUNCH-UAT`. A fresh browser profile (a private window), the window at 375px wide (DevTools device toolbar, or drag it narrow).
+
+**Steps**
+
+1. Load `/feed?category=needs-you` and look at the page without clicking anything.
+2. Expand a gated card (**Show details**) and look at **Accept**.
+3. Click the **Rooms** tile in the Activity bar.
+4. Click the **Rooms** tile again.
+5. Open it again and click a Room in it.
+6. Press **Tab** about ten times with the Sidebar closed.
+7. Widen the window to 600px, then to 1280px, then narrow it to 375px again.
+
+**Pass if — all of these**
+
+- Step 1: the Activity bar is at the left edge, the Sidebar is not drawn (not even for a moment while the page loads) and the page is about 322px wide; no Room, Task, Team, Library or Settings page is narrower than 300px.
+- Step 2: **Accept** lies inside the window and pressing it accepts: the card leaves the Feed and the Tasks-need-you count falls by one.
+- Step 3: the Sidebar lies over the page on a shadow, never wider than the window less the Activity bar, and the page behind it keeps its width. The Rooms tile is pressed.
+- Step 4: the Sidebar closes and no tile is pressed. Step 5: opening the Room closes it.
+- Step 6: the focus never lands on a row of the closed Sidebar.
+- Step 7: at 600px and at 1280px the Sidebar is beside the page as it always was, with its resize handle; back at 375px it is closed again.
+
+**Fail if — any of these**
+
+- The Sidebar is open on load at 375px, or flashes open and closes.
+- A page opens the Sidebar by itself when it navigates.
+- A page is under 300px wide at 375px, or the page scrolls sideways.
+- At 600px or wider the Sidebar overlays, hides, or loses its resize handle.
 
 ---
 
