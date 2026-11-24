@@ -5,7 +5,7 @@ namespace Agency.Huddle.App.Themes;
 
 /// <summary>
 /// The fixed catalog of every theme this application ships with: eight, four light and dark pairs (Lumen, Fluent, Nordic
-/// and Cobalt Soft). This is the single source for the Appearance tab's picker. Each entry is a <see cref="ThemeDescriptor"/>
+/// and Cobalt). This is the single source for the Appearance tab's picker. Each entry is a <see cref="ThemeDescriptor"/>
 /// built from its skin file under <c>Themes/Skins/</c>. The seventeen Visual Studio Code ports that once followed them were removed
 /// on 2026-10-17 because a palette alone cannot carry a skin (<c>docs/adr/0016-vs-codes-bundled-themes-are-converted-once-not-imported.md</c>),
 /// and the Huddle and Custom Accent pairs went with the per-Theme customizations that replaced them (a Human's own accent is now
@@ -21,8 +21,8 @@ internal static class ThemeCatalog
     /// </summary>
     public const string DefaultLightId = "nordic-light";
 
-    /// <summary>The Dark Theme the mode toggle and the Appearance tab fall back to when the Human has chosen none: Cobalt Soft Dark.</summary>
-    public const string DefaultDarkId = "cobalt-soft-dark";
+    /// <summary>The Dark Theme the mode toggle and the Appearance tab fall back to when the Human has chosen none: Cobalt Dark.</summary>
+    public const string DefaultDarkId = "cobalt-dark";
 
     /// <summary>The most customized descriptors kept at once; past this the cache starts over, so editing a colour live cannot grow it without bound.</summary>
     private const int ResolvedLimit = 64;

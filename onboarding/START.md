@@ -31,7 +31,7 @@ These hold on every step. The first two matter most.
    **Appearance**."). Never describe a page they can't see yet.
 5. **Read back after you act.** After every click or typed field, read the page again and check it
    did what you meant. A page can shift under a click. If it went wrong, say what happened and fix
-   it ("Looks like Nordic Dark got picked instead. Want me to switch it to Cobalt Soft Dark?").
+   it ("Looks like Nordic Dark got picked instead. Want me to switch it to Cobalt Dark?").
    Use real mouse clicks and typing, not a script that clicks: a scripted click doesn't leave the
    field, so what you typed last isn't saved.
 6. **Every message follows one layout** (see [How a message looks](#how-a-message-looks)), with the
@@ -187,7 +187,7 @@ the one-line installer in the [README](https://github.com/emreaydinceren/Agency.
 ## Pictures
 
 `screens/` holds a picture of the main screens below, each twice: `<name>--nordic-light.png` (the
-light Theme, Nordic Light) and `<name>--cobalt-soft-dark.png` (the dark one, Cobalt Soft Dark).
+light Theme, Nordic Light) and `<name>--cobalt-dark.png` (the dark one, Cobalt Dark).
 `screens/profile.png` below means whichever of the two they chose in step 1.
 
 Show a picture when they are clicking by hand (step 4, guided mode), or when they ask what
@@ -343,7 +343,7 @@ which Themes are ticked. On a new install it's the pair below:
 >
 > | ☀️ Light | 🌙 Dark |
 > | --- | --- |
-> | **Nordic Light** | **Cobalt Soft Dark** |
+> | **Nordic Light** | **Cobalt Dark** |
 >
 > **Happy with these, or want to try another?** Tell me, or click one yourself; it changes straight
 > away.
@@ -354,7 +354,7 @@ which Themes are ticked. On a new install it's the pair below:
 > **Any questions?** Let me know when you are ready to move on to the next step.
 
 The light/dark tip belongs in this first message, whatever they choose. If another pair is ticked,
-name that one and offer Nordic Light with Cobalt Soft Dark. When they pick, click it and read back
+name that one and offer Nordic Light with Cobalt Dark. When they pick, click it and read back
 both lists: a click can land on the next Theme. There is nothing to save here.
 
 If they chose dark in step 1 and the page is light, or the other way round, point them to the icon.

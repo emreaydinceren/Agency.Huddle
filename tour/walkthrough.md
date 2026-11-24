@@ -59,7 +59,7 @@ Room, an Agent answers when you mention it, like `@hattie`, and `@all` wakes eve
 in every Room, so you see all the work, even the bits nobody asked you about.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/team-room--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/team-room--cobalt-dark.png">
   <img alt="The Home and Family Team Room: Hattie, Theo, Ravi and Iris plan the week, with Task chips in their messages" src="screens/team-room--nordic-light.png">
 </picture>
 
@@ -73,7 +73,7 @@ they were. Every Task has one owner, a status and a due date, and its Timeline r
 happened. Assigning a Task to an Agent wakes that Agent up to work on it.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/board--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/board--cobalt-dark.png">
   <img alt="The household board in columns from Backlog to Needs You, one card blocked by another" src="screens/board--nordic-light.png">
 </picture>
 
@@ -82,7 +82,7 @@ Agent files it. Each Task is one Markdown file in the Team's `_tasks/` folder, s
 it by hand and Huddle picks the change up.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/task--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/task--cobalt-dark.png">
   <img alt="One Task open beside the Task list: status, owner, due date and description" src="screens/task--nordic-light.png">
 </picture>
 
@@ -94,7 +94,7 @@ Anything that leaves the house, like paying, sending, publishing or pushing code
 **Accept**. The team gets it ready, with its proof; you make the call.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/needs-you--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/needs-you--cobalt-dark.png">
   <img alt="The Feed's Needs you list with one decision open: a merge into main, with its proof, Accept and Request changes" src="screens/needs-you--nordic-light.png">
 </picture>
 
@@ -117,7 +117,7 @@ And `AGENTS.md` holds the rules, at three levels: all of Huddle, one Team, one P
 don't reread everything every time: they get an index of what exists and open what they need.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/library--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/library--cobalt-dark.png">
   <img alt="The Library: the Home and Family folder unfolded to raw, memory and outputs, with the family calendar note open and its links" src="screens/library--nordic-light.png">
 </picture>
 
@@ -156,12 +156,12 @@ agent. You pick the roles you want, and each is its own Agent, so the critic did
 work.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/build-team--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/build-team--cobalt-dark.png">
   <img alt="Build a team: the kinds of team as cards: Blank Team, Development Team, Household and more" src="screens/build-team--nordic-light.png">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-team--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-team--cobalt-dark.png">
   <img alt="The Storefront Team page: Priya the manager, a tech lead, two developers, a reviewer and a QA engineer" src="screens/dev-team--nordic-light.png">
 </picture>
 
@@ -169,7 +169,7 @@ The team works in your own repository. The manager splits your request into Task
 works on a branch named after its Task, and the reviewer and QA report back in the Team's Room:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-room--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-room--cobalt-dark.png">
   <img alt="The Storefront Room: the request, the branch, the review, the QA run, and the merge waiting for your Accept" src="screens/dev-room--nordic-light.png">
 </picture>
 
@@ -180,7 +180,7 @@ Its process carries gates that Huddle checks, not just asks for:
 - **Accept before merge:** merging into main waits for your Accept.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-task--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-task--cobalt-dark.png">
   <img alt="A QA Task's Timeline: three Evidence lines, each a command with exit 0" src="screens/dev-task--nordic-light.png">
 </picture>
 
@@ -197,7 +197,7 @@ Been away? The **Feed** is one list of everything your team did while you were g
 created, Rooms they started, documents they changed. The bell only rings for what needs you.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/feed--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/feed--cobalt-dark.png">
   <img alt="The Feed for the Home and Family Team: Tasks created, a mention, an Action waiting for you" src="screens/feed--nordic-light.png">
 </picture>
 
@@ -221,7 +221,7 @@ The **Needs You level** decides how much of a Team's work waits for you, and say
 it cannot catch:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screens/needs-you-level--cobalt-soft-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screens/needs-you-level--cobalt-dark.png">
   <img alt="Settings, Needs You level: Ask me or Run inside the Team, and what this cannot catch" src="screens/needs-you-level--nordic-light.png">
 </picture>
 

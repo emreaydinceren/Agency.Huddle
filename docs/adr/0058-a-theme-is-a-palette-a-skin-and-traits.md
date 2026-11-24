@@ -28,16 +28,17 @@ loaded by `SkinLoader`. The file holds four kinds of value:
   `alpha(a N%)`. `SkinExpression` turns it into `var()` / `color-mix()`, so a token follows its palette live, and
   refuses anything else, including markup characters, at load.
 - **Variants are written once.** Each trait value other than the default is one block of `app.css` scoped
-  `:root:has([data-hu-<trait>="<value>"])`. Any Theme may pick any variant; Lumen and Cobalt Soft share
-  `status=glyph`, Nordic and Cobalt Soft share `message=row`.
+  `:root:has([data-hu-<trait>="<value>"])`. Any Theme may pick any variant; Lumen and Cobalt share
+  `status=glyph`, Nordic and Cobalt share `message=row`.
 - **`include` and customizations.** A dark file includes its light partner for everything except the palette. A
   Human's `appearance.json` may carry `customizations` per Theme (palette and tokens), validated by the same rules,
   which is how a custom accent works now.
 - **Rendering.** `MainLayout` writes the skin's style block as one `MarkupString` (a text child would be HTML-encoded
   on prerender) and the trait attributes on the marker. Both are built once per descriptor.
 
-The shipped Themes are Lumen, Fluent, Nordic and Cobalt Soft, each light and dark. Lumen was the default pair until
-2026-11-21; since then a first run shows Nordic Light, and the dark default is Cobalt Soft Dark. A saved choice is never moved.
+The shipped Themes are Lumen, Fluent, Nordic and Cobalt, each light and dark. Lumen was the default pair until
+2026-11-21; since then a first run shows Nordic Light, and the dark default is Cobalt Dark. A saved choice is never moved.
+Cobalt was named Cobalt Soft until 2026-11-24; a saved `cobalt-soft-*` id, and its customization, moves to `cobalt-*` on start-up.
 
 ## Guards
 

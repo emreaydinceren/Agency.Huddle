@@ -219,7 +219,7 @@ with the reason, and audit every transcript for them:
 | Wrap every test stub in `// <stub …>` … `// </stub>` markers and remove them with `Remove-Stubs.ps1 -ExpectClean`; never put a stub in an LF or `-text` file | Unmarked stubs were left behind; the script cannot rewrite a file whose line endings it must not touch |
 | A test that builds a RoomSession or RoomSessionPool cancels its run token before disposing it | The session consumer ends only when the run token is cancelled; a test on CancellationToken.None hung the Agents assembly for 22 minutes while holding the machine-wide test mutex |
 | Never stop every dotnet process to clear a hung run; stop only your own test process | Killing every run abandoned the test mutex, and Run-Tests.ps1 then failed the next caller instead of taking ownership |
-| Never run `python3` (the Windows Store stub blocks until the call times out), and never leave a server or `run.ps1` running in a tool call; use `-DryRun`, or `preview_start` for a dev server | A hung call ties up the agent and looks like a stuck delivery |
+| Never run `python3` (the Windows Store stub blocks until the call times out), and never leave a server or `run.ps1` running in a tool call; use `-DryRun`, or `preview_start` for a dev server. A `run.ps1` you do start, background included, always gets `-NoBrowser` | A hung call ties up the agent and looks like a stuck delivery; without `-NoBrowser` the script opens a tab in the owner's browser |
 
 Three hooks in `.claude/settings.json` enforce the worst of these: one blocks disk-wide `find` and
 `sed -i` in a command position, one converts files created by `Write` to CRLF, and one refuses

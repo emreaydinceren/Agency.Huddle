@@ -149,26 +149,26 @@ public sealed class AppearanceStoreTests
         Assert.Contains("\"dark\"", json, StringComparison.Ordinal);
     }
 
-    /// <summary>With nothing saved, the light default is Nordic Light and the dark default is Cobalt Soft Dark.</summary>
+    /// <summary>With nothing saved, the light default is Nordic Light and the dark default is Cobalt Dark.</summary>
     [Fact]
-    public void Current_WithNoFile_PrefersNordicLightAndCobaltSoftDark()
+    public void Current_WithNoFile_PrefersNordicLightAndCobaltDark()
     {
         using var dataDir = new TempDataDir();
         using var store = new AppearanceStore(dataDir.Options(), NullLogger<AppearanceStore>.Instance);
 
         Assert.Equal("nordic-light", store.Current.PreferredLightId);
-        Assert.Equal("cobalt-soft-dark", store.Current.PreferredDarkId);
+        Assert.Equal("cobalt-dark", store.Current.PreferredDarkId);
     }
 
-    /// <summary>With nothing chosen the toggle moves from the first-run Nordic Light to Cobalt Soft Dark, and back.</summary>
+    /// <summary>With nothing chosen the toggle moves from the first-run Nordic Light to Cobalt Dark, and back.</summary>
     [Fact]
-    public void ToggleMode_WithNothingChosen_SwitchesBetweenNordicLightAndCobaltSoftDark()
+    public void ToggleMode_WithNothingChosen_SwitchesBetweenNordicLightAndCobaltDark()
     {
         using var dataDir = new TempDataDir();
         using var store = new AppearanceStore(dataDir.Options(), NullLogger<AppearanceStore>.Instance);
 
         store.ToggleMode();
-        Assert.Equal("cobalt-soft-dark", store.Current.ThemeId);
+        Assert.Equal("cobalt-dark", store.Current.ThemeId);
 
         store.ToggleMode();
         Assert.Equal("nordic-light", store.Current.ThemeId);
@@ -176,7 +176,7 @@ public sealed class AppearanceStoreTests
 
     /// <summary>
     /// A saved light and dark choice wins over the defaults: an install that chose the Lumen pair keeps showing it and toggles
-    /// within it, and its file is not rewritten onto Nordic or Cobalt Soft.
+    /// within it, and its file is not rewritten onto Nordic or Cobalt.
     /// </summary>
     [Fact]
     public void ToggleMode_WithASavedPair_KeepsTheSavedChoiceOverTheDefaults()
@@ -250,7 +250,7 @@ public sealed class AppearanceStoreTests
         using var store = new AppearanceStore(dataDir.Options(), NullLogger<AppearanceStore>.Instance);
 
         Assert.Equal("nordic-light", store.Current.PreferredLightId);
-        Assert.Equal("cobalt-soft-dark", store.Current.PreferredDarkId);
+        Assert.Equal("cobalt-dark", store.Current.PreferredDarkId);
     }
 
     /// <summary>Saving raises <see cref="AppearanceStore.AppearanceChanged"/> after the write and the rebuild.</summary>

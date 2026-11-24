@@ -1,10 +1,10 @@
 {
   "$schema": "skin.schema.json",
-  "id": "cobalt-soft-dark",
-  "label": "Cobalt Soft Dark",
+  "id": "cobalt-dark",
+  "label": "Cobalt Dark",
   "mode": "dark",
   "order": 120,
-  "include": "cobalt-soft.light.json",
+  "include": "cobalt.light.json",
   "shadows": {
     "1": "0 1px 2px rgba(0,0,0,.4)",
     "2-4": "0 1px 2px rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.3)",

@@ -78,15 +78,15 @@ public sealed class ThemeCatalogTests
     }
 
     /// <summary>
-    /// The out-of-the-box pair is Nordic Light and Cobalt Soft Dark: <see cref="ThemeCatalog.Default"/>, the Theme a first run
+    /// The out-of-the-box pair is Nordic Light and Cobalt Dark: <see cref="ThemeCatalog.Default"/>, the Theme a first run
     /// shows, is the <see cref="ThemeCatalog.DefaultLightId"/> entry and light, and <see cref="ThemeCatalog.DefaultDarkId"/>
     /// names a dark entry, so all of it is pinned here rather than left to a comment.
     /// </summary>
     [Fact]
-    public void Default_IsNordicLight_AndTheDarkDefaultIsCobaltSoftDark()
+    public void Default_IsNordicLight_AndTheDarkDefaultIsCobaltDark()
     {
         Assert.Equal("nordic-light", ThemeCatalog.DefaultLightId);
-        Assert.Equal("cobalt-soft-dark", ThemeCatalog.DefaultDarkId);
+        Assert.Equal("cobalt-dark", ThemeCatalog.DefaultDarkId);
         Assert.Equal("nordic-light", ThemeCatalog.Default.Id);
         Assert.Equal(ThemeMode.Light, ThemeCatalog.Default.Mode);
         Assert.Equal(ThemeMode.Dark, ThemeCatalog.BuiltIn.Single(static descriptor => descriptor.Id == ThemeCatalog.DefaultDarkId).Mode);
@@ -354,8 +354,8 @@ public sealed class ThemeCatalogTests
     [InlineData("fluent-dark", true, "6px")]
     [InlineData("nordic-light", false, "8px")]
     [InlineData("nordic-dark", true, "8px")]
-    [InlineData("cobalt-soft-light", false, "8px")]
-    [InlineData("cobalt-soft-dark", true, "8px")]
+    [InlineData("cobalt-light", false, "8px")]
+    [InlineData("cobalt-dark", true, "8px")]
     public void MockupSets_ShipAsLightAndDarkThemes(string themeId, bool dark, string radius)
     {
         var index = ThemeCatalog.BuiltIn.ToList().FindIndex(candidate => string.Equals(candidate.Id, themeId, StringComparison.Ordinal));
@@ -382,14 +382,14 @@ public sealed class ThemeCatalogTests
         Assert.Equal("#14181a", dark.Background.ToString(MudColorOutputFormats.Hex));
     }
 
-    /// <summary>The picker order is the eight ids left after P5-D4: Lumen, Fluent, Nordic and Cobalt Soft, each light then dark.</summary>
+    /// <summary>The picker order is the eight ids left after P5-D4: Lumen, Fluent, Nordic and Cobalt, each light then dark.</summary>
     [Fact]
-    public void Catalog_OrderIsLumenFluentNordicCobaltSoft()
+    public void Catalog_OrderIsLumenFluentNordicCobalt()
     {
         string[] expected =
         [
             "lumen-light", "lumen-dark", "fluent-light", "fluent-dark",
-            "nordic-light", "nordic-dark", "cobalt-soft-light", "cobalt-soft-dark",
+            "nordic-light", "nordic-dark", "cobalt-light", "cobalt-dark",
         ];
 
         Assert.Equal(expected, ThemeCatalog.BuiltIn.Select(static descriptor => descriptor.Id).ToArray());
@@ -454,8 +454,8 @@ public sealed class ThemeCatalogTests
         "fluent-dark",
         "nordic-light",
         "nordic-dark",
-        "cobalt-soft-light",
-        "cobalt-soft-dark",
+        "cobalt-light",
+        "cobalt-dark",
     ];
 
     /// <summary>Every built-in theme id.</summary>

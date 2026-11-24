@@ -11,7 +11,7 @@ public sealed class AccentInkCssTests
 {
     private const string AccentInkColour = @"(?<![\w-])color:\s*var\(--hu-accent-ink\)";
 
-    /// <summary>The Task id's hash prefix in a Feed chip is accent ink: the raw primary was 4.1:1 on an unseen card in Cobalt Soft.</summary>
+    /// <summary>The Task id's hash prefix in a Feed chip is accent ink: the raw primary was 4.1:1 on an unseen card in Cobalt.</summary>
     [Fact]
     public void FeedSegmentsCss_TaskIdPrefix_IsAccentInk()
     {

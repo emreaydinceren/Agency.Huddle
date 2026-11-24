@@ -136,7 +136,7 @@ const SHOTS = [
 /** The two Themes, one light and one dark; each picture is taken in both, as <shot>--<theme>.png. */
 const THEMES = [
   { id: 'nordic-light', scheme: 'light' },
-  { id: 'cobalt-soft-dark', scheme: 'dark' },
+  { id: 'cobalt-dark', scheme: 'dark' },
 ];
 
 /** Writes the Theme into a lane's appearance.json and waits until a fresh page renders it. */

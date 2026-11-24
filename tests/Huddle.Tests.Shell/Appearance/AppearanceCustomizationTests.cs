@@ -195,6 +195,51 @@ public sealed class AppearanceCustomizationTests
         Assert.False(ReadFile(dataDir).ContainsKey("accentColor"));
     }
 
+    /// <summary>A file that chose the Themes once named Cobalt Soft keeps that choice under their new ids, in all three keys.</summary>
+    [Fact]
+    public void Migrate_CobaltSoft_BecomesCobalt()
+    {
+        using TempDataDir dataDir = new();
+
+        using AppearanceStore store = Open(dataDir, """{"theme":"cobalt-soft-dark","lightTheme":"cobalt-soft-light","darkTheme":"cobalt-soft-dark"}""");
+
+        Assert.Equal("cobalt-dark", store.Current.ThemeId);
+        Assert.Equal("cobalt-light", store.Current.LightThemeId);
+        Assert.Equal("cobalt-dark", store.Current.DarkThemeId);
+        Assert.Equal("cobalt-dark", ReadFile(dataDir)["theme"]?.GetValue<string>());
+    }
+
+    /// <summary>A Human's own accent for Cobalt Soft follows the Theme to its new id, whether or not that Theme is the one chosen.</summary>
+    /// <param name="chosen">The stored Theme choice.</param>
+    [Theory]
+    [InlineData("cobalt-soft-dark")]
+    [InlineData("nordic-light")]
+    public void Migrate_CobaltSoftCustomization_MovesToTheNewId(string chosen)
+    {
+        using TempDataDir dataDir = new();
+
+        using AppearanceStore store = Open(dataDir, $$$$"""{"customizations":{"cobalt-soft-dark":{"palette":{"primary":"#00b294"}}},"theme":"{{{{chosen}}}}"}""");
+
+        Assert.Equal("#00b294", store.Current.CustomizationFor("cobalt-dark")?.Palette["primary"]);
+        JsonObject file = ReadFile(dataDir);
+        Assert.Equal("#00b294", StoredPrimary(file, "cobalt-dark"));
+        Assert.Null(file["customizations"]?["cobalt-soft-dark"]);
+    }
+
+    /// <summary>A customization already stored under the new id is never overwritten by the one under the old id, which stays in the file.</summary>
+    [Fact]
+    public void Migrate_CobaltSoftCustomization_NeverReplacesOneUnderTheNewId()
+    {
+        using TempDataDir dataDir = new();
+
+        using AppearanceStore store = Open(
+            dataDir,
+            """{"customizations":{"cobalt-soft-dark":{"palette":{"primary":"#00b294"}},"cobalt-dark":{"palette":{"primary":"#3366cc"}}}}""");
+
+        Assert.Equal("#3366cc", store.Current.CustomizationFor("cobalt-dark")?.Palette["primary"]);
+        Assert.Equal("#00b294", StoredPrimary(ReadFile(dataDir), "cobalt-soft-dark"));
+    }
+
     /// <summary>The migrated file is a fixed point: opening it again changes nothing, so the rewrite happens once.</summary>
     [Fact]
     public void Migrate_IsWrittenOnce_AndASecondLoadChangesNothing()

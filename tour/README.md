@@ -23,7 +23,7 @@ scroll, no assistant needed.
 | --- | --- |
 | [walkthrough.md](walkthrough.md) | The same tour for people to read: one page, top to bottom |
 | [TOUR.md](TOUR.md) | The guide's script: the beats, what each picture shows, and the rules the assistant follows |
-| [screens/](screens/) | The screenshots, from Huddle's demo data, each in the light Theme (Nordic Light) and the dark one (Cobalt Soft Dark) |
+| [screens/](screens/) | The screenshots, from Huddle's demo data, each in the light Theme (Nordic Light) and the dark one (Cobalt Dark) |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | Point the assistant at `TOUR.md` |
 
 Want the full detail? The [User Guide](../docs/Huddle.UserGuide.md) and

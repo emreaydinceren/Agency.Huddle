@@ -11,7 +11,7 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 ## Pick a Theme
 
 **Settings > Appearance** offers four Theme sets, each in light and dark: **Lumen**,
-**Fluent**, **Nordic** and **Cobalt Soft**; out of the box they are Nordic Light and Cobalt Soft Dark. Choose one light and one dark Theme plus an accent colour. The
+**Fluent**, **Nordic** and **Cobalt**; out of the box they are Nordic Light and Cobalt Dark. Choose one light and one dark Theme plus an accent colour. The
 Top Bar button switches between them.
 
 ## See what you've spent

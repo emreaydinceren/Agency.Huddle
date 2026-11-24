@@ -1260,7 +1260,7 @@
     margin-right: 8px;
 }
 
-/* ---- surface=flat: Cobalt Soft --------------------------------------------------------------- */
+/* ---- surface=flat: Cobalt --------------------------------------------------------------- */
 :root:has([data-hu-surface="flat"]) .mud-chip.filter-chip:not(.is-set),
 :root:has([data-hu-surface="card"]) .mud-chip.filter-chip:not(.is-set) {
     border-style: solid;
@@ -1313,7 +1313,7 @@
 }
 
 /* ---- ids=mono: Fluent, Lumen, Nordic --------------------------------------------------------- */
-/* ids: a Task id in the mono face and quiet ink (Lumen, Fluent, Nordic); Cobalt Soft keeps the interface face at 600. */
+/* ids: a Task id in the mono face and quiet ink (Lumen, Fluent, Nordic); Cobalt keeps the interface face at 600. */
 :root:has([data-hu-ids="mono"]) .task-list-grid .task-list-id-cell,
 :root:has([data-hu-ids="mono"]) .task-card-id {
     font-family: var(--font-mono);
@@ -1321,7 +1321,7 @@
     color: var(--mud-palette-text-secondary);
 }
 
-/* ---- ids=plain: Cobalt Soft ------------------------------------------------------------------ */
+/* ---- ids=plain: Cobalt ------------------------------------------------------------------ */
 :root:has([data-hu-ids="plain"]) .task-list-grid .task-list-id-cell,
 :root:has([data-hu-ids="plain"]) .task-card-id {
     font-weight: 600;
@@ -1495,7 +1495,7 @@
    sees it. They sit after the base rules above because the :has() argument makes them more specific, and a Theme's
    palette variables or skin tokens decide every colour. */
 
-/* ---- labels=upper: Cobalt Soft, Nordic ------------------------------------------------------- */
+/* ---- labels=upper: Cobalt, Nordic ------------------------------------------------------- */
 
 :root:has([data-hu-labels="upper"]) .mud-table.task-list-grid .mud-table-head .mud-table-cell {
     font-size: var(--mud-typography-caption-size);

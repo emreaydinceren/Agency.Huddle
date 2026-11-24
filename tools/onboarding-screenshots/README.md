@@ -2,8 +2,8 @@
 
 `capture.js` takes the pictures in `onboarding/screens/` that `onboarding/START.md` shows when the
 person clicks for themselves. Each picture is the whole 1440 x 900 window, taken twice: in Nordic
-Light and in Cobalt Soft Dark, saved as `<shot>--nordic-light.png` and
-`<shot>--cobalt-soft-dark.png`.
+Light and in Cobalt Dark, saved as `<shot>--nordic-light.png` and
+`<shot>--cobalt-dark.png`.
 
 It needs two running lanes with Agents off (`Team__Acp__Enabled=false`), so nothing is spent:
 

@@ -27,8 +27,8 @@
     background-color: var(--hu-feed-day-rule);
 }
 
-/* ---- labels=upper: Cobalt Soft, Nordic ------------------------------------------------------- */
-/* Cobalt Soft and Nordic both declare labels: upper, so the day word is a small caps label. */
+/* ---- labels=upper: Cobalt, Nordic ------------------------------------------------------- */
+/* Cobalt and Nordic both declare labels: upper, so the day word is a small caps label. */
 :root:has([data-hu-labels="upper"]) .feed-day-word {
     text-transform: uppercase;
     letter-spacing: 0.05em;
