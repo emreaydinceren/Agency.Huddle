@@ -61,6 +61,22 @@ public sealed class FeedPresentationTests
         Assert.False(byAgent.OmitActor);
     }
 
+    /// <summary>A <c>task-needs-you</c> from an edit outside Huddle names no one, because an Agent also edits files with its own tools; a Helper keeps the Agent wording.</summary>
+    [Fact]
+    public void Of_TaskNeedsYou_OutsideHuddleNamesNoActorAndHelperReadsAsAgent()
+    {
+        FeedItem agent = Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-1", "T", "Growth", 1, 2), true);
+
+        FeedSummaryLine outside = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.OutsideHuddle, "Outside Huddle") });
+        FeedSummaryLine helper = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.Helper, "Tidy") });
+
+        Assert.Equal("T was moved to Needs you outside Huddle", Flatten(outside));
+        Assert.Equal("in Growth", outside.Context);
+        Assert.True(outside.OmitActor);
+        Assert.Equal("stopped to wait for your approval on T", Flatten(helper));
+        Assert.False(helper.OmitActor);
+    }
+
     /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>
     [Fact]
     public void Of_EachSourceType_ReadsAsTheSpecSentence()
@@ -259,6 +275,20 @@ public sealed class FeedPresentationTests
         Assert.Equal("Helpers", FeedSummary.NounOf(FeedSourceType.HelperPaused));
         Assert.Equal("/settings/helpers#helper-NeedsHuman", FeedTarget.HelperAddress("NeedsHuman"));
         Assert.Null(FeedSummary.TeamOf(paused.Payload));
+    }
+
+    /// <summary>A spend cap item targets its scope key as a SpendCap, opens the Feed's Needs you list and has no context word (Feed spec §13.3).</summary>
+    [Fact]
+    public void SpendCapReached_TargetsTheScope_AndOpensTheNeedsYouList()
+    {
+        FeedItem item = Item(FeedSourceType.SpendCapReached, new SpendCapReachedPayload("team:abc", "Growth", 5m, "Growth has spent 5.00 USD."), true);
+        using Agency.Huddle.Tests.Library.LibraryFileServiceFixture library = Agency.Huddle.Tests.Library.LibraryFileServiceFixture.Build();
+
+        FeedTarget target = FeedTarget.Of(item);
+
+        Assert.Equal(new FeedTarget(FeedTargetKind.SpendCap, "team:abc"), target);
+        Assert.Equal("/feed?category=needs-you", target.Address(library.Resolver));
+        Assert.Equal(string.Empty, FeedCardText.ContextWord(FeedTargetKind.SpendCap));
     }
 
     private static FeedItem Tidied(int tidied, int dropped, int folders, bool stopped = false, bool first = false) =>

@@ -111,6 +111,21 @@ public sealed class FeedItemRowTests
         Assert.Equal(LibraryLinkQuery.BuildPageUri(note), document.Find(".feed-chip-document a").GetAttribute("href"));
     }
 
+    /// <summary>A spend cap row, which names no reference chip, opens the Feed's Needs you list (Feed spec §13.3).</summary>
+    [Fact]
+    public async Task SpendCapRow_OpensTheNeedsYouList()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        await using MudBunitContext ctx = FeedTestData.NewContext(library);
+        NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        FeedItem cap = Item(FeedSourceType.SpendCapReached, new SpendCapReachedPayload("global", null, 5m, "Huddle has spent 5.00 USD."), notify: true, actor: FeedActor.Huddle) with { TargetKey = "global" };
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [cap]);
+
+        cut.Find(".feed-row").Click();
+
+        Assert.Equal("feed?category=needs-you", navigation.ToBaseRelativePath(navigation.Uri));
+    }
+
     /// <summary>The summary carries the three-line clamp class.</summary>
     [Fact]
     public async Task Summary_HasTheThreeLineClamp()

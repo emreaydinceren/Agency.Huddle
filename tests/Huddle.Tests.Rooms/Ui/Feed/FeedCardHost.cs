@@ -4,9 +4,11 @@ using Agency.Huddle.App.Data;
 using Agency.Huddle.App.DocHistory;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
+using Agency.Huddle.App.NeedsYou;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.Tests.Teams;
+using Agency.Huddle.Tests.Feed;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Acp.Tools;
 using Agency.Huddle.Tests.Helpers;
@@ -33,13 +35,18 @@ internal sealed class FeedCardHost : IDisposable
     private readonly LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
     private readonly TempDataDir helperDir = new();
     private readonly TempDataDir avatarDir = new();
+    private readonly TempDataDir capDir = new();
     private AvatarStore? avatars;
 
     private FeedCardHost(NeedsYouFixture needsYou)
     {
         this.NeedsYou = needsYou;
         this.Clock = new ManualTimeProvider(FeedTestData.Now, TimeZoneInfo.Utc);
-        this.tasks = new TaskToolHarness(this.Clock);
+        this.tasks = new TaskToolHarness(this.Clock, proof: new FixedProof(this));
+        this.TaskSource = new NeedsYouTaskSource(this.tasks.Store, new FixedProof(this), this.tasks.Events);
+        Microsoft.Extensions.Options.IOptions<TeamOptions> capOptions = this.capDir.Options();
+        this.CapStore = new NeedsYouCapStore(capOptions);
+        this.Caps = new NeedsYouCaps(this.CapStore, new ScopeIdStore(capOptions), new NeedsYouSpendStore(capOptions), new RoomSpendStore(capOptions), this.CapFeed);
         this.History = new DocHistoryStore(this.library.BoundOptions, NullLogger<DocHistoryStore>.Instance);
         Microsoft.Extensions.Options.IOptions<TeamOptions> helperOptions = this.helperDir.Options();
         this.HelperStatuses = new HelperStatusStore(helperOptions);
@@ -49,6 +56,28 @@ internal sealed class FeedCardHost : IDisposable
 
     /// <summary>The avatar store the card and its previews draw faces from; empty until a test saves an avatar.</summary>
     public AvatarStore Avatars => this.avatars ??= new AvatarStore(this.avatarDir.Options(), NullLogger<AvatarStore>.Instance);
+
+    /// <summary>The source whose <c>Changed</c> event a card with a Task decision block listens to, over the host's Tasks and Proof.</summary>
+    public NeedsYouTaskSource TaskSource { get; }
+
+    /// <summary>The spend cap questions, over temporary stores; <see cref="AskCap"/> opens one.</summary>
+    public NeedsYouCaps Caps { get; }
+
+    /// <summary>The cap rows <see cref="Caps"/> reads.</summary>
+    public NeedsYouCapStore CapStore { get; }
+
+    /// <summary>Receives what <see cref="Caps"/> posts and resolves; the Feed store is not fed from it.</summary>
+    public RecordingFeedPublisher CapFeed { get; } = new();
+
+    /// <summary>Opens a spend cap question, as a scope that spent its cap does: it is pending until answered.</summary>
+    /// <param name="scope">The scope key.</param>
+    /// <param name="cap">The cap in USD.</param>
+    public void AskCap(string scope = NeedsYouCaps.GlobalKey, decimal cap = 5m) =>
+        this.CapStore.Save(new CapRow(scope, cap, 0m, cap, true, false));
+
+    /// <summary>Makes every Task's Proof complete, for the card and for <see cref="Tasks"/>' service alike, so Accept is allowed.</summary>
+    public void CompleteProof() =>
+        this.Proof = new Proof([new ProofItem("Draft written", true, "Nova", "done in the Room", ProofItemSource.Process)]);
 
     /// <summary>The Team catalog the card's Team chip reads its avatar from; empty until a test sets <see cref="FakeTeamCatalog.Teams"/>.</summary>
     public FakeTeamCatalog Teams { get; } = new();
@@ -108,6 +137,8 @@ internal sealed class FeedCardHost : IDisposable
         ctx.Services.AddSingleton<IChatStore>(this.NeedsYou.Transcript);
         ctx.Services.AddSingleton(this.History);
         ctx.Services.AddSingleton<IProofSource>(new FixedProof(this));
+        ctx.Services.AddSingleton(this.TaskSource);
+        ctx.Services.AddSingleton(this.Caps);
         ctx.Services.AddSingleton<ITaskReferenceResolver>(this.tasks.Store);
         ctx.Services.AddSingleton(new HelperRegistry([this.Helper]));
         ctx.Services.AddSingleton(this.HelperStatuses);
@@ -137,7 +168,9 @@ internal sealed class FeedCardHost : IDisposable
             originRoomId: originRoomId,
             description: description ?? "Body",
             location: new TaskLocation("Growth", null, false),
-            changeLog: [TestTasks.Entry("2026-10-12T09:00:00Z", "Ada", "assignee: none → " + assignee)]) with { HumanGate = gated });
+            changeLog: status == TaskState.NeedsYou
+                ? [TestTasks.Entry("2026-10-12T09:00:00Z", "Ada", "assignee: none → " + assignee), TestTasks.Entry("2026-10-12T10:00:00Z", "Ada", "status: In Progress → Needs You")]
+                : [TestTasks.Entry("2026-10-12T09:00:00Z", "Ada", "assignee: none → " + assignee)]) with { HumanGate = gated });
 
     /// <summary>Posts a Feed item straight into the store.</summary>
     /// <param name="type">The source type.</param>
@@ -155,7 +188,9 @@ internal sealed class FeedCardHost : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        this.TaskSource.Dispose();
         this.tasks.Dispose();
+        this.capDir.Dispose();
         this.feed.Dispose();
         this.library.Dispose();
         this.helperDir.Dispose();

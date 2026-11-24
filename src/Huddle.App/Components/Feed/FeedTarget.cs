@@ -40,6 +40,7 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
             AgentsMdChangeSkippedPayload p => new(FeedTargetKind.Helper, p.HelperId),
             PairingRequestedPayload p => new(FeedTargetKind.Device, p.RequestId),
             AdminRequestedPayload p => new(FeedTargetKind.Device, p.RequestId),
+            SpendCapReachedPayload p => new(FeedTargetKind.SpendCap, p.Scope),
             DevicePairedPayload p => new(FeedTargetKind.Device, p.DeviceId),
             DeviceRevokedPayload p => new(FeedTargetKind.Device, p.DeviceId),
             _ => new(FeedTargetKind.None, string.Empty),
@@ -57,6 +58,9 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
 
     /// <summary>The address of Settings > Remote access, where every device item leads.</summary>
     public const string DevicesAddress = "/settings/remoteaccess";
+
+    /// <summary>The address of the Feed's Needs you list, where a spend cap question is answered.</summary>
+    public const string NeedsYouAddress = "/feed?category=needs-you";
 
     /// <summary>The address of a Helper's card on Settings > Helpers.</summary>
     /// <param name="helperId">The Helper's id, such as <c>NeedsHuman</c>.</param>
@@ -78,6 +82,7 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
         FeedTargetKind.Document => DocumentAddress(resolver, this.Id),
         FeedTargetKind.Helper => HelperAddress(this.Id),
         FeedTargetKind.Device => DevicesAddress,
+        FeedTargetKind.SpendCap => NeedsYouAddress,
         _ => null,
     };
 }

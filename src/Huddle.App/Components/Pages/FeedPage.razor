@@ -5,7 +5,8 @@
     Agent chip when one is set, and the Team select. Every filter is a query parameter (?category=, ?agent=, ?team=), so a Tab
     that remembers its URL remembers its filter, and choosing a filter navigates the Tab. The page pages by id ("Show more"), takes
     live items through the list's "New items" pill, re-reads the counts when items arrive or change, and marks the Tab seen two seconds
-    after it was shown. It is read-only: no dismiss, no accept, no reply.
+    after it was shown. The cards decide: an expanded ask holds its Task decision or spend cap question and a notice its Dismiss, so
+    Needs you draws every item as its own card; nothing here shows or sends message text.
 *@
 @implements IDisposable
 @using Agency.Huddle.App.Avatars
@@ -36,7 +37,7 @@
 
     <div class="feed-readonly">
         <MudIcon Icon="@Icons.Material.Outlined.Visibility" Size="Size.Small" />
-        <MudText Typo="Typo.caption" Class="feed-readonly-text"><strong>Read-only</strong> — the Feed never changes the work and never shows message text.</MudText>
+        <MudText Typo="Typo.caption" Class="feed-readonly-text">You can decide here. The Feed never shows message text.</MudText>
     </div>
 
     <div class="feed-filter-bar">
@@ -67,7 +68,7 @@
         <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
     }
 
-    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" TabSeenUpTo="this.tabSeenUpTo" />
+    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" />
 
     @if (this.Pager.HasMore)
     {

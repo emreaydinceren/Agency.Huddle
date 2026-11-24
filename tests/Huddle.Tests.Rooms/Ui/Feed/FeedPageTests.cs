@@ -104,7 +104,44 @@ public sealed partial class FeedPageTests
         Assert.Equal("What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.", Text(cut.Find(".page-header-subtitle")));
         Assert.Equal("Live", Text(cut.Find(".feed-live-chip")));
         Assert.Contains("status-chip-success", cut.Find(".feed-live-chip").ClassList);
-        Assert.Equal("Read-only — the Feed never changes the work and never shows message text.", Text(cut.Find(".feed-readonly-text")));
+        Assert.Equal("You can decide here. The Feed never shows message text.", Text(cut.Find(".feed-readonly-text")));
+    }
+
+    private static void PostThreeAsks(FeedCardHost host)
+    {
+        for (int i = 1; i <= 3; i++)
+        {
+            string id = "GRO-" + i;
+            _ = host.Post(FeedSourceType.TaskNeedsYou, id, new TaskNeedsYouPayload(id, "Draft " + id, "Growth", 1, 2), notify: true, minutesAgo: i);
+        }
+    }
+
+    /// <summary>The Needs you Category draws each of three neighbouring asks of one Agent as its own card, with no "and N more" (Feed spec §13.3).</summary>
+    [Fact]
+    public async Task NeedsYou_DrawsNoGroups()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        PostThreeAsks(host);
+        await using MudBunitContext ctx = NewContext(host);
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx, category: "needs-you");
+
+        Assert.Equal(3, CardIds(cut).Length);
+        Assert.Empty(cut.FindAll(".feed-card-more"));
+    }
+
+    /// <summary>The All Category still groups the same three asks into one card. True today: green on arrival.</summary>
+    [Fact]
+    public async Task All_StillGroupsNeighbouringItems()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        PostThreeAsks(host);
+        await using MudBunitContext ctx = NewContext(host);
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Single(CardIds(cut));
+        Assert.NotEmpty(cut.FindAll(".feed-card-more"));
     }
 
     /// <summary>The Category control has two segments, All and Needs you, and only Needs you carries its count.</summary>

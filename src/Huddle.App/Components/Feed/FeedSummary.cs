@@ -182,11 +182,12 @@ internal static class FeedSummary
 
     private static FeedSegment DeviceChip(string name) => new(FeedSegmentKind.Device, name);
 
-    /// <summary>The line of a Task waiting in Needs You (Feed spec §13.5): by the Human's own move, by Huddle at startup, or by an Agent as before.</summary>
+    /// <summary>The line of a Task waiting in Needs You (Feed spec §13.5): by the Human's own move, by Huddle at startup, by an edit outside Huddle (no name, since an Agent also edits files with its own tools), or by an Agent or Helper as before.</summary>
     private static FeedSummaryLine TaskNeedsYou(FeedActorKind actor, TaskNeedsYouPayload p) => actor switch
     {
         FeedActorKind.Human => new([Text("moved "), TaskChip(p.Id, p.Title), Text(" to Needs you")], InTeam(p.Team)),
         FeedActorKind.Huddle => new([TaskChip(p.Id, p.Title), Text(" is waiting for your approval")], InTeam(p.Team), OmitActor: true),
+        FeedActorKind.OutsideHuddle => new([TaskChip(p.Id, p.Title), Text(" was moved to Needs you outside Huddle")], InTeam(p.Team), OmitActor: true),
         _ => new([Text("stopped to wait for your approval on "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
     };
 

@@ -180,7 +180,7 @@ else
         }
     };
 
-    /// <summary>The address the row opens: the first reference chip of the lead's line, or <see langword="null"/> when it has none.</summary>
+    /// <summary>The address the row opens: the first reference chip of the lead's line, the Needs you list for a spend cap, or <see langword="null"/> when it has none.</summary>
     private string? TargetAddress()
     {
         FeedSegment? reference = this.Line.Segments.FirstOrDefault(static segment => segment.Kind is FeedSegmentKind.Task or FeedSegmentKind.Room or FeedSegmentKind.Document or FeedSegmentKind.Helper);
@@ -190,7 +190,7 @@ else
             FeedSegmentKind.Room => "/rooms/" + reference.TargetId,
             FeedSegmentKind.Document => FeedTarget.DocumentAddress(this.LibraryResolver, reference.TargetId),
             FeedSegmentKind.Helper => FeedTarget.HelperAddress(reference.TargetId ?? string.Empty),
-            _ => null,
+            _ => FeedTarget.Of(this.Group.Lead) is { Kind: FeedTargetKind.SpendCap } cap ? cap.Address(this.LibraryResolver) : null,
         };
     }
 

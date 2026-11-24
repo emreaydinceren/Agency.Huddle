@@ -1,6 +1,7 @@
 @*
     The read-only preview of a Task inside an expanded Feed card (Feed spec 6.13): the id and title, a property grid, the Proof items as
-    TaskProofList draws them but without the Ask buttons, and the Human gate's sentence. It reads the Task it is given and the Proof
+    TaskProofList draws them but without the Ask buttons, the Human gate's sentence (left out when HideGateSentence is set, because the
+    decision block prints it) and the Helper's line. It reads the Task it is given and the Proof
     from IProofSource when it is drawn, and writes nothing.
 *@
 @using Agency.Huddle.App.Avatars
@@ -88,10 +89,13 @@
     }
     @if (this.Item.IsGated)
     {
-        <div class="feed-preview-footer">
-            <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" />
-            <span>@this.GateSentence</span>
-        </div>
+        @if (!this.HideGateSentence)
+        {
+            <div class="feed-preview-footer">
+                <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" />
+                <span>@this.GateSentence</span>
+            </div>
+        }
         @if (this.HelperLine is { } helperLine)
         {
             <div class="feed-preview-footer feed-preview-helper-line">
@@ -109,6 +113,10 @@
     /// <summary>The Task to preview. A Task that no longer exists is not previewed: the card says it was deleted.</summary>
     [Parameter, EditorRequired]
     public required TaskItem Item { get; set; }
+
+    /// <summary>True while the card draws the Task decision block, which prints the gate sentence itself, so the preview leaves it out.</summary>
+    [Parameter]
+    public bool HideGateSentence { get; set; }
 
     private bool Overdue => TaskDates.IsOverdue(this.Item, this.Clock);
 

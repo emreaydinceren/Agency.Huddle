@@ -76,6 +76,10 @@
     [Parameter]
     public long TabSeenUpTo { get; set; }
 
+    /// <summary>Whether neighbouring items are drawn as one group. When false every item is its own group.</summary>
+    [Parameter]
+    public bool Grouped { get; set; } = true;
+
     private string PillText => this.pending.Count == 1 ? "↑ 1 new item" : $"↑ {this.pending.Count} new items";
 
     /// <summary>Starts the one minute timer that redraws the ages and the waiting minutes of every card, when the list draws cards.</summary>
@@ -216,9 +220,13 @@
         [
             .. all
                 .GroupBy(item => FeedTime.DayOf(item.At, zone))
-                .Select(day => new Day(day.Key, FeedTime.DayHeading(now, day.First().At, zone), FeedGrouping.Group([.. day], zone))),
+                .Select(day => new Day(day.Key, FeedTime.DayHeading(now, day.First().At, zone), this.GroupsOf([.. day], zone))),
         ];
     }
+
+    /// <summary>One group for each run of neighbouring items that read as one, or one group per item when the list is not <see cref="Grouped"/>.</summary>
+    private IReadOnlyList<FeedGroup> GroupsOf(IReadOnlyList<FeedItem> items, TimeZoneInfo zone) =>
+        this.Grouped ? FeedGrouping.Group(items, zone) : [.. items.Select(static item => new FeedGroup([item]))];
 
     private sealed record Day(DateOnly Key, FeedDayHeading Heading, IReadOnlyList<FeedGroup> Groups);
 }

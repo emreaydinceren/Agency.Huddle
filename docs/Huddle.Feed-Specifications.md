@@ -1044,12 +1044,14 @@ Every Notification must have an ending. Each source type that is ever posted wit
 
 | Shown when | Draws |
 | --- | --- |
-| The item is an unresolved Notification about a Task and the Task, read now, satisfies `TaskQuery.WaitsOnHuman` (the rule behind today's **Review in Needs you**) | `TaskDecisionCard` with the Task and its Proof from `IProofSource` |
+| The item is an unresolved Notification about a Task and the Task, read now, is not Closed and satisfies `TaskQuery.WaitsOnHuman` (the rule behind today's **Review in Needs you**) | `TaskDecisionCard` with the Task and its Proof from `IProofSource` |
 | The item is an unresolved `spend-cap-reached` and `NeedsYouCaps.Pending` holds its scope key | `NeedsYouCapAskCard` for that key |
 | The item is an unresolved notice | A **Dismiss** button (Quiet) in the buttons row, sending the existing `Dismiss(id)` |
 
 - **Review in Needs you** goes. **Open Task** stays the filled button, except while a decision block is drawn, when it is
   outlined: the block's own button is the one primary.
+- While the Task block is drawn, the preview leaves out its gate sentence, which the block already says (owner, 2026-11-23).
+  The Proof list and the Helper's line stay.
 - **Fresh data.** While a block is drawn the card subscribes to `NeedsYouTaskSource.Changed` (a Task) or
   `NeedsYouCaps.Changed` (a cap) through `RendererDispatch`, reads again on each, and unsubscribes when it collapses or is
   disposed. `OnReload` of `TaskDecisionCard` reads the Task again. A decision made elsewhere removes the block.
@@ -1078,6 +1080,7 @@ Every Notification must have an ending. Each source type that is ever posted wit
 | Read-only note, replaced | `You can decide here. The Feed never shows message text.` |
 | `task-needs-you`, actor the Human | `You moved {Task} to Needs you` · `in <Team>` |
 | `task-needs-you`, actor Huddle (startup) | `{Task} is waiting for your approval` · `in <Team>` |
+| `task-needs-you`, moved outside Huddle | `{Task} was moved to Needs you outside Huddle` · `in <Team>`. No name: an Agent also edits files with its own tools (owner, 2026-11-23) |
 | Notice, status line | unchanged per source type; after dismissal `… · done <hh:mm>` |
 | Notice button | `Dismiss` |
 | Sidebar card heading | `Rooms waiting on you` |
