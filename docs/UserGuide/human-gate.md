@@ -97,7 +97,8 @@ in chat: you accept in Needs you, and the Action happens after that.
 Gated Tasks waiting for you are in the [Feed](../Huddle.UserGuide.md#feed), under **Needs you**. Expand a
 Task's card to see its **decision card**:
 
-- the chip **Your decision**, and "All Proof is in." (or "3 of 4 Proof items are in.");
+- the chip **Your decision**, and "All Proof is in." (or "3 of 4 Proof items are in.", or
+  "No Proof is needed." when the Task lists none);
 - what Accept will do, and the trail: "Drafted by Miriam · Checked by Ruth · Tracked
   as RSH-208";
 - **Request changes** and **Accept**, and a **More decisions** menu holding **Decline**.

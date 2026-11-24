@@ -209,4 +209,148 @@ public sealed class AcceptanceTests
 
         Assert.Equal(AcceptanceState.Stale, Acceptance.Of(task).State);
     }
+
+    /// <summary>
+    /// A log with no move into or out of Needs You (a file edited while Huddle was off gets only the bare outside-edit entry) has no boundary,
+    /// so an accepted entry in it counts: Accept must never refuse the entry it has itself just appended.
+    /// </summary>
+    [Fact]
+    public void Of_NoMoveIntoNeedsYouLogged_AcceptedEntryIsValid()
+    {
+        TaskItem draft = NeedsYouTask();
+        TaskItem task = draft with
+        {
+            ChangeLog =
+            [
+                TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", "created"),
+                TestTasks.Entry("2026-10-01T10:00:00Z", "Emre", "edited outside Huddle"),
+                AcceptedFor(draft),
+            ],
+        };
+
+        AcceptanceInfo info = Acceptance.Of(task);
+
+        Assert.Equal(AcceptanceState.Valid, info.State);
+        Assert.Equal("Emre", info.By);
+    }
+
+    /// <summary>With no boundary logged, an accepted entry for other content is Stale, not None.</summary>
+    [Fact]
+    public void Of_NoMoveLogged_AcceptedEntryForOtherContent_IsStale()
+    {
+        TaskItem task = NeedsYouTask(
+            TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", "created"),
+            TestTasks.Entry("2026-10-02T09:00:00Z", "Emre", "accepted 000000000000"));
+
+        Assert.Equal(AcceptanceState.Stale, Acceptance.Of(task).State);
+    }
+
+    /// <summary>The refused-outside-edit rule still voids an acceptance when the log holds no move into Needs You.</summary>
+    [Fact]
+    public void Of_NoMoveLogged_RefusedAfterAccepted_IsNone()
+    {
+        TaskItem draft = NeedsYouTask();
+        TaskItem task = draft with
+        {
+            ChangeLog =
+            [
+                TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", "created"),
+                AcceptedFor(draft),
+                TestTasks.Entry("2026-10-03T09:00:00Z", "Huddle", Acceptance.RefusedPrefix + "only Emre can accept GRO-1, in Huddle."),
+            ],
+        };
+
+        Assert.Equal(AcceptanceState.None, Acceptance.Of(task).State);
+    }
+
+    /// <summary>An acceptance followed by a move out of Needs You is void, though the Task is back in Needs You through an edit that logged no move (spec §6.4).</summary>
+    [Fact]
+    public void Of_AcceptedThenMovedOut_ThenOutsideEdit_IsNone()
+    {
+        TaskItem draft = NeedsYouTask();
+        TaskItem task = draft with
+        {
+            ChangeLog =
+            [
+                TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", EnteredNeedsYou),
+                AcceptedFor(draft),
+                TestTasks.Entry("2026-10-03T09:00:00Z", "Ada", "status: Needs You → In Progress"),
+                TestTasks.Entry("2026-10-04T09:00:00Z", "Emre", "edited outside Huddle"),
+            ],
+        };
+
+        Assert.Equal(AcceptanceState.None, Acceptance.Of(task).State);
+    }
+
+    /// <summary>The same log without the entry into Needs You is void too: the move out alone is a boundary.</summary>
+    [Fact]
+    public void Of_AcceptedThenMovedOut_NoEntryLogged_IsNone()
+    {
+        TaskItem draft = NeedsYouTask();
+        TaskItem task = draft with
+        {
+            ChangeLog =
+            [
+                AcceptedFor(draft),
+                TestTasks.Entry("2026-10-03T09:00:00Z", "Ada", "status: Needs You → In Progress"),
+                TestTasks.Entry("2026-10-04T09:00:00Z", "Emre", "edited outside Huddle"),
+            ],
+        };
+
+        Assert.Equal(AcceptanceState.None, Acceptance.Of(task).State);
+    }
+
+    /// <summary>A move out written as an outside edit, among other parts, is recognised as a move out.</summary>
+    [Fact]
+    public void Of_AcceptedThenMovedOutByOutsideEditPart_IsNone()
+    {
+        TaskItem draft = NeedsYouTask();
+        TaskItem task = draft with
+        {
+            ChangeLog =
+            [
+                AcceptedFor(draft),
+                TestTasks.Entry("2026-10-03T09:00:00Z", "Emre", "edited outside Huddle: title changed; status: Needs You → Review"),
+            ],
+        };
+
+        Assert.Equal(AcceptanceState.None, Acceptance.Of(task).State);
+    }
+
+    /// <summary>An acceptance logged after the latest move out counts, when nothing moved the Task into Needs You in between.</summary>
+    [Fact]
+    public void Of_AcceptedAfterMoveOut_IsValid()
+    {
+        TaskItem draft = NeedsYouTask();
+        TaskItem task = draft with
+        {
+            ChangeLog =
+            [
+                TestTasks.Entry("2026-10-03T09:00:00Z", "Ada", "status: Needs You → In Progress"),
+                TestTasks.Entry("2026-10-04T09:00:00Z", "Emre", "edited outside Huddle"),
+                AcceptedFor(draft),
+            ],
+        };
+
+        Assert.Equal(AcceptanceState.Valid, Acceptance.Of(task).State);
+    }
+
+    /// <summary>The Human sees "accepted" for an accepted entry: the hash is the file's business, not the reader's.</summary>
+    [Fact]
+    public void Display_AcceptedEntry_ShowsAcceptedWithoutTheHash()
+    {
+        Assert.Equal("accepted", Acceptance.Display("accepted 8c33e45542d5"));
+    }
+
+    /// <summary>Any other summary, including one that only looks like an accepted entry, is shown as it is.</summary>
+    /// <param name="summary">The Change log summary.</param>
+    [Theory]
+    [InlineData("status: Needs You → Done")]
+    [InlineData("accepted by the board")]
+    [InlineData("accepted 8c33e45542dz")]
+    [InlineData("accepted 8c33e45542d")]
+    public void Display_OtherSummary_IsUnchanged(string summary)
+    {
+        Assert.Equal(summary, Acceptance.Display(summary));
+    }
 }

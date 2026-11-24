@@ -42,7 +42,7 @@
                 </span>
             </MudTooltip>
         </div>
-        <div class="feed-card-main" role="button" tabindex="0" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle" @onkeydown="this.OnBodyKeyDown">
+        <div class="feed-card-main" role="button" tabindex="0" @ref="this.main" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle" @onkeydown="this.OnBodyKeyDown">
             <div class="feed-card-summary feed-clamp-3">
                 @if (!this.Line.OmitActor)
                 {
@@ -140,7 +140,7 @@
             @switch (this.target.Kind)
             {
                 case FeedTargetKind.Task when this.task is { } found:
-                    <FeedTaskPreview Item="found" HideGateSentence="@(this.decisionProof is not null)" />
+                    <FeedTaskPreview Item="found" HideGateSentence="@(this.decisionProof is not null || this.acceptedResult is not null)" />
                     break;
                 case FeedTargetKind.Task:
                     <div class="feed-preview feed-preview-deleted">This Task was deleted</div>
@@ -161,13 +161,21 @@
                 <div class="feed-wake-note">@noted.Waiting no longer has this Task. It is now assigned to @noteName, so Wake starts @noteName.</div>
             }
 
-            @if (this.decisionProof is not null || this.capAsk is not null)
+            @if (this.decisionProof is not null || this.capAsk is not null || this.acceptedResult is not null)
             {
                 @* Escape pressed to close the block's own menu or dialog must not reach the list, which collapses the card on Escape. *@
                 <div class="feed-card-decision" @onkeydown:stopPropagation="true">
                     @if (this.decisionProof is { } proof && this.task is { } waiting)
                     {
-                        <TaskDecisionCard Task="waiting" Proof="proof" OnReload="this.Refresh" />
+                        <TaskDecisionCard Task="waiting" Proof="proof" OnReload="this.Refresh" OnDecided="this.OnDecidedHere" />
+                    }
+                    else if (this.acceptedResult is { } result)
+                    {
+                        @* The result of the Human's Accept takes the place of the buttons, so what follows moves as little as possible. *@
+                        <div class="feed-card-result" role="status">
+                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Class="feed-card-result-icon" />
+                            <span>@result</span>
+                        </div>
                     }
                     else if (this.capAsk is { } ask)
                     {
@@ -216,6 +224,9 @@
     private NeedsYouCaps? caps;
     private bool listeningToTasks;
     private bool listeningToCaps;
+    private string? acceptedResult;
+    private bool focusAfterRender;
+    private ElementReference main;
 
     /// <summary>The item, or the neighbouring items, this card draws. The first item leads the card.</summary>
     [Parameter, EditorRequired]
@@ -405,8 +416,15 @@
         this.task = this.target.Kind == FeedTargetKind.Task && TaskId.TryParse(this.target.Id, out TaskId id) ? this.Store.Get(id) : null;
         this.decisionProof = null;
         this.capAsk = null;
-        if (!this.Expanded || this.Lead is not { Notify: true, ResolvedAt: null })
+        this.acceptedResult = null;
+        if (!this.Expanded)
         {
+            return;
+        }
+
+        if (this.Lead is not { Notify: true, ResolvedAt: null })
+        {
+            this.ReadAcceptedResult();
             return;
         }
 
@@ -415,10 +433,46 @@
         {
             this.decisionProof = proofs.For(open);
         }
+        else if (this.task is not null)
+        {
+            this.ReadAcceptedResult();
+        }
         else if (this.Lead.Payload is SpendCapReachedPayload cap && this.caps is not null)
         {
             this.capAsk = this.caps.Pending.FirstOrDefault(ask => string.Equals(ask.Scope, cap.Scope, StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>
+    /// Reads what the Human's Accept did, from the Task's log, for the card of a Task that needed the Human. It is the log that is read, so the
+    /// line shows when the card is opened later too.
+    /// </summary>
+    private void ReadAcceptedResult()
+    {
+        if (this.Lead.SourceType == FeedSourceType.TaskNeedsYou && this.task is { IsGated: true } gated)
+        {
+            this.acceptedResult = HumanGateCopy.AcceptedResult(gated, this.Clock);
+        }
+    }
+
+    /// <summary>A decision was saved in the card's block: the card redraws without it, then moves focus to its own row, which is still there.</summary>
+    /// <param name="decision">The decision, which the focus does not depend on.</param>
+    private void OnDecidedHere(TaskDecision decision)
+    {
+        this.focusAfterRender = true;
+        this.Refresh();
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!this.focusAfterRender || this.disposed)
+        {
+            return;
+        }
+
+        this.focusAfterRender = false;
+        await BrowserCall.FocusAsync(this.main);
     }
 
     /// <summary>Listens to the one source the drawn block needs, and to no other. Safe to call at any time: it only moves the subscription to match.</summary>

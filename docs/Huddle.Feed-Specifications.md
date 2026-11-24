@@ -789,6 +789,22 @@ opens from the expanded card's Open button and from each chip.
    The preview is read when the card expands, from `TaskStore`, `ChatService` and
    `DocHistoryStore`. A target that is gone shows "This Task was deleted" (or Room, or document)
    and keeps only the Feed part below.
+
+   The gate sentence is in the tense of what happened. A gated Task the Human accepted straight
+   into Done reads "You accepted this <moment>."; an accepted Task that carries an Action reads
+   the Accepted-with-Action sentence; a Done or closed Task has no gate sentence; otherwise it is
+   the first line (with "No Proof is needed." when the Task has no Proof items) followed by what
+   Accepting would do. All of it is derived from the Task's Change log (`HumanGateCopy.AcceptedResult`),
+   so it is the same when the card is opened later.
+
+   **The result line.** On the card of a `task-needs-you` item, once the Task no longer waits on the
+   Human because of an Accept, a line with a check icon and `role="status"` takes the decision
+   block's place, between the preview and "In the Feed", and the preview leaves its own gate
+   sentence out so it is said once. Other items about the same Task show the sentence in the
+   preview instead. After a decision made in the block (Accept, Request changes or Decline), when
+   the block leaves, focus moves to the card's own row (`feed-card-main`, without scrolling), so a
+   keyboard user is not dropped to the top of the page. It does not move on the first render, and
+   does nothing when the card is already gone.
 3. **"In the Feed"**, a caption, then up to 5 compact `FeedItemRow`s, newest first, from
    `FeedStore.Related`: items about the same target, and for a Task also items about its origin
    Room and the Library files it links (attachments, ADR-0053). The card's own item is left out,

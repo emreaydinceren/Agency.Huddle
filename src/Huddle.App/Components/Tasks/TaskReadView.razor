@@ -33,7 +33,7 @@
 @inject ILibraryReferenceResolver LibraryResolver
 @inject IProofSource ProofSource
 
-<div class="task-read-view">
+<div class="task-read-view" tabindex="-1" @ref="this.root">
 @if (this.deleted)
 {
     <Notice Severity="NoticeLevel.Warning" Class="task-detail-deleted">This Task was deleted</Notice>
@@ -255,7 +255,7 @@ else if (this.loaded is { } task)
 
     @if (task.IsGated && task.Status == TaskState.NeedsYou)
     {
-        <TaskDecisionCard Task="@task" Proof="@this.proof" Blocked="false" OnReload="this.OnDecisionReload" />
+        <TaskDecisionCard Task="@task" Proof="@this.proof" Blocked="false" OnReload="this.OnDecisionReload" OnDecided="this.OnDecided" />
     }
 
     @* T15g: the Timeline with its comment box (T15h), and the footer meta, as TaskDetail ends. *@
@@ -281,6 +281,8 @@ else if (this.loaded is { } task)
     private string? originRoomName;
     private TaskActionsMenu? actionsMenu;
     private bool disposed;
+    private bool focusAfterRender;
+    private ElementReference root;
     private TaskId? shownId;
 
     /// <summary>The Task to show. The host keys this component on the id, so it loads once, as <see cref="TaskDetail"/> does.</summary>
@@ -388,6 +390,25 @@ else if (this.loaded is { } task)
     private void OnDecisionReload()
     {
         this.Refresh();
+    }
+
+    /// <summary>A decision was saved: the decision card is about to leave, so focus moves to the view itself once it has redrawn.</summary>
+    /// <param name="decision">The decision, which the focus does not depend on.</param>
+    private void OnDecided(TaskDecision decision)
+    {
+        this.focusAfterRender = true;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!this.focusAfterRender || this.disposed)
+        {
+            return;
+        }
+
+        this.focusAfterRender = false;
+        await BrowserCall.FocusAsync(this.root);
     }
 
     /// <summary>The tooltip and accessible name of Edit.</summary>

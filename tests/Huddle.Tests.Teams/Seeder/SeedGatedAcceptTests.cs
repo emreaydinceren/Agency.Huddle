@@ -63,4 +63,50 @@ public sealed class SeedGatedAcceptTests
 
         Assert.True(checkedTasks >= 3, $"Expected at least the three seeded gated Needs You Tasks, saw {checkedTasks}.");
     }
+
+    /// <summary>
+    /// SEED-INV-16: a seeded Task that leaves the Team once accepted names that Action (spec §1.1), with the <c>action set</c> entry the app writes,
+    /// placed before the move into Needs You. Accepting it leaves it in Needs You with a valid acceptance, for its assignee to carry out.
+    /// </summary>
+    [Fact]
+    public async Task SeededTasksThatLeaveTheTeam_NameTheirAction_AndStayInNeedsYouAfterAccept()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Dictionary<string, string> expected = new(StringComparer.Ordinal)
+        {
+            ["GROW-0017"] = "Publish the pricing page",
+            ["SUPP-0012"] = "Email the apology to the 212 affected customers",
+        };
+        int seen = 0;
+        foreach (IScenario scenario in ScenarioCatalog.All)
+        {
+            using SeededFolder seed = await SeededFolder.CreateAsync(scenario.Name, ct);
+            var options = seed.Options();
+            using PersonaStore personas = new(new AgentPaths(options), new PersonaModelStore(options), new PersonaEffortStore(options), new PersonaWorkModeStore(options), NullLogger<PersonaStore>.Instance);
+            using TaskStore store = new(options, personas, TimeProvider.System, NullLogger<TaskStore>.Instance);
+            TaskService service = new(store, new TaskIdAllocator(options), new TaskEvents(), personas, new EmptySprintCatalog(), options, TimeProvider.System, NullLogger<TaskService>.Instance, proof: new FixedProofSource(FixedProofSource.Complete));
+            foreach ((string id, string action) in expected)
+            {
+                if (!TaskId.TryParse(id, out TaskId taskId) || store.Get(taskId) is not { } task)
+                {
+                    continue;
+                }
+
+                List<string> log = [.. task.ChangeLog.Select(static entry => entry.Summary)];
+                int set = log.IndexOf("action set: " + action);
+                Assert.Equal(action, task.Action);
+                Assert.True(set >= 0 && set < log.IndexOf("status: In Progress → Needs You"), $"{id} must log 'action set: {action}' before its move into Needs You.");
+
+                TaskResult result = service.Decide(taskId, TaskDecision.Accept, null, task.Version, TaskActors.Human(options.Value));
+
+                Assert.IsType<TaskResult.Saved>(result);
+                TaskItem after = Assert.IsType<TaskItem>(store.Get(taskId));
+                Assert.Equal(TaskState.NeedsYou, after.Status);
+                Assert.Equal(AcceptanceState.Valid, Acceptance.Of(after).State);
+                seen++;
+            }
+        }
+
+        Assert.Equal(expected.Count, seen);
+    }
 }

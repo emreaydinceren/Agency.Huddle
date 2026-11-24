@@ -315,10 +315,12 @@ internal static class SoftwareCoTasks
             Status = "Needs You", Priority = "High", Creator = "Owen", Assignee = "Maya",
             Tags = ["pricing", "launch"], DueOffset = 2, CreatedDaysAgo = 6, LastTouchedDaysAgo = 1,
             HumanGate = true,
+            Action = "Publish the pricing page",
             ExtraEvents =
             [
                 new("Maya", "status: To Do → In Progress"),
                 new("Maya", "human gate on (reason: Publishes the new prices to the public site)"),
+                new("Maya", "action set: Publish the pricing page"),
                 new("Maya", "status: In Progress → Needs You"),
             ],
             Body = "The copy, the comparison table and the legal check are done. Publishing puts the three tiers and their prices live, so Maya waits for the Human's answer.",
@@ -412,10 +414,12 @@ internal static class SoftwareCoTasks
             Tags = ["incident", "customer-facing"], DueOffset = 1, CreatedDaysAgo = 3, LastTouchedDaysAgo = 1,
             OriginRoom = SoftwareCoRooms.IncidentWarRoom,
             HumanGate = true,
+            Action = "Email the apology to the 212 affected customers",
             ExtraEvents =
             [
                 new("Dana", "status: To Do → In Progress"),
                 new("Dana", "human gate on (reason: Emails every customer hit by the incident)"),
+                new("Dana", "action set: Email the apology to the 212 affected customers"),
                 new("Dana", "status: In Progress → Needs You"),
             ],
             Body = "The wording follows the escalation guide. The email goes to 212 customers, so Dana will not send it without the Human's approval.",

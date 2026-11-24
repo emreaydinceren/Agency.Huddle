@@ -82,7 +82,7 @@
     private string AssigneeName => string.IsNullOrWhiteSpace(this.Task.Assignee) ? HumanGateCopy.UnassignedAssignee : this.Task.Assignee;
 
     /// <summary>The first line of the card.</summary>
-    private string FirstLine => this.Proof.IsComplete ? HumanGateCopy.AllProofIn : HumanGateCopy.ProofProgress(this.Proof.MetCount, this.Proof.Total);
+    private string FirstLine => HumanGateCopy.ProofFirstLine(this.Proof);
 
     /// <summary>The locked notice, naming the first open item.</summary>
     private string LockedText

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace Agency.Huddle.App.Components.Shared;
@@ -6,7 +7,8 @@ namespace Agency.Huddle.App.Components.Shared;
 /// Runs a JavaScript interop call that has nothing left to do when the circuit is already gone (a closed
 /// tab, a reconnect that failed), so a component stops repeating the same empty
 /// <see cref="JSDisconnectedException"/> catch. Only that exception is absorbed; a
-/// <see cref="JSException"/> or anything else still reaches the caller. The overloads that take a <see cref="JsModule"/>
+/// <see cref="JSException"/> or anything else still reaches the caller (<see cref="FocusAsync"/> alone also drops a
+/// <see cref="JSException"/>, for an element a later render removed). The overloads that take a <see cref="JsModule"/>
 /// also absorb a <see cref="DotNetObjectReference{TValue}"/> argument disposed before the call (<see cref="IsGone"/>).
 /// </summary>
 internal static class BrowserCall
@@ -258,6 +260,27 @@ internal static class BrowserCall
         catch (Exception ex) when (BrowserCall.IsGone(ex))
         {
             return (false, default);
+        }
+    }
+
+    /// <summary>
+    /// Moves keyboard focus to <paramref name="element"/> without scrolling it into view, for a host whose focused control has just left the
+    /// page. Does nothing when the circuit is already gone or the element is no longer in the page (the render that asked for this replaced it).
+    /// </summary>
+    /// <param name="element">The element to focus; it needs a <c>tabindex</c> if it is not a control.</param>
+    internal static async ValueTask FocusAsync(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync(preventScroll: true);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone: nobody is left to read the focus.
+        }
+        catch (JSException)
+        {
+            // The element was removed by a later render; there is nothing to focus.
         }
     }
 

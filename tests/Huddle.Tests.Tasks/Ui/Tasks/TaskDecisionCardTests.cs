@@ -160,6 +160,17 @@ public sealed class TaskDecisionCardTests
         Assert.Equal("All Proof is in.", cut.Find(".task-decision-first-line").TextContent.Trim());
     }
 
+    /// <summary>A Task whose Proof asks for nothing says so; it does not claim that "All Proof is in.".</summary>
+    [Fact]
+    public async Task FirstLine_NoProofItems_SaysNoProofIsNeeded()
+    {
+        using TaskToolHarness harness = new(proof: new CompleteProofSource());
+        await using MudBunitContext ctx = new();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx, harness, Display(), Proof.Empty);
+
+        Assert.Equal("No Proof is needed.", cut.Find(".task-decision-first-line").TextContent.Trim());
+    }
+
     /// <summary>The Accept sentence names what Accept does: with no Action it marks the Task Done; with an Action it lets the assignee carry it out.</summary>
     /// <param name="action">The Action, or <see langword="null"/>.</param>
     /// <param name="expected">The sentence.</param>

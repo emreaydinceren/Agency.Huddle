@@ -388,6 +388,19 @@
     margin-top: 12px;
 }
 
+/* What the Human's Accept did, in the decision block's place: a check mark and one sentence, in the Task preview's footer size. */
+.feed-card-result {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--mud-typography-body2-size);
+}
+
+.feed-card-result ::deep .feed-card-result-icon {
+    flex: none;
+    color: var(--mud-palette-success);
+}
+
 .feed-card-buttons {
     display: flex;
     flex-wrap: wrap;

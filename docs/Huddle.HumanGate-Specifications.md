@@ -257,9 +257,20 @@ acceptance (§6.5) because a new entry is needed.
 ### 6.5 Acceptance
 
 An acceptance is **valid** when the Task is in Needs You and the latest `accepted <hash>` Change
-log entry after the Task's latest move into Needs You carries the hash of the Task's current
-title, Action and description. `Acceptance.Of(TaskItem)` is pure and returns
+log entry after the Task's latest logged move into **or out of** Needs You carries the hash of
+the Task's current title, Action and description. `Acceptance.Of(TaskItem)` is pure and returns
 `None`, `Valid(at, by)` or `Stale(at, by)`.
+
+A log with neither kind of move counts any `accepted <hash>` entry, and an `outside edit refused`
+entry after the latest accepted one still cancels it. A move out is recognised the way a move in
+is: a `status: Needs You → <state>` entry, or such a part of an `edited outside Huddle: ...`
+entry (parts joined by "; "). The reason: a Task can reach Needs You through a file edit that
+logged only `edited outside Huddle` (or nothing about the status), and requiring a logged move in
+refused the Human's Accept with no way forward. A move out still ends an earlier acceptance, so
+an Accept does not survive the Task leaving and coming back.
+
+The Timeline shows an `accepted <hash>` entry as "accepted": the hash is for the file and the
+Agents' tools, not for the Human (`Acceptance.Display`).
 
 An edit to the title, Action or description of an accepted Task is allowed, makes the acceptance
 `Stale`, and puts the Task back on the Needs You list. The Human sees "Changed since you accepted
@@ -314,7 +325,9 @@ entries first, each as a `TaskDecisionCard`, then the Room entries in the existi
 - **Can move to Done** with a chip "<Human> only" and a lock.
 - Explanation: for no Action, "Agents draft, check and track: you decide. Accepting marks it
   Done; nothing is sent or published. Done also needs the team's Proof to be complete." For an
-  Action, the second sentence is "Accepting lets <assignee> <action>."
+  Action, the second sentence is "Accepting lets <assignee> <action>.", with the Action's first
+  letter lower-cased when its second letter is lower case ("Publish the page" reads "publish the
+  page"; "API key" keeps its capitals).
 
 **Proof checklist** (`TaskProofList.razor`), on every Task with a non-empty Definition of Done:
 one row per item with a tick or an open circle, the label, the owner and the detail. On an open
@@ -325,7 +338,9 @@ On an ordinary Task the heading reads "Definition of Done (for information)".
 **Decision card** (`TaskDecisionCard.razor`, mockup 2), on a gated Task in Review or Needs You:
 
 - Header chip "Your decision".
-- The first line: "<n> of <total> Proof items are in." or "All Proof is in."
+- The first line: "No Proof is needed." when the Task has no Proof items, "<n> of <total> Proof
+  items are in." or "All Proof is in." (`HumanGateCopy.ProofFirstLine`; the Feed card's Task
+  preview uses the same line).
 - The Accept sentence from the Human gate section.
 - When Proof is incomplete, a locked notice: "Proof 3/4 — citation check still open (Ruth, 19 of
   23 in #RSH-209). Accept unlocks when it's in."
@@ -391,6 +406,9 @@ hands the retro role, so repeated reasons can become a proposed process change.
 | Decision card | `Your decision` · `Request changes` · `Accept` · `Decline` |
 | Locked notice | `Proof <m>/<n> — <label> still open (<owner>, <detail>). Accept unlocks when it's in.` |
 | Stale | `Changed since you accepted it.` |
+| No Proof items | `No Proof is needed.` (first line of the card and of the Feed preview) |
+| After an Accept (Feed card) | `You accepted this <moment>.` for a Task accepted straight into Done; with an Action, the Accepted-with-Action sentence |
+| Timeline | `accepted` (the hash is not shown) |
 | Ask button | `Ask <owner>` (the button's accessible name adds `for <label>`) |
 | Card row | `Waiting on you · Proof <m>/<n>` |
 
@@ -412,7 +430,7 @@ Functional tests with the real `TaskService`, `TaskStore` on a temp folder and a
 | `ProcessDocument` | The section parses; bad bullets become Unreadable; CRLF and LF; absent section is empty |
 | `HumanGateRules` | H-1 to H-5 for Human and Agent actors; ungated Tasks are untouched |
 | No override | `humanOverridesGates: true` does not pass any refusal on a gated Task; still passes on an ordinary one |
-| `Acceptance` | Valid, Stale after each of title, Action, description; None after leaving and re-entering Needs You |
+| `Acceptance` | Valid, Stale after each of title, Action, description; None after leaving and re-entering Needs You, and after a move out that an outside edit logged; Valid with no move logged at all |
 | `Decide` | Each decision's precondition, writes and resulting status; non-Human refused; version conflict |
 | Outside edit | Clearing a key and a forbidden status move are each reverted and logged |
 | Needs You | Task entries appear and leave on each decision; survive a new `TaskStore` (restart) |
