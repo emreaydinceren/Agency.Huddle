@@ -1715,7 +1715,7 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 **Pass if — all of these**
 
 - Step 1: the Activity bar is at the left edge, the Sidebar is not drawn (not even for a moment while the page loads) and the page is about 322px wide; no Room, Task, Team, Library or Settings page is narrower than 300px.
-- Step 2: **Accept** lies inside the window and pressing it answers (a refusal message counts).
+- Step 2: **Accept** lies inside the window and pressing it accepts: the card leaves the Feed and the Tasks-need-you count falls by one.
 - Step 3: the Sidebar lies over the page on a shadow, never wider than the window less the Activity bar, and the page behind it keeps its width. The Rooms tile is pressed.
 - Step 4: the Sidebar closes and no tile is pressed. Step 5: opening the Room closes it.
 - Step 6: the focus never lands on a row of the closed Sidebar.

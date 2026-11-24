@@ -35,9 +35,10 @@
             await this.Viewport.SubscribeAsync(this, fireImmediately: true);
             this.subscribed = true;
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException or OperationCanceledException)
         {
-            // The tab closed before the subscription went through: nothing is listening, and nothing to undo.
+            // The tab closed, the script failed or the call was cancelled before the subscription went through: nothing is listening,
+            // nothing to undo, and the shell stays on its wide behaviour. Escaping here would end the circuit.
         }
     }
 
@@ -60,9 +61,9 @@
         {
             await this.Viewport.UnsubscribeAsync(this);
         }
-        catch (JSDisconnectedException)
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException or OperationCanceledException)
         {
-            // The tab closed first: the browser dropped its listener with the page.
+            // The tab closed first (or the call failed): the browser dropped its listener with the page.
         }
     }
 }

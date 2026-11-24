@@ -64,14 +64,19 @@ public sealed class RightSidebarTests
     public async Task RememberedOpen_InANarrowWindow_StaysClosed()
     {
         await using MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton(new SidebarPanelCatalog([], TestOptions.Create()))).WithTabs().WithRoutes("/sidebar");
-        ctx.JSInterop.Setup<MudBlazor.Services.BrowserWindowSize>("mudResizeListener.getBrowserWindowSize").SetResult(new MudBlazor.Services.BrowserWindowSize { Width = 375, Height = 812 });
+        Bunit.JSRuntimeInvocationHandler<MudBlazor.Services.BrowserWindowSize> windowSize = ctx.JSInterop.Setup<MudBlazor.Services.BrowserWindowSize>("mudResizeListener.getBrowserWindowSize");
         ctx.RememberSidebarOpen(true);
         _ = ctx.Render<TabHost>();
         IRenderedComponent<RightSidebar> sidebar = ctx.Render<RightSidebar>();
         RightSidebarService service = ctx.Services.GetRequiredService<RightSidebarService>();
 
-        await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+        // The sidebar asks the window's size first; answer it only once it asked, then let everything it queued run before asserting.
+        sidebar.WaitForAssertion(() => Assert.Contains(ctx.JSInterop.Invocations, static call => call.Identifier == "mudResizeListener.getBrowserWindowSize"));
+        windowSize.SetResult(new MudBlazor.Services.BrowserWindowSize { Width = 375, Height = 812 });
+        await sidebar.InvokeAsync(static () => { });
+
         Assert.False(service.IsOpen);
+        Assert.DoesNotContain(ctx.Module(JsModule.Storage).Invocations, static call => call.Identifier == BrowserStorage.GetFunction);
         await sidebar.InvokeAsync(service.Toggle);
 
         Assert.True(service.IsOpen);
