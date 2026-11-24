@@ -69,7 +69,7 @@ public sealed class TaskServiceHumanGateTests
 
         TaskResult.GateRefused refused = Assert.IsType<TaskResult.GateRefused>(result);
         Assert.Equal(GateId.HumanGate, refused.Gate);
-        Assert.Equal($"{task.Id} needs You's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when You decides.", refused.Message);
+        Assert.Equal($"{task.Id} needs the Human's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when the Human decides.", refused.Message);
         Assert.False(refused.CanOverride);
         Assert.Equal(TaskState.InProgress, harness.Store.Get(task.Id)?.Status);
     }
@@ -279,7 +279,7 @@ public sealed class TaskServiceHumanGateTests
         Assert.Equal(TaskState.InProgress, after?.Status);
         Assert.Equal("Edited by hand", after?.Description);
         Assert.Equal(
-            $"outside edit refused by Human gate: {task.Id} needs You's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when You decides.",
+            $"outside edit refused by Human gate: {task.Id} needs the Human's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when the Human decides.",
             after?.ChangeLog[^1].Summary);
     }
 

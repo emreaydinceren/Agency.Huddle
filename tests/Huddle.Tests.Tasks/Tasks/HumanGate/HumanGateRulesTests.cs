@@ -147,10 +147,49 @@ public sealed class HumanGateRulesTests
     {
         TaskItem before = Gated(TaskState.NeedsYou) with { ChangeLog = [TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", Entered)] };
         TaskItem after = before with { Status = TaskState.Done };
-        const string message = "PLAT-0001 needs Emre's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when Emre decides.";
 
-        AssertRefused(HumanGateRules.Check(before, after, AnAgent, ProofWith(4), Human), GateId.HumanGate, message);
-        AssertRefused(HumanGateRules.Check(before, after, TheHuman, ProofWith(4), Human), GateId.HumanGate, message);
+        AssertRefused(HumanGateRules.Check(before, after, AnAgent, ProofWith(4), Human), GateId.HumanGate, "PLAT-0001 is in Needs You and waits for Emre's acceptance. You'll be woken when Emre decides.");
+        AssertRefused(HumanGateRules.Check(before, after, TheHuman, ProofWith(4), Human), GateId.HumanGate, "PLAT-0001 waits for your acceptance. Press Accept to finish it.");
+    }
+
+    /// <summary>
+    /// H-4 words (#795): who asks, whether the Human has a Name and whether the Task is in Needs You pick the text; the refusal and its gate never change.
+    /// An Agent, Huddle and an outside edit read the Agent texts; with no Name set ("You", the default) they say "the Human".
+    /// </summary>
+    /// <param name="kind">Who asks.</param>
+    /// <param name="humanName">The Human's Name; "You" is the unset default.</param>
+    /// <param name="inNeedsYou">Whether the Task is in Needs You.</param>
+    /// <param name="expected">The exact refusal text.</param>
+    [Theory]
+    [InlineData(TaskActorKind.Agent, "Emre", false, "PLAT-0001 needs Emre's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when Emre decides.")]
+    [InlineData(TaskActorKind.Agent, "Emre", true, "PLAT-0001 is in Needs You and waits for Emre's acceptance. You'll be woken when Emre decides.")]
+    [InlineData(TaskActorKind.Agent, "You", false, "PLAT-0001 needs the Human's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when the Human decides.")]
+    [InlineData(TaskActorKind.Agent, "You", true, "PLAT-0001 is in Needs You and waits for the Human's acceptance. You'll be woken when the Human decides.")]
+    [InlineData(TaskActorKind.Human, "Emre", false, "PLAT-0001 needs your acceptance first. Move it to Needs You, then press Accept.")]
+    [InlineData(TaskActorKind.Human, "Emre", true, "PLAT-0001 waits for your acceptance. Press Accept to finish it.")]
+    [InlineData(TaskActorKind.Human, "You", false, "PLAT-0001 needs your acceptance first. Move it to Needs You, then press Accept.")]
+    [InlineData(TaskActorKind.Human, "You", true, "PLAT-0001 waits for your acceptance. Press Accept to finish it.")]
+    [InlineData(TaskActorKind.OutsideHuddle, "Emre", false, "PLAT-0001 needs Emre's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when Emre decides.")]
+    [InlineData(TaskActorKind.OutsideHuddle, "You", true, "PLAT-0001 is in Needs You and waits for the Human's acceptance. You'll be woken when the Human decides.")]
+    [InlineData(TaskActorKind.Helper, "You", false, "PLAT-0001 needs the Human's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when the Human decides.")]
+    public void H4_DoneWithoutAcceptance_TextFollowsWhoAsksTheNameAndTheStatus(TaskActorKind kind, string humanName, bool inNeedsYou, string expected)
+    {
+        TaskItem before = Gated(inNeedsYou ? TaskState.NeedsYou : TaskState.InProgress) with { ChangeLog = [TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", Entered)] };
+        TaskActor actor = new(kind, kind == TaskActorKind.Human ? humanName : "Ada", "u-1");
+
+        AssertRefused(HumanGateRules.Check(before, before with { Status = TaskState.Done }, actor, ProofWith(4), humanName), GateId.HumanGate, expected);
+    }
+
+    /// <summary>H-4 (#795): the Accept-would-be-voided text reads "has your Accept" to the Human, "has the Human's Accept" to an Agent with no Name, and never "You's".</summary>
+    [Fact]
+    public void H4_ValidAcceptWithEditInTheDoneChange_PossessiveFollowsWhoAsksAndTheName()
+    {
+        TaskItem before = Accepted();
+        TaskItem after = before with { Status = TaskState.Done, Description = "Notes added" };
+        const string tail = " and this change to its title, Action or description would void it. Send the status Done on its own, and put your notes in Evidence.";
+
+        AssertRefused(HumanGateRules.Check(before, after, TheHuman, ProofWith(4), Human), GateId.HumanGate, "PLAT-0001 has your Accept," + tail);
+        AssertRefused(HumanGateRules.Check(before, after, AnAgent, ProofWith(4), "You"), GateId.HumanGate, "PLAT-0001 has the Human's Accept," + tail);
     }
 
     /// <summary>H-4: an acceptance that has gone Stale does not open Done.</summary>
@@ -207,7 +246,7 @@ public sealed class HumanGateRulesTests
         AssertRefused(
             HumanGateRules.Check(before, before with { Status = TaskState.Done, Description = "Notes" }, AnAgent, ProofWith(4), Human),
             GateId.HumanGate,
-            "PLAT-0001 needs Emre's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when Emre decides.");
+            "PLAT-0001 is in Needs You and waits for Emre's acceptance. You'll be woken when Emre decides.");
     }
 
     /// <summary>H-4: an incomplete Proof blocks Done even with a valid acceptance.</summary>

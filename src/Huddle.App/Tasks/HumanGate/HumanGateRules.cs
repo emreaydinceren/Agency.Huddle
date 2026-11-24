@@ -52,7 +52,7 @@ internal static class HumanGateRules
 
         if (after.Status == TaskState.Done && before.Status != TaskState.Done && (before.IsGated || after.IsGated))
         {
-            return CheckDone(before, after, proof, id, humanName);
+            return CheckDone(before, after, proof, id, humanName, human);
         }
 
         return null;
@@ -100,7 +100,8 @@ internal static class HumanGateRules
     /// <param name="proof">Its Proof.</param>
     /// <param name="id">Its id text.</param>
     /// <param name="humanName">The Human's Name.</param>
-    private static GateRefusal? CheckDone(TaskItem before, TaskItem after, Proof proof, string id, string humanName)
+    /// <param name="human">Whether the Human is the one asking; everyone else (an Agent, Huddle, an outside edit) reads the texts written for an Agent.</param>
+    private static GateRefusal? CheckDone(TaskItem before, TaskItem after, Proof proof, string id, string humanName, bool human)
     {
         AcceptanceInfo acceptance = Acceptance.Of(before);
         string fingerprint = ContentFingerprint.Of(after.Title, after.Action, after.Description);
@@ -113,14 +114,26 @@ internal static class HumanGateRules
             return null;
         }
 
+        // With no Name set the Human is called "You", which reads wrongly after "needs" or before "'s": say "the Human".
+        string who = string.Equals(humanName, TeamOptions.DefaultHumanName, StringComparison.Ordinal) ? "the Human" : humanName;
+        bool inNeedsYou = before.Status == TaskState.NeedsYou;
+
         // A valid Accept covers the content as it was; this write changes that content, so the Accept is what is at stake.
-        return before.Status == TaskState.NeedsYou && acceptance.State == AcceptanceState.Valid
-            && !string.Equals(fingerprint, acceptance.Hash, StringComparison.Ordinal)
-            ? new GateRefusal(
+        if (inNeedsYou && acceptance.State == AcceptanceState.Valid && !string.Equals(fingerprint, acceptance.Hash, StringComparison.Ordinal))
+        {
+            string whose = human ? "your" : $"{who}'s";
+            return new GateRefusal(
                 GateId.HumanGate,
-                $"{id} has {humanName}'s Accept, and this change to its title, Action or description would void it. Send the status Done on its own, and put your notes in Evidence.")
-            : new GateRefusal(
-                GateId.HumanGate,
-                $"{id} needs {humanName}'s acceptance. Move it to Needs You when the Proof is complete; you'll be woken when {humanName} decides.");
+                $"{id} has {whose} Accept, and this change to its title, Action or description would void it. Send the status Done on its own, and put your notes in Evidence.");
+        }
+
+        string message = (human, inNeedsYou) switch
+        {
+            (true, true) => $"{id} waits for your acceptance. Press Accept to finish it.",
+            (true, false) => $"{id} needs your acceptance first. Move it to Needs You, then press Accept.",
+            (false, true) => $"{id} is in Needs You and waits for {who}'s acceptance. You'll be woken when {who} decides.",
+            (false, false) => $"{id} needs {who}'s acceptance. Move it to Needs You when the Proof is complete; you'll be woken when {who} decides.",
+        };
+        return new GateRefusal(GateId.HumanGate, message);
     }
 }

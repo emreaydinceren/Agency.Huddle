@@ -137,8 +137,24 @@ public sealed class HumanGateToolTests
 
         string result = await UpdateAsNova(harness).InvokeAsync(arguments, ct);
 
-        Assert.Equal($"{task.Id} needs You's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when You decides.", result);
+        Assert.Equal($"{task.Id} needs the Human's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when the Human decides.", result);
         Assert.Equal(TaskState.InProgress, harness.Store.Get(task.Id)?.Status);
+    }
+
+    /// <summary>An Agent's move to Done on a gated Task already in Needs You is told it is there and waits, never to move it to Needs You (#795).</summary>
+    [Fact]
+    public async Task UpdateTask_GatedTaskInNeedsYouToDone_SaysItWaitsInNeedsYou()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using TaskToolHarness harness = await BuildAsync(new FixedProofSource(FixedProofSource.Complete), ct);
+        TaskItem task = GatedInNeedsYou(harness);
+        JsonObject arguments = new() { ["taskId"] = task.Id.ToString(), ["status"] = "Done" };
+
+        string result = await UpdateAsNova(harness).InvokeAsync(arguments, ct);
+
+        Assert.Equal($"{task.Id} is in Needs You and waits for the Human's acceptance. You'll be woken when the Human decides.", result);
+        Assert.DoesNotContain("Move it to Needs You", result, StringComparison.Ordinal);
+        Assert.Equal(TaskState.NeedsYou, harness.Store.Get(task.Id)?.Status);
     }
 
     /// <summary>A refused move to Needs You with an incomplete Proof returns the H-3 message naming the open item.</summary>

@@ -93,7 +93,7 @@ public sealed class TaskServiceHumanGateReviewTests
         Assert.Equal(AcceptanceState.None, Acceptance.Of(after).State);
         List<string> summaries = [.. after.ChangeLog.Select(static entry => entry.Summary)];
         Assert.Contains($"outside edit refused by Human gate: only You can accept {task.Id}, in Huddle.", summaries);
-        Assert.Contains($"outside edit refused by Human gate: {task.Id} needs You's acceptance. Move it to Needs You when the Proof is complete; you'll be woken when You decides.", summaries);
+        Assert.Contains($"outside edit refused by Human gate: {task.Id} is in Needs You and waits for the Human's acceptance. You'll be woken when the Human decides.", summaries);
     }
 
     /// <summary>A real acceptance survives an unrelated, content-neutral outside edit such as a new tag.</summary>

@@ -240,7 +240,16 @@ Refusal messages (shown on the board, in the panel and in tool results):
 - H-1, H-2: `Only <Human> can turn off the Human gate on <id>.`
 - H-3 on an ungated Task: `<id> isn't Human-gated, so it goes from Review to Done.`
 - H-3: `<id> can go to Needs You once its Proof is complete (3/4: citation check is open).`
-- H-4: `<id> needs <Human>'s acceptance. Move it to Needs You when the Proof is complete; you'll be woken when <Human> decides.`
+- H-4 has four texts. Who asks and where the Task is pick one; what is refused, and the gate, stay the same. `<Human>` is the Human's Name. With no Name set (it is still "You") an Agent's text says "the Human" and "the Human's", never "You's". The Human is the actor of kind Human; an Agent, Huddle and an outside edit read the Agent texts.
+
+  | Who asks | Where the Task is | Text |
+  | --- | --- | --- |
+  | An Agent | Not in Needs You | `<id> needs <Human>'s acceptance. Move it to Needs You when the Proof is complete; you'll be woken when <Human> decides.` |
+  | An Agent | In Needs You | `<id> is in Needs You and waits for <Human>'s acceptance. You'll be woken when <Human> decides.` |
+  | The Human | Not in Needs You | `<id> needs your acceptance first. Move it to Needs You, then press Accept.` |
+  | The Human | In Needs You | `<id> waits for your acceptance. Press Accept to finish it.` |
+
+- H-4, when a valid Accept exists and the same change edits the title, Action or description: `<id> has <Human>'s Accept, and this change to its title, Action or description would void it. Send the status Done on its own, and put your notes in Evidence.` The Human reads "has your Accept"; an Agent with no Name set reads "has the Human's Accept".
 
 Moving a gated Task out of Needs You to an earlier status is allowed for anyone, and voids any
 acceptance (§6.5) because a new entry is needed.
