@@ -1124,7 +1124,7 @@ public sealed class BuildTeamTests
         Assert.Equal(3, fixture.Library.Reads.Count);
     }
 
-    /// <summary>Approve &amp; hire stays off until the details are complete and the roster has an Agent; then it creates the Team, hires the roster into it and opens it.</summary>
+    /// <summary>Approve &amp; hire stays off until the details are complete and the roster has an Agent; then it creates the Team, hires the roster into it (each drawn picture saved as the library's) and opens it.</summary>
     [Fact]
     public async Task Approve_NeedsDetailsAndAAgent_ThenCreatesTheTeamAndHires()
     {
@@ -1154,6 +1154,8 @@ public sealed class BuildTeamTests
         Assert.Contains("UpdateTeamFile:Garden", fixture.Folders.Calls);
         PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
         Assert.Equal("Tutor", hired.Title);
+        Assert.NotNull(fixture.Avatars.Get(hired.Name).Image);
+        Assert.True(fixture.Avatars.Get(hired.Name).FromLibrary);
         Assert.Equal("/teams/Garden", new Uri(ctx.Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath);
     }
 

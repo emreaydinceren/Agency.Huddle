@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Agency.Huddle.App.Avatars;
 using Agency.Huddle.App.Components.Shared;
+using Agency.Huddle.Tests.Avatars;
 using static Agency.Huddle.Tests.Ui.AvatarLibraryPickSupport;
 
 namespace Agency.Huddle.Tests.Ui;
@@ -270,6 +271,179 @@ public sealed class AvatarEditorTests
         Assert.True(HasButton(cut, "Remove image"));
         Assert.True(HasText(cut, "face.png"));
         Assert.Empty(cut.FindAll(Swatch));
+    }
+
+    /// <summary>A stored image that came from the library reopens on the library card, which holds it.</summary>
+    [Fact]
+    public async Task Value_WithLibraryImage_SeedsTheLibraryCard()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+
+        Assert.True(IsSelected(cut, LibraryCard));
+        Assert.False(IsSelected(cut, UploadCard));
+        Assert.False(Radio(cut, LibraryCard).HasAttribute("disabled"));
+        Assert.Equal("/agent-avatars/face.png", ThumbSource(cut, LibraryCard));
+        Assert.Null(ThumbSource(cut, UploadCard));
+    }
+
+    /// <summary>A stored library image reopens on the upload card when no library card is offered, so the chosen card is always one the Human can see.</summary>
+    [Fact]
+    public async Task Value_WithLibraryImage_NoLibrary_SeedsTheUploadCard()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = NewContext(factory);
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+
+        Assert.True(IsSelected(cut, UploadCard));
+        Assert.Equal("/agent-avatars/face.png", ThumbSource(cut, UploadCard));
+    }
+
+    /// <summary>While the library card holds no picture it shows a library picture as a sample, without being chosen and without its radio opening up.</summary>
+    [Fact]
+    public async Task LibraryCard_WithNoPicture_ShowsASample()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        PickLoader loader = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "face.png", Background: null) };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+
+        cut.WaitForAssertion(
+            () => Assert.Equal("data:image/png;base64," + Convert.ToBase64String(MinimalPng), ThumbSource(cut, LibraryCard)),
+            TimeSpan.FromSeconds(5));
+        Assert.Contains(loader.LastFileName, FakeAvatarLibraryLoader.BuildCatalog().All.Select(static avatar => avatar.File));
+        Assert.True(IsSelected(cut, UploadCard));
+        Assert.True(Radio(cut, LibraryCard).HasAttribute("disabled"));
+        Assert.Equal("/agent-avatars/face.png", ThumbSource(cut, UploadCard));
+        Assert.Empty(probe.Values);
+        Assert.Empty(probe.Pending);
+    }
+
+    /// <summary>A library whose pictures cannot be read leaves the library card on the placeholder icon rather than the initials.</summary>
+    [Fact]
+    public async Task LibraryCard_UnreadableSample_ShowsThePlaceholder()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, null);
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, new Probe(AvatarSaveMode.Buffered));
+
+        Assert.True(ShowsPlaceholder(cut, LibraryCard));
+    }
+
+    /// <summary>A library whose index cannot be read, or that lists no picture, leaves the library card on the placeholder icon and reads no file.</summary>
+    /// <param name="unreadable">Whether the index cannot be read, rather than being empty.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LibraryCard_NoPictureToSample_ShowsThePlaceholder(bool unreadable)
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, null);
+        EmptyLibrary loader = new(unreadable);
+        ctx.Services.AddSingleton<IAvatarLibraryLoader>(loader);
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, new Probe(AvatarSaveMode.Buffered));
+
+        cut.WaitForAssertion(() => Assert.Equal(1, loader.Loads), TimeSpan.FromSeconds(5));
+        Assert.True(ShowsPlaceholder(cut, LibraryCard));
+        Assert.Equal(0, loader.Reads);
+    }
+
+    /// <summary>While the library card holds a picture no sample is read; removing the picture reads one, once.</summary>
+    [Fact]
+    public async Task LibraryCard_HoldingAPicture_ReadsASampleOnlyOnceItIsEmpty()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        PickLoader loader = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        Assert.Equal(0, loader.ReadCount);
+
+        await ClickButtonAsync(cut, "Remove image");
+
+        cut.WaitForAssertion(
+            () => Assert.Equal("data:image/png;base64," + Convert.ToBase64String(MinimalPng), ThumbSource(cut, LibraryCard)),
+            TimeSpan.FromSeconds(5));
+        await SelectChoiceAsync(cut, "A short label");
+        Assert.Equal(1, loader.ReadCount);
+    }
+
+    /// <summary>A configured library with no picture to offer: its index cannot be read, or lists none.</summary>
+    /// <param name="unreadable">Whether the index cannot be read, rather than being empty.</param>
+    private sealed class EmptyLibrary(bool unreadable) : IAvatarLibraryLoader
+    {
+        /// <summary>How many times the index was asked for.</summary>
+        public int Loads { get; private set; }
+
+        /// <summary>How many times a picture was asked for.</summary>
+        public int Reads { get; private set; }
+
+        /// <inheritdoc />
+        public Task<AvatarLibraryLoadResult> LoadAsync(CancellationToken cancellationToken)
+        {
+            this.Loads++;
+            return Task.FromResult(new AvatarLibraryLoadResult(unreadable ? null : new AvatarCatalog([]), 0, unreadable));
+        }
+
+        /// <inheritdoc />
+        public Task<AvatarLibraryImage?> ReadImageAsync(string fileName, CancellationToken cancellationToken)
+        {
+            this.Reads++;
+            return Task.FromResult<AvatarLibraryImage?>(null);
+        }
+    }
+
+    /// <summary>Only the Initials card shows the initials: an empty label card and an empty upload card show a placeholder, and the label card shows its label once one is typed.</summary>
+    [Fact]
+    public async Task EmptyCards_ShowAPlaceholder_NotTheInitials()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = NewContext(factory);
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, new Probe(AvatarSaveMode.Buffered));
+
+        Assert.False(ShowsPlaceholder(cut, "Initials of the name"));
+        Assert.Equal("YO", ThumbOf(cut, "Initials of the name").TextContent.Trim());
+        Assert.True(ShowsPlaceholder(cut, "A short label"));
+        Assert.True(ShowsPlaceholder(cut, UploadCard));
+
+        await TypeLabelAsync(cut, "AB");
+
+        Assert.False(ShowsPlaceholder(cut, "A short label"));
+        Assert.Equal("AB", ThumbOf(cut, "A short label").TextContent.Trim());
+    }
+
+    /// <summary>The small avatar of the card named <paramref name="choiceLabel"/>.</summary>
+    private static IElement ThumbOf(IRenderedComponent<ContainerFragment> cut, string choiceLabel) =>
+        Card(cut, choiceLabel).QuerySelector(".mud-avatar") ?? throw new InvalidOperationException($"No avatar under '{choiceLabel}'.");
+
+    /// <summary>The picture source of the small avatar of the card named <paramref name="choiceLabel"/>, or null when it draws none.</summary>
+    private static string? ThumbSource(IRenderedComponent<ContainerFragment> cut, string choiceLabel) =>
+        ThumbOf(cut, choiceLabel).QuerySelector("img")?.GetAttribute("src");
+
+    /// <summary>Whether the small avatar of the card named <paramref name="choiceLabel"/> is the placeholder icon with no letters.</summary>
+    private static bool ShowsPlaceholder(IRenderedComponent<ContainerFragment> cut, string choiceLabel)
+    {
+        IElement thumb = ThumbOf(cut, choiceLabel);
+        return thumb.ClassList.Contains("avatar-empty") && thumb.QuerySelector("svg") is not null && thumb.TextContent.Trim().Length == 0;
     }
 
     /// <summary>Typing in the Label field chooses the label card without pressing it first.</summary>
@@ -600,6 +774,26 @@ public sealed class AvatarEditorTests
 
         cut.WaitForAssertion(() => Assert.NotNull(avatars.Get("You").Image), TimeSpan.FromSeconds(5));
         Assert.Equal("av-003.png", loader.LastFileName);
+        Assert.True(avatars.Get("You").FromLibrary);
+    }
+
+    /// <summary>Uploading over a stored library picture records that the avatar's picture is no longer the library's.</summary>
+    [Fact]
+    public async Task Immediate_UploadOverALibraryPicture_ClearsFromLibrary()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        AvatarStore avatars = factory.Services.GetRequiredService<AvatarStore>();
+        Probe probe = new(AvatarSaveMode.Immediate) { Value = new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        Upload(cut, MinimalPng, "me.png");
+
+        cut.WaitForAssertion(() => Assert.True(IsSelected(cut, UploadCard)), TimeSpan.FromSeconds(5));
+        Assert.NotNull(avatars.Get("You").Image);
+        Assert.False(avatars.Get("You").FromLibrary);
     }
 
     /// <summary>An unreadable library pick shows the alert and saves nothing.</summary>
@@ -745,6 +939,131 @@ public sealed class AvatarEditorTests
 
         Assert.True(HasText(cut, "New image selected (not yet saved)"));
         Assert.True(HasButton(cut, "Remove image"));
+        Assert.True(IsSelected(cut, UploadCard));
+    }
+
+    /// <summary>Buffered: a library pick reported to the parent and handed back, not yet written, reopens on the library card.</summary>
+    [Fact]
+    public async Task Buffered_PendingLibraryPick_ReopensOnTheLibraryCard()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered);
+        IRenderedComponent<ContainerFragment> first = RenderEditor(ctx, probe);
+        await PickFromLibraryAsync(first);
+        first.WaitForAssertion(() => Assert.NotEmpty(probe.Values), TimeSpan.FromSeconds(5));
+
+        await using MudBunitContext reopened = NewContext(factory);
+        _ = Register(reopened.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        IRenderedComponent<ContainerFragment> cut = reopened.RenderWithPopovers(builder =>
+        {
+            builder.OpenComponent<AvatarEditor>(0);
+            builder.AddAttribute(1, nameof(AvatarEditor.Name), "You");
+            builder.AddAttribute(2, nameof(AvatarEditor.SaveMode), AvatarSaveMode.Buffered);
+            builder.AddAttribute(3, nameof(AvatarEditor.Value), probe.Values[^1]);
+            builder.AddAttribute(4, nameof(AvatarEditor.PendingImage), probe.Pending[^1].Bytes);
+            builder.AddAttribute(5, nameof(AvatarEditor.PendingImageExtension), probe.Pending[^1].Extension);
+            builder.CloseComponent();
+        });
+
+        Assert.True(IsSelected(cut, LibraryCard));
+        Assert.True(HasText(cut, "New image selected (not yet saved)"));
+    }
+
+    /// <summary>Buffered: an upload over a stored library picture, dropped by choosing another card, does not bring the library picture back as an upload.</summary>
+    [Fact]
+    public async Task Buffered_DroppedUploadOverALibraryPicture_LeavesNoPicture()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        Upload(cut, MinimalPng, "me.png");
+        cut.WaitForAssertion(() => Assert.True(IsSelected(cut, UploadCard)), TimeSpan.FromSeconds(5));
+        await SelectChoiceAsync(cut, "Initials of the name");
+        await SelectChoiceAsync(cut, UploadCard);
+
+        Assert.True(ShowsPlaceholder(cut, UploadCard));
+        Assert.True(Radio(cut, LibraryCard).HasAttribute("disabled"));
+        Assert.Equal(Avatar.None, probe.Values[^1]);
+        Assert.Null(probe.Pending[^1].Bytes);
+    }
+
+    /// <summary>Buffered: a library pick over a stored upload, dropped by choosing another card, does not bring the upload back as the library's.</summary>
+    [Fact]
+    public async Task Buffered_DroppedLibraryPickOverAnUpload_LeavesNoPicture()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "me.png", Background: null) };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        await PickFromLibraryAsync(cut);
+        cut.WaitForAssertion(() => Assert.True(IsSelected(cut, LibraryCard)), TimeSpan.FromSeconds(5));
+        await SelectChoiceAsync(cut, "Initials of the name");
+
+        Assert.True(Radio(cut, LibraryCard).HasAttribute("disabled"));
+        Assert.True(ShowsPlaceholder(cut, UploadCard));
+        Assert.Equal(Avatar.None, probe.Values[^1]);
+        Assert.Null(probe.Pending[^1].Bytes);
+    }
+
+    /// <summary>Buffered: a stored library picture is still the library's after the Human chooses Initials and comes back to the library card.</summary>
+    [Fact]
+    public async Task Buffered_LibraryPicture_AwayAndBack_IsStillFromTheLibrary()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Avatar stored = new(Label: null, Image: "face.png", Background: null) { FromLibrary = true };
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = stored };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        await SelectChoiceAsync(cut, "Initials of the name");
+        await SelectChoiceAsync(cut, LibraryCard);
+
+        Assert.Equal([Avatar.None, stored], probe.Values);
+        Assert.True(IsSelected(cut, LibraryCard));
+    }
+
+    /// <summary>Buffered: a stored library picture shown on the upload card, because no library is offered, is still the library's after the Human chooses Initials and comes back.</summary>
+    [Fact]
+    public async Task Buffered_LibraryPictureWithNoLibrary_AwayAndBack_IsStillFromTheLibrary()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = NewContext(factory);
+        Avatar stored = new(Label: null, Image: "face.png", Background: null) { FromLibrary = true };
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = stored };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        await SelectChoiceAsync(cut, "Initials of the name");
+        await SelectChoiceAsync(cut, UploadCard);
+
+        Assert.Equal([Avatar.None, stored], probe.Values);
+    }
+
+    /// <summary>Buffered: removing a stored library picture reports an avatar with no picture that is no longer the library's.</summary>
+    [Fact]
+    public async Task Buffered_RemoveLibraryPicture_ClearsFromLibrary()
+    {
+        await using TeamWebApplicationFactory factory = new();
+        using TempDataDir library = CreateLibraryDir();
+        await using MudBunitContext ctx = NewContext(factory);
+        _ = Register(ctx.Services, library.Path, new AvatarLibraryImage(MinimalPng, ".png"));
+        Probe probe = new(AvatarSaveMode.Buffered) { Value = new Avatar(Label: null, Image: "face.png", Background: null) { FromLibrary = true } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderEditor(ctx, probe);
+        await ClickButtonAsync(cut, "Remove image");
+
+        Assert.Equal([Avatar.None], probe.Values);
     }
 
     /// <summary>With <c>AllowLibrary</c> off the library card is not offered even though a library is configured, which is how a Team's editor hides it.</summary>

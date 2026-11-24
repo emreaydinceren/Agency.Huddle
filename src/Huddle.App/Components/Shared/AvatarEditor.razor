@@ -5,15 +5,18 @@
       A short label        - the label field with its counter, always rendered; typing in it chooses this card.
       Image from the library (only when a library is configured) - a "Choose from library" button. It is not selectable
                   until it holds a picture (its radio input is disabled, so the arrow keys skip it, and a press on the card
-                  does nothing); only the button opens the library, and cancelling leaves the earlier choice. Once it holds a picture it
+                  does nothing); only the button opens the library, and cancelling leaves the earlier choice. Until then its small avatar is
+                  a sample, one library picture drawn at random the first time the card is shown empty. Once it holds a picture it
                   shows "Remove image", which returns the choice to Initials since this card cannot be chosen empty.
       Upload an image      - the "Upload…" button. This card can be chosen with no image (the avatar falls back to
-                  initials), and "Remove image" keeps it chosen. An avatar with nothing stored opens here, and a stored
-                  image always belongs to this card: the saved avatar does not record where it came from.
+                  initials), and "Remove image" keeps it chosen. An avatar with nothing stored opens here.
+    A stored image belongs to the card it came from (Avatar.FromLibrary); one from the library belongs to the upload card when
+    the library card is not offered. An empty label or upload card draws an icon in a dashed outline, so only the Initials card
+    shows the initials.
     AllowImages false (a Project, ADR-0083) drops both image cards, so only Initials and A short label are left and an avatar
     with nothing stored opens on Initials.
-    There is one image slot (the stored name, or the pending bytes) and a field saying which card owns it; a pick from one
-    image card replaces the picture the other held. Each card is a label around a visually hidden radio input (as the
+    There is one image slot (the stored name or the pending bytes, never both) and a field saying whether its picture came from
+    the library; a pick from one image card replaces the picture the other held, so dropping a pending pick leaves no picture. Each card is a label around a visually hidden radio input (as the
     swatches are), so Tab reaches the group and the arrow keys move within it; a click on empty card space chooses it, and
     choosing is idempotent because the label, the input and the card all report one press. It is one component
     for every surface that edits an Avatar, so the rules live once: the label is trimmed through Avatar.TrimLabel, an
@@ -90,7 +93,7 @@ else
             <label class="avatar-choice-pick">
                 <input type="radio" name="avatar-choice" class="visually-hidden"
                        checked="@(this.choice == AvatarChoice.Label)" @onclick="@(() => this.ChooseAsync(AvatarChoice.Label))" />
-                <AgentAvatar Name="@this.Name" Avatar="this.LabelThumb" Size="Size.Medium" Shape="this.Shape" />
+                <AgentAvatar Name="@this.Name" Avatar="this.LabelThumb" Size="Size.Medium" Shape="this.Shape" EmptyIcon="@Icons.Material.Outlined.TextFields" />
                 <span class="avatar-choice-title">A short label</span>
             </label>
             <div class="avatar-choice-body">
@@ -126,7 +129,7 @@ else
             </div>
         </div>
 
-        @if (this.AllowImages && this.AllowLibrary && this.LibraryLocator.IsConfigured)
+        @if (this.LibraryOffered)
         {
             <div class="@this.CardClass(AvatarChoice.Library)" @onclick="@(() => this.ChooseAsync(AvatarChoice.Library))">
                 <label class="avatar-choice-pick">
@@ -134,8 +137,9 @@ else
                            checked="@(this.choice == AvatarChoice.Library)" disabled="@(!this.LibraryHoldsImage)"
                            @onclick="@(() => this.ChooseAsync(AvatarChoice.Library))" />
                     <AgentAvatar Name="@this.Name" Avatar="this.LibraryThumb" Size="Size.Medium" Shape="this.Shape"
-                                 PendingImage="this.LibraryHoldsImage ? this.pendingBytes : null"
-                                 PendingImageExtension="@(this.LibraryHoldsImage ? this.pendingExtension : null)" />
+                                 EmptyIcon="@Icons.Material.Outlined.Image"
+                                 PendingImage="this.LibraryHoldsImage ? this.pendingBytes : this.sample?.Bytes"
+                                 PendingImageExtension="@(this.LibraryHoldsImage ? this.pendingExtension : this.sample?.Extension)" />
                     <span class="avatar-choice-title">Image from the library</span>
                 </label>
                 <div class="avatar-choice-body">
@@ -162,6 +166,7 @@ else
                 <input type="radio" name="avatar-choice" class="visually-hidden"
                        checked="@(this.choice == AvatarChoice.Upload)" @onclick="@(() => this.ChooseAsync(AvatarChoice.Upload))" />
                 <AgentAvatar Name="@this.Name" Avatar="this.UploadThumb" Size="Size.Medium" Shape="this.Shape"
+                             EmptyIcon="@Icons.Material.Outlined.Image"
                              PendingImage="this.UploadHoldsImage ? this.pendingBytes : null"
                              PendingImageExtension="@(this.UploadHoldsImage ? this.pendingExtension : null)" />
                 <span class="avatar-choice-title">Upload an image</span>
@@ -240,6 +245,8 @@ else
     private IJSObjectReference? emojiHandle;
     private DotNetObjectReference<AvatarEditor>? emojiSelf;
     private bool imageFromLibrary;
+    private AvatarLibraryImage? sample;
+    private bool sampleAsked;
 
     [CascadingParameter]
     private IMudDialogInstance? Dialog { get; set; }
@@ -299,7 +306,13 @@ else
     private Avatar Working => new(
         this.choice == AvatarChoice.Label ? Avatar.TrimLabel(this.label) : null,
         this.OwnsImageSlot(this.choice) ? this.image : null,
-        this.background);
+        this.background)
+    {
+        FromLibrary = this.OwnsImageSlot(this.choice) && this.imageFromLibrary,
+    };
+
+    /// <summary>Whether the library card is offered: this surface allows it and a library is configured.</summary>
+    private bool LibraryOffered => this.AllowImages && this.AllowLibrary && this.LibraryLocator.IsConfigured;
 
     /// <summary>Whether the chosen card is an image card (library or upload), which hides the Background swatches.</summary>
     private bool IsImageChoice => this.choice is AvatarChoice.Library or AvatarChoice.Upload;
@@ -307,22 +320,25 @@ else
     /// <summary>Whether the single image slot holds a picture, stored or pending.</summary>
     private bool HasImage => this.image is not null || this.pendingBytes is not null;
 
-    /// <summary>Whether the library card holds the picture: it is selectable only then.</summary>
-    private bool LibraryHoldsImage => this.imageFromLibrary && this.HasImage;
+    /// <summary>Whether the library card owns the image slot: its picture came from the library and the card is offered. The upload card owns it otherwise.</summary>
+    private bool LibraryOwnsSlot => this.imageFromLibrary && this.LibraryOffered;
 
-    /// <summary>Whether the upload card holds the picture. A stored image on reopen always belongs here: the saved avatar does not record where it came from.</summary>
-    private bool UploadHoldsImage => !this.imageFromLibrary && this.HasImage;
+    /// <summary>Whether the library card holds the picture: it is selectable only then.</summary>
+    private bool LibraryHoldsImage => this.LibraryOwnsSlot && this.HasImage;
+
+    /// <summary>Whether the upload card holds the picture.</summary>
+    private bool UploadHoldsImage => !this.LibraryOwnsSlot && this.HasImage;
 
     /// <summary>The thumbnail of the Initials card: the initials with the current background.</summary>
     private Avatar InitialsThumb => new(null, null, this.background);
 
-    /// <summary>The thumbnail of the Label card: the trimmed label, or the initials while it is empty.</summary>
+    /// <summary>The thumbnail of the Label card: the trimmed label, or a placeholder icon while it is empty.</summary>
     private Avatar LabelThumb => new(Avatar.TrimLabel(this.label), null, this.background);
 
-    /// <summary>The thumbnail of the library card: its picture, or the initials while it holds none.</summary>
+    /// <summary>The thumbnail of the library card: its picture, or the sample while it holds none (a placeholder icon when the library could not be read).</summary>
     private Avatar LibraryThumb => new(null, this.LibraryHoldsImage ? this.image : null, this.background);
 
-    /// <summary>The thumbnail of the upload card: its picture, or the initials while it holds none.</summary>
+    /// <summary>The thumbnail of the upload card: its picture, or a placeholder icon while it holds none.</summary>
     private Avatar UploadThumb => new(null, this.UploadHoldsImage ? this.image : null, this.background);
 
     /// <summary>What an image card says about the picture it holds: the pending note, or the stored file name.</summary>
@@ -332,8 +348,8 @@ else
     /// <param name="value">The card to test.</param>
     private bool OwnsImageSlot(AvatarChoice value) => value switch
     {
-        AvatarChoice.Library => this.imageFromLibrary,
-        AvatarChoice.Upload => !this.imageFromLibrary,
+        AvatarChoice.Library => this.LibraryOwnsSlot,
+        AvatarChoice.Upload => !this.LibraryOwnsSlot,
         _ => false,
     };
 
@@ -355,8 +371,39 @@ else
         {
             this.pendingBytes = this.PendingImage;
             this.pendingExtension = this.PendingImageExtension;
-            this.choice = AvatarChoice.Upload;
+            this.image = null;
+            this.ChooseImageCard(this.Value);
         }
+    }
+
+    /// <summary>Draws the library card's sample, one library picture at random, once, the first time the card is shown holding no picture. An unreadable library leaves the placeholder icon.</summary>
+    private async Task DrawSampleAsync()
+    {
+        if (this.sampleAsked || !this.LibraryOffered || this.LibraryHoldsImage)
+        {
+            return;
+        }
+
+        this.sampleAsked = true;
+        AvatarLibraryLoadResult loaded = await this.LibraryLoader.LoadAsync(CancellationToken.None);
+        if (loaded.Catalog is not { All.Count: > 0 } catalog)
+        {
+            return;
+        }
+
+        this.sample = await this.LibraryLoader.ReadImageAsync(catalog.All[Random.Shared.Next(catalog.All.Count)].File, CancellationToken.None);
+        if (!this.disposed)
+        {
+            this.StateHasChanged();
+        }
+    }
+
+    /// <summary>Gives the image slot to the card its picture came from and chooses that card: the library card when <paramref name="avatar"/> says so and the card is offered, else the upload card.</summary>
+    /// <param name="avatar">The avatar the picture belongs to.</param>
+    private void ChooseImageCard(Avatar avatar)
+    {
+        this.imageFromLibrary = avatar.FromLibrary;
+        this.choice = this.LibraryOwnsSlot ? AvatarChoice.Library : AvatarChoice.Upload;
     }
 
     /// <summary>Re-seeds only for a genuinely new <see cref="Value"/> - see the file-level comment for the echo guard.</summary>
@@ -374,17 +421,24 @@ else
         }
     }
 
-    /// <summary>Sets every field from <paramref name="avatar"/>, deriving the choice from which of image and label is set - the precedence <see cref="AgentAvatar"/> renders by - and dropping any pending image and error. A stored image, and an avatar with nothing stored, belong to the upload card.</summary>
+    /// <summary>Sets every field from <paramref name="avatar"/>, deriving the choice from which of image and label is set - the precedence <see cref="AgentAvatar"/> renders by - and dropping any pending image and error. A stored image belongs to the card it came from; an avatar with nothing stored opens on the upload card.</summary>
     /// <param name="avatar">The avatar to show.</param>
     private void Seed(Avatar avatar)
     {
-        this.choice = avatar switch
-        {
-            { Image: not null } when this.AllowImages => AvatarChoice.Upload,
-            { Label: not null } => AvatarChoice.Label,
-            _ => this.AllowImages ? AvatarChoice.Upload : AvatarChoice.Initials,
-        };
         this.imageFromLibrary = false;
+        if (avatar.Image is not null && this.AllowImages)
+        {
+            this.ChooseImageCard(avatar);
+        }
+        else if (avatar.Label is not null)
+        {
+            this.choice = AvatarChoice.Label;
+        }
+        else
+        {
+            this.choice = this.AllowImages ? AvatarChoice.Upload : AvatarChoice.Initials;
+        }
+
         this.label = avatar.Label ?? string.Empty;
         this.image = this.AllowImages ? avatar.Image : null;
         this.background = avatar.Background;
@@ -487,6 +541,13 @@ else
 
     /// <summary>Wires the picker the render just painted: imports <c>emoji-picker.js</c> on first use and attaches it to the element.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await this.WireEmojiAsync();
+        await this.DrawSampleAsync();
+    }
+
+    /// <summary>Wires the browser side of the emoji popover once, after the picker element has painted.</summary>
+    private async Task WireEmojiAsync()
     {
         if (!this.emojiWire || !this.emojiOpen)
         {
@@ -725,6 +786,8 @@ else
         }
         else
         {
+            // The pick replaces the stored picture in the slot, so dropping the pick cannot bring that picture back under the wrong card.
+            this.image = null;
             this.pendingBytes = bytes;
             this.pendingExtension = extension;
             await this.PendingImageChanged.InvokeAsync((bytes, extension));

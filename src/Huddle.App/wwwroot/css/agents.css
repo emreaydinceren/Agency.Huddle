@@ -368,6 +368,14 @@ button.agent-profile-card-skill-group-head:disabled {
     cursor: pointer;
 }
 
+/* An empty choice: a placeholder icon in a dashed outline, so it does not read as the initials. Three classes, so it beats
+   MudBlazor's .mud-avatar-filled-primary. */
+.mud-avatar.mud-avatar-filled.avatar-empty {
+    background-color: transparent;
+    border: 1px dashed var(--ink-field);
+    color: var(--mud-palette-text-secondary);
+}
+
 /* The card's controls sit at its right edge; the label field fills the row, so only the image cards' buttons move. */
 .avatar-choice-body {
     display: flex;

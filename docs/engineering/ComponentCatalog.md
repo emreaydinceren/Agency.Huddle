@@ -146,7 +146,7 @@ the sidebar shows an [`EmptyState`](#empty-state).
 
 | Component | Path | Sites | Key parameters |
 | --- | --- | --- | --- |
-| `AgentAvatar` | `Components/Shared/AgentAvatar.razor` | 22 (17 files) | `Name`, `Avatar`, `Size`, `Shape`, `PendingImage` |
+| `AgentAvatar` | `Components/Shared/AgentAvatar.razor` | 22 (17 files) | `Name`, `Avatar`, `Size`, `Shape`, `PendingImage`, `EmptyIcon` |
 | `TeamAvatar` | `Components/Shared/TeamAvatar.razor` | 12 (9 files) | `Team`, `Avatar`, `Size` |
 | `ProfileAvatar` | `Components/Shared/ProfileAvatar.razor` | 9 (7 files) | `Name`, `Avatar`, `Size`, `Team` |
 | `AgentLabel` | `Components/Shared/AgentLabel.razor` | 2 (2 files) | `Name`, `State`, `Avatar`, `IsUser` |
@@ -1042,7 +1042,8 @@ Cancel.
 | --- | --- | --- | --- |
 | `AvatarEditor` | `Components/Shared/AvatarEditor.razor` | 1, inside the dialog | `Name`, `Value`, `ValueChanged`, `SaveMode`, `AllowLibrary`, `AllowImages`, `Shape` |
 
-Its choice cards are a `role="radiogroup"`; the background swatches are another.
+Its choice cards are a `role="radiogroup"`; the background swatches are another. A card with nothing to show
+draws `AgentAvatar`'s `EmptyIcon`, and the library card a random library picture as a sample.
 
 ### Inline confirm
 

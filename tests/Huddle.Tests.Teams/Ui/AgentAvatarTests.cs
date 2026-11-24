@@ -170,6 +170,24 @@ public sealed class AgentAvatarTests
         Assert.Equal("data:image/png;base64,AQIDBA==", image.GetAttribute("src"));
     }
 
+    /// <summary>A pending image replaced by another, or given another extension, is drawn as the new one: the encoded picture is not kept past its image.</summary>
+    [Fact]
+    public async Task Render_PendingImageReplaced_DrawsTheNewOne()
+    {
+        await using MudBunitContext ctx = new();
+        byte[] second = [5, 6];
+        var cut = ctx.Render<AgentAvatar>(parameters => parameters
+            .Add(p => p.Name, "echo")
+            .Add(p => p.PendingImage, [1, 2, 3, 4])
+            .Add(p => p.PendingImageExtension, ".png"));
+
+        cut.Render(parameters => parameters.Add(p => p.PendingImage, second));
+        Assert.Equal("data:image/png;base64,BQY=", cut.Find(".mud-avatar img").GetAttribute("src"));
+
+        cut.Render(parameters => parameters.Add(p => p.PendingImageExtension, ".jpg"));
+        Assert.Equal("data:image/jpeg;base64,BQY=", cut.Find(".mud-avatar img").GetAttribute("src"));
+    }
+
     /// <summary>A pending image shows even when the avatar has no stored image at all, which is the Create card's case.</summary>
     [Fact]
     public async Task Render_PendingImageSet_WithNoStoredImage_StillRenders()
