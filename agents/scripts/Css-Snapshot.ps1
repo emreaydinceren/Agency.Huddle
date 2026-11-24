@@ -60,7 +60,7 @@
     Typical use for a CSS refactor: Capture a baseline before the change, make the change, rebuild, Capture a candidate,
     Diff them (or Report them). Take both on the same calendar day (the app derives overdue and relative days from today's date).
 
-    The 8 Themes are lumen, fluent, nordic and cobalt-soft, each light and dark. A Theme is switched by writing
+    The 8 Themes are lumen, fluent, nordic and cobalt, each light and dark. A Theme is switched by writing
     appearance.json in the instance's data folder (the store watches it) and checking that a fresh page reports the
     expected data-huddle-theme marker; every page is checked again against its own marker, and a Theme that did not take
     fails the run. appearance.json is restored afterwards.

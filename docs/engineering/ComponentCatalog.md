@@ -294,7 +294,7 @@ Edit and Preview, and the Needs You level choice. Convention rule CV14 fails the
 
 A caller names what the button is for and the role fixes the rest: always Small (28 px, 13 px at
 500), at the control radius step (`--hu-radius-control`: 4.5 px in Lumen and Fluent, 6 px in
-Nordic and Cobalt Soft). No caller writes `Variant`, `Color` or `Size`. `Busy` disables the
+Nordic and Cobalt). No caller writes `Variant`, `Color` or `Size`. `Busy` disables the
 button and draws a spinner where the start icon would be. `Class` is for layout (margin, flex,
 alignment) and a test or script hook only, never a colour, size, padding or radius. Built in
 wave 2 (B2, 2026-11-18); convention rule CV15 counts a raw `MudButton` anywhere else.

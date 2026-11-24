@@ -484,13 +484,13 @@ A Theme is an embedded JSON skin loaded into a MudBlazor `MudTheme` in `ThemeCat
 `ThemeMode` naming it, picked on the Appearance tab of `/settings` from two lists, Light theme and Dark theme.
 **Picking a Theme picks light or dark with it** — there is
 no separate preference, and so no way for the two to disagree
-([ADR-0017](adr/0017-a-theme-is-a-palette-not-a-pair.md)). Eight ship, four light and dark pairs: Lumen, Fluent, Nordic and Cobalt Soft,
+([ADR-0017](adr/0017-a-theme-is-a-palette-not-a-pair.md)). Eight ship, four light and dark pairs: Lumen, Fluent, Nordic and Cobalt,
 mapped from the approved mockup directions. With nothing saved, a first run shows Nordic Light and the toggle's dark Theme is
-Cobalt Soft Dark (`ThemeCatalog.DefaultLightId` and `DefaultDarkId`); a saved choice always wins. The Huddle pair, the Custom Accent Themes, the seventeen
+Cobalt Dark (`ThemeCatalog.DefaultLightId` and `DefaultDarkId`); a saved choice always wins. The Huddle pair, the Custom Accent Themes, the seventeen
 Visual Studio Code ports and the High contrast group were removed
 ([ADR-0058](adr/0058-a-theme-is-a-palette-a-skin-and-traits.md); ADR-0016 is superseded). The Human's own
 accent is a per-Theme customization in `appearance.json`, and `/settings/theme-lab` (Development only) tunes a
-Theme live. A stored `huddle`, `huddle-dark` or Custom Accent id migrates to Lumen.
+Theme live. A stored `huddle`, `huddle-dark` or Custom Accent id migrates to Lumen, and a `cobalt-soft-*` one to Cobalt.
 See [Language](engineering/language.md) for
 **Theme**, **Palette property** and **Appearance** — note that *Token*, the word for
 the retired 39-value CSS system, is no longer a defined term.

@@ -393,7 +393,7 @@ internal sealed partial class AppearanceStore : IDisposable
     /// <summary>The keys of <c>appearance.json</c> that hold a Theme id.</summary>
     private static readonly string[] SelectionKeys = ["theme", "lightTheme", "darkTheme"];
 
-    /// <summary>The Theme that replaces a retired one, or <see langword="null"/> when <paramref name="themeId"/> was never retired.</summary>
+    /// <summary>The Theme that replaces a retired or renamed one, or <see langword="null"/> when <paramref name="themeId"/> was never either.</summary>
     /// <param name="themeId">A Theme id as stored.</param>
     private static string? ReplacementFor(string themeId) =>
         themeId switch
@@ -402,12 +402,23 @@ internal sealed partial class AppearanceStore : IDisposable
             // no stored choice.
             "huddle" or "custom-accent" => "lumen-light",
             "huddle-dark" or "custom-accent-dark" => "lumen-dark",
+            _ => RenamedTo(themeId),
+        };
+
+    /// <summary>The new id of a Theme that was renamed, or <see langword="null"/> when <paramref name="themeId"/> never was. Cobalt Soft became Cobalt on 2026-11-24.</summary>
+    /// <param name="themeId">A Theme id as stored.</param>
+    private static string? RenamedTo(string themeId) =>
+        themeId switch
+        {
+            "cobalt-soft-light" => "cobalt-light",
+            "cobalt-soft-dark" => "cobalt-dark",
             _ => null,
         };
 
     /// <summary>
-    /// Moves a file written for the Huddle and Custom Accent Themes onto Lumen, in place: a retired id in <c>theme</c>,
-    /// <c>lightTheme</c> or <c>darkTheme</c> becomes its replacement, and the <c>accentColor</c> a Custom Accent choice
+    /// Moves a file written for the Huddle and Custom Accent Themes onto Lumen, and one written for Cobalt Soft onto Cobalt, in
+    /// place: a retired or renamed id in <c>theme</c>, <c>lightTheme</c> or <c>darkTheme</c> becomes its replacement, a
+    /// customization stored under a renamed one moves with it (see <see cref="MoveCustomizations"/>), and the <c>accentColor</c> a Custom Accent choice
     /// carried becomes <c>customizations[replacement].palette.primary</c> (never over a colour already there). An
     /// <c>accentColor</c> with no Custom Accent choice to move into, and one that is not <c>#rrggbb</c>, stay as found - the
     /// second with a warning - and an id that was never a Theme is left for <see cref="BuildSettings"/> to warn about.
@@ -416,7 +427,7 @@ internal sealed partial class AppearanceStore : IDisposable
     /// <returns>Whether the document changed and so must be written back.</returns>
     private bool MigrateRetiredThemes(JsonObject document)
     {
-        var changed = false;
+        var changed = MoveCustomizations(document);
         HashSet<string> accentTargets = new(StringComparer.Ordinal);
 
         foreach (var key in SelectionKeys)
@@ -460,6 +471,35 @@ internal sealed partial class AppearanceStore : IDisposable
 
         _ = document.Remove("accentColor");
         return true;
+    }
+
+    /// <summary>
+    /// Moves each <c>customizations</c> entry stored under a renamed Theme's old id to its new one, so a Human's own accent
+    /// follows its Theme. A retired Theme's entry stays as found: it was made for a Theme that is gone, not for the one that
+    /// replaces it. An entry already under the new id wins, and the old one then stays as found too.
+    /// </summary>
+    /// <param name="document">The parsed file; edited in place.</param>
+    /// <returns>Whether any entry moved.</returns>
+    private static bool MoveCustomizations(JsonObject document)
+    {
+        if (document["customizations"] is not JsonObject customizations)
+        {
+            return false;
+        }
+
+        var changed = false;
+        foreach (var id in customizations.Select(static entry => entry.Key).ToList())
+        {
+            if (RenamedTo(id) is { } newId
+                && !customizations.ContainsKey(newId)
+                && customizations.Remove(id, out var moved))
+            {
+                customizations[newId] = moved;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     /// <summary>Whether <paramref name="candidate"/> is a well-formed id naming an entry in <see cref="ThemeCatalog.BuiltIn"/>.</summary>

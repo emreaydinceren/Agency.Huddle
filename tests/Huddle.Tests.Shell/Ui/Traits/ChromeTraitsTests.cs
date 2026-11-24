@@ -186,8 +186,8 @@ public sealed partial class ChromeTraitsTests
     }
 
     /// <summary>
-    /// <c>nav=tint</c> is the default and draws nothing of its own: the rules it once held are Cobalt Soft's. The Task edit page's group labels and the
-    /// blocked card's bar live on <c>surface=flat</c>, the value only Cobalt Soft sets; the Task List header-cell rule was dead (<c>labels=upper</c> overrode it) and is gone.
+    /// <c>nav=tint</c> is the default and draws nothing of its own: the rules it once held are Cobalt's. The Task edit page's group labels and the
+    /// blocked card's bar live on <c>surface=flat</c>, the value only Cobalt sets; the Task List header-cell rule was dead (<c>labels=upper</c> overrode it) and is gone.
     /// </summary>
     [Fact]
     public void NavTint_HasNoRulesAndSurfaceFlatCarriesThem()

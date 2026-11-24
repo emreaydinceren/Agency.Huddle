@@ -56,7 +56,7 @@ public sealed partial class FieldLabelAboveTests
         Assert.Equal(value, Declaration(CssText.RuleBodyLoose(CssText.AppCss(CssNewlines.AsIs), selector, false), property));
     }
 
-    /// <summary>The Top bar's "Tasks need you" pill shows in every Theme, including the flat-surface ones (Fluent, Cobalt Soft), which used to hide it.</summary>
+    /// <summary>The Top bar's "Tasks need you" pill shows in every Theme, including the flat-surface ones (Fluent, Cobalt), which used to hide it.</summary>
     [Fact]
     public void AppCss_TasksNeedYouPill_ShowsInEveryTheme()
     {

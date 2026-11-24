@@ -23,7 +23,7 @@ some, and hiring your first Team costs well under a dollar in Claude usage.
 | File | What it is |
 | --- | --- |
 | [START.md](START.md) | The assistant's script: the steps, the checks and the rules it follows |
-| [screens/](screens/) | A picture of each screen, in the light Theme (Nordic Light) and the dark one (Cobalt Soft Dark), for when you click yourself |
+| [screens/](screens/) | A picture of each screen, in the light Theme (Nordic Light) and the dark one (Cobalt Dark), for when you click yourself |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | Point the assistant at `START.md` |
 
 Rather do it yourself? The

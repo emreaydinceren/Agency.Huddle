@@ -300,7 +300,7 @@ Tools. With `Team:Acp:Enabled=true` — which spends money — check:
     private window: **the same Theme**. Restart the app: still the same. This is
     the deliberate consequence of the choice living in a file rather than in the
     browser.
-32. **The catalog paints, not just enumerates.** Pick `Lumen Dark`, then `Cobalt Soft Dark`,
+32. **The catalog paints, not just enumerates.** Pick `Lumen Dark`, then `Cobalt Dark`,
     then `Nordic Light`, from the twelve the Theme picker offers. Each must
     repaint immediately with no page load, and the page ground under
     `Nordic Light` must be birch, `#f6f6f1`. A label that selects but does not

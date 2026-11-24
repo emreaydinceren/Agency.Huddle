@@ -39,7 +39,7 @@ entity means to a user, read [the user guide](../docs/Huddle.UserGuide.md).
 > `team.db`; it is refused unless it is empty, absent or holds the `.huddle-seed` marker, and drive
 > roots, the repository and the user profile are always refused. Dates are offsets from the run
 > date (`--today yyyy-MM-dd` pins them). It also writes `manifest.md` and prints the launch command.
-> To browse the result, run `./run.ps1 -Seed` (add `-Port 1111` for another port): it builds, then
+> To browse the result, run `./run.ps1 -Seed` (add `-Port 1111` for another port; an agent always adds `-NoBrowser`): it builds, then
 > starts Huddle on the seed data and changes nothing else, so Agents use whatever adapter your
 > normal configuration names (add `-NoAcp` to keep paid models from running). `-SeedRoot` points it
 > at a different seed root.

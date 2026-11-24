@@ -30,7 +30,7 @@ step-by-step help, see the [User Guide](../../UserGuide/settings.md).
 | **Lumen** | – |
 | **Fluent** | – |
 | **Nordic** | Nordic Light |
-| **Cobalt Soft** | Cobalt Soft Dark |
+| **Cobalt** | Cobalt Dark |
 
 Choose one light and one dark Theme plus an accent colour. The Top Bar button switches between them.
 
@@ -65,7 +65,7 @@ save a profile.
 ### Themes
 
 A Theme is a JSON skin of palette, tokens and structural traits, so adding one means editing data. The picker lists
-Light Themes and Dark Themes separately. Nordic Light and Cobalt Soft Dark apply until you choose others, and your own
+Light Themes and Dark Themes separately. Nordic Light and Cobalt Dark apply until you choose others, and your own
 choice always wins. Older saved Theme choices map to Lumen.
 
 ### The Welcome page switch

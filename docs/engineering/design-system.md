@@ -120,10 +120,10 @@ ratio of each rung in each Theme is evidence, not a rule; it lives in
 
 | Other term | Means |
 | --- | --- |
-| Base radius | `var(--mud-default-borderradius)`: each skin's `radius` (Lumen and Fluent 6px, Nordic and Cobalt Soft 8px). Every corner is one of five named steps derived from it; see [Shape](#shape) |
+| Base radius | `var(--mud-default-borderradius)`: each skin's `radius` (Lumen and Fluent 6px, Nordic and Cobalt 8px). Every corner is one of five named steps derived from it; see [Shape](#shape) |
 | Hue distance | The difference in hue angle between two colours. Two signals, or a signal and the Accent, are told apart only if they are far enough apart |
 | Second cue | A glyph, shape, position or word that carries a meaning as well as its hue, so the meaning survives a Theme whose hues collide, and greyscale |
-| Theme families | Four, each a light and dark pair: Lumen, Fluent, Nordic and Cobalt Soft, each a JSON skin ([ADR-0058](../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)); the default pair is Nordic Light and Cobalt Soft Dark. The Human's own accent is a per-Theme customization, not a Theme. The Huddle pair, Custom Accent, the VS Code ports and the High Contrast group are gone |
+| Theme families | Four, each a light and dark pair: Lumen, Fluent, Nordic and Cobalt, each a JSON skin ([ADR-0058](../adr/0058-a-theme-is-a-palette-a-skin-and-traits.md)); the default pair is Nordic Light and Cobalt Dark. The Human's own accent is a per-Theme customization, not a Theme. The Huddle pair, Custom Accent, the VS Code ports and the High Contrast group are gone |
 
 | Role | MudBlazor variable | Use it for |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ no exception list. The tests cover palettes and the chips, not
 other tinted states; see [Known gaps](#known-gaps).
 
 **The shipped palettes.** The catalog holds four authored pairs mapped from the approved mockup
-directions: Lumen, Fluent, Nordic and Cobalt Soft (the default pair is Nordic Light and Cobalt Soft Dark), eight
+directions: Lumen, Fluent, Nordic and Cobalt (the default pair is Nordic Light and Cobalt Dark), eight
 Themes in all. Each is a JSON skin under `src/Huddle.App/Themes/Skins/`, loaded by `SkinLoader`; its
 palette, tokens and traits are explained in [theme-authoring.md](theme-authoring.md). Each Theme has
 its own accent, because each is its own palette
@@ -283,7 +283,7 @@ styles, under that file's `Traits:` banner after its base rules. **Within a styl
 value's rules sit in one marked block that names its Themes**, for example
 `/* ---- surface=paper: Nordic ---- */`, so the Themes that use a value are found in one place. A default
 value usually carries no rules: `nav=tint` and `labels=sentence` have none, and `surface=flat`, the
-default surface, holds only Cobalt Soft's form-group label and blocked-card rules.
+default surface, holds only Cobalt's form-group label and blocked-card rules.
 
 **One palette per Theme.** A Theme carries one palette and its own `ThemeMode`; the mode
 is derived from the Theme and from nothing else
@@ -450,7 +450,7 @@ area is plain `100vh`. See
 ### Shape
 
 Corners are five named steps, all derived from the skin's one base radius,
-`var(--mud-default-borderradius)` (6px in Lumen and Fluent, 8px in Nordic and Cobalt Soft). A skin sets
+`var(--mud-default-borderradius)` (6px in Lumen and Fluent, 8px in Nordic and Cobalt). A skin sets
 the base and nothing else, and a stylesheet names a step, never a multiplier.
 
 | Step | Value | Use it for |
@@ -1282,7 +1282,7 @@ palette table.
 1. Copy the closest skin file under `src/Huddle.App/Themes/Skins/`, give it an id, a label, a
    `mode` and an `order`, and change its palette, tokens and traits. `ThemeCatalog.BuiltIn` is
    built from the files. The default is not its first entry: it is `ThemeCatalog.DefaultLightId` and `DefaultDarkId`
-   (Nordic Light and Cobalt Soft Dark).
+   (Nordic Light and Cobalt Dark).
 2. Run `SkinLoaderTests`, `SkinContrastTests`, `SkinColourRulesTests` and `ThemeCatalogTests`. Fix the colour (a darker
    or lighter `primary`); a shipped Theme carries no exception. Set `drawerText` and
    `drawerIcon` from the palette's own text colours.

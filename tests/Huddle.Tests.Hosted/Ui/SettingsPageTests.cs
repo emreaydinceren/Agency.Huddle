@@ -388,7 +388,7 @@ public sealed class SettingsPageTests
     /// which is the practical reason to prefer it over the <c>MudSelect</c> it replaced, whose options
     /// only reached a popover after a real <c>MouseDown</c>. Labels are compared through
     /// <see cref="HtmlEncoder.Default"/> because that is the encoder the response was written with,
-    /// and it escapes more than the five XML entities - a label such as "Cobalt Soft"
+    /// and it escapes more than the five XML entities - a label such as "Cobalt Light"
     /// must match its encoded form, whatever the encoder does to it.
     /// </summary>
     [Fact]

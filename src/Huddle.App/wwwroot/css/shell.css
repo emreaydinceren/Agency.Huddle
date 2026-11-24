@@ -587,7 +587,7 @@ emoji-picker {
 }
 
 /* The Top bar's "N Tasks need you" pill: every Theme's mockup shows it, so it is drawn in the needs hue unless a surface
-   trait below draws it its own way (paper, hairline). It is not hidden for the flat surface, so Fluent and Cobalt Soft
+   trait below draws it its own way (paper, hairline). It is not hidden for the flat surface, so Fluent and Cobalt
    show it too. */
 .tasks-need-you-pill {
     display: inline-flex;
@@ -1796,7 +1796,7 @@ body.sidebar-resizing {
    sees it. They sit after the base rules above because the :has() argument makes them more specific, and a Theme's
    palette variables or skin tokens decide every colour. */
 
-/* ---- labels=upper: Cobalt Soft, Nordic ------------------------------------------------------- */
+/* ---- labels=upper: Cobalt, Nordic ------------------------------------------------------- */
 
 /* -- labels=upper: sidebar group heads, right sidebar titles, list header, drawer labels --------------------- */
 :root:has([data-hu-labels="upper"]) .mud-nav-group > .mud-nav-link .mud-nav-link-text,
