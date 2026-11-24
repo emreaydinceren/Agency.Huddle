@@ -271,7 +271,7 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers the Feed (ADR-0063): the store, the hub, the queue that is the publisher, the writer and the startup reconciler.
-    /// The Feed has no off switch (ADR-0104); a leftover <c>Team:Feed:Enabled</c> key is ignored.
+    /// The Feed has no off switch (ADR-0104).
     /// </summary>
     /// <param name="services">The service collection.</param>
     private static IServiceCollection AddFeedServices(this IServiceCollection services)

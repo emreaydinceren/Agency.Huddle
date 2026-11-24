@@ -3,7 +3,6 @@ using Agency.Huddle.App.Feed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 
 namespace Agency.Huddle.Tests;
 
@@ -11,12 +10,10 @@ namespace Agency.Huddle.Tests;
 public sealed class FeedRegistrationTests
 {
     /// <summary>
-    /// With the retired <c>Team:Feed:Enabled=false</c> still set, the services still compose: <see cref="FeedQueue"/> is the publisher,
-    /// the writer and the Task reconciler are hosted services, and the options pipeline (validation included) accepts the leftover key
-    /// and still binds the other Feed keys.
+    /// The Feed is always registered: <see cref="FeedQueue"/> is the publisher, and the writer and the Task reconciler are hosted services.
     /// </summary>
     [Fact]
-    public async Task AddTeamServices_RetiredEnabledFalse_StillRegistersAndBindsTheOtherKeys()
+    public async Task AddTeamServices_RegistersTheFeedQueueWriterAndStartup()
     {
         using TempDataDir dataDir = new();
         IConfiguration configuration = new ConfigurationBuilder()
@@ -26,8 +23,6 @@ public sealed class FeedRegistrationTests
                 ["Team:HumanName"] = "You",
                 ["Team:DemoAgent:Enabled"] = "false",
                 ["Team:Acp:Enabled"] = "false",
-                ["Team:Feed:Enabled"] = "false",
-                ["Team:Feed:PageSize"] = "9",
             })
             .Build();
         ServiceCollection services = new();
@@ -41,6 +36,5 @@ public sealed class FeedRegistrationTests
         _ = Assert.IsType<FeedQueue>(provider.GetRequiredService<IFeedPublisher>());
         Assert.Contains("FeedWriter", hosted);
         Assert.Contains("TaskFeedStartup", hosted);
-        Assert.Equal(9, provider.GetRequiredService<IOptions<TeamOptions>>().Value.Feed.PageSize);
     }
 }

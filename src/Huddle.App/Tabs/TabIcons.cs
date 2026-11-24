@@ -23,7 +23,6 @@ internal static class TabIcons
         "agents" => Icons.Material.Filled.Person,
         "settings" => Icons.Material.Outlined.Settings,
         "library" => Icons.Material.Outlined.MenuBook,
-        "needs-you" => Icons.Material.Filled.NotificationsActive,
         "feed" => Icons.Material.Outlined.Feed,
         "scheduled" => Icons.Material.Outlined.Schedule,
         "archived" => Icons.Material.Outlined.Archive,

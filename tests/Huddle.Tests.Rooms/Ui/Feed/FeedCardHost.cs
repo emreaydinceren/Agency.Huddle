@@ -43,7 +43,7 @@ internal sealed class FeedCardHost : IDisposable
         this.NeedsYou = needsYou;
         this.Clock = new ManualTimeProvider(FeedTestData.Now, TimeZoneInfo.Utc);
         this.tasks = new TaskToolHarness(this.Clock, proof: new FixedProof(this));
-        this.TaskSource = new NeedsYouTaskSource(this.tasks.Store, new FixedProof(this), this.tasks.Events);
+        this.TaskSource = new NeedsYouTaskSource(this.tasks.Events);
         Microsoft.Extensions.Options.IOptions<TeamOptions> capOptions = this.capDir.Options();
         this.CapStore = new NeedsYouCapStore(capOptions);
         this.Caps = new NeedsYouCaps(this.CapStore, new ScopeIdStore(capOptions), new NeedsYouSpendStore(capOptions), new RoomSpendStore(capOptions), this.CapFeed);

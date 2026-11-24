@@ -128,8 +128,8 @@
 }
 
 @media (hover: hover) {
-    .needs-you-row:not(.needs-you-task-row):hover .needs-you-detail,
-    .needs-you-row:not(.needs-you-task-row):focus-within .needs-you-detail {
+    .needs-you-row:hover .needs-you-detail,
+    .needs-you-row:focus-within .needs-you-detail {
         visibility: hidden;
     }
 }
@@ -800,26 +800,14 @@
     color: var(--mud-palette-text-primary);
 }
 
-/* Needs You on screen (Human gate P12). The card heading is a link to the page and keeps the plain caption look; a Task row stacks
-   its id and title over the waiting line; the page leaves the cards a gap. */
+/* Needs You on screen (Human gate P12). The card heading is a link to the Feed's Needs you category and keeps the plain caption look. */
 .needs-you-title .mud-nav-link {
     padding: 0;
     min-height: 0;
     background: transparent;
 }
 
-.needs-you-task-row .mud-nav-link-text {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-}
-
-.needs-you-page-task,
-.needs-you-page-cap {
-    margin-bottom: 16px;
-}
-
-/* The spend cap question (ADR-0088): the sentence over its two buttons, on the page and under a level control. */
+/* The spend cap question (ADR-0088): the sentence over its two buttons, on a Feed card and under a level control. */
 .needs-you-cap-ask {
     display: flex;
     flex-direction: column;

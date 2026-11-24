@@ -1066,7 +1066,7 @@ Every Notification must have an ending. Each source type that is ever posted wit
 
 | Place | Change |
 | --- | --- |
-| `NeedsYouPage` | Deleted. `/needs-you` stays a route that replaces its address with `/feed?category=needs-you`, so a link or a stored Tab still opens |
+| `NeedsYouPage` | Deleted with its route |
 | `NeedsYouCard` (`S2a`) | Room rows only. The heading reads "Rooms waiting on you" and links to `/feed?category=needs-you`; the count is Rooms. The Task rows and the spend cap rows go |
 | `TasksNeedYouPill` | Links to `/feed?category=needs-you` instead of `tasks/my-tasks`. Its count and text stay |
 | `NeedsYouTaskSource` | Stays: the card's `Changed` event. `NeedsYouPage` and `NeedsYouCard` stop reading `Entries`; the property goes when no caller is left |
@@ -1116,7 +1116,7 @@ Every Notification must have an ending. Each source type that is ever posted wit
 | Startup | A waiting Task and a pending cap with no open row are posted once; with an open row, dismissed or not, nothing is posted; a second start posts nothing more |
 | `FeedCard` | The decision block is drawn only while the Task waits, and leaves when it is decided elsewhere; Accept, Request changes and Decline save through `TaskService.Decide` with the card's own version; a changed Task is refused and redrawn; the cap block grants and declines; a notice's Dismiss leaves Needs you; no subscription outlives the expanded card |
 | `FeedList` | Needs you draws no groups; All still groups |
-| Old places | `/needs-you` lands on the Feed with Needs you selected, on a full load and from a stored Tab; the sidebar card lists Rooms only; the pill's address |
+| Old places | No page is routed at `/needs-you`; the sidebar card lists Rooms only; the pill's address |
 | No Message text | The sentinel test of §8 passes with the blocks drawn |
 
 Manual tests change in [feed.md](engineering/manual-tests/feed.md) (new cases; the turned-off case goes),
@@ -1133,8 +1133,8 @@ Each is one commit that leaves the build and the tests green. The order keeps ev
 | FD-21 | Retention, the Human's own move, the startup posts (§13.2) | Clean-up, `TaskFeedRules`, Startup |
 | FD-22 | Remove `Team:Feed:Enabled` (§13.2) | The turned-off tests go; the tile and the bell are always drawn |
 | FD-23 | The decision blocks, the notice's Dismiss, no grouping in Needs you, `FeedTargetKind.SpendCap` (§13.3, §13.5) | `FeedCard`, `FeedList`, No Message text |
-| FD-24 | The redirect, the sidebar card, the pill, the deletions (§13.4) | Old places |
-| FD-25 | Documents: wireframes (`S1c`, `S2a`, Figure 10 removed, `F3`, `F11`), `UXDesignGuidelines.md`, `ComponentCatalog.md`, `code-map.md`, `language.md` (**Needs You**, **Notification**, **Notice**), the Engineering Guide key, the User Guide, `FeaturesSummary`, the manual tests, and the tour, its README picture and `tools/tour-screenshots/capture.js`, which show the page | `Check-All.ps1` |
+| FD-24 | The sidebar card, the pill, the deletions (§13.4) | Old places |
+| FD-25 | Documents: wireframes (`S1c`, `S2a`, Figure 10 removed, `F3`, `F11`), `UXDesignGuidelines.md`, `ComponentCatalog.md`, `code-map.md`, `language.md` (**Needs You**, **Notification**, **Notice**), the Engineering Guide key, the User Guide, `FeaturesSummary`, the manual tests, the tour, its README picture and `tools/tour-screenshots/capture.js`, which show the page, and `agents/scripts/css-snapshot.mjs` and `Css-Snapshot.ps1`, which open it | `Check-All.ps1` |
 
 ---
 

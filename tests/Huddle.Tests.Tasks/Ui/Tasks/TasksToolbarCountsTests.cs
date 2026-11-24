@@ -123,6 +123,19 @@ public sealed class TasksToolbarCountsTests
         Assert.Equal("1 Task needs you", cut.Find(".tasks-need-you-pill").TextContent.Trim());
     }
 
+    /// <summary>The pill links to the Feed's Needs you category, where the Task's decision card is, not to My Tasks.</summary>
+    [Fact]
+    public async Task Pill_Link_GoesToTheFeedsNeedsYouCategory()
+    {
+        using TaskToolHarness harness = new();
+        _ = harness.SeedOnDisk(Gated("PLAT-0001", "Nova"));
+
+        await using MudBunitContext ctx = UiTestHost.Create().WithHarness(harness);
+        IRenderedComponent<TasksNeedYouPill> cut = ctx.Render<TasksNeedYouPill>();
+
+        Assert.Equal("feed?category=needs-you", cut.Find(".tasks-need-you-pill").GetAttribute("href"));
+    }
+
     /// <summary>The pill does not count a Task that was accepted.</summary>
     [Fact]
     public async Task Pill_AcceptedTask_RendersNothing()

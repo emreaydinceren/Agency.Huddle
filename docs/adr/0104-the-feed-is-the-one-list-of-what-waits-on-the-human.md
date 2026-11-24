@@ -5,8 +5,8 @@ date: 2026-11-23
 
 # The Feed is the one list of what waits on the Human
 
-**Needs you** in the Feed lists every open ask, and the Human decides there. The `/needs-you` page goes: its address
-opens the Feed's Needs you list. What decides that something waits does not change: `NeedsYouTracker`, the Task files
+**Needs you** in the Feed lists every open ask, and the Human decides there. The `/needs-you` page and its
+address go. What decides that something waits does not change: `NeedsYouTracker`, the Task files
 and the other producers keep deciding, and the Feed keeps being told. The full design is
 [Huddle.Feed-Specifications.md](../Huddle.Feed-Specifications.md) §13.
 
@@ -32,7 +32,7 @@ Two lists carry the name "Needs you" and neither is complete.
 
 | | Decision |
 | --- | --- |
-| One list | The Feed's Needs you list is the only complete list of asks. `/needs-you` replaces its own address with `/feed?category=needs-you` |
+| One list | The Feed's Needs you list is the only complete list of asks, at `/feed?category=needs-you`. The `/needs-you` page is removed |
 | Who decides | Unchanged. The producers decide, post and resolve; the Feed works out nothing (ADR-0063) |
 | Deciding | An expanded Feed card draws the existing `TaskDecisionCard` for a gated Task that waits, and the existing `NeedsYouCapAskCard` for an open spend cap question. The Wake buttons stay; nothing else becomes an action in the Feed |
 | Every Notification ends | A source type may be a Notification only when something ends it. An **ask** ends when its producer resolves it. A **notice** has no such moment and ends when the Human dismisses it. Anything else is Activity |
@@ -77,8 +77,5 @@ Task that changed under it is refused and redrawn.
 - **`memory-tidied` becomes Activity** (owner, 2026-11-23). This reverses decision D-17 of the
   [Memory Tidy spec](../Huddle.MemoryTidy-Specifications.md), and it leaves the bell. `team-memory-not-filed` becomes
   Activity too, which its own spec already says; the code posts it as a Notification by mistake.
-- **An install that set `Team:Feed:Enabled` to false has its Feed back.** The key is ignored.
-- **Rows already stored are not rewritten.** A `memory-tidied` or `team-memory-not-filed` row posted before the change
-  stays an open Notification.
 - **A post is still dropped when the queue is full.** The startup post repairs it, so a Task or cap ask lost that way is
   missing until the next start.

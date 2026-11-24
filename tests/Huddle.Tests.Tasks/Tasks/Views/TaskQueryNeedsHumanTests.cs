@@ -52,6 +52,43 @@ public sealed class TaskQueryNeedsHumanTests
         Assert.False(TaskQuery.WaitsOnHuman(task));
     }
 
+    /// <summary>A Task gated only by an Action (no Human gate flag) in Needs You, not accepted, waits on the Human.</summary>
+    [Fact]
+    public void WaitsOnHuman_GatedOnlyByAnAction_IsTrue()
+    {
+        TaskItem task = TestTasks.Make(id: "PLAT-0001", status: TaskState.NeedsYou, assignee: "Nova") with { HumanGate = false, Action = "Read the summary" };
+
+        Assert.True(TaskQuery.WaitsOnHuman(task));
+    }
+
+    /// <summary>Editing an accepted Task makes the acceptance stale, so it waits on the Human again.</summary>
+    [Fact]
+    public void WaitsOnHuman_AcceptedThenEdited_IsTrueAgain()
+    {
+        TaskItem waiting = TestTasks.Make(id: "PLAT-0001", status: TaskState.NeedsYou, assignee: "Nova") with { HumanGate = true, Action = "Send the invoice" };
+        string fingerprint = ContentFingerprint.Of(waiting.Title, waiting.Action, waiting.Description);
+        TaskItem edited = waiting with
+        {
+            Description = "Reworded after the acceptance",
+            ChangeLog = [TestTasks.Entry("2026-10-01T09:00:00Z", "Ada", "status: Review → Needs You (Proof 4/4)"), TestTasks.Entry("2026-10-02T09:00:00Z", "Emre", "accepted " + fingerprint)],
+        };
+
+        Assert.True(TaskQuery.WaitsOnHuman(edited));
+    }
+
+    /// <summary>A decision that moves a gated Task out of Needs You (request changes, decline, done) takes it off the list.</summary>
+    /// <param name="status">The state the decision leaves the Task in.</param>
+    [Theory]
+    [InlineData(TaskState.InProgress)]
+    [InlineData(TaskState.Rejected)]
+    [InlineData(TaskState.Done)]
+    public void WaitsOnHuman_GatedTaskDecidedOutOfNeedsYou_IsFalse(TaskState status)
+    {
+        TaskItem task = TestTasks.Make(id: "PLAT-0001", status: status, assignee: "Nova") with { HumanGate = true };
+
+        Assert.False(TaskQuery.WaitsOnHuman(task));
+    }
+
     /// <summary>A gated Agent-assigned Task waiting in Needs You needs the Human.</summary>
     [Fact]
     public void NeedsHuman_GatedAgentTaskWaitingInNeedsYou_IsTrue()

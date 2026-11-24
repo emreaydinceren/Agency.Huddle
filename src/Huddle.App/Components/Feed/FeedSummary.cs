@@ -94,7 +94,6 @@ internal static class FeedSummary
         {
             FeedSourceType.RoomBudget or FeedSourceType.HelperPaused or FeedSourceType.TaskWakesPaused or FeedSourceType.RoomMentionHeld => "Paused ",
             FeedSourceType.HelperFailing => "Since ",
-            FeedSourceType.MemoryTidied => "Tidied ",
             FeedSourceType.JobGaveUp => "Missed ",
             _ => "Asked ",
         } + Clock(item.At, zone);
@@ -114,7 +113,6 @@ internal static class FeedSummary
             HelperPausedPayload => " · Continue is on the Helper's card",
             TaskWakesPausedPayload or RoomMentionHeldPayload => " · after a restart, Wake is on this card",
             HelperFailingPayload => " · Tasks are not being judged",
-            MemoryTidiedPayload => " · open the list to see what changed",
             JobGaveUpPayload => " · it was removed without running",
             _ => " · waiting for you",
         });

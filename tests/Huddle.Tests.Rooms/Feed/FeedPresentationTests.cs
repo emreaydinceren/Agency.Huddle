@@ -336,17 +336,6 @@ public sealed class FeedPresentationTests
         Assert.Null(FeedSummary.StatusOf(item, Utc));
     }
 
-    /// <summary>A memory-tidied row stored as a Notification before the change still reads "Tidied" and points at the list, not "Asked ... waiting for you".</summary>
-    [Fact]
-    public void StatusOf_StoredMemoryTidiedNotification_ReadsTidied()
-    {
-        DateTimeOffset at = new(2026, 10, 20, 14, 31, 0, TimeSpan.Zero);
-
-        string? status = FeedSummary.StatusOf(Tidied(4, 2, 3) with { Notify = true, At = at }, Utc)?.Text;
-
-        Assert.Equal("Tidied 14:31 · open the list to see what changed", status);
-    }
-
     /// <summary>A skipped AGENTS.md edit wears the document badge and is counted as "AGENTS.md files".</summary>
     [Fact]
     public void AgentsMdChangeSkipped_BadgeNounAndSummary()

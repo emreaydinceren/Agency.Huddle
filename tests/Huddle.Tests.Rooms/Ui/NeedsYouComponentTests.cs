@@ -187,7 +187,7 @@ public sealed class NeedsYouComponentTests
         IRenderedComponent<NeedsYouCard> cut = ctx.Render<NeedsYouCard>();
 
         var title = cut.Find(".needs-you-title .needs-you-heading");
-        Assert.Equal("Needs you", title.TextContent);
+        Assert.Equal("Rooms waiting on you", title.TextContent);
         Assert.Contains("mud-typography-caption", title.ClassList);
         Assert.DoesNotContain("mud-typography-subtitle2", title.ClassList);
     }
@@ -204,8 +204,7 @@ public sealed class NeedsYouComponentTests
         Agency.Huddle.Tests.Acp.Tools.TaskToolHarness harness = new();
         harness.AddTo(ctx.Services);
         ctx.Services.AddSingleton(_ => harness);
-        ctx.Services.AddSingleton(sp => new NeedsYouTaskSource(
-            sp.GetRequiredService<Agency.Huddle.Tests.Acp.Tools.TaskToolHarness>().Store, new NeedsYouTaskTestHost.ThreeOfFourProofSource(), harness.Events));
+        ctx.Services.AddSingleton(_ => new NeedsYouTaskSource(harness.Events));
         ctx.Services.AddSingleton<Agency.Huddle.App.Teams.ITeamCatalog>(catalog ?? new Agency.Huddle.Tests.Teams.FakeTeamCatalog());
         ctx.Services.AddSingleton(fixture.Tracker);
         ctx.Services.AddSingleton<ITeamDirectory>(fixture.Team);

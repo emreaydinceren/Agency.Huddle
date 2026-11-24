@@ -5,10 +5,6 @@ using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Tests.Acp.Tools;
 using Agency.Huddle.Tests.NeedsYou;
 using Agency.Huddle.Tests.Tasks;
-using IProofSource = Agency.Huddle.App.Tasks.HumanGate.IProofSource;
-using Proof = Agency.Huddle.App.Tasks.HumanGate.Proof;
-using ProofItem = Agency.Huddle.App.Tasks.HumanGate.ProofItem;
-using ProofItemSource = Agency.Huddle.App.Teams.ProofItemSource;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -22,23 +18,7 @@ internal static class NeedsYouTaskTestHost
     /// <summary>The time the first waiting Task entered Needs You.</summary>
     public const string FirstEntry = "2026-10-01T09:00:00Z";
 
-    /// <summary>The time the second waiting Task entered Needs You.</summary>
-    public const string SecondEntry = "2026-10-03T09:00:00Z";
-
-    /// <summary>An <see cref="IProofSource"/> that answers every Task with a Proof of three met items out of four.</summary>
-    internal sealed class ThreeOfFourProofSource : IProofSource
-    {
-        /// <inheritdoc/>
-        public Proof For(TaskItem task) => new(
-        [
-            new ProofItem("Draft", true, null, null, ProofItemSource.Process),
-            new ProofItem("Sources", true, null, null, ProofItemSource.Process),
-            new ProofItem("Tone", true, null, null, ProofItemSource.Process),
-            new ProofItem("citation check", false, "Ruth", "19 of 23", ProofItemSource.Process),
-        ]);
-    }
-
-    /// <summary>Builds a context holding the services the card and the page inject, over one Task source.</summary>
+    /// <summary>Builds a context holding the services the card injects, over one Task source.</summary>
     /// <param name="fixture">The Room side.</param>
     /// <param name="harness">The Task side.</param>
     /// <param name="source">The Task source the components read.</param>
