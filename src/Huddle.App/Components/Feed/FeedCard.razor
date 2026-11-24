@@ -248,6 +248,10 @@
     [Parameter]
     public EventCallback OnToggle { get; set; }
 
+    /// <summary>Called with the card's lead item when the Human decided its Task in the card's own block, so the list can keep the card where it is.</summary>
+    [Parameter]
+    public EventCallback<FeedItem> OnDecided { get; set; }
+
     private FeedItem Lead => this.Group.Lead;
 
     private FeedSummaryLine Line => FeedSummary.Of(this.Lead);
@@ -455,12 +459,14 @@
         }
     }
 
-    /// <summary>A decision was saved in the card's block: the card redraws without it, then moves focus to its own row, which is still there.</summary>
+    /// <summary>A decision was saved in the card's block: the card redraws without it, then moves focus to its own row, which is still there. The parent is told first, so it can keep the card before the Feed reports the change, and its handler's failure is not lost.</summary>
     /// <param name="decision">The decision, which the focus does not depend on.</param>
-    private void OnDecidedHere(TaskDecision decision)
+    private async Task OnDecidedHere(TaskDecision decision)
     {
+        Task told = this.OnDecided.InvokeAsync(this.Lead);
         this.focusAfterRender = true;
         this.Refresh();
+        await told;
     }
 
     /// <inheritdoc />

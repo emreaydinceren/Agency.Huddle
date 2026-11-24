@@ -31,7 +31,7 @@
                     @if (this.Mode == FeedListMode.Cards)
                     {
                         <FeedCard @key="group.Lead.Id" Group="group" TabSeenUpTo="this.TabSeenUpTo"
-                                  Expanded="this.expandedId == group.Lead.Id" OnToggle="@(() => this.Toggle(group.Lead.Id))" />
+                                  Expanded="this.expandedId == group.Lead.Id" OnToggle="@(() => this.Toggle(group.Lead.Id))" OnDecided="this.OnDecided" />
                     }
                     else
                     {
@@ -63,6 +63,10 @@
     /// <summary>Passed to every row: called once with all the Notifications of a grouped row when its x is pressed.</summary>
     [Parameter]
     public EventCallback<IReadOnlyList<FeedItem>> OnDismissMany { get; set; }
+
+    /// <summary>In <see cref="FeedListMode.Cards"/>, called with a card's lead item when the Human decided its Task in the card.</summary>
+    [Parameter]
+    public EventCallback<FeedItem> OnDecided { get; set; }
 
     /// <summary>Called with the items the list draws from its waiting or arriving items: at once when it is at its top, or when the "new items" pill is pressed.</summary>
     [Parameter]

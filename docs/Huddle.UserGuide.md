@@ -213,7 +213,7 @@ The list lives in memory. After a restart, Rooms with an unanswered mention (wit
 
 </details>
 
-**Tasks waiting for your decision** are in the Feed's **Needs you**. A Task waits while it is under the [Human gate](UserGuide/human-gate.md), in the Needs you status, and not yet accepted. Expand its card to Accept, Request changes or Decline. It leaves the list only when you decide, or when its status changes; a restart loses none of them. The **Tasks need you** pill in the Top Bar opens the same list.
+**Tasks waiting for your decision** are in the Feed's **Needs you**. A Task waits while it is under the [Human gate](UserGuide/human-gate.md), in the Needs you status, and not yet accepted. Expand its card to Accept, Request changes or Decline. Once you decide, the card stays where it is, dimmed, so you can see what happened; it is gone the next time the list is loaded (another filter, or the Tab opened again). It also leaves when its status changes somewhere else; a restart loses none of them. The **Tasks need you** pill in the Top Bar opens the same list.
 
 ### Feed
 

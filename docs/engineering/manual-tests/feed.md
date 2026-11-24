@@ -339,7 +339,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 1 each Task has a card of its own, reading `You moved` the Task `to Needs you`, and the bell counts both.
 - At step 2 under the preview are `Your decision`, what Accept will do, `Request changes` and `Accept`. `Accept` is the only filled button; `Open Task` is outlined. The sentence on what Accept will do appears once. There is no `Review in Needs you`.
 - At step 3 the entry is `Decline`, and after `Escape` the dialog is gone and the card is still expanded.
-- At step 4 the Task is Done and the count falls by one. The card, if it is still in the list, shows `You accepted this` with the time in the decision's place, with a check icon, and keyboard focus is on the card's own row rather than back at the top of the page.
+- At step 4 the Task is Done and the count falls by one. The `T13a` card is still in the list, expanded and dimmed with a `Done` pill. It shows `You accepted this` with the time in the decision's place, with a check icon, and keyboard focus is on the card's own row rather than back at the top of the page.
 - At step 5 the `T13b` card leaves `Needs you` by itself.
 - At step 6 the card has a `Done` pill and no decision. Its sentence says `You accepted this` with the time, not what Accept would do.
 

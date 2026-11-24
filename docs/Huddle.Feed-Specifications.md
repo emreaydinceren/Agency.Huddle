@@ -77,7 +77,7 @@ each fact:
 | U-1 | Nova creates 15 Tasks in Growth while the Human is out | The Feed Tab shows 15 items, newest first, each "Nova created GRO-41 Draft the pricing page". No Notification |
 | U-2 | Leo assigns WEB-12 to the Human | A Notification "Leo assigned WEB-12 Fix the footer to you"; the Notifications button shows 1 |
 | U-3 | The Human opens the Notifications panel | Every Notification shown is marked seen; the count goes to 0; the items stay in the panel |
-| U-4 | Miriam moves RSH-208 to Needs You with Proof 4/4 | A Notification "RSH-208 Pricing memo is waiting on you · Proof 4/4". When the Human accepts, the item stays, dimmed, and leaves the count |
+| U-4 | Miriam moves RSH-208 to Needs You with Proof 4/4 | A Notification "RSH-208 Pricing memo is waiting on you · Proof 4/4". When the Human accepts, the item stays, dimmed, and leaves the count; in Needs you the card stays in place until the list is loaded again |
 | U-5 | Zoe Mentions the Human in Pricing; later the Human posts there | A Notification "Zoe mentioned you in Pricing"; the Human's post resolves it |
 | U-6 | Ruth's move of QA-9 to Done is refused by `qa-evidence-before-done` | A Notification "A gate stopped Ruth moving QA-9 to Done: <refusal>"; resolved when QA-9's status next changes or it closes |
 | U-7 | The Human dismisses a Notification | It leaves the panel and the count. It is still in the Feed Tab. 30 days later the row is deleted |
@@ -596,7 +596,7 @@ Category, and in Needs you only while it is an unresolved Notification:
 | Segment | `FeedCategory` | `category=` | Source types |
 | --- | --- | --- | --- |
 | All | `All` | (absent) | Every item |
-| Needs you | `NeedsYou` | `needs-you` | Any item with `notify = 1` and `resolved_at` null, whichever type; dismissing in the panel does not remove it here |
+| Needs you | `NeedsYou` | `needs-you` | Any item with `notify = 1` and `resolved_at` null, whichever type; dismissing in the panel does not remove it here. A card the Human decided in this list (Accept, Request changes, Decline) stays in place, still expanded, redrawn as resolved, until the list is loaded again (another filter, or the Tab opened again); a row resolved anywhere else leaves by itself |
 | Tasks | `Tasks` | `tasks` | `task-created`, `task-assigned-to-you`, `request-awaits-you` |
 | Documents | `Documents` | `documents` | `document-changed` |
 | Rooms | `Rooms` | `rooms` | `room-mention`, `room-question`, `room-form`, `room-budget`, `room-created`, `room-joined`, `room-archived` |
@@ -804,7 +804,9 @@ opens from the expanded card's Open button and from each chip.
    preview instead. After a decision made in the block (Accept, Request changes or Decline), when
    the block leaves, focus moves to the card's own row (`feed-card-main`, without scrolling), so a
    keyboard user is not dropped to the top of the page. It does not move on the first render, and
-   does nothing when the card is already gone.
+   does nothing when the card is already gone. In Needs you the card is not gone: a card decided
+   there stays in the list, expanded and dimmed with its Done pill, so the result line and the
+   focus are seen, until the list is loaded again. The Needs you count and the bell fall at once.
 3. **"In the Feed"**, a caption, then up to 5 compact `FeedItemRow`s, newest first, from
    `FeedStore.Related`: items about the same target, and for a Task also items about its origin
    Room and the Library files it links (attachments, ADR-0053). The card's own item is left out,
