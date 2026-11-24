@@ -297,6 +297,7 @@
 
     /// <summary>The route a blank system opens on: the Settings Profile tab.</summary>
     private const string ProfileRoute = "settings/profile";
+    private const string WelcomeRoute = "welcome";
 
     /// <summary>Subscribes to <see cref="AppearanceStore.AppearanceChanged"/> and <see cref="TabService.Changed"/>, applies the resolved appearance already on disk, and sends a first-run Human to their profile.</summary>
     protected override void OnInitialized()
@@ -324,7 +325,8 @@
         var relative = this.Navigation.ToBaseRelativePath(this.Navigation.Uri);
         var end = relative.IndexOfAny(['?', '#']);
         var path = (end < 0 ? relative : relative[..end]).TrimEnd('/');
-        if (string.Equals(path, ProfileRoute, StringComparison.OrdinalIgnoreCase))
+        // The Welcome page is let through: a first-run Human is shown it on start, and its onboarding card is how they set up.
+        if (string.Equals(path, ProfileRoute, StringComparison.OrdinalIgnoreCase) || string.Equals(path, WelcomeRoute, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }

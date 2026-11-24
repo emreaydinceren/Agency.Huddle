@@ -19,14 +19,14 @@ public sealed class LibraryRootStoreSkillSourcesTests : IDisposable
         this.dir.Dispose();
     }
 
-    /// <summary>The last built-in root is <c>skill-sources</c>, of kind SkillSources, read only, at the settings' folder; Archive and Memory backups are the only other read-only roots.</summary>
+    /// <summary>The <c>skill-sources</c> root is the last of the built-ins that always exist (the User guide follows it only when its folder is present), of kind SkillSources, read only, at the settings' folder; Archive, Memory backups and the User guide are the only other read-only roots.</summary>
     [Fact]
     public void Roots_EndWithTheReadOnlySkillSourcesRoot_AtTheSettingsFolder()
     {
         SkillSourcesSettings settings = this.Settings();
         LibraryRootStore store = this.Store(settings);
 
-        LibraryRoot last = store.Roots[^1];
+        LibraryRoot last = store.Roots.Last(root => root.Kind != LibraryRootKind.UserGuide);
 
         Assert.Equal(LibraryRootStore.SkillSourcesRootId, last.Id);
         Assert.Equal("Skill Sources", last.DisplayName);
@@ -34,7 +34,7 @@ public sealed class LibraryRootStoreSkillSourcesTests : IDisposable
         Assert.True(last.ReadOnly);
         Assert.Equal(settings.Dir, last.FullPath);
         Assert.True(store.Roots.Single(root => root.Kind == LibraryRootKind.Archive).ReadOnly);
-        Assert.All(store.Roots.Take(store.Roots.Count - 1).Where(root => root.Kind is not (LibraryRootKind.Archive or LibraryRootKind.MemoryBackups)), root => Assert.False(root.ReadOnly));
+        Assert.All(store.Roots.Where(root => root.Kind is not (LibraryRootKind.Archive or LibraryRootKind.MemoryBackups or LibraryRootKind.UserGuide or LibraryRootKind.SkillSources)), root => Assert.False(root.ReadOnly));
     }
 
     /// <summary>Changing the folder setting raises <c>RootsChanged</c> once and the root shows the new path, keeping the

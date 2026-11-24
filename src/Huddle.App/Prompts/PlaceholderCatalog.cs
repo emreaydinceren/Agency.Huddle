@@ -151,6 +151,10 @@ internal static class PlaceholderCatalog
         ["{{type}}"] = "The Team's type.",
         ["{{validateCommand}}"] = "The command that checks the Skills registry.",
         ["{{verifiers}}"] = "The people on the Team who may confirm a Request.",
+        ["{{start}}"] = "The full path of the onboarding script, START.md, beside the application.",
+        ["{{running}}"] = "The sentence saying where Huddle is running, ending with the words \"Its data folder is\"; shortened when the address is not known.",
+        ["{{data}}"] = "The full path of Huddle's data folder.",
+        ["{{installLine}}"] = "A line naming the install folder, when Huddle was installed from a release; empty otherwise.",
         ["{{where}}"] = "Where to get the Packs or Skills from: a link or a folder.",
         ["{{why}}"] = "The reason given for the proposal.",
     };

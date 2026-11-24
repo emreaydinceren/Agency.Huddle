@@ -27,11 +27,16 @@
 *@
 
 @using Agency.Huddle.App.Appearance
+@using Agency.Huddle.App.Tabs
 @using Agency.Huddle.App.Themes
+@using Agency.Huddle.App.WelcomePrefs
 @using MudBlazor.Utilities
 @using Microsoft.Extensions.Hosting
 @implements IDisposable
 @inject AppearanceStore AppearanceStore
+@inject WelcomeStore Welcome
+@inject TabService Tabs
+@inject NavigationManager Navigation
 @inject IWebHostEnvironment Environment
 
 <SettingsIntro>
@@ -115,6 +120,11 @@
     <MudLink Href="/settings/theme-lab" Class="theme-lab-link" Typo="Typo.body2">Open the Theme lab</MudLink>
 }
 
+<MudText Typo="Typo.subtitle1" HtmlTag="h3" Class="card-title mt-4">Welcome page</MudText>
+<SettingSwitch Value="@this.Welcome.ShowOnStartup" ValueChanged="this.OnShowWelcomeChanged"
+               Label="Show welcome page on startup" Class="welcome-startup-switch" />
+<ActionButton Role="ButtonRole.Secondary" Class="welcome-open-button" OnClick="this.OpenWelcome">Open Welcome page</ActionButton>
+
 <details class="theme-licences mt-4">
     <summary>Licences</summary>
     <p class="theme-credit mt-2">
@@ -165,12 +175,30 @@
     protected override void OnInitialized()
     {
         this.AppearanceStore.AppearanceChanged += this.OnAppearanceChanged;
+        this.Welcome.Changed += this.OnAppearanceChanged;
     }
 
     /// <summary>Unsubscribes from <see cref="AppearanceStore.AppearanceChanged"/> - see the file-level comment for why this matters.</summary>
     public void Dispose()
     {
         this.AppearanceStore.AppearanceChanged -= this.OnAppearanceChanged;
+        this.Welcome.Changed -= this.OnAppearanceChanged;
+    }
+
+    private void OnShowWelcomeChanged(bool value) => this.Welcome.SaveShowOnStartup(value);
+
+    /// <summary>Opens the Welcome page as a Tab and shows it.</summary>
+    private void OpenWelcome()
+    {
+        // Opened kept: a preview Tab would be replaced by the first card the Human presses, or evict this Settings Tab if it is one.
+        if (this.Tabs.Active is { IsPreview: true } current)
+        {
+            this.Tabs.Keep(current.Id);
+        }
+
+        _ = this.Tabs.Open("/welcome");
+        this.Tabs.KeepByKey("welcome");
+        this.Navigation.NavigateTo("/welcome");
     }
 
     /// <summary>

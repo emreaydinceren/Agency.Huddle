@@ -22,6 +22,7 @@ internal static class PromptFieldFactory
     private const string PromptPrefix = "prompt.";
     private const string InstallSkillPackPrefix = "installSkillPack.";
     private const string SkillPromptPrefix = "skillPrompt.";
+    private const string WelcomePromptPrefix = "welcomePrompt.";
     private const string HelperPrefix = "helper.";
 
     /// <summary>
@@ -48,6 +49,7 @@ internal static class PromptFieldFactory
         (static key => key.StartsWith(PromptPrefix, StringComparison.Ordinal), "Cadence"),
         (static key => key.StartsWith(InstallSkillPackPrefix, StringComparison.Ordinal), "Skill Packs: install file"),
         (static key => key.StartsWith(SkillPromptPrefix, StringComparison.Ordinal), "Skill Packs: prompts you paste"),
+        (static key => key.StartsWith(WelcomePromptPrefix, StringComparison.Ordinal), "Welcome page: prompt you paste"),
         (static key => key.StartsWith(HelperPrefix, StringComparison.Ordinal), "Helpers"),
     ];
 

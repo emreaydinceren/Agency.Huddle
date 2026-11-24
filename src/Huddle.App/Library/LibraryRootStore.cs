@@ -43,6 +43,7 @@ internal sealed class LibraryRootStore
     private const string ArchiveRootId = "archive";
     private const string PromptsRootId = "prompts";
     private const string MemoryBackupsRootId = "memory-backups";
+    private const string UserGuideRootId = "user-guide";
     private const int MaxSlugLength = 64;
 
     private readonly IOptions<TeamOptions> options;
@@ -185,9 +186,10 @@ internal sealed class LibraryRootStore
             && !string.Equals(builtInId, ArchiveRootId, StringComparison.Ordinal)
             && !string.Equals(builtInId, PromptsRootId, StringComparison.Ordinal)
             && !string.Equals(builtInId, MemoryBackupsRootId, StringComparison.Ordinal)
+            && !string.Equals(builtInId, UserGuideRootId, StringComparison.Ordinal)
             && !string.Equals(builtInId, SkillSourcesRootId, StringComparison.Ordinal))
         {
-            throw new ArgumentException("Only a built-in Library root ('teams', 'agents', 'raw', 'archive', 'prompts', 'memory-backups' or 'skill-sources') can be hidden.", nameof(builtInId));
+            throw new ArgumentException("Only a built-in Library root ('teams', 'agents', 'raw', 'archive', 'prompts', 'memory-backups', 'user-guide' or 'skill-sources') can be hidden.", nameof(builtInId));
         }
 
         lock (this.writeGate)
@@ -266,7 +268,7 @@ internal sealed class LibraryRootStore
 
         string baseSlug = collapsed.Length == 0 ? "root" : collapsed;
 
-        HashSet<string> takenSlugs = new(taken, StringComparer.Ordinal) { TeamsRootId, AgentsRootId, RawRootId, ArchiveRootId, PromptsRootId, MemoryBackupsRootId, SkillSourcesRootId };
+        HashSet<string> takenSlugs = new(taken, StringComparer.Ordinal) { TeamsRootId, AgentsRootId, RawRootId, ArchiveRootId, PromptsRootId, MemoryBackupsRootId, UserGuideRootId, SkillSourcesRootId };
         if (!takenSlugs.Contains(baseSlug))
         {
             return baseSlug;
@@ -420,6 +422,9 @@ internal sealed class LibraryRootStore
         return string.IsNullOrWhiteSpace(options.Value.SkillSourcesDir) ? Path.Combine(dataDir, "SkillSources") : Path.GetFullPath(options.Value.SkillSourcesDir, dataDir);
     }
 
+    /// <summary>The folder the build copies the bundled user guide into, beside the application's own files; the root is built only when it exists.</summary>
+    private static string UserGuideDir() => TrimTrailingSeparator(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "UserGuide")));
+
     private static List<LibraryRoot> BuildRoots(IOptions<TeamOptions> options, AgentPaths paths, IReadOnlyList<(string Name, string Path)> pinnedSource, ILogger logger, string skillSourcesDir, IReadOnlyList<TeamSummary> teams)
     {
         string dataDir = options.Value.DataDir;
@@ -440,6 +445,12 @@ internal sealed class LibraryRootStore
             new LibraryRoot(MemoryBackupsRootId, "Memory backups", memoryBackupsRoot, LibraryRootKind.MemoryBackups, ReadOnly: true),
             new LibraryRoot(SkillSourcesRootId, "Skill Sources", TrimTrailingSeparator(Path.GetFullPath(skillSourcesDir)), LibraryRootKind.SkillSources, ReadOnly: true),
         ];
+
+        string userGuideRoot = UserGuideDir();
+        if (Directory.Exists(userGuideRoot))
+        {
+            roots.Add(new LibraryRoot(UserGuideRootId, "User guide", userGuideRoot, LibraryRootKind.UserGuide, ReadOnly: true));
+        }
 
         List<string> takenSlugs = [];
         foreach (var (name, rawPath) in pinnedSource)

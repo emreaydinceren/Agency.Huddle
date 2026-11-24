@@ -31,6 +31,7 @@ see [design-system.md](design-system.md).
 - [Figure 13: The Feed page](#figure-13-the-feed-page)
 - [Figure 14: The connect page](#figure-14-the-connect-page)
 - [Figure 15: The Scheduled page](#figure-15-the-scheduled-page)
+- [Figure 16: The Welcome page](#figure-16-the-welcome-page)
 - [Using the codes](#using-the-codes)
 - [Sources and upkeep](#sources-and-upkeep)
 - [See also](#see-also)
@@ -61,6 +62,7 @@ A code is **a letter, a number and sometimes a lowercase letter**.
 | `K` | The Task edit page (`/tasks/item/{id}/edit`), in a Tab of its own | [12](#figure-12-the-task-edit-page) |
 | `F` | The Feed page (`/feed`), in a Tab of its own | [13](#figure-13-the-feed-page) |
 | `A` | The connect page (`/auth`), outside the shell | [14](#figure-14-the-connect-page) |
+| `H` | The Welcome page (`/welcome`), in a Tab of its own | [16](#figure-16-the-welcome-page) |
 
 **Rules for keeping them stable**
 
@@ -642,6 +644,36 @@ static page (`ConnectPage`, `auth.js`, `auth.css`), not a Razor component. Its f
 | `J3` | Unreadable sections | `MudAlert` Warning, `role="status"` (`.scheduled-problems`) | Not drawn while every `schedule.md` reads. "N jobs could not be read, so they do not run. Open the schedule file, fix the section and save it." and one item per section: "{Owner}'s schedule has a job called "{title}" that does not run.", the reason, and an "Open the schedule file" link (`.scheduled-problem-open`, to the file in the Library) when the Library holds the file |
 | `J4` | Job page | `PageHeader` with the title and "For {owner} · {timetable}", then `.scheduled-detail` | Actions **Edit…**, **Pause** or **Resume**, **Run now** (a snackbar with the result) and a `MoreVert` menu with **Open Room** (once it has one) and **Delete job…** (Error ink, asked first). Below: the next run, the last run with why it did not post, the time zone and author, and the instruction in an outlined `MudPaper`. A Job that no longer exists shows the `EmptyState` "This job no longer exists". A Follow-up shows "Follow-up in" and its Room as a link; its editor keeps the owner and refuses a repeating timetable inline; **Delete job…** is the Human's cancel |
 | `J5` | New job and Edit job dialog | `JobEditorDialog`, `HuddleDialogOptions.SmallForm` | For (the Human or an Agent), Title, Instruction, Repeats (Once, Every day, Every weekday, On chosen days, Every month, Every few hours), then Date, Days, Day of the month, Time or Every (hours) as the preset needs, Time zone, and "Next runs" listing three. **Cancel** then **Schedule** (or **Save**); a problem shows in a `role="alert"` `MudAlert` at the top |
+
+## Figure 16: The Welcome page
+
+`WelcomePage.razor`, route `/welcome` (Tab title "Welcome"). Opens on app start unless unticked (spec: [Huddle.Welcome-Specifications.md](../Huddle.Welcome-Specifications.md)). Its family letter is `H`: `W` was taken by the workspace.
+
+```text
+┌ Welcome ──────────────────────────────────────────────┐   H1
+│ [x] Show welcome page on startup                       │   H2
+│ ┌ Set up with your AI assistant ──────────────────────┐ │   H6
+│ │ prompt text …                      [Copy prompt]     │ │
+│ └──────────────────────────────────────────────────────┘ │
+│ ┌ User guide ─────────┐ ┌ Set up your profile ─────┐  │   H3
+│ │ [Open the user guide]│ │ [Open your profile]      │  │
+│ └──────────────────────┘ └──────────────────────────┘  │
+│ ┌ Hire your first Team┐ ┌ Open a chat ─────────────┐  │
+│ │ [Build a Team]       │ │ [Open a chat]            │  │
+│ └──────────────────────┘ └──────────────────────────┘  │
+│ Recent                                                  │   H4
+│ Appearance link                                         │   H5
+└────────────────────────────────────────────────────────┘
+```
+
+| Code | Name | Component | Notes |
+| --- | --- | --- | --- |
+| `H1` | Page container | `MudContainer` (`page-reading`, `pa-4`, `.welcome-page`) with `PageHeader` "Welcome" | Opened as a Tab on start when `WelcomeStore` says so, with or without a saved profile |
+| `H6` | Onboarding card | `MudPaper` outlined (`.welcome-onboarding`) at the top of the cards: the h2 "Set up with your AI assistant", the lead "Copy and paste this into your AI assistant for guided quick onboarding.", a `<pre class="welcome-onboarding-prompt">` with the prompt, a primary **Copy prompt** `ActionButton` and the suggested words | Drawn only when `onboarding/START.md` is beside the application and the session is a loopback one; a remote session sees "Open Huddle on that computer to use guided onboarding." in its place, and no `START.md` means no card |
+| `H2` | Startup switch | `SettingSwitch` "Show welcome page on startup" (`.welcome-startup-switch`) | Saves to `welcome.json` the moment it is flipped; the same switch is on Settings › Appearance (`G`) |
+| `H3` | Card | `MudPaper` outlined (`.welcome-card`) with a title, one line and one `ActionButton` | Four, in order: User guide (opens the bundled guide in the Library), Set up your profile, Hire your first Team (`/teams/build`), Open a chat (`/`) |
+| `H4` | Recent | `.welcome-recent`, one quiet `ActionButton` per open Tab other than Welcome | At most six; "Nothing else is open yet." when there are none |
+| `H5` | Appearance link | `MudLink` to `/settings/appearance` | The page's only other link |
 
 ## Using the codes
 

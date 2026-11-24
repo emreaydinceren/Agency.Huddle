@@ -143,6 +143,7 @@ the per-area tables below.
 | [Team rename: the dialogs, the confirmation, the folder and Rooms, Tasks and Requests, old links, the Agent notice, case-only, refusals, recovery and the paid checks](team-rename.md) | [below](#team-rename) |
 | [Chat uploads: the paperclip, paste and drop, the chips, the Message's path lines, the Uploads root and Room delete](uploads.md) | [below](#uploads) |
 | [Chat images: the grid, the single picture, the preview, a narrow window, Dark, a missing file, scroll stability, lazy loading and an https image](chat-images.md) | [below](#chat-images) |
+| [Welcome page: the startup Tab, the switch, the cards, Settings and the bundled user guide](welcome.md) | [below](#welcome) |
 | [Teams: Sidebar, Members, Files, Tasks and Shared Memory](team-pages.md) | [below](#team-pages) |
 | [Turn detail and Spend](turn-detail.md) | [below](#turn-detail) |
 | [Global Search: the box, the dropdown and the jump](global-search.md) | [below](#global-search) |
@@ -1545,3 +1546,16 @@ Team Playbooks: the Playbooks tab, delivery to an Agent, the Turn notice and Pro
 | [PLAYBOOK-10](team-playbooks.md#playbook-10--a-retro-proposal-to-an-uncustomized-member-playbook-customizes-it-on-accept) |  | Pass |  | Third run 2026-11-18, `891f9848`, paid lane: Cal's proposal card targets `_member-playbook.md` with a unified diff; Accept wrote the file with `basedOn` and the chip reads Customized. See the Run log. |
 | [PLAYBOOK-11](team-playbooks.md#playbook-11--live-haiku-follows-the-playbook-loop-and-the-mission-) | 💰 | Pass |  | Fourth run 2026-11-18, `9c5945ea`, Sonnet 5.5 low: both of Bo's passes end with a `State:` line; Sal's first pass wrote `mission.md`, three child Tasks (SALE-0003 to SALE-0005, parent SALE-0002) and a decision ending `State: waiting for the Human`. See the Run log. |
 | [PLAYBOOK-12](team-playbooks.md#playbook-12--the-chief-of-staff-files-the-goal-task-for-a-new-team-) | 💰 | Fail |  | Fourth run 2026-11-18, `9c5945ea`, Sonnet 5.5 low: goal Task SPRI-0001 filed (assigned to Mara Lead) and the move line given, but the proposed Team has no `_team.md` and no manager, so moving the Task into a Project woke nobody. See the Run log. No Gitea issue opened yet. |
+
+## welcome
+
+Welcome page — [area file](welcome.md)
+
+| Test | 💰 | Status | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| [WELCOME-01](welcome.md#welcome-01--the-welcome-tab-opens-on-start-on-a-first-run-too) |  | Active |  |  |
+| [WELCOME-02](welcome.md#welcome-02--unticking-the-switch-is-saved-at-once-and-stops-it-opening) |  | Active |  |  |
+| [WELCOME-03](welcome.md#welcome-03--each-card-goes-where-it-says) |  | Active |  |  |
+| [WELCOME-04](welcome.md#welcome-04--settings-can-open-the-page-again-and-shows-the-same-switch) |  | Active |  |  |
+| [WELCOME-05](welcome.md#welcome-05--the-user-guide-is-a-read-only-library-root-that-no-search-returns) |  | Active |  |  |
+| [WELCOME-06](welcome.md#welcome-06--the-onboarding-card-offers-the-prompt-only-here-and-only-when-startmd-is-there) |  | Active |  |  |

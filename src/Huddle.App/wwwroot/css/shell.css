@@ -1594,6 +1594,13 @@ body.sidebar-resizing {
     white-space: nowrap;
 }
 
+/* ---- Welcome page: the onboarding prompt, a block of text the Human selects or copies ------------ */
+
+.welcome-onboarding-prompt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* ---- Archived page: a toolbar, then one selectable row per archived Team, Project or Room ------ */
 
 .archived-toolbar {

@@ -29,4 +29,7 @@ public enum LibraryRootKind
 
     /// <summary>The Memory backups root, where each Memory Tidy pass keeps the files it changed and its journal; read only and left out of every search.</summary>
     MemoryBackups,
+
+    /// <summary>The User guide root: the guide that ships with the application, read only. It is built only when the bundled folder is present.</summary>
+    UserGuide,
 }

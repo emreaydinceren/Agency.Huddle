@@ -151,6 +151,7 @@ internal static class ServicePresets
     [
         typeof(PromptStore),
         typeof(AppearanceStore),
+        typeof(Agency.Huddle.App.WelcomePrefs.WelcomeStore),
         typeof(SkillStore),
         typeof(LibraryRootStore),
         typeof(Agency.Huddle.App.Acp.AgentPaths),
