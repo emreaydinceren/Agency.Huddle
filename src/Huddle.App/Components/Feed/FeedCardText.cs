@@ -1,5 +1,6 @@
 using System.Globalization;
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Goldfish;
 using MudBlazor;
 
 namespace Agency.Huddle.App.Components.Feed;
@@ -35,6 +36,16 @@ internal static class FeedCardText
         }
 
         return new(FeedPillKind.Waiting, "Waiting for you · " + FeedTime.CardAge(now, item.At), item.SourceType == FeedSourceType.RoomBudget);
+    }
+
+    /// <summary>The Name an actor's avatar is stored under: the Human's own Name, or an Agent's Name without its goldfish stamp.</summary>
+    /// <param name="actor">The item's actor.</param>
+    /// <param name="humanName">The Human's current Name.</param>
+    /// <returns>The Name to read the avatar of.</returns>
+    public static string AvatarOwner(FeedActor actor, string humanName)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return actor.Kind == FeedActorKind.Human ? humanName : GoldfishStamp.AgentName(actor.Name);
     }
 
     /// <summary>The badge a kind of item wears.</summary>

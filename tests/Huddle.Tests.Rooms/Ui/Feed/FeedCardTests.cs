@@ -290,6 +290,19 @@ public sealed class FeedCardTests
         Assert.Single(list.FindAll(".feed-card-bar"));
     }
 
+    /// <summary>A card of a group of two says "and 1 more Task", with the noun in the singular.</summary>
+    [Fact]
+    public async Task Card_GroupOfTwo_SaysAndOneMoreTask()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters =>
+            parameters.Add(c => c.Group, new FeedGroup([NeedsYouItem("GRO-2", itemId: 2), NeedsYouItem("GRO-1", itemId: 1)])));
+
+        Assert.Equal("and 1 more Task", Words(card.Find(".feed-card-more").TextContent));
+    }
+
     /// <summary>The default list mode still draws rows, not cards.</summary>
     [Fact]
     public async Task List_DefaultMode_StillDrawsRows()

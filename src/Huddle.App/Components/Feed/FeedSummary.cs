@@ -142,22 +142,30 @@ internal static class FeedSummary
         _ => null,
     };
 
-    /// <summary>The plural noun a group of items of one type is counted in: <c>Tasks</c> in "and 2 more Tasks".</summary>
+    /// <summary>The button of a grouped line, the noun in the singular for one and the plural for more: "and 1 more Task", "and 2 more Tasks".</summary>
     /// <param name="type">The group's source type.</param>
-    /// <returns>The noun.</returns>
-    public static string NounOf(FeedSourceType? type) => type switch
+    /// <param name="count">How many items the line leaves out.</param>
+    /// <returns>The words.</returns>
+    public static string MoreOf(FeedSourceType? type, int count)
+    {
+        (string one, string many) = NounOf(type);
+        return string.Create(CultureInfo.InvariantCulture, $"and {count} more {(count == 1 ? one : many)}");
+    }
+
+    /// <summary>The noun a group of items of one type is counted in, singular then plural: <c>Task</c> and <c>Tasks</c>.</summary>
+    private static (string One, string Many) NounOf(FeedSourceType? type) => type switch
     {
         FeedSourceType.TaskCreated or FeedSourceType.TaskGateOn or FeedSourceType.TaskNeedsYou
-            or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.GateDecisionDue or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded => "Tasks",
-        FeedSourceType.DocumentChanged => "documents",
-        FeedSourceType.HelperPaused or FeedSourceType.HelperFailing => "Helpers",
-        FeedSourceType.TeamMemoryNotFiled => "proposals",
-        FeedSourceType.AgentsMdChangeSkipped => "AGENTS.md files",
-        FeedSourceType.MemoryTidied => "Memory Tidy lists",
-        FeedSourceType.PairingRequested or FeedSourceType.AdminRequested or FeedSourceType.DevicePaired or FeedSourceType.DeviceRevoked => "devices",
+            or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.GateDecisionDue or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded => ("Task", "Tasks"),
+        FeedSourceType.DocumentChanged => ("document", "documents"),
+        FeedSourceType.HelperPaused or FeedSourceType.HelperFailing => ("Helper", "Helpers"),
+        FeedSourceType.TeamMemoryNotFiled => ("proposal", "proposals"),
+        FeedSourceType.AgentsMdChangeSkipped => ("AGENTS.md file", "AGENTS.md files"),
+        FeedSourceType.MemoryTidied => ("Memory Tidy list", "Memory Tidy lists"),
+        FeedSourceType.PairingRequested or FeedSourceType.AdminRequested or FeedSourceType.DevicePaired or FeedSourceType.DeviceRevoked => ("device", "devices"),
         FeedSourceType.RoomMention or FeedSourceType.RoomQuestion or FeedSourceType.RoomForm or FeedSourceType.RoomBudget or FeedSourceType.RoomJob or FeedSourceType.RoomMentionHeld or FeedSourceType.JobGaveUp or FeedSourceType.JobFollowUpSet
-            or FeedSourceType.RoomCreated or FeedSourceType.RoomJoined or FeedSourceType.RoomArchived => "Rooms",
-        _ => "items",
+            or FeedSourceType.RoomCreated or FeedSourceType.RoomJoined or FeedSourceType.RoomArchived => ("Room", "Rooms"),
+        _ => ("item", "items"),
     };
 
     /// <summary>What Memory Tidy did, after its name: <c> tidied 4 topic files and dropped 2 in 3 Memory folders</c>; the same words as the pass's list.</summary>

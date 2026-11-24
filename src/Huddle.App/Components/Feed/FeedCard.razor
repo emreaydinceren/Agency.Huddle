@@ -60,7 +60,7 @@
                 @if (this.Group.More > 0)
                 {
                     @(" ")
-                    <button type="button" class="feed-card-more" @onclick="this.ToggleMembers" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@($"and {this.Group.More} more {FeedSummary.NounOf(this.Group.Lead.SourceType)}")</button>
+                    <button type="button" class="feed-card-more" @onclick="this.ToggleMembers" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@FeedSummary.MoreOf(this.Group.Lead.SourceType, this.Group.More)</button>
                 }
             </div>
             <div class="feed-card-meta">
@@ -250,7 +250,7 @@
     private string ActorName => this.Lead.Actor.Kind == FeedActorKind.Human ? "You" : this.Lead.Actor.Name;
 
     /// <summary>The Name the avatar store knows this card's actor by: the Human's own Name for the Human, whose card says "You".</summary>
-    private string AvatarOwner => this.Lead.Actor.Kind == FeedActorKind.Human ? this.Human.Name : GoldfishStamp.AgentName(this.Lead.Actor.Name);
+    private string AvatarOwner => FeedCardText.AvatarOwner(this.Lead.Actor, this.Human.Name);
 
     private string RootClass =>
         "feed-card feed-kind-" + this.Category

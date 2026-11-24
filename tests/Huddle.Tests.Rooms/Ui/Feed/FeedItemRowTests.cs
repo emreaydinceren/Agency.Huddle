@@ -1,6 +1,8 @@
 using Agency.Huddle.App.Components.Feed;
+using Agency.Huddle.App.Avatars;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Library;
+using Agency.Huddle.App.Profile;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Tests.Library;
 using Bunit;
@@ -253,6 +255,81 @@ public sealed class FeedItemRowTests
         Assert.Empty(huddleRow.FindAll("button.profile-avatar-button"));
         Assert.Empty(humanRow.FindAll("button.profile-avatar-button"));
         Assert.Equal("You", Words(humanRow.Find(".feed-row-summary .feed-row-actor").TextContent));
+    }
+
+    private static FeedItem RoomItem(FeedActor actor) =>
+        FeedTestData.Item(FeedSourceType.RoomArchived, new RoomArchivedPayload("r1", "Backend", null), actor: actor);
+
+    /// <summary>The Human's row avatar is monogrammed from the Human's Name, not from the word "You" the row's text uses.</summary>
+    [Fact]
+    public void Avatar_HumanActor_MonogramsTheHumansName()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        ctx.Services.AddSingleton<IHumanIdentity>(new AliasedHumanIdentity("Emre"));
+
+        IRenderedComponent<FeedItemRow> row = this.Render(ctx, [RoomItem(new FeedActor(FeedActorKind.Human, "You"))]);
+
+        Assert.Equal("EM", row.Find(".feed-row-avatar .mud-avatar").TextContent.Trim());
+        Assert.Empty(row.FindAll("button.profile-avatar-button"));
+        Assert.Equal("You", Words(row.Find(".feed-row-summary .feed-row-actor").TextContent));
+    }
+
+    /// <summary>The Human's row avatar is the face the Human chose, stored under the Human's Name (the 24px row draws a label, never a picture).</summary>
+    [Fact]
+    public void Avatar_HumanActorWithChosenAvatar_DrawsIt()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        ctx.Services.AddSingleton<IHumanIdentity>(new AliasedHumanIdentity("Emre"));
+        ctx.Services.GetRequiredService<AvatarStore>().Save("Emre", new Avatar(Label: "ME", Image: null, Background: null));
+
+        IRenderedComponent<FeedItemRow> row = this.Render(ctx, [RoomItem(new FeedActor(FeedActorKind.Human, "You"))]);
+
+        Assert.Equal("ME", row.Find(".feed-row-avatar .mud-avatar").TextContent.Trim());
+    }
+
+    /// <summary>An Agent's row avatar is the label the Agent chose, and it stays the profile button. The 24px row never draws a picture, so a label is what a row can show.</summary>
+    [Fact]
+    public void Avatar_AgentWithChosenAvatar_DrawsIt()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        ctx.Services.GetRequiredService<AvatarStore>().Save("Nova", new Avatar(Label: "NV", Image: null, Background: null));
+
+        IRenderedComponent<FeedItemRow> row = this.Render(ctx, [RoomItem(new FeedActor(FeedActorKind.Agent, "Nova"))]);
+
+        Assert.Equal("NV", row.Find(".feed-row-avatar button.profile-avatar-button .mud-avatar").TextContent.Trim());
+    }
+
+    /// <summary>A goldfish actor wears the Agent's own stored avatar: the stamp is display, not identity.</summary>
+    [Fact]
+    public void Avatar_GoldfishActor_DrawsTheAgentsOwnAvatar()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        ctx.Services.GetRequiredService<AvatarStore>().Save("Nova", new Avatar(Label: "NV", Image: null, Background: null));
+
+        IRenderedComponent<FeedItemRow> row = this.Render(ctx, [RoomItem(new FeedActor(FeedActorKind.Agent, "Nova · goldfish"))]);
+
+        Assert.Equal("NV", row.Find(".feed-row-avatar .mud-avatar").TextContent.Trim());
+    }
+
+    /// <summary>A group of two says "and 1 more Task", with the noun in the singular.</summary>
+    [Fact]
+    public void Group_OfTwo_SaysAndOneMoreTask()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem[] items =
+        [
+            Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-2", "B", "Growth", null), at: Now, id: 2),
+            Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-1", "A", "Growth", null), at: Now.AddMinutes(-2), id: 1),
+        ];
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, items);
+
+        Assert.Equal("and 1 more Task", cut.Find("button.feed-row-more").TextContent.Trim());
     }
 
     /// <summary>Clicking the row outside a chip opens the item's target.</summary>

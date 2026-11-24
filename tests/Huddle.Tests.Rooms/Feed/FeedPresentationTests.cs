@@ -272,7 +272,7 @@ public sealed class FeedPresentationTests
         Assert.Equal(new FeedTarget(FeedTargetKind.Helper, "NeedsHuman"), target);
         Assert.Equal(target, FeedTarget.Of(failing));
         Assert.Equal("Helpers", FeedCardText.ContextWord(FeedTargetKind.Helper));
-        Assert.Equal("Helpers", FeedSummary.NounOf(FeedSourceType.HelperPaused));
+        Assert.Equal("and 2 more Helpers", FeedSummary.MoreOf(FeedSourceType.HelperPaused, 2));
         Assert.Equal("/settings/helpers#helper-NeedsHuman", FeedTarget.HelperAddress("NeedsHuman"));
         Assert.Null(FeedSummary.TeamOf(paused.Payload));
     }
@@ -341,7 +341,27 @@ public sealed class FeedPresentationTests
     public void AgentsMdChangeSkipped_BadgeNounAndSummary()
     {
         Assert.Equal("document", FeedCardText.BadgeOf(FeedSourceType.AgentsMdChangeSkipped).Name);
-        Assert.Equal("AGENTS.md files", FeedSummary.NounOf(FeedSourceType.AgentsMdChangeSkipped));
+        Assert.Equal("and 2 more AGENTS.md files", FeedSummary.MoreOf(FeedSourceType.AgentsMdChangeSkipped, 2));
+    }
+
+    /// <summary>The "and N more" button names the noun in the singular for one and the plural for more, for every noun a group is counted in.</summary>
+    /// <param name="type">The group's source type.</param>
+    /// <param name="one">The singular noun.</param>
+    /// <param name="many">The plural noun.</param>
+    [Theory]
+    [InlineData(FeedSourceType.TaskCreated, "Task", "Tasks")]
+    [InlineData(FeedSourceType.DocumentChanged, "document", "documents")]
+    [InlineData(FeedSourceType.HelperPaused, "Helper", "Helpers")]
+    [InlineData(FeedSourceType.TeamMemoryNotFiled, "proposal", "proposals")]
+    [InlineData(FeedSourceType.AgentsMdChangeSkipped, "AGENTS.md file", "AGENTS.md files")]
+    [InlineData(FeedSourceType.MemoryTidied, "Memory Tidy list", "Memory Tidy lists")]
+    [InlineData(FeedSourceType.DevicePaired, "device", "devices")]
+    [InlineData(FeedSourceType.RoomMention, "Room", "Rooms")]
+    [InlineData(FeedSourceType.SpendCapReached, "item", "items")]
+    public void MoreOf_OneAndMany_UsesTheSingularOnlyForOne(FeedSourceType type, string one, string many)
+    {
+        Assert.Equal("and 1 more " + one, FeedSummary.MoreOf(type, 1));
+        Assert.Equal("and 2 more " + many, FeedSummary.MoreOf(type, 2));
     }
 
     /// <summary>Every badge names its meaning in words for its tooltip, and a created Task or Room says "Created".</summary>
