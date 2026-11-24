@@ -253,6 +253,7 @@ Application shell, navigation and layout — [area file](shell-nav.md)
 | [SHELLNAV-45](shell-nav.md#shellnav-45--with-two-panes-each-has-its-own-bar-and-a-crumb-acts-on-its-own-pane) |  | Active |  |  |
 | [SHELLNAV-46](shell-nav.md#shellnav-46--below-600px-the-sidebar-starts-closed-and-opens-over-the-page-at-600px-and-wider-nothing-changes) |  | Active |  | added with issue 782 |
 | [SHELLNAV-47](shell-nav.md#shellnav-47--one-escape-closes-a--menu-and-focus-goes-back-to-its-button) |  | Active |  |  |
+| [SHELLNAV-49](shell-nav.md#shellnav-49--below-960px-the-right-sidebar-starts-closed-even-when-it-was-left-open-at-960px-and-wider-it-opens-as-it-was-left) |  | Active |  | added with issue 794 |
 
 ## startup-config
 

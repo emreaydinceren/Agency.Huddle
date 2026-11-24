@@ -2,7 +2,7 @@
 
 Prove the Agency.Huddle shell holds together: that the five routes this page exercises (`/`, `/rooms/{RoomId}`, `/library`, `/settings`, `/settings/{Tab}`) resolve, that the fixed 240px `MudDrawer` is identical on every one of them, and above all that the shell's own assets actually load. The drawer holds the `Rooms` group (the room list, with **New room** inside it), the `Teams` group, the `Tasks` and `Library` groups, and a bottom row of two icon-only links, Archived and **Settings**. There is no Agents page: `/agents` shows "not found". The Tasks and Teams pages (`/tasks…`, `/teams/…`) have no shell-level test here, and the Library page (`/library`) is used only as a page that is not a Room. The asset check is the reason this area is tested by hand: `@Assets["..."]` hands back an unresolved key verbatim instead of throwing, so a stale stylesheet or script name renders as an ordinary-looking href that 404s with no build warning, no startup error, no log line and no visual error. That exact failure shipped live for a month after the 2026-09-12 namespace rename. Nothing in this area needs a Claude turn, so every test below is free.
 
-**45 tests** · 45 free, none paid · about 3.9 hours.
+**46 tests** · 46 free, none paid · about 4.2 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -1728,6 +1728,45 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 
 - A second Escape is needed after a click, or focus ends on the page body after the Escape.
 - A click elsewhere puts focus back on the menu's button, or a menu's item that opens a dialog loses the dialog's focus to the button.
+
+---
+
+### SHELLNAV-49 — Below 960px the Right sidebar starts closed, even when it was left open; at 960px and wider it opens as it was left
+
+**Free** · about 6 min
+
+*Issue 794; wireframes `S4`.*
+
+**Before you start**
+
+- `P-LAUNCH-UAT`. A fresh browser profile (a private window) with the window at 1280px wide. A channel Room with panels (for example a Room with Members, Tasks and Documents).
+
+**Steps**
+
+1. Open the Room at 1280px. If the Right sidebar is closed, open it with the Top bar toggle. Reload.
+2. Narrow the window to 768px and reload.
+3. Look at the Room's page and at **Send**. Press the Right sidebar toggle in the Top bar.
+4. Reload the page at 768px.
+5. Widen the window to 1280px and reload.
+6. Close the Right sidebar by hand, reload at 1280px, then narrow to 768px and reload.
+7. Repeat steps 2 and 3 at 959px and at 960px.
+
+**Pass if — all of these**
+
+- Step 1: after the reload the Right sidebar is open at 1280px.
+- Step 2: the Right sidebar is closed on load, and does not flash open; the Room's page is about 475px wide and **Send** lies inside the window.
+- Step 3: the toggle opens the Right sidebar and it pushes the page; nothing is drawn over **Send**.
+- Step 4: the Right sidebar is closed again.
+- Step 5: the Right sidebar is open again at 1280px, as it was left in step 1.
+- Step 6: it stays closed at 1280px and at 768px.
+- Step 7: at 959px the Right sidebar starts closed; at 960px it starts open if it was left open.
+
+**Fail if — any of these**
+
+- The Right sidebar is open on load below 960px, or flashes open and closes.
+- The Right sidebar opens by itself at 959px or lower after a navigation (a Task opened by its address or from a row is the exception: it opens the Right sidebar at every width).
+- At 960px or wider a Right sidebar that was left open starts closed.
+- **Send** or **New task** is covered, or the page scrolls sideways.
 
 ---
 
