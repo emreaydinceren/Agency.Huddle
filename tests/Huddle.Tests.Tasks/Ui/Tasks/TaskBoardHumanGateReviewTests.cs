@@ -70,11 +70,8 @@ public sealed class TaskBoardHumanGateReviewTests
 
         await rig.StartMoveAsync(task, TaskState.Done, viaMenu: false);
 
-        string human = HumanOf(harness).Name;
         Snackbar shown = Assert.Single(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
-        Assert.Equal(
-            $"{task.Id} needs {human}'s acceptance. Move it to Needs You when the Proof is complete; you'll be woken when {human} decides.",
-            shown.Message);
+        Assert.Equal($"{task.Id} needs your acceptance first. Move it to Needs You, then press Accept.", shown.Message);
         Assert.Equal(closed, harness.Store.Get(task.Id)?.Status);
         Assert.Empty(changes);
     }
