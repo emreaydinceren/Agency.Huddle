@@ -9,9 +9,9 @@ Paste this into an AI assistant that can run commands on your computer, such as 
 Claude Cowork, Codex or GitHub Copilot:
 
 ```text
-Help me set up Agency.Huddle. Read onboarding/START.md in its install folder and follow it.
-On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\onboarding\START.md; on macOS it is
-~/Library/Application Support/Agency.Huddle/install/onboarding/START.md.
+Help me set up Agency.Huddle. Read app/onboarding/START.md in its install folder and follow it.
+On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\app\onboarding\START.md; on macOS it is
+~/Library/Application Support/Agency.Huddle/install/app/onboarding/START.md.
 ```
 
 Any assistant works. We recommend Claude Sonnet at medium effort: quick, careful, and cheap

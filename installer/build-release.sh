@@ -5,8 +5,8 @@
 #   build-release.sh --version 1.2.3 --rid win-x64|win-arm64|osx-arm64 --out <dir> [--publish-dir <dir>]
 #
 # --publish-dir skips 'dotnet publish' and packages that directory as app/ (the test hook).
-# Layout of the archive root: app/, tools/acp/package.json, tools/acp/package-lock.json, onboarding/,
-# release-info.json.
+# Layout of the archive root: app/ (with app/onboarding/), tools/acp/package.json,
+# tools/acp/package-lock.json, release-info.json.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,12 +41,12 @@ find_bsdtar() {
 # make_zip <stage-dir> <zip-path>: archives app, tools and release-info.json at the zip root.
 make_zip() {
     if command -v zip > /dev/null 2>&1; then
-        (cd "$1" && zip -qr "$2" app tools onboarding release-info.json)
+        (cd "$1" && zip -qr "$2" app tools release-info.json)
         return 0
     fi
     bsd=$(find_bsdtar)
     if [ -n "$bsd" ]; then
-        "$bsd" -a -cf "$2" -C "$1" app tools onboarding release-info.json
+        "$bsd" -a -cf "$2" -C "$1" app tools release-info.json
         return 0
     fi
     die "neither 'zip' nor bsdtar is installed; fix: install zip (apt-get install zip) or use a bsdtar"
@@ -122,9 +122,9 @@ main() {
 
     cp "$ROOT/tools/acp/package.json" "$stage/tools/acp/package.json"
     cp "$ROOT/tools/acp/package-lock.json" "$stage/tools/acp/package-lock.json"
-    # The script and screenshots a person's own AI assistant follows to set Huddle up; the
-    # installers print a prompt that points at <InstallRoot>/onboarding/START.md.
-    cp -R "$ROOT/onboarding" "$stage/onboarding"
+    # The script a person's own AI assistant follows comes with the binaries (Huddle.App.csproj copies
+    # onboarding/ into the publish folder); the installers print a prompt that points at it.
+    [ -f "$stage/app/onboarding/START.md" ] || die "the publish folder has no onboarding/START.md"
     printf '{"schema":"1","version":"%s","rid":"%s","nodeVersion":"%s"}\n' \
         "$version" "$rid" "$node_version" > "$stage/release-info.json"
 
@@ -149,7 +149,7 @@ main() {
             archive="$out/huddle-$rid.tar.gz"
             rm -f "$archive"
             # COPYFILE_DISABLE keeps macOS tar from adding AppleDouble ._ entries.
-            COPYFILE_DISABLE=1 tar -czf "$archive" -C "$stage" app tools onboarding release-info.json
+            COPYFILE_DISABLE=1 tar -czf "$archive" -C "$stage" app tools release-info.json
             ;;
     esac
 

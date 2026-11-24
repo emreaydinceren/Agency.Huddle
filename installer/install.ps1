@@ -2410,7 +2410,7 @@ function Show-ClaudeSignIn {
 }
 
 # The closing onboarding prompt: a line to paste into the person's own AI assistant, which then
-# follows <InstallRoot>\onboarding\START.md to set Huddle up with them. Advice only, like the sign-in note.
+# follows <InstallRoot>\app\onboarding\START.md to set Huddle up with them. Advice only, like the sign-in note.
 function Show-OnboardingPrompt {
     [CmdletBinding()]
     param(
@@ -2419,7 +2419,7 @@ function Show-OnboardingPrompt {
     )
 
     try {
-        $start = Join-Path $Paths.InstallRoot 'onboarding\START.md'
+        $start = Join-Path $Paths.InstallRoot 'app\onboarding\START.md'
         Write-Host 'Want help setting it up? Paste this into an AI assistant that can run commands (Claude Code, Codex, GitHub Copilot):'
         Write-Host ('  Help me set up Agency.Huddle. Read "' + $start + '" and follow it.')
     }

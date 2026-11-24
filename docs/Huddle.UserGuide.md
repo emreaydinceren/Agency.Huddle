@@ -86,8 +86,8 @@ to paste into an AI assistant that can run commands on your computer, such as Cl
 Claude Cowork, Codex or GitHub Copilot. The assistant asks you a few questions, opens Huddle in
 a browser, fills in your profile and your first Team with your answers, and shows you around;
 you press the buttons that save or spend. It never types your passwords and tells you what a
-click costs before you press it. The script it follows is `onboarding/START.md` in the install
-folder.
+click costs before you press it. The script it follows is `app/onboarding/START.md` in the
+install folder.
 
 **Starting it later.** On Windows use the Start menu entry `Agency Huddle`, or type `huddle`
 in a new PowerShell window. On macOS open `Agency Huddle` from your Applications folder in your

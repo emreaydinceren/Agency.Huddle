@@ -1723,10 +1723,10 @@ show_claude_signin() {
 }
 
 # The closing onboarding prompt: a line to paste into the person's own AI assistant, which then
-# follows <InstallRoot>/onboarding/START.md to set Huddle up with them. Advice only.
+# follows <InstallRoot>/app/onboarding/START.md to set Huddle up with them. Advice only.
 show_onboarding_prompt() {
     printf 'Want help setting it up? Paste this into an AI assistant that can run commands (Claude Code, Codex, GitHub Copilot):\n'
-    printf '  Help me set up Agency.Huddle. Read "%s/onboarding/START.md" and follow it.\n' "${INSTALL_ROOT%/}"
+    printf '  Help me set up Agency.Huddle. Read "%s/app/onboarding/START.md" and follow it.\n' "${INSTALL_ROOT%/}"
     return 0
 }
 

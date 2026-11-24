@@ -252,9 +252,9 @@ such as Claude Code, Claude Cowork, Codex or GitHub Copilot (Claude Sonnet at
 medium effort is plenty):
 
 ```text
-Help me set up Agency.Huddle. Read onboarding/START.md in its install folder and follow it.
-On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\onboarding\START.md; on macOS it is
-~/Library/Application Support/Agency.Huddle/install/onboarding/START.md.
+Help me set up Agency.Huddle. Read app/onboarding/START.md in its install folder and follow it.
+On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\app\onboarding\START.md; on macOS it is
+~/Library/Application Support/Agency.Huddle/install/app/onboarding/START.md.
 ```
 
 The installer prints the same prompt with the exact path when it finishes.

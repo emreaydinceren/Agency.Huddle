@@ -3024,7 +3024,7 @@ Describe 'Invoke-Main orchestration' {
         Mock Test-InteractiveSession { return $true }
         Mock Invoke-ClaudeAuthStatus { return 0 }
         $result = Invoke-MainCapture -Arguments $script:OArgs
-        $start = Join-Path $script:OInstall 'onboarding\START.md'
+        $start = Join-Path $script:OInstall 'app\onboarding\START.md'
         $result.Code | Should -Be 0
         $prompt = [array]::IndexOf($result.Lines, ('  Help me set up Agency.Huddle. Read "' + $start + '" and follow it.'))
         $prompt | Should -BeGreaterThan ([array]::IndexOf($result.Lines, 'Claude: signed in.'))
