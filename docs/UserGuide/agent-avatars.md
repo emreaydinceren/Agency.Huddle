@@ -9,16 +9,23 @@ Change an Agent's avatar to initials, a short label or an image, and pick a pict
 Select the avatar at the top of an Agent's card. It does this in every mode:
 viewing, editing and creating. An **Edit** (✎) mark appears on it when you point at it
 or tab to it. A window titled with the Agent's name, such as **Alan's avatar**, opens
-with four choices, each showing a small avatar of what it gives. **Upload an image** is
+with four choices, each showing a small avatar of what it gives. A label or an uploaded
+image you have not set yet shows an icon in a dashed outline. **Upload an image** is
 selected when the avatar has nothing stored yet:
 
 - **Initials of the name** shows the letters Huddle makes from the Name.
 - **A short label** shows up to six characters you type instead (the small avatar in rows and the sidebar shows the first three). The **Choose an emoji** button at the end of the box picks an emoji.
 - **Image from the library** shows one of the ready-made pictures. Press
-  **Choose from library** to pick one (see the next section). The choice cannot be
-  selected until it holds a picture. It appears only when a library is set up.
+  **Choose from library** to pick one (see the next section). Until you do, it shows a
+  sample: one library picture at random. The choice cannot be selected until it holds a
+  picture of its own. It appears only when a library is set up.
 - **Upload an image** shows a picture of your own. **Upload…** takes a PNG, JPEG or
   WebP file of up to 512 KB.
+
+A saved picture opens on the choice it came from. A library picture saved before Huddle
+recorded this, or opened while no library is set up, opens on **Upload an image**. A new
+picture replaces the saved one in the window: if you then switch to another choice, the
+new picture is dropped and neither is kept (**Cancel** leaves the avatar as it was).
 
 Under either image choice, **Remove image** takes the picture away again.
 

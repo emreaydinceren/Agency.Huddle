@@ -28,6 +28,10 @@
     {
         @this.DisplayLabel
     }
+    else if (this.EmptyIcon is not null)
+    {
+        <MudIcon Icon="@this.EmptyIcon" Size="Size.Small" />
+    }
     else
     {
         @AgentAvatar.Monogram(this.Name)
@@ -35,6 +39,10 @@
 </MudAvatar>
 
 @code {
+    private string? pendingSource;
+    private byte[]? pendingSourceBytes;
+    private string? pendingSourceMediaType;
+
     /// <summary>The path every uploaded avatar image is served from, joined with <see cref="Avatars.Avatar.Image"/>'s stored file name.</summary>
     private const string ImageBasePath = "/agent-avatars/";
 
@@ -143,6 +151,17 @@
     public string? PendingImageExtension { get; set; }
 
     /// <summary>
+    /// An icon drawn in a dashed outline in place of the monogram when the avatar has neither a picture nor a label, so the avatar
+    /// editor's empty choices do not look like the initials. <see langword="null"/> (the default) everywhere else: an avatar always
+    /// has something to show, so it falls back to the monogram.
+    /// </summary>
+    [Parameter]
+    public string? EmptyIcon { get; set; }
+
+    /// <summary>Whether <see cref="EmptyIcon"/> is what is drawn.</summary>
+    private bool DrawsEmptyIcon => this.EmptyIcon is not null && this.ImageSource is null && this.DisplayLabel is null;
+
+    /// <summary>
     /// <see langword="true"/> at <see cref="MudBlazor.Size.Small"/> (24px), where a picture reads as a blur beside the
     /// monograms, so no image is drawn - stored or pending. Images show from 32px up, and the Transcript's
     /// <c>avatar-transcript</c> class makes a <see cref="MudBlazor.Size.Small"/> avatar 32px in <c>app.css</c>, so it
@@ -182,11 +201,30 @@
                 && this.PendingImageExtension is not null
                 && MediaTypeOf(this.PendingImageExtension) is { } mediaType)
             {
-                return string.Concat("data:", mediaType, ";base64,", Convert.ToBase64String(this.PendingImage));
+                return this.PendingSource(this.PendingImage, mediaType);
             }
 
             return this.Resolved.Image is null ? null : ImageBasePath + this.Resolved.Image;
         }
+    }
+
+    /// <summary>
+    /// The data URL of a pending image, encoded once per image: <see cref="ImageSource"/> is read several times a render, and a picture
+    /// may be <see cref="Avatars.AvatarImage.MaxBytes"/> long.
+    /// </summary>
+    /// <param name="bytes">The image bytes.</param>
+    /// <param name="mediaType">Their media type.</param>
+    private string PendingSource(byte[] bytes, string mediaType)
+    {
+        if (this.pendingSource is not { } source || !ReferenceEquals(bytes, this.pendingSourceBytes) || !string.Equals(mediaType, this.pendingSourceMediaType, StringComparison.Ordinal))
+        {
+            source = string.Concat("data:", mediaType, ";base64,", Convert.ToBase64String(bytes));
+            this.pendingSource = source;
+            this.pendingSourceBytes = bytes;
+            this.pendingSourceMediaType = mediaType;
+        }
+
+        return source;
     }
 
     /// <summary>
@@ -205,7 +243,7 @@
 
     /// <summary>
     /// The root's classes: the caller's <see cref="Class"/>, plus <c>avatar-image</c> for a picture (the same circle
-    /// with a 1px inner hairline) or <c>avatar-monogram</c> for letters (the Agent's colour at 40% over Surface,
+    /// with a 1px inner hairline), <c>avatar-empty</c> for <see cref="EmptyIcon"/>, or <c>avatar-monogram</c> for letters (the Agent's colour at 40% over Surface,
     /// letters mixed 75% toward TextPrimary; a Dark Theme mixes them toward white, both in <c>app.css</c>), plus
     /// <see cref="LabelLengthClass"/> for a long label.
     /// </summary>
@@ -213,7 +251,12 @@
     {
         get
         {
-            string kind = this.ImageSource is not null ? "avatar-image" : "avatar-monogram";
+            string kind = (this.ImageSource, this.DrawsEmptyIcon) switch
+            {
+                (not null, _) => "avatar-image",
+                (null, true) => "avatar-empty",
+                _ => "avatar-monogram",
+            };
             kind = this.Shape switch
             {
                 AvatarShape.RoundedSquare => string.Concat(kind, " avatar-square"),
@@ -242,7 +285,7 @@
     /// on a colour literal found inside any literal inline style attribute under <c>Components/</c>.
     /// </summary>
     private string? InlineStyle =>
-        this.Resolved.Background is null || this.ImageSource is not null
+        this.Resolved.Background is null || this.ImageSource is not null || this.DrawsEmptyIcon
             ? null
             : AvatarColours.MonogramStyle(this.Resolved.Background);
 

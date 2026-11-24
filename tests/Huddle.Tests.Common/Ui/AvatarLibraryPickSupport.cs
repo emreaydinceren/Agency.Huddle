@@ -69,6 +69,9 @@ internal static class AvatarLibraryPickSupport
         /// <summary>The file name most recently passed to <see cref="ReadImageAsync"/>, or null before the first call.</summary>
         public string? LastFileName { get; private set; }
 
+        /// <summary>How many times <see cref="ReadImageAsync"/> was called.</summary>
+        public int ReadCount { get; private set; }
+
         /// <inheritdoc />
         public Task<AvatarLibraryLoadResult> LoadAsync(CancellationToken cancellationToken) => this.inner.LoadAsync(cancellationToken);
 
@@ -76,6 +79,7 @@ internal static class AvatarLibraryPickSupport
         public Task<AvatarLibraryImage?> ReadImageAsync(string fileName, CancellationToken cancellationToken)
         {
             this.LastFileName = fileName;
+            this.ReadCount++;
             return Task.FromResult(image);
         }
     }

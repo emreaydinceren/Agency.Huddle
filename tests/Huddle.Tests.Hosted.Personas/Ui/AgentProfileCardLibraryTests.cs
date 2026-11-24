@@ -114,7 +114,7 @@ public sealed class AgentProfileCardLibraryTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(DataDirOf(factory), "avatars")));
     }
 
-    /// <summary>Dismissing the picker changes nothing and leaves the editor open: no pending image, no error, no file read, nothing on disk.</summary>
+    /// <summary>Dismissing the picker changes nothing and leaves the editor open: no pending image, no error, no file read after the library card's sample, nothing on disk.</summary>
     [Fact]
     public async Task LibraryPick_Cancel_WritesNothing_AndLeavesTheEditorOpen()
     {
@@ -128,13 +128,16 @@ public sealed class AgentProfileCardLibraryTests
         await ClickEditorButtonAsync(cut, ButtonText);
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(Thumb)), TimeSpan.FromSeconds(5));
 
+        // The editor has already read one picture: the library card's random sample.
+        Assert.Equal(1, loader.ReadCount);
+
         await cut.InvokeAsync(() => cut.Find(".avatar-library-search input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" }));
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(Thumb)), TimeSpan.FromSeconds(5));
         Assert.NotEmpty(cut.FindAll(EditorDialog));
         Assert.DoesNotContain(PendingText, cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain(UnreadableText, cut.Markup, StringComparison.Ordinal);
-        Assert.Null(loader.LastFileName);
+        Assert.Equal(1, loader.ReadCount);
         Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(DataDirOf(factory), "avatars")));
     }
 

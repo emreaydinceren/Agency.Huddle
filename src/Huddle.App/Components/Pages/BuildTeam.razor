@@ -1175,7 +1175,7 @@
 
             // Instructions are optional on the form and an Agent's text may not be blank, so fall back as a pool job does.
             string text = new[] { custom.Instructions, custom.Description }.FirstOrDefault(static candidate => !string.IsNullOrWhiteSpace(candidate)) ?? custom.Title;
-            draft = this.NewDraft(custom.Id, custom.Title, custom.Description, custom.Tier, false, drawn, text, [], [], spec) with { AvatarFile = file, Image = bytes, ImageExtension = extension };
+            draft = WithPicture(this.NewDraft(custom.Id, custom.Title, custom.Description, custom.Tier, false, drawn, text, [], [], spec), file, bytes, extension);
         }
         else if (this.Pool.FindJob(roleId) is { } job)
         {
@@ -1186,7 +1186,7 @@
             // The type's role, not the job, says what this draft carries: a manager's role adds the Second Brain Skills.
             IReadOnlyList<SkillRef>? roleSkills = this.selected is { } type ? TypeRole(type, job.Id)?.Skills : null;
             RoleSpec spec = new(job.Id, job.Title, job.Persona, Model: job.Model, Skills: roleSkills ?? job.SkillRefs, Packs: job.Packs, Requires: job.Requires, SuggestedNames: job.SuggestedNames, Job: job.Id, Pooled: true);
-            draft = this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec) with { AvatarFile = file, Image = bytes, ImageExtension = extension };
+            draft = WithPicture(this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec), file, bytes, extension);
         }
 
         if (draft is not null)
@@ -1355,8 +1355,16 @@
     private async Task<DraftMember> WithLibraryAvatarAsync(DraftMember draft)
     {
         (string? file, byte[]? bytes, string? extension) = await this.DrawLibraryAvatarAsync(draft.AvatarChoices, draft.AvatarFile);
-        return draft with { AvatarFile = file, Image = bytes, ImageExtension = extension };
+        return WithPicture(draft, file, bytes, extension);
     }
+
+    /// <summary>The draft holding a drawn library picture, or none, its avatar marked as the library's when there is one.</summary>
+    /// <param name="draft">The draft.</param>
+    /// <param name="file">The library file drawn, or <see langword="null"/> when there is none.</param>
+    /// <param name="bytes">The picture's bytes.</param>
+    /// <param name="extension">The extension, with its dot, of <paramref name="bytes"/>.</param>
+    private static DraftMember WithPicture(DraftMember draft, string? file, byte[]? bytes, string? extension) =>
+        draft with { Avatar = draft.Avatar with { FromLibrary = bytes is not null }, AvatarFile = file, Image = bytes, ImageExtension = extension };
 
     /// <summary>Gives the draft another free Name and another avatar.</summary>
     /// <param name="key">The draft's key.</param>

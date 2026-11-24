@@ -109,6 +109,11 @@ public sealed class SeedAvatarTests
 
             Dictionary<string, string> before = ImageNames(Path.Combine(root, "before"));
             Dictionary<string, string> after = ImageNames(Path.Combine(root, "after"));
+            using (AvatarStore store = new(Options.Create(new TeamOptions { DataDir = Path.Combine(root, "after") }), NullLogger<AvatarStore>.Instance))
+            {
+                Assert.All(plan.Agents, agent => Assert.True(store.Get(agent.Name).FromLibrary));
+            }
+
             Assert.NotEqual(before[redrawn.Name], after[redrawn.Name]);
             Assert.Equal(before[unchanged.Name], after[unchanged.Name]);
         }

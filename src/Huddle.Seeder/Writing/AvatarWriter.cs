@@ -162,7 +162,7 @@ internal static class AvatarWriter
             (SeedAgent agent, AvatarLibraryImage image) = pictures[index];
             string fileName = StableImageName(agent.Name, image.Bytes) + image.Extension;
             SeedIo.WriteBytes(Path.Combine(store.ImageDirectory, fileName), image.Bytes);
-            store.Save(agent.Name, new Avatar(Label: null, Image: fileName, Background: backgrounds[index]));
+            store.Save(agent.Name, new Avatar(Label: null, Image: fileName, Background: backgrounds[index]) { FromLibrary = true });
         }
     }
 

@@ -111,7 +111,7 @@ If the yellow bar appears but the console shows an unrelated exception (a databa
   1. a **Skills** section: the line `A Skill is a written how-to the Agent follows for one kind of task, such as reviewing a change. Tick the ones this Agent needs.`, a box labelled `Search Skills`, a bordered list headed `On this computer` with a checkbox per Skill (and `Needs setup first`, folded, when the registry lists Skills that are not here), and under it `None ticked.` with no word about a restart;
   2. a select labelled `Model` whose blank option reads `Agent default`, then a select labelled `Effort` with the same blank option;
   3. a select labelled `Work mode`, only while the probe runs or once the adapter advertises modes (`:471`, `ShowWorkModePicker`); it may disappear when the probe finishes with no modes, which is not a failure;
-  No avatar controls appear on the card itself: the radios `Initials of the name`, `A short label` and `An image`, the `Background` palette lives in the **Avatar** window that the avatar button opens, and none of those words is on the card.
+  No avatar controls appear on the card itself: the radios `Initials of the name`, `A short label`, `Image from the library` and `Upload an image`, the `Background` palette lives in the **Avatar** window that the avatar button opens, and none of those words is on the card.
   A select labelled `Adapter` appears between the multi-line box and `Skills` only when more than one adapter profile is configured; on a stock install it is absent.
 - The submit button reads `Save draft` (the primary, filled action); there is no `Add agent` button.
 - No status dot and no status word appears anywhere on the card.
