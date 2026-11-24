@@ -26,6 +26,10 @@ resolved.
 
 The cards sit in a centred reading column, so lines stay short.
 
+<img src="../../images/feed/feed-tab-header.png" alt="The top of the Feed tab: a Live chip, tabs with counts, and an All teams menu." width="640">
+
+*The Feed header, with a Live chip, tabs with counts and an All teams menu.*
+
 ## See what Helpers did
 
 A Helper's gate change appears as a Notification with its reason. If a Helper pauses at its cap or keeps
@@ -39,26 +43,23 @@ The **Feed** icon is the first button in the Activity bar.
 
 ## Good to know
 
-- The Feed never shows Message text.
 - **Needs you** is the one complete list of what waits on you.
 - Every Notification ends. An ask ends when whatever raised it settles it, and a notice ends when you dismiss it.
 - Items are kept for 30 days. An ask that is still open is never deleted by age.
+
+> [!NOTE]
+> The Feed never shows Message text.
 
 ## In more detail
 
 ### What rings the bell
 
-- A Task assigned to you
-- A gated Task waiting for your approval
-- A Mention, a Question or a Form
-- A Room that reached its Budget
-- A Request only you can confirm
-- A Task move that a gate stopped
-- A request held while its Room was paused
-- A spend cap that was reached
-- A Job of yours that did not run
-- A Team rename that did not finish
-- A device asking to pair
+| Kind | What rings it |
+| --- | --- |
+| **Work waiting on you** | A Task assigned to you<br>A gated Task waiting for your approval<br>A Request only you can confirm<br>A Task move that a gate stopped |
+| **Conversation** | A Mention, a Question or a Form<br>A Room that reached its Budget<br>A request held while its Room was paused |
+| **Limits and devices** | A spend cap that was reached<br>A device asking to pair |
+| **Things that did not finish** | A Job of yours that did not run<br>A Team rename that did not finish |
 
 An item you caused yourself does not ring the bell, except a gated Task you move to **Needs you**.
 
@@ -80,6 +81,10 @@ waiting in **Needs you** until it is settled. A gated Task you move to **Needs y
 A card shows who did what, a chip for the Task, Room or document it's about, the Team, and for a Notification a pill
 such as "Waiting for you". A thin bar at its left edge marks items you haven't seen, and clears next time you open the
 tab.
+
+<img src="../../images/components/feed-cards.png" alt="Two Feed cards: Hattie assigned you a Task, with an Assigned to you pill, and a Huddle card in the Helpers group saying Needs Human failed 3 times in a row, with a Waiting for you pill." width="640">
+
+*Two Feed cards, each with a pill that says what it is waiting for.*
 
 Press the chevron or the card's empty space to expand it. You get a preview, the other items about the same thing
 under "In the Feed", and **Open Task**, **Open Room** or **Open document**. A gated Task that's waiting also
@@ -107,6 +112,9 @@ you**.
 
 ### Other items you may see
 
+<details>
+<summary>The full list of Activity cards and Notifications</summary>
+
 | Item | What it tells you |
 | --- | --- |
 | **Memory Tidy** tidied Agents' Memory | An Activity card such as "Memory Tidy tidied 4 topic files and dropped 2 in 3 Memory folders". Select it to open the list of what changed and why, including anything Huddle refused |
@@ -119,6 +127,8 @@ you**.
 | A Task or Sprint went ahead under **Run inside the Team** | An Activity card naming the Task that merged into main without your Accept, or the Sprint approved without you |
 
 The Memory Tidy list stays in the Library under the **Memory backups** root.
+
+</details>
 
 Activity is kept for 30 days. A Notification is deleted 30 days after you dismissed it, and only once it is also
 settled. An ask that is still open is never deleted by age.

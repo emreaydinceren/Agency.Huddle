@@ -8,6 +8,10 @@ one. For step-by-step help, see the [User Guide](../../UserGuide/rooms.md).
 The first part of this page is a quick overview. For rules, limits and fixes, see
 [In more detail](#in-more-detail).
 
+<img src="../../images/user-guide/room.png" alt="A one-to-one Room with an Agent: Messages with Task chips, a Members panel, Tasks in this Room, Task order and Documents in this Room on the right, and a message box with a paperclip and a Send button." width="640">
+
+*A one-to-one Room, with the Members and Tasks panels in the Right sidebar.*
+
 ## Decide who answers
 
 | Where you are | Who replies |
@@ -39,16 +43,15 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 
 ## Watch an Agent work
 
-- **Replies stream** as they are written, and **Stop** cancels a Turn.
-- **Tool calls appear as rows** with the file and line. An edit row opens an **Edit preview**.
-- **Pictures show in the Message.** A screenshot an Agent took shows right in the Room, shrunk to the Message's
-  width. Several pictures together form a grid, and a click opens one larger.
-- **Text around tool calls stays apart.** What an Agent wrote before and after its tool calls is kept a paragraph
-  apart, not run together.
-- **A failed Turn says so** in the Room.
-- **Spend appears on the card**, per currency.
-- **Context fill appears in the Members panel**, as a percentage and a bar that turns amber at 75%
-  and red at 90%.
+| You see | What it looks like |
+| --- | --- |
+| 💬 **Replies stream** | They appear as they are written, and **Stop** cancels a Turn |
+| **Tool calls appear as rows** | Each row shows the file and line. An edit row opens an **Edit preview** |
+| **Pictures show in the Message** | A screenshot an Agent took shows right in the Room, shrunk to the Message's width. Several pictures together form a grid, and a click opens one larger |
+| **Text around tool calls stays apart** | What an Agent wrote before and after its tool calls is kept a paragraph apart, not run together |
+| **A failed Turn says so** | The failure is shown in the Room |
+| **Spend appears on the card** | It is shown per currency |
+| **Context fill appears in the Members panel** | As a percentage and a bar that turns amber at 75% and red at 90% |
 
 ## Answer an Agent's questions
 
@@ -59,12 +62,11 @@ up out of view instead of staying pinned.
 
 ## Keep long chats under control
 
-- **Budget.** After a set number of Agent replies without you, a Room pauses and offers **Continue**
-  or **Leave paused**. Your next Message resets it, and Messages that were waiting are answered.
-- **Sessions.** Each Agent keeps a separate conversation per Room and catches up from the transcript
-  when it needs to. **Settings > Sessions** changes how much it rereads.
-- **Start afresh.** Gives an Agent a new session in this Room and shows **See what it reread**, the
-  exact text it was sent.
+| Control | What it does |
+| --- | --- |
+| **Budget** | After a set number of Agent replies without you, a Room pauses and offers **Continue** or **Leave paused**. Your next Message resets it, and Messages that were waiting are answered |
+| **Sessions** | Each Agent keeps a separate conversation per Room and catches up from the transcript when it needs to. **Settings > Sessions** changes how much it rereads |
+| **Start afresh** | Gives an Agent a new session in this Room and shows **See what it reread**, the exact text it was sent |
 
 ## Pick up where you left off
 
@@ -155,6 +157,13 @@ restart.
 
 ### Using the reference picker
 
+<details>
+<summary>Keys, what each pick inserts and the chips</summary>
+
+<img src="../../images/components/reference-picker.png" alt="The @ list in the message box, showing Agents first: Grace, then Alan, Ben, Chief of Staff and Dana marked Not in this Room." width="480">
+
+*Typing `@` lists Agents first. An Agent outside the Room is marked Not in this Room.*
+
 The `@` list opens at the start of a line, after a space or after an opening bracket, so an email address
 doesn't trigger it. A bare `@` lists the Room's Members first.
 
@@ -185,7 +194,12 @@ An Agent outside the Room is shown in grey and marked **Not in this Room**, so i
 A Task id or path that names nothing when you send stays plain text. Agents are told what a reference is
 so they can read it. Set `Team:References:ExpandInPrompt` to false to stop that.
 
+</details>
+
 ### Attaching files
+
+<details>
+<summary>Limits, errors and where files land</summary>
 
 | Case | What happens |
 | --- | --- |
@@ -200,6 +214,8 @@ so they can read it. Set `Team:References:ExpandInPrompt` to false to stop that.
 - **Who is told.** The Message carrying the path is the only notice. File Changes doesn't report uploads.
 - **Without a Library.** The paperclip, paste and drop appear only when the Library is on.
 
+</details>
+
 ### Images and PDFs
 
 A Library image you name reaches the Agent as an image. A PDF goes as a document only to an Adapter that
@@ -207,6 +223,9 @@ can't read files and accepts embedded documents, with limits of 2 PDFs and 10 Mi
 files, so for Claude a PDF stays a path and it opens the file itself.
 
 ### Pictures in a Message
+
+<details>
+<summary>How pictures show, and how to look at one larger</summary>
 
 A picture an Agent links, such as a screenshot of a web page, shows in the Room, shrunk to fit the Message. Several
 pictures sent together show as a grid of equal tiles, cropped to fit. A picture shows only when its file is in the
@@ -230,6 +249,8 @@ A Task's description or comments never show pictures this way.
 
 A picture from the web (an address starting `https://`) still shows if an Agent links one, which tells that host
 your address.
+
+</details>
 
 ### Reading the conversation
 
@@ -260,6 +281,9 @@ promise of later work needs a way back, such as a Task, a Job, a Follow-up or a 
 
 ### Team Rooms in depth
 
+<details>
+<summary>New Rooms, joiners, digests and what happens when a Team goes away</summary>
+
 - **New Rooms.** Use **New room** in a Team's More (⋮) menu. Its members are listed first, and you can still
   select an Agent from another Team.
 - **The Team Room.** A later joiner is invited automatically. Leaving a Team doesn't remove an Agent from
@@ -269,6 +293,8 @@ promise of later work needs a way back, such as a Task, a Job, a Follow-up or a 
 - **Digests and retros.** These post in the Team Room, or in the Agent's one-to-one if the Team Room is
   archived.
 - **When a Team goes away,** its Rooms are archived with their history.
+
+</details>
 
 ### If something goes wrong
 

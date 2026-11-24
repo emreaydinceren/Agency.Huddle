@@ -9,6 +9,8 @@ sub-folder inside it. For step-by-step help, see the
 The first part of this page is a quick overview. For rules, limits and fixes, see
 [In more detail](#in-more-detail).
 
+🏗️ [Build a Team](#build-a-team-in-four-steps) · 📋 [Templates](#start-from-a-template) · 🗂️ [A Team's page](#use-a-teams-page) · 🛠️ [If something goes wrong](#if-something-goes-wrong)
+
 ## Build a Team in four steps
 
 Open **Teams**, then **Build a team**:
@@ -25,6 +27,10 @@ Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in y
 and creates it only after you say yes.
 
 ## Start from a template
+
+<img alt="Three Team type cards, Blank Team, Development Team and Household, each with a short description, the number of roles besides the manager and, where it applies, You have one." src="../../images/components/team-type-card.png" width="640">
+
+*Team type cards: what each type is for, and how many roles it has besides the manager.*
 
 Huddle ships more than two dozen team types, with **Development Team** and **Household** first. You
 can add your own, and **Settings > Team types** lists them all. A single hiring pool holds every
@@ -55,19 +61,16 @@ to none.
 
 ## Other things you can do
 
-- **Duplicate** a Team's roster into a new Team, hiring each member afresh.
-- **Add a shortcut.** Each Team can have an avatar tile in the Activity bar, opening its Team and Project
-  list with their Rooms, Tasks and Library. Tiles are on by default.
-- **Give a Team an avatar**, drawn as a rounded square so it never reads as a person.
-- **See the Team's spend** as a total per currency, and a Project's own spend on its page.
-- **Choose how much waits for you** with the Needs You level, on the Team's **Process** tab or a Project's
-  **Needs You level...** action. See [Needs you and the Human gate](needs-you-and-human-gate.md).
-- **Connect a workspace**, such as a code repository, so members know where the real work lives.
-- **Rename** a Team or a Project with **Rename team...** or **Rename project...**, on its page or in its sidebar menu.
-  A confirmation lists what can go wrong. The folder, Rooms, Tasks, Views and links move with it, the Team Room gets
-  one line saying so, an Agent that may know the old name is told once, and the old name still reaches it.
-- **Archive** a Team or a Project, from its row's More (⋮) menu in the sidebar or from its page. The folder moves unchanged into the read-only **Archive**, and
-  **Restore** on the **Archived** page brings it back. See [Second Brain and Memory](second-brain-and-memory.md).
+| You want to | How |
+| --- | --- |
+| **Duplicate** a Team | Copies the roster into a new Team, hiring each member afresh |
+| **Add a shortcut** | Each Team can have an avatar tile in the Activity bar, opening its Team and Project list with their Rooms, Tasks and Library. Tiles are on by default |
+| **Give a Team an avatar** | It is drawn as a rounded square so it never reads as a person |
+| **See the Team's spend** | A total per currency, and a Project's own spend on its page |
+| **Choose how much waits for you** | The Needs You level, on the Team's **Process** tab or a Project's **Needs You level...** action. See [Needs you and the Human gate](needs-you-and-human-gate.md) |
+| **Connect a workspace** | Such as a code repository, so members know where the real work lives |
+| **Rename** a Team or a Project | **Rename team...** or **Rename project...**, on its page or in its sidebar menu. A confirmation lists what can go wrong. The folder, Rooms, Tasks, Views and links move with it, the Team Room gets one line saying so, an Agent that may know the old name is told once, and the old name still reaches it. See [Renaming a Team or a Project](#renaming-a-team-or-a-project) |
+| **Archive** a Team or a Project | From its row's More (⋮) menu in the sidebar or from its page. The folder moves unchanged into the read-only **Archive**, and **Restore** on the **Archived** page brings it back. See [Second Brain and Memory](second-brain-and-memory.md) |
 
 ## Good to know
 
@@ -143,6 +146,9 @@ the Team has a Project.
 
 ### Renaming a Team or a Project
 
+<details>
+<summary>Show what a rename changes</summary>
+
 Choose **Rename team...** or **Rename project...** from the More (⋮) menu on its sidebar row, or **Rename** on a Team's
 **Details** tab. Huddle asks for the new name, checked by the same rules as a new one, then shows a confirmation before
 changing anything. Only you can rename: Agents have no way to.
@@ -165,7 +171,12 @@ renamed in place inside its Team.
 If Huddle stops partway, such as when it is closed during a rename, the rename finishes at the next start. If a step
 keeps failing, the Feed shows a notice listing what is left, and Huddle retries at the next start.
 
+</details>
+
 ### Archiving a Team or a Project
+
+<details>
+<summary>Show what archiving does</summary>
 
 Archiving a Team first tells you how many open Tasks it would hide and which Agents would be left with no Team. A Project
 is archived at once, since nothing is lost. The Team's Rooms are archived with it, and **Restore** on the **Archived**
@@ -173,7 +184,12 @@ page brings back members and Rooms too. The page has **Teams**, **Projects** and
 belongs. If something now has the same name, Huddle refuses and asks you to rename one of them first. An archived Team's
 Projects come back with it.
 
+</details>
+
 ### Team types
+
+<details>
+<summary>Show how Team types are loaded</summary>
 
 Your own types live in the `TeamTypes` folder under your data folder. A folder with the same id replaces the
 built-in type. **Settings > Team types** shows each type's name, id, version, source and role count.
@@ -182,11 +198,18 @@ built-in type. **Settings > Team types** shows each type's name, id, version, so
 Team types ship process templates such as a lightweight flow, spec-driven, sprints and maintenance for a
 Development Team.
 
+</details>
+
 ### Duplicating a Team
+
+<details>
+<summary>Show what a duplicate copies</summary>
 
 The dialog asks for a name and a workspace folder. The copy has the same type, and each member is hired
 afresh under a new name. No memory, files or Tasks are copied. Members whose role no longer exists are listed
 as skipped.
+
+</details>
 
 ### Editing a Team
 
@@ -203,6 +226,9 @@ Changes to the Tasks tab's filters last for the current visit only, and stay ins
 A hire past either limit is refused with a plain sentence, worded the same wherever you hire. In **Build a team**, the roster stops at the Team's limit: every **Add** is off with the reason beside it, and removing a draft makes room. A value of zero turns a limit off.
 
 ### Household in depth
+
+<details>
+<summary>Show the Household roles and family rules</summary>
 
 | Role | Owns |
 | --- | --- |
@@ -225,6 +251,8 @@ The default process has these family rules:
 To connect something, list it in `connectors.json` in your data folder, such as
 `{"connected": ["email:read"]}`, then select **I connected it** on the card. Huddle doesn't connect anything
 itself.
+
+</details>
 
 ### If something goes wrong
 
