@@ -56,10 +56,10 @@
     /// <summary>
     /// Opens the Welcome Tab and shows it, when the Human has not unticked "Show welcome page on startup". A first-run
     /// system gets it too: MainLayout lets <c>/welcome</c> through its redirect to the Profile tab, and the page's
-    /// onboarding card is how a new Human sets up. Runs from the first render only, so a re-render of the layout never
+    /// assistant item is how a new Human sets up. Runs from the first render only, so a re-render of the layout never
     /// reopens it, and a restored Welcome Tab is not opened twice.
     /// <para>
-    /// The Welcome Tab is kept, so a click on one of its cards does not replace it. It takes focus only when the Human arrived at
+    /// The Welcome Tab is kept, so a click on one of its items' buttons does not replace it. It takes focus only when the Human arrived at
     /// the root address (the default start) or at a first run, where MainLayout has just sent them to the Profile tab. Any other
     /// arrival, such as a link to a Room, keeps its page: that Tab is kept so Welcome cannot replace it, and Welcome opens beside it.
     /// </para>

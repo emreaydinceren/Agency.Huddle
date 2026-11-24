@@ -650,30 +650,38 @@ static page (`ConnectPage`, `auth.js`, `auth.css`), not a Razor component. Its f
 `WelcomePage.razor`, route `/welcome` (Tab title "Welcome"). Opens on app start unless unticked (spec: [Huddle.Welcome-Specifications.md](../Huddle.Welcome-Specifications.md)). Its family letter is `H`: `W` was taken by the workspace.
 
 ```text
-┌ Welcome ──────────────────────────────────────────────┐   H1
-│ [x] Show welcome page on startup                       │   H2
-│ ┌ Set up with your AI assistant ──────────────────────┐ │   H6
-│ │ prompt text …                      [Copy prompt]     │ │
-│ └──────────────────────────────────────────────────────┘ │
-│ ┌ User guide ─────────┐ ┌ Set up your profile ─────┐  │   H3
-│ │ [Open the user guide]│ │ [Open your profile]      │  │
-│ └──────────────────────┘ └──────────────────────────┘  │
-│ ┌ Hire your first Team┐ ┌ Open a chat ─────────────┐  │
-│ │ [Build a Team]       │ │ [Open a chat]            │  │
-│ └──────────────────────┘ └──────────────────────────┘  │
-│ Recent                                                  │   H4
-│ Appearance link                                         │   H5
-└────────────────────────────────────────────────────────┘
+┌ Welcome ───────────────────────────────────────────────┐   H1
+│ Start here. Tick anything you don't need to worry …     │
+│ ┌─────────────────────────────────────────────────────┐ │   H6 (raised panel)
+│ │ [ ] Set up with your AI assistant                   │ │
+│ │     ┌ prompt text … ──────────────────────────────┐ │ │
+│ │     └──────────────────────────────────────────────┘ │ │
+│ │     [Copy prompt]                                   │ │
+│ └─────────────────────────────────────────────────────┘ │
+│ Learn                  │ Get started                    │   H7
+│ [ ] User guide         │ [ ] Set up your profile        │   H3
+│     Read how …  [Open] │     Tell your Agents …  [Open] │
+│ ────────────────────── │ ────────────────────────────── │
+│ [ ] What Huddle can do │ [x] Hire your first Team [Build]│   (ticked: one line)
+│     A tour of … [See]  │ ────────────────────────────── │
+│ Recent                 │ [ ] Open a chat         [Open] │
+│ [ ] a Tab              │                                │   H4
+│ ─────────────────────────────────────────────────────── │
+│ [x] Show welcome page on startup      Appearance settings│   H2, H5
+└─────────────────────────────────────────────────────────┘
 ```
+
+The two columns (a third and two thirds, 32px apart) show from 720px of page width, by the page's own width and not the viewport's. Narrower, the page is one column in DOM order: the assistant panel, **Get started**, **Learn**, **Recent**, then the footer. A phone therefore shows setup first.
 
 | Code | Name | Component | Notes |
 | --- | --- | --- | --- |
-| `H1` | Page container | `MudContainer` (`page-reading`, `pa-4`, `.welcome-page`) with `PageHeader` "Welcome" | Opened as a Tab on start when `WelcomeStore` says so, with or without a saved profile |
-| `H6` | Onboarding card | `MudPaper` outlined (`.welcome-onboarding`) at the top of the cards: the h2 "Set up with your AI assistant", the lead "Copy and paste this into your AI assistant for guided quick onboarding.", a `<pre class="welcome-onboarding-prompt">` with the prompt, a primary **Copy prompt** `ActionButton` and the suggested words | Drawn only when `onboarding/START.md` is beside the application and the session is a loopback one; a remote session sees "Open Huddle on that computer to use guided onboarding." in its place, and no `START.md` means no card |
-| `H2` | Startup switch | `SettingSwitch` "Show welcome page on startup" (`.welcome-startup-switch`) | Saves to `welcome.json` the moment it is flipped; the same switch is on Settings › Appearance (`G`) |
-| `H3` | Card | `MudPaper` outlined (`.welcome-card`) with a title, one line and one `ActionButton` | Four, in order: User guide (opens the bundled guide in the Library), Set up your profile, Hire your first Team (`/teams/build`), Open a chat (`/`) |
+| `H1` | Page container | `MudContainer` (`page-reading`, `pa-4`, `.welcome-page`, 1080px at most; inside it `.welcome-body`, a named container `welcome-page`, and the grid `.welcome-columns`) with `PageHeader` "Welcome" and the subtitle "Start here. Tick anything you don't need to worry about anymore." | Opened as a Tab on start when `WelcomeStore` says so, with or without a saved profile |
+| `H7` | Group heading | `MudText` `Typo.caption` as `h2` with `.group-label` | Three, in DOM order **Get started**, **Learn**, **Recent**; the grid puts Learn and Recent at the left and Get started at the right. The assistant item has none, so its title is an h2 |
+| `H3` | Item | `WelcomeItem` (`.welcome-item`, `.welcome-item-{id}`): a `MudCheckBox` (`Color.Primary`, `Dense`), the title as an h3 (`HeadingTag`; the assistant's is an h2), one line of secondary text and one `ActionButton` | Six with the assistant: the assistant stands alone above the columns; Get started holds Set up your profile, Hire your first Team and Open a chat; Learn holds User guide (opens the bundled guide in the Library) and What Huddle can do. A row is on the page ground between hairlines. Ticked (`.welcome-item-done`), it is one line: the title in secondary ink and a quiet button, with no text. The tick saves at once and is named "{title}: I don't need to worry about this anymore"; an open row's button goes under the text when its column is under 440px wide |
+| `H6` | Assistant item | A `WelcomeItem` in a raised panel (`.welcome-assistant`: raised ground, hairline border, card radius), with no button of its own: the lead "Copy and paste this into your AI assistant for guided quick onboarding.", a `<pre class="welcome-onboarding-prompt">` with the prompt, the page's one primary **Copy prompt** `ActionButton` and the suggested words | The first thing on the page, above the columns. Drawn only when `onboarding/START.md` is beside the application and the session is a loopback one; a remote session sees "Open Huddle on that computer to use guided onboarding." in its place, with its tick, and no `START.md` means no item. Ticked, the panel stays and it is its title line only |
 | `H4` | Recent | `.welcome-recent`, one quiet `ActionButton` per open Tab other than Welcome | At most six; "Nothing else is open yet." when there are none |
-| `H5` | Appearance link | `MudLink` to `/settings/appearance` | The page's only other link |
+| `H2` | Startup switch | `SettingSwitch` "Show welcome page on startup" (`.welcome-startup-switch`) at the left of the footer (`.welcome-footer`, a hairline above) | Saves to `welcome.json` the moment it is flipped, keeping the ticks; the same switch is on Settings › Appearance (`G`) |
+| `H5` | Appearance link | `MudLink` "Appearance settings" to `/settings/appearance`, at the right of the footer | The page's only other link |
 
 ## Using the codes
 

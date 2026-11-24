@@ -22,7 +22,7 @@ A **root** is a top-level folder shown in the Library:
 | **Prompts** | `Prompts/`: one file per prompt you changed. |
 | **Memory backups** | `MemoryBackups/`: what each Memory Tidy pass changed. Read-only. See [Memory backups](#memory-backups). |
 | **Skill Sources** | The Skill Sources folder. Read-only. |
-| **User guide** | This guide, as it ships with Huddle, beside the application. Read-only, and left out of search. Open it from the **User guide** card on the Welcome page. It is replaced when Huddle updates, so it cannot be edited. A few links in it point at engineering pages that are not shipped with the app (the engineering guide, the installer notes, the Second Brain spec and the known limits), and those do not open there. |
+| **User guide** | This guide, as it ships with Huddle, beside the application. Read-only, and left out of search. Open it from the **User guide** item on the Welcome page. It is replaced when Huddle updates, so it cannot be edited. A few links in it point at engineering pages that are not shipped with the app (the engineering guide, the installer notes, the Second Brain spec and the known limits), and those do not open there. |
 | Pinned folders | Any folder on your machine you pin in **Settings › Library**, with a Name, a Path and **Add**. |
 
 Pinned folders are saved in `library-roots.json` in the data root. The file is

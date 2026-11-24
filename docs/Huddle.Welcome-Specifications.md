@@ -4,30 +4,39 @@ The decision is [ADR-0105](adr/0105-the-welcome-page-opens-on-start-and-the-user
 
 ## 1. What it is
 
-A page at `/welcome` that opens as a Tab each time the app starts and sends the Human to the guide, their profile, a first Team or a chat. It is modelled on the welcome page of a code editor.
+A page at `/welcome` that opens as a Tab each time the app starts. It is a checklist: it sends the Human to their profile, a first Team, a chat, an AI assistant that sets Huddle up and the guide, and the Human ticks an item by hand when they do not need to worry about it anymore. Nothing is detected: the page never reads the profile or the Teams. It is modelled on the welcome page of a code editor.
 
 ## 2. Decisions
 
 | # | Decision |
 | --- | --- |
 | W1 | The page is `Components/Pages/WelcomePage.razor`. Its Tab key is `welcome`, its title **Welcome**, its icon `welcome` |
-| W2 | The cards are fixed in markup, not a component: **User guide**, **What Huddle can do**, **Set up your profile**, **Hire your first Team**, **Open a chat**, in that order |
-| W3 | The only preference is `showOnStartup`, and it is saved the moment the switch is flipped |
+| W2 | The items are fixed in markup, each a `WelcomeItem` (a tick, a title, a line and one button), in two groups: **Get started** (**Set up your profile**, **Hire your first Team**, **Open a chat**) and **Learn** (**User guide**, **What Huddle can do**). **Set up with your AI assistant**, where it is offered, is the primary path: it sits above both groups, outside any group |
+| W3 | The page keeps two things in `welcome.json`: `showOnStartup`, saved the moment the switch is flipped, and `done`, the ids of the items the Human ticked, saved the moment a tick is set. A tick means "I don't need to worry about this anymore"; it is never set by the app |
 | W4 | The page has no Activity bar entry and no Settings tab. It is reached on start and from Settings › Appearance |
 | W5 | The user guide is a built-in, read-only Library root and is not searchable |
 
 ## 3. The page
 
+The page is 1080px wide at most, centred. The title is **Welcome**, the subtitle "Start here. Tick anything you don't need to worry about anymore." Then, in order: the assistant panel (where it is offered), a grid of the groups **Get started**, **Learn** and **Recent**, and a footer. An item in a group sits on the page ground between hairlines, with no box around it.
+
+- **Columns.** The page's own width decides, through a container query (`welcome-page`, not the viewport: the Left sidebar takes up to about 300px of it). From 720px of page width the grid has two columns, `minmax(0, 1fr) minmax(0, 2fr)` with a 32px gap: **Learn** and **Recent** stacked at the left, packed at the top, and **Get started** at the right across both rows. Under 720px it is one column: Get started, Learn, Recent.
+- **DOM order** puts Get started before Learn, so a phone shows setup first; the grid areas (`grid-template-areas`) place Learn at the left, with no `order` and no reordering of the DOM. With no assistant item the columns come first.
+- **Running text** is capped at 72ch (`.welcome-item-text`); the prompt block uses the full panel width.
+- **Rows** stack by the width of their own column: below 440px an open row puts its button under its text (a container query on the group and on the assistant panel), and a done row stays one line.
+
 | Part | Behaviour |
 | --- | --- |
-| Switch | **Show welcome page on startup**, a `SettingSwitch` bound to `WelcomeStore.ShowOnStartup` |
-| User guide | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md")` |
-| What Huddle can do | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md")`: the feature overview, bundled in the same root as the guide (section 7) |
+| Item, not ticked | A checkbox at the left, the title and a line of secondary text in the middle, a secondary button at the right (below the text when its column is under 440px). The checkbox is named "{title}: I don't need to worry about this anymore" and ticking it saves at once through `WelcomeStore.SaveDone` |
+| Item, ticked | The same row shrinks to one line: the title in secondary ink, no text, and the button kept but quiet. The checkbox is the same element, so keyboard focus stays on it. Unticking restores the row |
 | Set up your profile | `/settings/profile` |
 | Hire your first Team | `/teams/build`, the page **Build a team** in the Teams view opens |
 | Open a chat | `/`, the root chat |
+| Set up with your AI assistant | First on the page, in its own raised panel above the columns (no group heading, so its title is an `h2`), drawn as section 8 says. It has no button of its own: its Copy prompt button is in its body. Ticked, the panel stays and is its title line only |
+| User guide | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md")` |
+| What Huddle can do | Opens `LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md")`: the feature overview, bundled in the same root as the guide (section 7) |
 | Recent | The open Tabs except Welcome, at most six, each opening its address |
-| Appearance | A link to `/settings/appearance` |
+| Footer | The switch **Show welcome page on startup**, a `SettingSwitch` bound to `WelcomeStore.ShowOnStartup`, at the left, and a link **Appearance settings** to `/settings/appearance` at the right, under a hairline |
 
 ## 4. The startup rule
 
@@ -36,9 +45,9 @@ A page at `/welcome` that opens as a Tab each time the app starts and sends the 
 - `WelcomeStore.ShowOnStartup` is true;
 - no restored Tab already has the key `welcome`.
 
-The Human's profile need not be saved. A blank install redirects every page to Settings › Profile (`MainLayout.RedirectFirstRun`), but `/welcome` is let through that redirect, and the Welcome Tab opens from the first render, so a new Human is shown the page and its onboarding card (section 8) first. Every other address is still redirected until the profile is saved.
+The Human's profile need not be saved. A blank install redirects every page to Settings › Profile (`MainLayout.RedirectFirstRun`), but `/welcome` is let through that redirect, and the Welcome Tab opens from the first render, so a new Human is shown the page and its assistant item (section 8) first. Every other address is still redirected until the profile is saved.
 
-**Focus and the arriving Tab.** The Welcome Tab is kept (permanent), so pressing a card never replaces it. It takes focus, and the browser navigates to `/welcome`, only when the Human arrived at `/` or the profile is not saved (a first run). Any other arrival, such as a link to `/rooms/abc`, keeps its page: that Tab is kept so Welcome cannot replace it, Welcome opens beside it, and the arrival stays active. "Open Welcome page" on Appearance also keeps the Tab it was pressed in, then opens and shows Welcome kept.
+**Focus and the arriving Tab.** The Welcome Tab is kept (permanent), so pressing an item's button never replaces it. It takes focus, and the browser navigates to `/welcome`, only when the Human arrived at `/` or the profile is not saved (a first run). Any other arrival, such as a link to `/rooms/abc`, keeps its page: that Tab is kept so Welcome cannot replace it, Welcome opens beside it, and the arrival stays active. "Open Welcome page" on Appearance also keeps the Tab it was pressed in, then opens and shows Welcome kept.
 
 It runs once per layout, so a re-render never opens it again after the Human closed it.
 
@@ -47,12 +56,14 @@ It runs once per layout, so a re-render never opens it again after the Human clo
 `WelcomeStore` (`Welcome/WelcomeStore.cs`, namespace `Agency.Huddle.App.WelcomePrefs`) keeps `{DataDir}/welcome.json`:
 
 ```json
-{ "showOnStartup": true }
+{ "showOnStartup": true, "done": ["profile", "team"] }
 ```
 
-- An absent file is normal, means true and is never created by a read. The first save writes it with `AtomicFile.WriteText`.
-- A malformed file, or a value that is not true or false, means true and sets `LoadError`.
-- The file is watched, so a hand edit reaches the page. `Changed` is raised after a save or an edit that changes the value.
+- The ids are the constants of `WelcomeItemIds`: `assistant`, `profile`, `team`, `chat`, `guide`, `features`. `IsDone(id)` reads one; `SaveDone(id, done)` and `SaveShowOnStartup(value)` save, and each writes both keys, so a tick never loses the switch and the switch never loses the ticks.
+- Ids are written in ordinal order without duplicates. An id the store does not know, read from the file, is kept through a save.
+- An absent file is normal, means true with nothing done, and is never created by a read. The first save writes it with `AtomicFile.WriteText`. A missing `done` means nothing done.
+- A malformed file means true with nothing done and sets `LoadError`. A `showOnStartup` that is not true or false means true and sets `LoadError`; a `done` that is not a list of strings means nothing done and sets `LoadError`, and `showOnStartup` keeps its own value. When both are bad, `LoadError` is the `showOnStartup` one.
+- The file is watched, so a hand edit reaches the page. `Changed` is raised after a save or an edit that changes the switch or the set of ticked ids; saving the same tick twice, or an edit that only reorders the ids, raises nothing.
 - It is registered as a singleton with no interface, as `AppearanceStore` is.
 
 ## 6. Opening it again
@@ -71,10 +82,11 @@ Settings › Appearance has a **Welcome page** section: the same switch and an *
 - `LibrarySearchProvider` leaves the root out, as it does Memory backups, so Global Search and an Agent's `search` tool never return it. An Agent's Library context is built from the Teams, Agents and pinned roots, so the guide is not injected.
 - Pictures are served through `/library-files/` like any Library root's.
 
-## 8. The onboarding card
+## 8. The assistant item
 
-The first card, above the User guide card, offers a prompt the Human pastes into their own AI assistant, which then reads `onboarding/START.md` and takes over. It needs the onboarding package (emre/Huddle PR 790), which ships `onboarding/` beside the application's binaries; until then the file is absent and the card is not drawn.
+The item **Set up with your AI assistant**, the primary path and the first thing on the page, offers a prompt the Human pastes into their own AI assistant, which then reads `onboarding/START.md` and takes over. It needs the onboarding package (emre/Huddle PR 790), which ships `onboarding/` beside the application's binaries; until then the file is absent and the item is not drawn. Not ticked, its body is the lead sentence, the prompt block, the page's one primary button **Copy prompt** and the three lines of words below. Ticked, it is its title line only.
 
+- **Panel.** The item sits in a panel (`.welcome-assistant`): the raised ground (`--hu-ground-raised`), a 1px `--ink-line` border, the card radius, 16px of side padding, no hairline under the row and 16px below the panel. The prompt block keeps its sunk ground, border and radius.
 - **Wording** lives in one place, the Prompt `welcomePrompt.onboarding` (Settings › Prompts, group "Welcome page: prompt you paste"), filled in by `OnboardingPrompt` (`Welcome/OnboardingPrompt.cs`), which is `SkillPromptBuilder`'s pattern. The first sentence, `Help me set up Agency.Huddle. Read "…" and follow it.`, is the one the installers print and must stay.
 - **Values.**
 
@@ -85,10 +97,10 @@ The first card, above the User guide card, offers a prompt the Human pastes into
 | `{{data}}` | `Path.GetFullPath(TeamOptions.DataDir)` | Always there |
 | `{{installLine}}` | A new line, `Its install folder is "…".`, the install folder being the parent of `AppContext.BaseDirectory` only when it holds `release-info.json` | The line is left out (a source run) |
 
-- **Rules.** Full paths in double quotes, never `%LOCALAPPDATA%` or `~`. No stop token, no bootstrap link, no secret: the assistant reads the token from `instance.json` and asks for its own link. Shown only to a session that came in over loopback (`GatewayClaims.Ingress`); a remote session sees "Open Huddle on that computer to use guided onboarding."
+- **Rules.** Full paths in double quotes, never `%LOCALAPPDATA%` or `~`. No stop token, no bootstrap link, no secret: the assistant reads the token from `instance.json` and asks for its own link. Shown only to a session that came in over loopback (`GatewayClaims.Ingress`); a remote session sees "Open Huddle on that computer to use guided onboarding." in the item, which keeps its tick.
 - **Copy** is `PromptClipboard.CopyAsync`, and the text is shown in a read-only block. Copy path (WSL) is not offered.
 - **Words beside it:** "Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty." Agents run on the Human's own Claude account and cost money, and the assistant says what a click costs before it is pressed. Huddle sends nothing anywhere; the text only goes to the clipboard.
 
 ## 9. Tests
 
-`WelcomeStoreTests`, `OnboardingPromptTests`, `WelcomePageTests`, `WelcomeStartupTests`, `FirstRunRedirectTests`, `TabKeysTests` (Welcome), `UserGuideRootTests`, and the Settings and Library panel tests that list roots.
+`WelcomeStoreTests` (the switch, the ticks, and neither losing the other), `OnboardingPromptTests`, `WelcomePageTests` (the order: assistant, then Get started, Learn, Recent; the columns grid; h2 for the assistant and h3 for the rest; each item's place ticked and not, a tick saved and shown in the same place, the checkbox name), `WelcomeStartupTests`, `FirstRunRedirectTests`, `TabKeysTests` (Welcome), `UserGuideRootTests`, and the Settings and Library panel tests that list roots.

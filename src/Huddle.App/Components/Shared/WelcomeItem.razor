@@ -1,0 +1,82 @@
+@*
+    One line of the Welcome checklist: a tick the Human sets by hand ("I don't need to worry about this anymore"), a title, a
+    line saying what the item is for and, on the right, the one button that opens its place. Ticked, the item shrinks to its
+    title (in secondary ink) and a quiet button; the checkbox, the title and the button stay in the same elements, so keyboard
+    focus stays on the tick. The title is an h3 under a group heading, or an h2 (HeadingTag) where the item stands alone, as the
+    assistant item does in its panel. The page owns what a tick means and saves it (WelcomeStore); this component draws it.
+    See docs/Huddle.Welcome-Specifications.md.
+*@
+<div class="@this.RowClass">
+    <div class="welcome-item-check" title="@TickMeaning">
+        <MudCheckBox T="bool" Value="@this.Done" ValueChanged="@this.DoneChanged" Color="Color.Primary" Dense="true"
+                     aria-label="@($"{this.Title}: {TickMeaning}")" />
+    </div>
+    <div class="welcome-item-body">
+        <MudText Typo="Typo.subtitle1" HtmlTag="@this.HeadingTag" Class="card-title welcome-item-title">@this.Title</MudText>
+        @if (!this.Done)
+        {
+            if (!string.IsNullOrEmpty(this.Text))
+            {
+                <MudText Typo="Typo.body2" Class="welcome-item-text">@this.Text</MudText>
+            }
+
+            @this.ChildContent
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(this.ActionLabel))
+    {
+        <div class="welcome-item-action">
+            <ActionButton Role="@(this.Done ? ButtonRole.Quiet : ButtonRole.Secondary)" StartIcon="@this.ActionIcon" OnClick="this.OnAction">@this.ActionLabel</ActionButton>
+        </div>
+    }
+</div>
+
+@code {
+    private const string TickMeaning = "I don't need to worry about this anymore";
+
+    /// <summary>The item's id (<c>WelcomeItemIds</c>); it names the row's hook class, <c>welcome-item-{Id}</c>.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>The item's title.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>The title's heading element: <c>h3</c> under a group heading; an item with no group heading above it (the assistant) passes <c>h2</c>.</summary>
+    [Parameter]
+    public string HeadingTag { get; set; } = "h3";
+
+    /// <summary>What the item is for, in one line; hidden once the item is ticked.</summary>
+    [Parameter]
+    public string? Text { get; set; }
+
+    /// <summary>Whether the Human has ticked the item.</summary>
+    [Parameter]
+    public bool Done { get; set; }
+
+    /// <summary>Raised with the new value when the Human ticks or unticks the item.</summary>
+    [Parameter]
+    public EventCallback<bool> DoneChanged { get; set; }
+
+    /// <summary>The button's label; with none, the item has no button.</summary>
+    [Parameter]
+    public string? ActionLabel { get; set; }
+
+    /// <summary>The button's icon.</summary>
+    [Parameter]
+    public string? ActionIcon { get; set; }
+
+    /// <summary>What the button does.</summary>
+    [Parameter]
+    public EventCallback<MouseEventArgs> OnAction { get; set; }
+
+    /// <summary>Content drawn under the line while the item is not ticked (the assistant's prompt).</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string RowClass => this.Done
+        ? $"welcome-item welcome-item-{this.Id} welcome-item-done"
+        : $"welcome-item welcome-item-{this.Id}";
+}
