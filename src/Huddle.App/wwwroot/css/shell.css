@@ -997,6 +997,40 @@ body.sidebar-resizing {
     user-select: none;
 }
 
+/* ---- A window narrower than 600px: the Sidebar lies over the page --------------------------
+   Beside the Activity bar the Sidebar left the page 82px at 375px. Below 600px (MudBlazor's own break; "not min-width 600"
+   is the same window without a fractional width) the drawer is the Activity bar alone, so the page and the breadcrumb read
+   53px from --mud-drawer-width-left and keep the width they have with the Sidebar collapsed. The variable is set inline on
+   .mud-layout, so it is redefined on the layout's children, where the drawer and the main column read it. The Sidebar
+   is then drawn over the page, only while the Human opened it (MainLayout adds sidebar-overlay-open); closed it is display:none,
+   which also takes it out of the tab order, and it is closed from the first paint, before any script runs. It fits the window
+   less the Activity bar. A drag handle would resize nothing here, so it is hidden. 600px and wider are not in this block. */
+@media not all and (min-width: 600px) {
+    .mud-layout > * {
+        --mud-drawer-width-left: 53px;
+    }
+
+    .shell-nav .sidebar-views {
+        background-color: var(--hu-ground-sidebar);
+        bottom: 0;
+        box-shadow: var(--hu-shadow-panel);
+        display: none;
+        left: 53px;
+        max-width: 20rem;
+        position: fixed;
+        top: 48px; /* the Top bar's height, where the drawer itself starts */
+        width: calc(100vw - 53px);
+    }
+
+    .shell-nav.sidebar-overlay-open .sidebar-views:not([hidden]) {
+        display: flex;
+    }
+
+    .shell-nav .sidebar-resize-handle {
+        display: none;
+    }
+}
+
 /* ---- The Right sidebar (S4) -------------------------------------------------------------------
    A persistent MudDrawer anchored at the end, so its hairline is on the side facing the workspace:
    the .mud-drawer rule above draws the left sidebar's edge on the end side. Global for the same reason

@@ -10,11 +10,13 @@
 @using Agency.Huddle.App.Components.Sidebar
 @using Agency.Huddle.App.Sidebar
 @using Agency.Huddle.App.Tabs
+@using MudBlazor.Services
 @implements IDisposable
 @inject RightSidebarService Sidebar
 @inject TabService Tabs
 @inject SidebarPanelCatalog Catalog
 @inject IJSRuntime Js
+@inject IBrowserViewportService Viewport
 
 <MudDrawer Open="@this.Sidebar.IsOpen"
            Anchor="Anchor.End"
@@ -108,6 +110,13 @@
             return;
         }
 
+        // A window narrower than 600px (a phone) has no room beside a 280px panel: it starts closed whatever was remembered, and the
+        // Human opens it over the page with the toggle. A window that was not measured (width 0, or no answer) is not narrow.
+        if (await this.IsNarrowWindowAsync())
+        {
+            return;
+        }
+
         string? remembered = await BrowserStorage.TryGetAsync(this.Js, OpenKey);
 
         if (string.Equals(remembered, "true", StringComparison.Ordinal))
@@ -119,6 +128,20 @@
             // Nothing remembered: open only when a page with panels is the active Tab's, now or later, so an empty state never sits open by default.
             this.awaitingPanels = true;
             this.OpenWhenPanelsApply();
+        }
+    }
+
+    /// <summary>Whether the window is measured and narrower than 600px, MudBlazor's Xs breakpoint. A closed tab counts as not narrow.</summary>
+    private async Task<bool> IsNarrowWindowAsync()
+    {
+        try
+        {
+            BrowserWindowSize? size = await this.Viewport.GetCurrentBrowserWindowSizeAsync();
+            return size is { Width: > 0 and < 600 };
+        }
+        catch (JSDisconnectedException)
+        {
+            return false;
         }
     }
 
