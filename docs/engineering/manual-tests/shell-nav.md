@@ -1690,9 +1690,9 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 - Both panes show the same trail, or the click changes the right pane's tab.
 - The browser URL does not name the left pane's page after the click.
 
-### SHELLNAV-46 — One Escape closes a ⋮ menu, and focus goes back to its button
+### SHELLNAV-47 — One Escape closes a ⋮ menu, and focus goes back to its button
 
-**Free** · about 12 min
+**Free** · about 20 min
 
 *Issue #781: after a mouse click MudBlazor needed a second Escape and, for a custom activator, left focus on the page. `wwwroot/menu-keys.js` makes one Escape close any open menu; the page's keyboard rule is in the UX guidelines.*
 
@@ -1709,7 +1709,9 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 5. Click the row's button, then click an empty part of the page, for example beside the page title.
 6. Open the Tasks page's View menu (the ⋮ in the page header), choose **Rename…**, and look at what has focus.
 7. Right-click a tab and press Escape once. On the Tasks page open **Filter** with a click and press Escape once.
-8. Expand a Feed card by clicking it, press Escape with no menu open.
+8. Tab to a Feed card, press Enter to expand it, press Escape with no menu open. Repeat with focus on the card's **More decisions** button, and with nothing focused.
+9. On the Tasks page open **Filter**, open its **Team** select, and press Escape twice. Then open **Filter**, click into **Search tasks**, and press Escape.
+10. Open the Tasks page's View menu, choose **Fields…**, open **Add field**, and press Escape twice.
 
 **Pass if — all of these**
 
@@ -1718,7 +1720,9 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 - At step 5 the menu closes and the focus is not back on the row's button.
 - At step 6 the Rename dialog opens and holds the focus (no ring on the ⋮ button).
 - At step 7 one Escape closes the tab's menu and one Escape closes **Filter**.
-- At step 8 the card collapses: Escape still means "collapse" when no menu is open.
+- At step 8 the card collapses when focus is on the card itself; it stays expanded when focus is on **More decisions** or nowhere (as before this fix).
+- At step 9 the first Escape closes only the Team select and the second closes **Filter**. With focus in **Search tasks**, Escape leaves **Filter** open (the field keeps its own Escape).
+- At step 10 the first Escape closes only the **Add field** menu, with focus on its button and the dialog still open; the second closes the dialog.
 
 **Fail if — any of these**
 

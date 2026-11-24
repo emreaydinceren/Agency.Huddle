@@ -64,4 +64,29 @@ public sealed class MenuKeysTests
         // contains-ok: source-fact test, no JS runner - menu-keys.js's own text is what is pinned.
         Assert.Contains("!active || active === document.body || list.contains(active)", Script, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// An Escape that belongs to something else is left alone: a layer above the menu (a Select's list inside the Tasks filter, a
+    /// dialog), a text field outside the menu with focus, and an IME's Escape. Each rule is a line of the handler; the live rows in
+    /// SHELLNAV-47 and the PR show what fails when one is removed.
+    /// </summary>
+    [Fact]
+    public void Script_LeavesAnotherLayersEscapeAlone()
+    {
+        // contains-ok: source-fact test, no JS runner - menu-keys.js's own text is what is pinned.
+        Assert.Contains("if (!list || !menuKeys.isTopmost(list)) {", Script, StringComparison.Ordinal);
+        // contains-ok: source-fact test, no JS runner - menu-keys.js's own text is what is pinned.
+        Assert.Contains("if (menuKeys.isTypingElsewhere(list, activator)) {", Script, StringComparison.Ordinal);
+        // contains-ok: source-fact test, no JS runner - menu-keys.js's own text is what is pinned.
+        Assert.Contains("e.isComposing", Script, StringComparison.Ordinal);
+        // contains-ok: source-fact test, no JS runner - menu-keys.js's own text is what is pinned.
+        Assert.Contains(".mud-popover-open:not(.mud-tooltip), .mud-dialog-container", Script, StringComparison.Ordinal);
+    }
+
+    /// <summary>The script's comments are plain JSDoc: no C# <c>paramref</c> tags, which mean nothing in JavaScript.</summary>
+    [Fact]
+    public void Script_HasNoCSharpDocTags()
+    {
+        Assert.DoesNotContain("paramref", Script, StringComparison.Ordinal);
+    }
 }
