@@ -170,13 +170,15 @@ sent step 14's message, stop watching.
 
 ## Where things are
 
-This folder is `onboarding/` inside the install folder. Use the column for their computer.
+**If the prompt gives an address, a data folder or an install folder, use those** in place of the
+standard ones below and in every command; the prompt from Huddle's own Welcome page does. Otherwise
+use the column for their computer. This folder is `app/onboarding/` inside the install folder.
 
 | What | Windows | macOS |
 | --- | --- | --- |
 | Install folder | `%LOCALAPPDATA%\Programs\Agency.Huddle` | `~/Library/Application Support/Agency.Huddle/install` |
 | Data folder | `%LOCALAPPDATA%\Agency.Huddle\data` | `~/Library/Application Support/Agency.Huddle/data` |
-| Start / stop | `huddle` / `huddle stop` (new terminal) | `huddle` / `huddle stop` (new terminal) |
+| Start / stop | `huddle` / `huddle stop` (new terminal), or `<install>\huddle.cmd` | `huddle` / `huddle stop` (new terminal), or `<install>/bin/huddle` |
 | Claude sign-in tool | `<install>\tools\acp\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64\claude.exe` (`-arm64` on ARM) | `<install>/tools/acp/node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude` |
 
 If the install folder isn't there, ask whether they installed somewhere else, or point them to
@@ -227,6 +229,10 @@ if you need to ask it. There is no page to read or watch until step 5. Then say 
 Huddle, and go on to step 6.
 
 ### 2. Check the install (10%)
+
+When the prompt gives Huddle's address, Huddle is installed and running: check that the address
+answers, do point 2 if the sign-in tool is there (in step 8, use `claude` from the PATH if it isn't),
+skip the rest and step 3. Otherwise:
 
 1. `release-info.json` in the install folder exists. Its `version` is the Huddle version.
 2. The Claude sign-in tool exists. Run it with `auth status`. It prints JSON; `"loggedIn": true`
@@ -285,12 +291,16 @@ u=$(sed -n 's/.*"url" *: *"\([^"]*\)".*/\1/p' "$f"); t=$(sed -n 's/.*"stopToken"
 curl -s -X POST -H "X-Huddle-Token: $t" "$u/_desktop/bootstrap"
 ```
 
-The link is good once. If a page later says it isn't signed in, fetch a new one.
+The link is good once. If a page later says it isn't signed in, fetch a new one. If there is no
+`instance.json`, or the call is not found, open the address itself.
+
+They may already have Huddle open in a browser of their own, on the Welcome page. Suggest they close
+it and work in this tab, so you can follow along.
 
 ### 6. Their profile (30%)
 
-A new install opens on **Settings → Profile** (`/settings/profile`, picture
-`screens/profile.png`). Read the page, then:
+Open **Settings → Profile** (`/settings/profile`, picture `screens/profile.png`) unless it is open
+already. Read the page, then:
 
 > ### 👤 Let's introduce you
 >

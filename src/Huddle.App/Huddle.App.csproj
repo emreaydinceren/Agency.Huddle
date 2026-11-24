@@ -48,6 +48,12 @@
     <Content Include="AvatarLibrary\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The onboarding package (the script a person's own AI assistant follows, and its pictures) ships beside the app, so a running
+       Huddle always finds it at AppContext.BaseDirectory/onboarding. The root onboarding/ folder is the one source. -->
+  <ItemGroup>
+    <Content Include="..\..\onboarding\**" Link="onboarding\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="Skills\Defaults\**\*.md" LogicalName="Skills/Defaults/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The huddle-guide Skill's pages are the User Guide itself, embedded from docs/ so there is one source and no copy under src. -->

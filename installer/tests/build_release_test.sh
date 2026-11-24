@@ -49,14 +49,16 @@ has_entry() {
 }
 
 # A fake publish directory standing in for 'dotnet publish' output.
-mkdir -p "$TMP/fake/wwwroot"
+mkdir -p "$TMP/fake/wwwroot" "$TMP/fake/onboarding"
+echo start > "$TMP/fake/onboarding/START.md"
 echo host > "$TMP/fake/Huddle.App.exe"
 echo dll > "$TMP/fake/Huddle.App.dll"
 echo x > "$TMP/fake/wwwroot/x.txt"
 
 # The macOS fake is a separate directory: on Windows (MSYS) 'Huddle.App' and 'Huddle.App.exe'
 # resolve to the same file, so they cannot sit side by side.
-mkdir -p "$TMP/fake-mac/wwwroot"
+mkdir -p "$TMP/fake-mac/wwwroot" "$TMP/fake-mac/onboarding"
+echo start > "$TMP/fake-mac/onboarding/START.md"
 echo host > "$TMP/fake-mac/Huddle.App"
 echo dll > "$TMP/fake-mac/Huddle.App.dll"
 echo x > "$TMP/fake-mac/wwwroot/x.txt"
@@ -71,7 +73,7 @@ ZIP="$OUT/huddle-win-x64.zip"
 LISTING=$(list_zip "$ZIP")
 for entry in app/Huddle.App.exe app/Huddle.App.dll app/wwwroot/x.txt \
     tools/acp/package.json tools/acp/package-lock.json release-info.json \
-    onboarding/START.md onboarding/AGENTS.md onboarding/screens/profile--nordic-light.png; do
+    app/onboarding/START.md; do
     has_entry "$LISTING" "$entry" || fail "zip does not list $entry"
 done
 
@@ -114,7 +116,7 @@ TGZ="$OUT/huddle-osx-arm64.tar.gz"
 LISTING=$(list_targz "$TGZ")
 for entry in app/HuddleApp app/Huddle.App.dll app/wwwroot/x.txt \
     tools/acp/package.json tools/acp/package-lock.json release-info.json \
-    onboarding/START.md onboarding/screens/profile--cobalt-soft-dark.png; do
+    app/onboarding/START.md; do
     has_entry "$LISTING" "$entry" || fail "tar.gz does not list $entry"
 done
 # macOS kills an executable whose name ends in .app, so the host must not ship as app/Huddle.App.
@@ -168,8 +170,9 @@ cat > "$TMP/bin/dotnet" << 'FAKE'
 printf '%s\n' "$@" > "$FAKE_DOTNET_ARGS"
 while [ $# -gt 0 ]; do
     if [ "$1" = "-o" ]; then
-        mkdir -p "$2"
+        mkdir -p "$2/onboarding"
         echo host > "$2/Huddle.App.exe"
+        echo start > "$2/onboarding/START.md"
     fi
     shift
 done
@@ -187,6 +190,13 @@ if sh "$SCRIPT" --version 1.2.3 --rid linux-x64 --publish-dir "$TMP/fake" --out 
     fail "--rid linux-x64 should exit non-zero"
 fi
 [ ! -e "$TMP/bad/huddle-linux-x64.tar.gz" ] || fail "--rid linux-x64 produced an archive"
+
+# A publish without the onboarding script must not become a release: the installers point at it.
+mkdir -p "$TMP/no-onboarding"
+echo host > "$TMP/no-onboarding/Huddle.App.exe"
+if sh "$SCRIPT" --version 1.2.3 --rid win-x64 --publish-dir "$TMP/no-onboarding" --out "$TMP/none" > /dev/null 2>&1; then
+    fail "a publish folder without onboarding/START.md should exit non-zero"
+fi
 
 if sh "$SCRIPT" --version 1.2.3 --rid win-x64 --publish-dir "$TMP/fake" > /dev/null 2>&1; then
     fail "a missing --out should exit non-zero"

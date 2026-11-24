@@ -2808,7 +2808,7 @@ test_main_prints_the_onboarding_prompt() {
     mn_run
     t_assert_eq "0" "$MN_RC" "exit code: $MN_OUT"
     t_assert_contains "$MN_OUT" "Want help setting it up? Paste this into an AI assistant" "heading"
-    t_assert_contains "$MN_OUT" "  Help me set up Agency.Huddle. Read \"$MN_ROOT/onboarding/START.md\" and follow it." "prompt with the installed path"
+    t_assert_contains "$MN_OUT" "  Help me set up Agency.Huddle. Read \"$MN_ROOT/app/onboarding/START.md\" and follow it." "prompt with the installed path"
 }
 
 test_main_no_launch_omits_open() {
