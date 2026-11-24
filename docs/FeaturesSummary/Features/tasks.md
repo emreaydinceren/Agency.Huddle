@@ -11,8 +11,12 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## Track work your way
 
-Every Task has a status, priority, assignee, tags, start and due dates, a description and a Timeline
+Every Task has a status, priority, assignee, tags, start and due dates, a description and a Timeline.
 It can also have a parent, blockers and a duplicate-of link.
+
+<img src="../../images/components/task-card.png" alt="Three Task cards on a Board, showing the id, priority, a Blocked by chip, tags, assignee and due date, with an overdue date in red." width="420">
+
+*Task cards on a Board: id, priority, blockers, tags, assignee and due date.*
 
 The statuses are **Backlog**, **To Do**, **In Progress**, **Needs you**, **Done**,
 **Cancelled**, **Duplicate** and **Rejected**. A review or QA check is not a status: it is a child Task tagged
@@ -21,6 +25,10 @@ The statuses are **Backlog**, **To Do**, **In Progress**, **Needs you**, **Done*
 ## See it as a List or a Board
 
 Open **All Tasks**, **My Tasks** or any View you've saved, then shape it:
+
+<img src="../../images/components/tasks-sidebar-views.png" alt="The Tasks sidebar listing All Tasks, My Tasks and saved Views such as Platform board and Blocked work, with Show all and New view." width="220">
+
+*Saved Views sit in the sidebar under All Tasks and My Tasks.*
 
 | Control | What it does |
 | --- | --- |
@@ -61,19 +69,19 @@ costs you the trail.
 
 ## Let Tasks wake Agents
 
-- **A change that matters wakes the assignee and the Team's manager.** They get a Message in the Task's Room, and
-  changes within 5 seconds are combined. Changing the assignee, title, description, blockers or Action, moving the Task to another Team or
-  Project, or starting, stopping, finishing or reopening the work counts. Rank, priority, tags, dates, Sprint, parent
-  and the Human gate wake no one.
-- **A comment wakes only who it mentions.** Type `@Name` to wake an Agent, the assignee included. With no Mention, nobody wakes.
-- **A blocked Task wakes its assignee** once its last blocker finishes (Done, Cancelled, Duplicate or Rejected).
-- **A blocked Task waits.** With the `blockers-done-before-start` gate, which every built-in Team process has, a Task
-  cannot move to In Progress, Needs You or Done while a blocker is open. A blocker in Needs You still blocks.
-- **One Task at a time.** With the `one-in-progress-per-assignee` gate, nobody, Agent or you, can have two Tasks In
-  Progress. Tasks in Needs you don't count, and unassigned Tasks are never limited. A Team can also keep to one
-  In Progress Task in each Project. See [Running a Team](running-a-team.md#turn-on-gates).
-- **Runaway hand-offs stop.** Each Task allows 10 Agent-made wake-ups, then you choose
-  **Allow 10 more**.
+| Rule | What happens |
+| --- | --- |
+| 🔔 **A change that matters** | Wakes the assignee and the Team's manager. They get a Message in the Task's Room, and changes within 5 seconds are combined. Changing the assignee, title, description, blockers or Action, moving the Task to another Team or Project, or starting, stopping, finishing or reopening the work counts |
+| **A comment** | Wakes only who it mentions. Type `@Name` to wake an Agent, the assignee included. With no Mention, nobody wakes |
+| **A blocker finishing** | A blocked Task wakes its assignee once its last blocker finishes (Done, Cancelled, Duplicate or Rejected) |
+| **A blocked Task waits** | With the `blockers-done-before-start` gate, which every built-in Team process has, a Task cannot move to In Progress, Needs You or Done while a blocker is open. A blocker in Needs You still blocks |
+| **One Task at a time** | With the `one-in-progress-per-assignee` gate, nobody, Agent or you, can have two Tasks In Progress. Tasks in Needs you don't count, and unassigned Tasks are never limited. A Team can also keep to one In Progress Task in each Project. See [Running a Team](running-a-team.md#turn-on-gates) |
+| **Runaway hand-offs stop** | Each Task allows 10 Agent-made wake-ups, then you choose **Allow 10 more** |
+
+> [!IMPORTANT]
+> Rank, priority, tags, dates, Sprint, parent and the Human gate wake no one.
+
+**Example.** You assign `BUSI-0002` to Nova. Changing the assignee counts, so Nova gets a Message in the Task's Room. If you then add a comment with no `@Name`, nobody wakes.
 
 ## Group work into Sprints
 
@@ -86,16 +94,21 @@ Link a Library file to a Task, or upload one to the Task's own folder.
 
 ## Good to know
 
-- There is no delete. **Closing** a Task moves its file to `_closed/`.
 - Task IDs, such as `BUSI-0001`, are never reused.
 - A Task asked for in a Room that belongs to a Project is filed in that Project.
 - Some Tasks need your acceptance before they can be Done. See
   [Needs you and the Human gate](needs-you-and-human-gate.md). A Team or Project set to **Run inside the Team**
   lets a Task's local merge into main go ahead without your Accept.
 
+> [!NOTE]
+> There is no delete. **Closing** a Task moves its file to `_closed/`.
+
 ## In more detail
 
 ### What's in a Task file
+
+<details>
+<summary>See a Task file and its fields</summary>
 
 A Task lives at `Teams/<Team>/[<Project>/]_tasks/<ID>.md`:
 
@@ -137,6 +150,8 @@ form `- time | author | kind | text`. The kind is `event` (a change Huddle logge
 | `## Timeline` | Huddle adds lines and never edits old ones. Evidence is an `evidence` entry here |
 
 The Team and Project aren't fields. They come from the folder the file is in.
+
+</details>
 
 ### Statuses and closing
 
@@ -222,6 +237,9 @@ is not caught. See [Needs you and the Human gate](needs-you-and-human-gate.md).
 
 ### Views in depth
 
+<details>
+<summary>Every View setting</summary>
+
 | Setting | Options |
 | --- | --- |
 | Kind | **List** or **Board** |
@@ -237,7 +255,12 @@ is not caught. See [Needs you and the Human gate](needs-you-and-human-gate.md).
 - **Saved in `views.json`.** With a syntax error there, Huddle shows the line and column and makes Views
   read-only until you fix it.
 
+</details>
+
 ### Editing in depth
+
+<details>
+<summary>Shortcuts, layout and the read-only panel</summary>
 
 - **Shortcuts.** The description editor has `Ctrl+B`, `Ctrl+I` and `Ctrl+E`.
 - **Layout.** The edit page has two columns at about 1024 pixels wide, and one when sidebars take its room.
@@ -245,7 +268,12 @@ is not caught. See [Needs you and the Human gate](needs-you-and-human-gate.md).
   for Proof, copy the id or link, make a copy, and close or reopen.
 - **Actions.** A Task's More (⋮) menu has **Copy id** and **Copy link**.
 
+</details>
+
 ### Editing files by hand
+
+<details>
+<summary>What Huddle does when you edit a Task file yourself</summary>
 
 | When | What happens |
 | --- | --- |
@@ -255,6 +283,8 @@ is not caught. See [Needs you and the Human gate](needs-you-and-human-gate.md).
 | A gate refuses a status change | Huddle puts the status back, keeps the rest and logs `outside edit refused by gate` |
 
 A file that fails to load appears under **Tasks that didn't load**, with the reason.
+
+</details>
 
 ### Sprints in depth
 
@@ -268,6 +298,9 @@ An uploaded file goes under `raw/Tasks/`. A Task that links to a file also appea
 
 ### If something goes wrong
 
+<details>
+<summary>Symptoms and fixes</summary>
+
 | Symptom | Cause and fix |
 | --- | --- |
 | A Task didn't wake its assignee | The change was only rank, priority, tags, dates, Sprint, parent or the Human gate, or a comment without an `@Mention`. Otherwise the assignee is you, made the change, is offline or no longer exists, or the wake budget is spent. Use **Allow 10 more**, or **Wake** on its Notification after a restart |
@@ -276,3 +309,5 @@ An uploaded file goes under `raw/Tasks/`. A Task that links to a file also appea
 | A hand-edited status went back | A gate refused it, and the Timeline says so |
 | An Agent's Task landed in a Project nobody named | It was asked for in that Project's Room. Change the Project on the Task |
 | A comment won't save | It's empty or over 4,000 characters |
+
+</details>

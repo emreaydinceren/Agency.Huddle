@@ -9,6 +9,8 @@ step-by-step help, see [Your Second Brain](../../UserGuide/second-brain.md) and
 The first part of this page is a quick overview. For rules, limits and fixes, see
 [In more detail](#in-more-detail).
 
+🧠 **Jump to:** [Folders](#know-where-everything-goes) · [Kinds of Memory](#choose-the-right-kind-of-memory) · [Rules](#write-the-rules-once) · [Keeping it tidy](#keep-it-tidy)
+
 ## Know where everything goes
 
 Every Team and Project has the same folders:
@@ -49,14 +51,14 @@ watches: its own `work/` folder, its Teams' folders and anything you list under 
 
 ## Keep it tidy
 
-- **`ingest`** proposes facts, Tasks and documents from new originals.
-- **`wrap-up`** proposes what a session produced.
-- **`brain-check`** finds drift and files it as Tasks.
-- **Upkeep Jobs.** The Chief of Staff offers them, and creates each only if you say yes.
-- **Overflow notices.** A Memory folder over its limit raises a daily Feed notice, and the manager
-  moves old facts into `memory/archive/`.
-- **Memory Tidy.** Once a week a Helper tidies each Agent's own Memory and Huddle-wide Memory, copying every file
-  first, and lists what it changed in one Feed item. See [Memory Tidy](#memory-tidy).
+| Tool | What it does |
+| --- | --- |
+| **`ingest`** | Proposes facts, Tasks and documents from new originals |
+| **`wrap-up`** | Proposes what a session produced |
+| **`brain-check`** | Finds drift and files it as Tasks |
+| **Upkeep Jobs** | The Chief of Staff offers them, and creates each only if you say yes |
+| **Overflow notices** | A Memory folder over its limit raises a daily Feed notice, and the manager moves old facts into `memory/archive/` |
+| **Memory Tidy** | Once a week a Helper tidies each Agent's own Memory and Huddle-wide Memory, copying every file first, and lists what it changed in one Feed item. See [Memory Tidy](#memory-tidy) |
 
 ## Archive what's finished
 
@@ -76,12 +78,17 @@ Monday" instead of repeating itself. See [What an Agent already told you](#what-
 ## Good to know
 
 - Huddle doesn't restrict what Agents write in a Team's workspace, such as a code repository.
-- Deleting a Memory file sends it to the Recycle Bin, and an Agent does this only when you ask. The one other thing
-  that removes a Memory file is [Memory Tidy](#memory-tidy), and only after it copies the file to **Memory backups**.
+
+> [!NOTE]
+> Deleting a Memory file sends it to the Recycle Bin, and an Agent does this only when you ask. The one other thing
+> that removes a Memory file is [Memory Tidy](#memory-tidy), and only after it copies the file to **Memory backups**.
 
 ## In more detail
 
 ### The full layout
+
+<details>
+<summary>See the folder tree</summary>
 
 ```text
 Teams/
@@ -108,6 +115,8 @@ Teams/
 
 A document built from originals ends with a **Based on** list linking each one, so you can check a summary
 against its source.
+
+</details>
 
 ### Using it day to day
 
@@ -151,6 +160,9 @@ When neither settles it, the Agent asks you.
 
 ### Memory files
 
+<details>
+<summary>What a Memory file looks like, and its rules</summary>
+
 Each file covers one topic and starts with a description of when to read it:
 
 ```markdown
@@ -168,7 +180,12 @@ Invoices go out on the last working day of each month.
 | Size | 16 KB per file, set by `Team:Memory:MaxFileBytes` |
 | `MEMORY.md` | Reserved. Huddle builds the index itself, and a file with this name is never listed |
 
+</details>
+
 ### What an Agent carries
+
+<details>
+<summary>The index limits and settings</summary>
 
 Each session's prompt lists each file's name and description, cut at 200 characters.
 
@@ -179,6 +196,8 @@ Each session's prompt lists each file's name and description, cut at 200 charact
 
 The `memory` tool's `list` shows every file. An Agent on an Adapter that can't read files still gets the index
 and the tool.
+
+</details>
 
 ### What an Agent already told you
 
@@ -207,20 +226,14 @@ last pass. Otherwise it may merge two files on one topic, shorten a file, give a
 a file that is out of date. It adds nothing and creates no file. After the Agents' folders it tidies Huddle-wide
 Memory, leaving every description as it is.
 
-- **A copy comes first.** Before a file is changed or removed, Huddle copies it to the **Memory backups** root, in a
-  folder for that pass. If the copy can't be written, that change doesn't happen. The root is read-only, and a pass's
-  folder is deleted after 90 days (`Team:Memory:Tidy:KeepBackupDays`).
-- **Every step is checked.** Huddle refuses a change that adds a number, date, link or e-mail address the files didn't
-  hold, a merge that loses one, a rewrite that makes a file longer, and a description that needn't change. A pass drops
-  at most 3 files from one folder (`Team:Memory:Tidy:MaxDropsPerFolder`). A refused change is left out and listed.
-- **You get one list.** A pass that changes anything posts one Feed item, without ringing the bell, such as "Memory Tidy tidied 4 topic
-  files and dropped 2 in 3 Memory folders". Select it to open the list of changes, the reasons and anything refused.
-- **Undoing is by hand.** Open the copy in **Memory backups** and paste its text back into the file. There is no
-  **Restore** button.
-- **You can protect a file.** Add the line `tidy: keep` beside `description` at the top of the file, and the Helper
-  never sees or changes it. `reported.md` and `MEMORY.md` are never shown to it.
-- **It can't see everything.** It doesn't check a number written as a word, a month name, a person's name or a
-  reversed "not". Read the list, and compare with the copy when a file matters.
+| Safeguard | What it means |
+| --- | --- |
+| **A copy comes first** | Before a file is changed or removed, Huddle copies it to the **Memory backups** root, in a folder for that pass. If the copy can't be written, that change doesn't happen. The root is read-only, and a pass's folder is deleted after 90 days (`Team:Memory:Tidy:KeepBackupDays`) |
+| **Every step is checked** | Huddle refuses a change that adds a number, date, link or e-mail address the files didn't hold, a merge that loses one, a rewrite that makes a file longer, and a description that needn't change. A pass drops at most 3 files from one folder (`Team:Memory:Tidy:MaxDropsPerFolder`). A refused change is left out and listed |
+| **You get one list** | A pass that changes anything posts one Feed item, without ringing the bell, such as "Memory Tidy tidied 4 topic files and dropped 2 in 3 Memory folders". Select it to open the list of changes, the reasons and anything refused |
+| **Undoing is by hand** | Open the copy in **Memory backups** and paste its text back into the file. There is no **Restore** button |
+| **You can protect a file** | Add the line `tidy: keep` beside `description` at the top of the file, and the Helper never sees or changes it. `reported.md` and `MEMORY.md` are never shown to it |
+| **It can't see everything** | It doesn't check a number written as a word, a month name, a person's name or a reversed "not". Read the list, and compare with the copy when a file matters |
 
 On **Settings > Helpers**, the **Memory Tidy** card shows the next and last pass, with **Tidy now** to start one at
 once and **Open the last list**. It starts on Claude, Sonnet, low effort, with a daily cap of 20 calls, and it never
@@ -229,12 +242,17 @@ or `daily`, and Huddle reads it at start-up. If Huddle was closed at the time, t
 
 ### Team Memory proposals
 
+<details>
+<summary>How a proposed fact gets filed</summary>
+
 A member proposes a fact, the **Team Memory** Helper decides whether to file it and where, and Huddle writes it.
 The file's **History** shows who proposed it and why. A proposal it doesn't file appears in the Feed's **Helpers**
 filter with the reason. The Helper reads only what a member proposed, never your Rooms or Tasks.
 
 To add a fact yourself, open the Team's **Files** tab, select `memory`, then **New note**. To stop proposals, turn
 the Helper off, and members will keep the fact in their own Memory or tell the manager.
+
+</details>
 
 ### File Changes
 

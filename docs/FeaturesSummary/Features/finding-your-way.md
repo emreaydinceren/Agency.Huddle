@@ -4,10 +4,13 @@ Huddle's window works like a code editor: an Activity bar, sidebars, tabs and on
 everything. For step-by-step help, see the
 [User Guide](../../Huddle.UserGuide.md#a-quick-tour-of-the-screen).
 
-[Back to Features & Capabilities](../Features-&-Capabilities.md)
+[Back to Features & Capabilities](../Features-&-Capabilities.md) · 🔍 [Search everything](#search-everything) · 📖 [In more detail](#in-more-detail) for rules, limits and fixes
 
-The first part of this page is a quick overview. For rules, limits and fixes, see
-[In more detail](#in-more-detail).
+## Start from the Welcome page
+
+Each time Huddle starts, a **Welcome** tab opens unless you untick **Show welcome page on startup**. It has four cards:
+**User guide**, **Set up your profile**, **Hire your first Team** and **Open a chat**. Below them it lists the Tabs
+you have open and links to **Appearance**. To bring it back, choose **Open Welcome page** in **Settings > Appearance**.
 
 ## Search everything
 
@@ -19,6 +22,10 @@ their contents, Tasks, and Rooms down to the matching Message.
 | Narrow the search | Use a chip, or the prefix `team:`, `agent:`, `lib:`, `task:` or `room:` |
 | Open in this tab | `Enter` |
 | Open in a new tab | `Ctrl+Enter` |
+
+![The search box dropdown, with chips for All, Teams, Agents, Library, Tasks and Rooms, and results grouped under Library, Tasks, Closed Tasks and Rooms, with the matching word highlighted.](../../images/components/global-search-dropdown.png)
+
+*Search results grouped by Library files, Tasks, closed Tasks and Rooms, with the matching text highlighted.*
 
 ## Move between areas
 
@@ -32,13 +39,26 @@ a tile to remove it or turn them all off, or open the Team's page and choose **H
 There is no Agents button. Agents live in Teams, on a Team page's **Agents** tab. To find one Agent anywhere, search
 for its name.
 
+![The Activity bar, with a tile for each Team under the Feed icon, beside the Rooms sidebar with its Group by control and Needs you and All folders.](../../images/components/shell-activity-bar-sidebar.png)
+
+*The Activity bar, with Team tiles under the Feed icon, beside the Rooms sidebar.*
+
 ## Work in tabs
 
-- **Preview.** One click opens an italic preview tab that the next click replaces.
-- **Keep.** Double-click, or type on the page, to keep a tab.
-- **Pin** a tab, or **close** it with ×, a middle-click or `Alt+W`.
-- **Split.** Move a tab into a second pane to see two pages at once.
-- **Come back.** Tabs and panes return after a reload or restart, per browser.
+| Gesture | What happens |
+| --- | --- |
+| **Preview** | One click opens an italic preview tab that the next click replaces |
+| **Keep** | Double-click, or type on the page, to keep a tab |
+| **Pin** or **close** | Pin a tab, or close it with ×, a middle-click or `Alt+W` |
+| **Split** | Move a tab into a second pane to see two pages at once |
+| **Come back** | Tabs and panes return after a reload or restart, per browser |
+
+![A tab strip with a kept tab, a hovered tab showing its menu, split and close controls, and an italic preview tab.](../../images/user-guide/tab-strip.png)
+
+*A tab strip: a kept tab, a hovered tab with its menu, split and close controls, and an italic preview tab.*
+
+> [!NOTE]
+> `Ctrl+W` and `Ctrl+Tab` belong to the browser, so a page can't use them.
 
 ## Use the Right sidebar
 
@@ -60,9 +80,34 @@ state.
 The bar shows the focused tab's trail, with each crumb clickable, plus search, the light/dark switch, the
 Notifications bell and the Right sidebar toggle.
 
+![The Top Bar, with the page's trail, the search box, the Notifications bell, the Right sidebar toggle and the light/dark switch.](../../images/components/shell-top-bar.png)
+
+*The Top Bar: the page's trail, search, the Notifications bell, the Right sidebar toggle and the light/dark switch.*
+
+## Use a narrow window
+
+Below 600 px wide, the sidebar starts closed. An Activity bar button opens it over the page, and the Top bar fits the
+window. The Right sidebar starts closed in a window narrower than 960 px.
+
 ## In more detail
 
+### The Welcome page
+
+- **When it opens.** On each start, after your saved Tabs return, unless one is already open or you turned it off. On
+  a first run it opens before you have saved a profile.
+- **Setting up with an assistant.** When the setup script ships beside the app and you are on the computer running
+  Huddle, a card at the top offers a prompt to copy into your own AI assistant. The assistant sets Huddle up with you.
+  A remote session sees "Open Huddle on that computer to use guided onboarding." instead.
+- **The cards.** **User guide** opens the guide in the Library. **Set up your profile** opens **Settings > Profile**,
+  **Hire your first Team** opens **Build a team**, and **Open a chat** opens the root chat.
+- **Open Tabs.** The list shows up to six, and each opens its page.
+- **First run.** The Chief of Staff starts on Sonnet, the model tiers have defaults, and Huddle itself posts the first
+  onboarding message, not an Agent. The hire step of **Build a team** has **Add all suggested**.
+
 ### Search in depth
+
+<details>
+<summary>Keys, matching rules and limits</summary>
 
 `/` works only when no text field has focus. `Esc` closes the box and returns you to where you were.
 
@@ -83,6 +128,8 @@ Notifications bell and the Right sidebar toggle.
   can match a pattern. The Chief of Staff searches every Room; other Agents search the Rooms they are in unless they ask for all.
 - **`Results may be incomplete.`** A limit was reached, so narrow the search or pick one chip.
 
+</details>
+
 ### Sidebar views
 
 | Button | What the sidebar shows |
@@ -97,7 +144,7 @@ Notifications bell and the Right sidebar toggle.
 archived. Remote access is a tab in **Settings**.
 
 The sidebar resizes from 200 to 480 px, and the Right sidebar from 240 to 560 px. Both remember their state per
-browser. The whole UI is drawn at 90% zoom.
+browser. In a window narrower than 600 px the sidebar is closed on every start and a navigation never opens it. The whole UI is drawn at 90% zoom.
 
 ### The Teams sidebar
 
@@ -122,14 +169,15 @@ choice is remembered per browser.
 
 ### Tabs in depth
 
+<details>
+<summary>Shortcuts, two panes and how tabs follow their pages</summary>
+
 | To | Do this |
 | --- | --- |
 | Move to the next or previous tab | `Alt+Page Down`, `Alt+Page Up` |
 | Open a tab's menu | Right-click it, or hover and press **More (⋮)** |
 | Pin it | **Pin tab**, which keeps it at the start of the strip as an icon with no × |
 | Split | **Move right** or **Move left**, which opens a second pane the first time |
-
-`Ctrl+W` and `Ctrl+Tab` belong to the browser, so a page can't use them.
 
 **With two panes:**
 
@@ -140,7 +188,12 @@ choice is remembered per browser.
 Tabs follow what they show. A Room's tab takes its new name, and closes when the Room is archived or deleted. A
 Team's or Project's tab closes when that Team or Project is removed.
 
+</details>
+
 ### Bookmarking a page
+
+<details>
+<summary>The address of every page</summary>
 
 Every page has its own address:
 
@@ -153,12 +206,15 @@ Every page has its own address:
 | `/teams/{Team}/tasks/{View}` | A View, narrowed to a Team |
 | `/teams/{Team}/projects/{Project}/tasks/{View}` | A View, narrowed to a Project |
 | `/teams/{Team}/no-project/tasks/{View}` | A View, narrowed to a Team's Tasks that belong to no Project |
+| `/welcome` | The Welcome page |
 | `/feed`, `/archived` | The Feed, and the Archived page |
 | `/library` | The Library page, showing a document |
 | `/tasks/{viewId}` | A saved View |
 | `/tasks/item/{TaskId}` | One Task, over your last View |
 | `/tasks/item/{TaskId}/edit` | One Task in its edit tab |
 | `/settings/{tab}` | A Settings section |
+
+</details>
 
 ### Right sidebar panels
 

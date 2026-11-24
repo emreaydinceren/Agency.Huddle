@@ -12,14 +12,26 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## See what's waiting on you
 
-The **Feed**'s **Needs you** list holds everything waiting on you, and you decide on its cards:
+The **Feed** is the one list of what waits on you. Open it with the **Needs you** filter, and you decide on its
+cards. There is no separate page for it. The list is complete:
 
-- Rooms with an unanswered mention, an open question or form, a spent Budget, or a Job for you.
-- Tasks waiting for your decision.
-- A question from a Team that reached its spend cap.
-- A Task assigned to you, a Request only you can confirm, and the other [Notifications](feed-and-notifications.md#what-rings-the-bell).
+<img alt="The Feed's header and filter row: All, Needs you, Tasks, Documents, Rooms and Gates, each with a count, and an All teams selector." src="../../images/feed/feed-tab-header.png" width="640">
 
-The **Rooms waiting on you** card in the sidebar lists the Rooms too. A Room leaves the card when you post or press ×.
+*The Feed's filter row, with Needs you beside All, Tasks, Documents, Rooms and Gates.*
+
+| What waits | What's in it |
+| --- | --- |
+| Rooms | Rooms with an unanswered mention, an open question or form, a spent Budget, or a Job for you |
+| Tasks | Tasks waiting for your decision, and Tasks assigned to you |
+| Spend cap | A question from a Team that reached its spend cap |
+| Requests and gates | A Request only you can confirm, a Task move a gate refused, and a request held while its Room was paused |
+| Devices and notices | A device asking to pair, and the other [Notifications](feed-and-notifications.md#what-rings-the-bell) |
+
+Expand a card to decide: a gated Task that waits shows the same **Accept**, **Request changes** and **Decline**
+card as on the Task, and a spend cap shows **Let it spend another** and **No**. The **Wake** buttons stay on their cards.
+
+The **Rooms waiting on you** card in the sidebar lists the Rooms too, and its heading opens the Feed's **Needs you**.
+A Room leaves the card when you post or press ×.
 
 ## Decide before work leaves the Team
 
@@ -30,8 +42,14 @@ names an **Action** that leaves the Team, such as sending, paying, signing, publ
 2. Once the Task's **Proof** checklist is complete, Huddle moves it to **Needs you**.
 3. You choose **Accept**, **Request changes** or **Decline** on the decision card.
 
-The Proof checklist comes from the Team's **Definition of Done**. Only you can make a gated Task Done,
-and dragging its card to Done opens the decision instead.
+The Proof checklist comes from the Team's **Definition of Done**.
+
+> [!IMPORTANT]
+> Only you can make a gated Task Done, and dragging its card to Done opens the decision instead.
+
+<img alt="A Task's decision card: a Human gate note reading Requires your acceptance, a Your decision note reading All Proof is in, a Request changes button and a greyed Accept button." src="../../images/components/task-human-gate-decision.png" width="320">
+
+*A decision card. Accept is greyed here until the Task moves to Needs you.*
 
 ## Choose how much waits for you
 
@@ -70,6 +88,9 @@ Adapter, Model, Effort and cap.
 
 ### How the Rooms waiting on you card works
 
+<details>
+<summary>Show how the card behaves</summary>
+
 Rooms are listed longest wait first, and each row shows who asked and when.
 
 | You do this | What happens |
@@ -85,6 +106,8 @@ is any × you pressed.
 
 Tasks to decide are in the Feed's **Needs you**, not on this card. They leave only when you decide or the status
 changes, and after a restart any that is missing from the Feed is posted again.
+
+</details>
 
 ### What gets gated
 
@@ -117,6 +140,9 @@ Any push, any Task Action marked **Requires your acceptance**, and every connect
 
 ### Setting it up on a Task
 
+<details>
+<summary>Show the Human gate controls</summary>
+
 The Task's **Human gate** section has:
 
 | Control | Meaning |
@@ -125,7 +151,12 @@ The Task's **Human gate** section has:
 | **What will happen** | The Action, in one line, such as `Send reply to Acme`. Leave it empty for work that only needs your decision |
 | **Can move to Done** | Shows that only you can |
 
+</details>
+
 ### Writing a Definition of Done
+
+<details>
+<summary>Show how to write a Definition of Done</summary>
 
 Proof comes from a `## Definition of Done` section in the Team's `AGENTS.md`. Every built-in process template
 ships one. Each line is a label, a colon and a rule:
@@ -154,6 +185,8 @@ A new review of an attached document, or a tagged child Task reaching Done, move
 role coverage, can complete without any change to the Task. Huddle doesn't move the Task then, and the assignee may
 move it instead.
 
+</details>
+
 ### What each decision does
 
 | You choose | What happens |
@@ -178,7 +211,13 @@ Save any Task edits before deciding.
 
 There is no **Move anyway** for a gated Task.
 
+When an Agent tries to finish a gated Task itself, the refusal says whose acceptance the Task needs, whether it is
+already in Needs You or must be moved there when its Proof is complete, and that the Agent is woken when you decide.
+
 ### Helpers in depth
+
+<details>
+<summary>Show the Helpers' caps and costs</summary>
 
 | Helper | Daily cap | Starts on |
 | --- | --- | --- |
@@ -199,8 +238,12 @@ the status or an Evidence line changed.
 - **Settings.** Each card also has **Edit the prompt**, **Save** and **Reset to defaults**.
 - **When Adapters are off,** Helpers do nothing, and the tab says so.
 
+</details>
+
 ### Limits to keep in mind
 
-- **The gate guards the Task's status, not the outward action.** An Agent that can send email can still send
-  it. Give Agents only the tools you're happy for them to use.
+> [!WARNING]
+> The gate guards the Task's status, not the outward action. An Agent that can send email can still send
+> it. Give Agents only the tools you're happy for them to use.
+
 - **An edit outside Huddle keeps a document's review.** Check the document yourself before you accept.

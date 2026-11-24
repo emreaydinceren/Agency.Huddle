@@ -9,6 +9,8 @@ what you can do with Agents. For step-by-step help, see the
 The first part of this page is a quick overview. For rules, limits and fixes, see
 [In more detail](#in-more-detail).
 
+🧑 [Create one](#create-and-shape-an-agent) · 🌐 [Browser and accounts](#give-it-a-browser-and-your-accounts) · 🩺 [Look after it](#look-after-a-running-agent) · 🗂️ [Chief of Staff](#meet-the-chief-of-staff) · 🛠️ [If something goes wrong](#if-something-goes-wrong)
+
 ## Create and shape an Agent
 
 - **Add one from a Team's Agents tab.** **Add an Agent** is the first tile on the roster, and it offers three
@@ -25,6 +27,10 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 ## Choose how it thinks and how much it may do
 
 Each Agent has its own settings, on its card:
+
+<img alt="Two Agent cards on a Team's roster, each showing a name, a role, a green online mark, and Adapter, Model and Effort rows with Edit and Message buttons." src="../../images/components/roster-agent-card.png" width="480">
+
+*Two roster cards. The Adapter shown here is a test one, so yours will name a real one.*
 
 | Setting | What it decides |
 | --- | --- |
@@ -43,6 +49,9 @@ settings, and the card tells you so.
 - **Your account connectors start off.** Turn them on for one Agent at a time, on its card, and each use asks you
   first.
 
+> [!IMPORTANT]
+> An Agent's browser asks you before every click, keystroke, upload or script. Never give an Agent a password or a code: type it yourself in the browser window.
+
 Both switches are on the Agent's card. For the rules, see [Browsing the web](#browsing-the-web) and
 [Using your account connectors](#using-your-account-connectors).
 
@@ -50,24 +59,24 @@ Both switches are on the Agent's card. For the rules, see [Browsing the web](#br
 
 - **Initials** or **a short label** of up to six characters, with an emoji picker, on a background
   colour you choose.
-- **A ready-made picture.** 252 pixel-art people ship with Huddle, and you can filter them by skin
-  tone and tag (hair, glasses, top colour).
+- **A ready-made picture.** 252 pixel-art people ship with Huddle, covering every hair and glasses look in a range of
+  faces and skin tones. Filter them by skin tone and tag (hair, glasses, top colour).
 - **Your own image.** PNG, JPEG or WebP, up to 512 KB.
 
 ## Look after a running Agent
 
-- **See its status** on every card: online, starting, working, error or offline.
-- **See exactly what it reads.** **What this Agent reads** on its card lists each part of its next
-  prompt, where that part comes from and where to change it.
-- **Free up its memory.** Send `@nova /compact` to shrink the Agent's conversation, replacing `nova`
-  with its alias. It reports how many tokens it saved.
-- **Start over in one Room.** **Start afresh** on a Room header's avatar gives the Agent a new
-  session there, and every Message stays.
-- **Spare yourself repeats.** An Agent that reports to you keeps a short list of what it told you, so it can
-  say "no change" instead of telling you again. See
-  [Keeping a list of what it told you](#keeping-a-list-of-what-it-told-you).
-- **Restart it.** **Restart** clears its Room conversations, and it catches up from the transcripts
-  on its next Turn.
+<img alt="Two Agent cards: one online, and one online and working on a Task." src="../../images/components/agent-cards.png" width="480">
+
+*Status on a card: online, and working on a Task.*
+
+| To do this | Do this |
+| --- | --- |
+| **See its status** | Look at its card: online, starting, working, error or offline |
+| **See exactly what it reads** | **What this Agent reads** on its card lists each part of its next prompt, where that part comes from and where to change it |
+| **Free up its memory** | Send `@nova /compact` to shrink the Agent's conversation, replacing `nova` with its alias. It reports how many tokens it saved |
+| **Start over in one Room** | **Start afresh** on a Room header's avatar gives the Agent a new session there, and every Message stays |
+| **Spare yourself repeats** | An Agent that reports to you keeps a short list of what it told you, so it can say "no change" instead of telling you again. See [Keeping a list of what it told you](#keeping-a-list-of-what-it-told-you) |
+| **Restart it** | **Restart** clears its Room conversations, and it catches up from the transcripts on its next Turn |
 
 ## Meet the Chief of Staff
 
@@ -102,9 +111,14 @@ you by name or alias, and you appear on the same kind of card they do.
 
 ### Naming rules
 
+<details>
+<summary>Show the naming rules</summary>
+
 Names and aliases are at most 64 characters and start with a letter or digit. They may contain letters,
 digits, `_`, `-` and single spaces, with no dots. They must be unique across all Agents, and an Agent's
 can't match yours.
+
+</details>
 
 ### What each change does to a running Agent
 
@@ -182,6 +196,9 @@ work inside a site you signed in to for it.
   or script asks first, on a card in the Room that names the Agent and shows what it will do, such as the exact
   text to type. Choose **Allow once** or **Refuse**. There is no "always allow". After a refusal the Agent says
   what it wanted to do and does not retry.
+<details>
+<summary>More rules for the browser</summary>
+
 - **Ten minutes.** A card nobody answers within ten minutes is refused, and so is every further step in that Turn.
 - **Removing an Agent** deletes its browser profile and every sign-in in it. Renaming keeps them.
 - **Work modes.** A Work mode that never asks before a tool runs (**Bypass permissions** or **Auto**) can't be
@@ -190,6 +207,8 @@ work inside a site you signed in to for it.
   Chrome is installed. On Linux with no display the browser has no window, so you can't sign in for the Agent.
 - **One Room at a time.** An Agent that browses in two Rooms at once can use the browser in only one. The other
   gets "Browser is already in use" until the first finishes.
+
+</details>
 
 The Feed records each time you turn the browser on or off.
 
@@ -227,7 +246,11 @@ changed, it says "no change since" a date in one line instead of repeating the i
 - **An Agent that never reports to you has none.** One that only does Task work for a manager gets no file.
 
 The Agent keeps the file itself, so a report it forgot to note can come again.
+
 ### Choosing a model
+
+<details>
+<summary>Show how Huddle picks a model, and what to expect on Haiku</summary>
 
 Team types name a tier for each role (strongest, balanced or fast), and Huddle maps it to a model through
 `Team:Teams:Tiers:<adapter>:<tier>`. With no entry, the Adapter's default model is used, and Build a team and an approved Proposal store that default model on the hire.
@@ -243,16 +266,25 @@ may notice:
 | A fact went nowhere although it said **Done** | A small model can report a refused call as done. Check the Feed or the Team's `memory/` folder |
 | No offer to change `AGENTS.md` | Only an Agent with the `retrospective` Skill can propose a rule. Otherwise it tells you, and you add the line |
 
+</details>
+
 ### Avatar details
+
+<details>
+<summary>Show the avatar details</summary>
 
 - **Short labels.** Small avatars in rows and the sidebar show a label's first three characters.
 - **Colours.** A colour can be changed to another swatch but not cleared. An image covers it, and the colour
   comes back if you return to initials or a label.
+- **Drafts in Build a team.** A new draft Agent on the hire step can be renamed and have its avatar changed on its
+  card, before anything is saved.
 - **Saving.** While you create or edit an Agent, **Apply** holds the avatar until you save the card. On a
   viewed Agent, **Save** writes it at once.
 - **Filtering the library.** Filter by skin tone, by text and by tags. Two tags show only pictures with both.
 - **Your own library.** Set `Team:AvatarLibrary:Dir` to a folder with a `master.json` and pictures. A folder
   that doesn't exist turns the library off, and uploading still works.
+
+</details>
 
 ### Agents hired from a role
 
@@ -268,12 +300,17 @@ spend.
 
 ### `/compact` rules
 
+<details>
+<summary>Show the <code>/compact</code> rules</summary>
+
 - **Mention first.** A bare `/compact` is refused with *Unknown command*, even in a one-to-one Room.
 - **Add guidance if you like:** `@nova /compact keep the decisions and the open questions`.
 - **Only you can run it**, and only commands listed on the Agent's card work.
 - **Details can be lost.** The Agent keeps a summary, so put lasting facts in Memory.
 - **It costs a little.** A compaction is a model call that **Spent since start** doesn't show.
 - **Just after a start,** it may be treated as an ordinary Message. Try again a moment later.
+
+</details>
 
 ### If something goes wrong
 

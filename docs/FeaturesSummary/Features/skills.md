@@ -4,10 +4,7 @@ A **Skill** is a folder of Markdown instructions an Agent reads when it needs th
 set of Skills for a role. For step-by-step help, see the
 [User Guide](../../UserGuide/skills.md).
 
-[Back to Features & Capabilities](../Features-&-Capabilities.md)
-
-The first part of this page is a quick overview. For rules, limits and fixes, see
-[In more detail](#in-more-detail).
+[Back to Features & Capabilities](../Features-&-Capabilities.md) · 📖 [In more detail](#in-more-detail) for rules, limits and fixes
 
 ## Use the built-in Skills
 
@@ -26,6 +23,8 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 Assign a Skill on an Agent's card. You can override a built-in Skill file by file and restore it later.
 
+### The Skills list on an Agent's card
+
 The card's **Skills** section is one list with a **Search Skills** box, in two groups. **On this computer** holds the
 Skills you can tick now, including ones Huddle copies in when you save. **Needs setup first** holds Skills your AI tool
 has not fetched yet. It stays folded until you open it or search, and each Skill in it has **Copy prompt**. A count of
@@ -33,20 +32,49 @@ the ticked Skills sits under the list.
 
 ## Write your own
 
-Create `Skills/<name>/SKILL.md`, then assign it to an Agent.
+Create `Skills/<name>/SKILL.md`, then assign it to an Agent. Skills have no editor in the app, so you create a
+folder under `Skills/` in your data folder:
+
+```text
+App_Data/Skills/release-notes/
+├── SKILL.md
+└── examples.md
+```
+
+```markdown
+---
+name: release-notes
+description: How to write release notes for the Business team's product updates.
+---
+Start with what the user can now do. One bullet per change.
+```
+
+> [!TIP]
+> Huddle picks up a new or changed Skill within a second. Editing one restarts nobody, and Agents read the current
+> text next time they open it.
 
 ## Add Skills from elsewhere
 
-Huddle never downloads Skills itself. Your AI tool, such as Claude Code or Codex, fetches them and adds a
-pointer to Huddle's `SKILLS.md` list. **Copy prompt** gives the tool what it needs.
+> [!NOTE]
+> Huddle never downloads Skills itself. Your AI tool, such as Claude Code or Codex, fetches them and adds a
+> pointer to Huddle's `SKILLS.md` list.
+
+**Copy prompt** gives the tool what it needs.
 
 Huddle then checks every file and shows each Skill's state in **Settings > Skills**, such as **Not
 downloaded**, **Update available** or **Broken**. Whatever passes the checks is ready to use at once.
+
+![The Skills tab with its Import skill and Reload buttons, a Search Skills box, a State filter, a Show hidden switch and a list of Skills, each with a Not downloaded state.](../../images/components/skills-table-toolbar.png)
+
+*The Skills tab, with its search box, State filter, Show hidden switch and a Not downloaded state.*
 
 The same page has three tabs: **Skills**, **Packs** and **Sources**. Choosing a Pack gives an Agent all
 its Skills with one chip.
 
 ## Good to know
+
+<details>
+<summary>For the technically minded: how a fetched Skill is checked</summary>
 
 Every entry in the shipped catalog but one holds a hash of its Skill's folder, so a fetched Skill whose
 folder differs from the pinned commit shows as altered. Line endings do not count, so a clone made by Git
@@ -55,6 +83,8 @@ for Windows with its usual conversion still matches; a binary file is compared a
 is compared for it. An install that already split the catalog into its
 Sources keeps the entries it split then, which have no hash, so that comparison stays off there until
 those catalog files are split again.
+
+</details>
 
 ## In more detail
 
@@ -79,21 +109,7 @@ A step that does nothing counts as a failure, and the result is recorded as Evid
 
 ### Writing a Skill
 
-Skills have no editor in the app. Create a folder under `Skills/` in your data folder:
-
-```text
-App_Data/Skills/release-notes/
-├── SKILL.md
-└── examples.md
-```
-
-```markdown
----
-name: release-notes
-description: How to write release notes for the Business team's product updates.
----
-Start with what the user can now do. One bullet per change.
-```
+The folder and file layout are in the example under [Write your own](#write-your-own). These rules apply to it:
 
 | Rule | Detail |
 | --- | --- |
@@ -101,8 +117,7 @@ Start with what the user can now do. One bullet per change.
 | `description` | Required. Keep it under 300 characters, because over 500 is an error |
 | Files | Only `.md` files directly in the folder count, up to 64 KB each. Sub-folders are ignored |
 
-Huddle picks up a new or changed Skill within a second. Editing one restarts nobody, and Agents read the current
-text next time they open it.
+Huddle picks up a new or changed Skill within a second, as the tip under [Write your own](#write-your-own) says.
 
 ### Changing a built-in Skill
 

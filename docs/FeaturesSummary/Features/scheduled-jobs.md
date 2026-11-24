@@ -11,7 +11,13 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 ## Create a Job
 
 Open **Scheduled** in the Activity bar and select **New job**. It previews the next runs before you
-save. A Job can run:
+save.
+
+<img src="../../images/components/dialog-job-editor.png" alt="The New job dialog, with For, Title, Instruction, Repeats, Time and Time zone fields and a Next runs list above the Schedule button." width="360">
+
+*The New job dialog shows the next runs before you select Schedule.*
+
+A Job can run:
 
 - Once
 - Daily, or on weekdays
@@ -25,8 +31,8 @@ Each Job has its own Room, named ⏰ and its title.
 
 | Job for | What happens at each run |
 | --- | --- |
-| An Agent | The Job mentions it, so it takes a Turn |
-| You | The Room goes on **Needs you** and a Notification appears |
+| 🤖 An Agent | The Job mentions it, so it takes a Turn |
+| 🙋 You | The Room goes on **Needs you** and a Notification appears |
 
 ## Manage a Job
 
@@ -52,8 +58,10 @@ conversation. Follow-ups are also listed under **Scheduled**.
 
 - Jobs live in their owner's `schedule.md`, which you can edit by hand. Huddle lists any line it can't
   read on the page.
-- A run Huddle missed while it was stopped runs once, marked "ran late". See [Missed runs](#missed-runs).
 - Setting `Team:Jobs:Enabled` to false turns Jobs off.
+
+> [!NOTE]
+> A run Huddle missed while it was stopped runs once, marked "ran late". See [Missed runs](#missed-runs).
 
 ## In more detail
 
@@ -85,6 +93,9 @@ A line Huddle can't read is listed on the **Scheduled** page, and that Job doesn
 
 ### Follow-ups
 
+<details>
+<summary>Cancelling, paused Rooms, gone Agents and the limit</summary>
+
 - **One-off, in the Room.** A Follow-up is a Job that runs once and posts into the Room where the Agent made the
   promise, which can be an archived Room, and it stays archived.
 - **Cancelling.** **Cancel** on the Room's row deletes it. On the **Scheduled** page, **Delete job...** does the same.
@@ -95,6 +106,8 @@ A line Huddle can't read is listed on the **Scheduled** page, and that Job doesn
   with a line in the Feed.
 - **A limit.** An Agent may have 5 Follow-ups waiting at once, paused ones included. `Team:Jobs:MaxFollowUpsPerAgent`
   sets it, and 0 means Agents can't set Follow-ups.
+
+</details>
 
 ### Missed runs
 

@@ -8,6 +8,8 @@ step-by-step help, see the [User Guide](../../UserGuide/team-process.md).
 The first part of this page is a quick overview. For rules, limits and fixes, see
 [In more detail](#in-more-detail).
 
+📝 [Set a process](#set-a-process) · 📘 [Playbooks](#give-a-team-its-playbooks) · [Gates](#turn-on-gates) · 🔍 [Check the work](#check-the-work) · 🔁 [Retrospectives](#improve-with-retrospectives)
+
 ## Set a process
 
 A Team's process has two parts:
@@ -62,7 +64,7 @@ A Team can also keep to **One Task at a time in each Project**. It's off by defa
 
 Only you can override a gate, with **Move anyway** on the Task, and the override is logged.
 
-> [!NOTE]
+> [!WARNING]
 > Merge gates guard against an Agent's ordinary mistake. They aren't a security boundary.
 
 ## Check the work
@@ -112,6 +114,9 @@ yours. Only you start a Project; the manager suggests one when a request is too 
 
 ### The settings in `_team.md`
 
+<details>
+<summary>Show the settings and what writes them</summary>
+
 | Line | What it sets |
 | --- | --- |
 | `gates:` | The gates the Team enforces |
@@ -129,6 +134,8 @@ The **Process** tab lists only gates that are on, so edit `_team.md` to turn one
 naming the risk. Above the gates it shows the Team's [Needs You level](#needs-you-levels). `accept-before-merge` has no
 switch there, because the level replaces it.
 
+</details>
+
 ### What happens when a gate refuses
 
 | Where | What you see |
@@ -143,6 +150,9 @@ switch there, because the level replaces it.
 
 ### Checking a web page
 
+<details>
+<summary>Show how a web page is checked</summary>
+
 When a Task's acceptance names a web page or a UI, a Development Team's QA Engineer verifies it in a headless browser with
 the built-in `browser-check` Skill. It installs Playwright in a temporary folder outside the repository, so the code it
 checks stays clean, and drives the page with the Edge installed on Windows or Chrome elsewhere. The Evidence line names the
@@ -152,7 +162,12 @@ same. The Skill says to open `localhost` only, but Huddle doesn't enforce that.
 A QA Engineer hired earlier keeps its copied role text and Skills. Add `browser-check` on its card, and tell it in its
 role text to drive a page named in the acceptance and to record the steps as Evidence, or to say the verify is partial.
 
+</details>
+
 ### Evidence and the tool-call log
+
+<details>
+<summary>Show how Evidence and the log are stored</summary>
 
 A Task's Timeline holds Evidence as entries with the time, author, command, and optionally an exit code and a
 pointer to the log. A plain line of text is a note. A command with no exit code is refused, and lines are only
@@ -161,6 +176,8 @@ Task view. There is no separate Evidence view, so read it on the Task's Timeline
 
 Every tool call is written to `logs/tool-calls/<Agent>/<date>.jsonl` in your data folder. An Evidence line can
 point to one line of it, such as `logs/tool-calls/Joe/2026-10-08.jsonl#L12`.
+
+</details>
 
 ### Needs You levels
 
@@ -203,7 +220,8 @@ Huddle does so when the Task's Proof is complete. In any other Team the Agent mu
 **What the gate can read.** It reads through a `FOO=1` prefix, `sudo`, `env`, a command wrapped in `bash -c` or
 `pwsh -Command`, and redirections. Your own approval of a prompt is never intercepted.
 
-**What it doesn't catch:**
+<details>
+<summary>What the gate does not catch</summary>
 
 - A git alias saved earlier in a git config file (a push alias set on the same command line, `-c alias.x=push` or
   `git config alias.x push`, is caught; a merge alias is not), `$(...)`, or a script that merges or pushes
@@ -214,6 +232,8 @@ Huddle does so when the Task's Proof is complete. In any other Team the Agent mu
 - The push window: one Accept on a Task whose Action names a push lets the Team push anything for up to 24 hours (one hour
   after the Accept took the Task to Done)
 - The Needs Human Helper, which is a model and may still gate a merge it should not
+
+</details>
 
 The gate is an early warning, not enforcement. For a guarantee, protect the branch on your git server (branch
 protection). The Settings, Process tab and project dialog show this as a "What this cannot catch" caption under the
@@ -226,6 +246,9 @@ A refused Agent is told only that the request was denied, and the reason goes to
 
 ### When digests and retros run
 
+<details>
+<summary>Show when digests and retros run</summary>
+
 Huddle checks each Team once a minute. The first time it sees a Team it only starts the count, so nothing fires at
 once, and the last run is remembered across restarts.
 
@@ -237,13 +260,23 @@ once, and the last run is remembered across restarts.
 The Chief of Staff is also woken when a manager posts a digest or a Team declines a Request. It summarises the
 Teams for you as decisions and risks, with links.
 
+</details>
+
 ### Who gets woken
+
+<details>
+<summary>Show who gets woken</summary>
 
 Huddle wakes the manager about a Task change, unless the manager made the change, is the assignee, or is you. When
 the last blocker finishes, the blocked Task's assignee is woken once, or the manager if it has none. These wake-ups
 use the Task's normal wake budget.
 
+</details>
+
 ### Requests step by step
+
+<details>
+<summary>Show the steps of a Request</summary>
 
 | Step | What happens | Who is woken |
 | --- | --- | --- |
@@ -264,7 +297,12 @@ use the Task's normal wake budget.
 - **Finding them.** The **Requests** chip filters a View, and a Task shows a chip such as **Request · bug · from Web
   Team**.
 
+</details>
+
 ### Retrospectives in depth
+
+<details>
+<summary>Show what the Retro agent reads and proposes</summary>
 
 The Retro agent is in the hiring pool, and isn't hired for you, so add it from the Team's **Agents** tab.
 
@@ -290,12 +328,19 @@ Huddle refuses an Accept and changes nothing when:
 | **Verified** | Later evidence shows it worked |
 | **Changed** | Replaced by another change |
 
+</details>
+
 ### Sprint proposals in depth
+
+<details>
+<summary>Show how a Sprint proposal works</summary>
 
 A manager with the `team-management` Skill proposes a name and Tasks that aren't yet Done, shown as a card in its
 Room. **Decline** sends your typed reason back. At **Ask me**, nothing is created until you approve. When every Task it
 names runs inside the Team, Huddle approves it at once, creates the Sprint, and tells the manager no approval was
 needed; the Feed shows it. Tasks that can't be added are listed as skipped in the manager's reply.
+
+</details>
 
 ### If something goes wrong
 

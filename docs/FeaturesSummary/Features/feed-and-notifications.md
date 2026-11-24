@@ -20,10 +20,15 @@ resolved.
 
 - **Filter** by Team and Agent.
 - **Expand** a card for a preview.
-- **Decide** on the card: accept a Task, answer a spend cap.
+- **Decide** on the card: accept a Task, answer a spend cap. The **Needs you** filter is the one list of what
+  waits on you, and there is no separate page for it.
 - **Stay current** with a live "↑ n new items" pill.
 
 The cards sit in a centred reading column, so lines stay short.
+
+<img src="../../images/feed/feed-tab-header.png" alt="The top of the Feed tab: a Live chip, tabs with counts, and an All teams menu." width="640">
+
+*The Feed header, with a Live chip, tabs with counts and an All teams menu.*
 
 ## See what Helpers did
 
@@ -38,24 +43,23 @@ The **Feed** icon is the first button in the Activity bar.
 
 ## Good to know
 
-- The Feed never shows Message text.
 - **Needs you** is the one complete list of what waits on you.
-- Items are kept for 30 days. An ask that is still open is never deleted.
+- Every Notification ends. An ask ends when whatever raised it settles it, and a notice ends when you dismiss it.
+- Items are kept for 30 days. An ask that is still open is never deleted by age.
+
+> [!NOTE]
+> The Feed never shows Message text.
 
 ## In more detail
 
 ### What rings the bell
 
-- A Task assigned to you
-- A gated Task waiting for your approval
-- A Mention, a Question or a Form
-- A Room that reached its Budget
-- A Request only you can confirm
-- A Task move that a gate stopped
-- A spend cap that was reached
-- A Job of yours that did not run
-- A Team rename that did not finish
-- A device asking to pair
+| Kind | What rings it |
+| --- | --- |
+| **Work waiting on you** | A Task assigned to you<br>A gated Task waiting for your approval<br>A Request only you can confirm<br>A Task move that a gate stopped |
+| **Conversation** | A Mention, a Question or a Form<br>A Room that reached its Budget<br>A request held while its Room was paused |
+| **Limits and devices** | A spend cap that was reached<br>A device asking to pair |
+| **Things that did not finish** | A Job of yours that did not run<br>A Team rename that did not finish |
 
 An item you caused yourself does not ring the bell, except a gated Task you move to **Needs you**.
 
@@ -67,9 +71,10 @@ An item you caused yourself does not ring the bell, except a gated Task you move
 | Press ✕ on a row | It's hidden from the bell and stays in the Feed |
 | Select **See all activity** | The Feed tab opens on the same category |
 
-A Notification fades and leaves **Needs you** once its reason is gone, such as when you post in the Room, accept the
-Task, or the Task is reassigned. One that only tells you something, such as a Job that did not run, leaves when you
-dismiss it, from the bell or with **Dismiss** on its card.
+An ask fades and leaves **Needs you** once its reason is gone, such as when you post in the Room, accept the
+Task, or the Task is reassigned. A notice only tells you something, such as a Job that did not run, and leaves when you
+dismiss it, from the bell or with **Dismiss** on its card. Dismissing an ask hides it from the bell, but it keeps
+waiting in **Needs you** until it is settled. A gated Task you move to **Needs you** is posted as an ask.
 
 ### Reading a Feed card
 
@@ -77,10 +82,15 @@ A card shows who did what, a chip for the Task, Room or document it's about, the
 such as "Waiting for you". A thin bar at its left edge marks items you haven't seen, and clears next time you open the
 tab.
 
+<img src="../../images/components/feed-cards.png" alt="Two Feed cards: Hattie assigned you a Task, with an Assigned to you pill, and a Huddle card in the Helpers group saying Needs Human failed 3 times in a row, with a Waiting for you pill." width="640">
+
+*Two Feed cards, each with a pill that says what it is waiting for.*
+
 Press the chevron or the card's empty space to expand it. You get a preview, the other items about the same thing
 under "In the Feed", and **Open Task**, **Open Room** or **Open document**. A gated Task that's waiting also
-holds its decision, **Accept**, **Request changes** or **Decline**, and a spend cap holds its question. Replying stays in
-the Room.
+holds its decision, **Accept**, **Request changes** or **Decline**, and a spend cap holds its question,
+**Let it spend another** or **No**. A notice has **Dismiss**, and a card that was held while a Room was paused keeps its
+**Wake** button. Replying stays in the Room.
 
 ### Filtering
 
@@ -102,6 +112,9 @@ you**.
 
 ### Other items you may see
 
+<details>
+<summary>The full list of Activity cards and Notifications</summary>
+
 | Item | What it tells you |
 | --- | --- |
 | **Memory Tidy** tidied Agents' Memory | An Activity card such as "Memory Tidy tidied 4 topic files and dropped 2 in 3 Memory folders". Select it to open the list of what changed and why, including anything Huddle refused |
@@ -115,5 +128,7 @@ you**.
 
 The Memory Tidy list stays in the Library under the **Memory backups** root.
 
-Activity is kept for 30 days, and a Notification that is over for 30 days after you dismissed it. An ask that is still
-open is never deleted.
+</details>
+
+Activity is kept for 30 days. A Notification is deleted 30 days after you dismissed it, and only once it is also
+settled. An ask that is still open is never deleted by age.

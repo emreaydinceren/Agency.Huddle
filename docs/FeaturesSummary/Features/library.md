@@ -4,16 +4,17 @@ The **Library** is a file browser and Markdown editor over your Huddle data, and
 linked notebook. For step-by-step help, see the
 [User Guide](../../UserGuide/library.md).
 
-[Back to Features & Capabilities](../Features-&-Capabilities.md)
-
-The first part of this page is a quick overview. For rules, limits and fixes, see
-[In more detail](#in-more-detail).
+[Back to Features & Capabilities](../Features-&-Capabilities.md) · 📖 [In more detail](#in-more-detail) for rules, limits and fixes
 
 ## Browse your files
 
 Select the **Library** icon (an open book) in the Activity bar and the folders and files of every root appear in the left sidebar, with a
 search box, **New note** and **New folder** above them. Select a file and its page opens in a tab, showing only
 the document, so the page keeps all its room for reading and writing.
+
+![The Teams root in the Library tree, with the Platform Team expanded to its folders and notes.](../../images/components/library-tree.png)
+
+*The Teams root in the Library tree, with a Team expanded to its folders and notes.*
 
 The built-in roots are:
 
@@ -26,22 +27,32 @@ The built-in roots are:
 | **Skill Sources** | Where Skills come from, read-only |
 | **Prompts** | Your changes to the text Huddle sends to models |
 | **Memory backups** | What each Memory Tidy pass changed, read-only |
+| **User guide** | The user guide that ships with Huddle, read-only and left out of search |
 
 Pin any other folder in **Settings > Library**. A Team's or Project's page has a **Library** tab that shows just its
 own folder.
 
 ## Write and read notes
 
-- **Three modes.** Markdown opens in **Read**, **Edit** or **Split**. `Ctrl+S` saves.
-- **A formatting toolbar** with shortcuts for bold, italic, headings, code and lists.
-- **Safe saves.** Huddle keeps your encoding and line endings, and asks what to do if the file
-  changed on disk.
-- **Other files.** Images preview, a PDF offers **Open in default app**, and other text is read-only.
+| You get | What it means |
+| --- | --- |
+| ✏️ **Three modes** | Markdown opens in **Read**, **Edit** or **Split**. `Ctrl+S` saves |
+| **A formatting toolbar** | Shortcuts for bold, italic, headings, code and lists |
+| **Safe saves** | Huddle keeps your encoding and line endings, and asks what to do if the file changed on disk |
+| **Other files** | Images preview, a PDF offers **Open in default app**, and other text is read-only |
 
 ## Link your notes together
 
-Huddle reads links the way Obsidian does: `[[Note]]`, `[[folder/Note]]`, `[[Note|text]]` and
-`[[Note#Heading]]`. Typing `[[` suggests notes, and a link to a missing note offers to create it.
+Huddle reads links the way Obsidian does:
+
+```text
+[[Note]]
+[[folder/Note]]
+[[Note|text]]
+[[Note#Heading]]
+```
+
+Typing `[[` suggests notes, and a link to a missing note offers to create it.
 
 The Right sidebar shows each note's:
 
@@ -53,9 +64,13 @@ The Right sidebar shows each note's:
 | **History** | Who created, edited, reviewed or objected, and when |
 | **Tags** | This note's tags, and a tag tree with counts |
 
+![A note's Right sidebar with the Outline, Linked documents, Backlinks and Tags panels.](../../images/components/right-sidebar-library-panels.png)
+
+*A note's Right sidebar: Outline, Linked documents, Backlinks and Tags.*
+
 ## Reorganise without breaking links
 
-Drag and drop, or use **Move…**, and every `[[link]]` to the file is rewritten. Renames carry a
+🔗 Drag and drop, or use **Move…**, and every `[[link]]` to the file is rewritten. Renames carry a
 note's history with them.
 
 ## Use Obsidian-style metadata
@@ -68,10 +83,19 @@ on `/`. Huddle reads these and writes nothing back.
 
 - Delete sends a file to the Recycle Bin.
 - Roots, Teams, Projects and Agent folders are protected from moving.
+- A reference to a Library file in a Message keeps working if you move or copy your data folder. Files outside it keep
+  their full path.
+
+> [!WARNING]
+> A `memory/` folder isn't protected the way Team and Project folders are. If you rename or delete it, Agents
+> lose the index.
 
 ## In more detail
 
 ### Managing roots
+
+<details>
+<summary>Pinning, hiding and resetting roots</summary>
 
 - **Pin a folder** in **Settings > Library**, which can also hide the built-in roots. Give the folder a **Name** and
   a **Path**, then choose **Add**.
@@ -79,6 +103,10 @@ on `/`. Huddle reads these and writes nothing back.
   hide a root. Hand edits to it are read only at startup.
 - **Start over.** **Reset pinned folders** deletes the file and returns to the configured list.
 - **Hidden folders.** Task folders (`_tasks`) don't show in the **Teams** root.
+- **The User guide root.** It appears only when the bundled guide is present. Huddle replaces it when it updates, so
+  it can't be edited, and Library search skips it.
+
+</details>
 
 ### How files open
 
@@ -112,11 +140,10 @@ File names can't contain `/ \ : < > " | ? *`, end in a dot or space, or use a de
 The Library's search box matches file names only, with at most 200 results. To search inside files, use
 [Global Search](finding-your-way.md#search-everything).
 
-> [!NOTE]
-> A `memory/` folder isn't protected the way Team and Project folders are. If you rename or delete it, Agents
-> lose the index.
-
 ### Properties and tags
+
+<details>
+<summary>Property types and how tags nest</summary>
 
 Each Property has a type: text, list, number, checkbox, date, date and time, aliases, tags, unsupported or
 mismatch. Huddle takes the type from the root's `.obsidian/types.json`, then its defaults, then the value
@@ -124,7 +151,12 @@ itself. JSON front matter works too.
 
 Tags are case-insensitive, and nesting on `/` builds the tree in the **Tags** panel.
 
+</details>
+
 ### Document history
+
+<details>
+<summary>Who is recorded, and what leaves no entry</summary>
 
 A note's history shows as a byline under its heading and a **History** timeline in the Right sidebar.
 
@@ -137,6 +169,8 @@ A note's history shows as a byline under its heading and a **History** timeline 
 An edit made in another editor leaves no history entry. If you remove an attachment before sending it, its
 history goes too, so a later file of the same name starts clean. A review an Agent makes in goldfish mode reads
 "Goldfish review by" its name.
+
+</details>
 
 ### If something goes wrong
 
