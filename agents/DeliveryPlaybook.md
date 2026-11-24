@@ -2,6 +2,7 @@
 
 ## Contents
 
+- Choosing the size of the process
 - Preparing before the first dispatch
 - Dispatching work
 - Keeping the token cost down
@@ -22,6 +23,32 @@ orchestration. Test technique is in [Testing.md](Testing.md) and [BlazorTesting.
 
 Distilled from the Tasks delivery (147 tasks, eight retrospectives, September 2026). Every rule
 below exists because its absence cost a fix round, a bug, or an hour.
+
+## Choosing the size of the process
+
+The rest of this page was written for a 147-task delivery. **A small delivery** is up to 8 tasks and
+under 1,500 changed lines under `src/` (tests and docs don't count). It runs like this instead, and
+this section wins where it differs:
+
+| Step | Small delivery |
+| --- | --- |
+| Agents | One Sonnet agent per batch of related tasks does red, code and green in one run. The verbatim red is saved before its first `src/` edit |
+| Skipped | The separate red agent, the test freeze, the architect review, the row-ownership map, backup folders |
+| Tests | Each batch runs its test classes while it works and the full suite once at the end, with a Haiku agent |
+| Review | The manager reads each batch's diff once and sends **one** consolidated fix list |
+| Browser | One pass for a change with UI, on the Themes the change can affect. A sweep of all Themes only when colours or tokens change |
+| Docs | A Sonnet agent writes them beside the last code batch, because the files are disjoint. The manager reviews them; one independent docs review follows |
+| Commits | Each green task is committed on the feature branch as it lands. Push and PR only when the Human asks |
+| Approval | Ask the Human once for the whole run. Stop in between only for a decision the Spec does not answer |
+
+Use the full process for concurrency, storage, security, the wire protocol, or anything larger. A
+paid or manual run is outside this table: it found real defects on the change this section comes
+from, so keep it when the Human asks for it.
+
+Measured on the Feed one-list delivery (6 tasks, 973 changed `src/` lines, 2026-11-23), which ran the
+full process: 227 active minutes and 178M tokens re-read, of which the manager alone was 65%. About
+60 mutation proofs, the freeze, eight backups and an eight-Theme sweep found nothing. The diff reviews, the first
+browser pass, the docs review and the paid run did.
 
 ## Preparing before the first dispatch
 
@@ -52,6 +79,16 @@ below exists because its absence cost a fix round, a bug, or an hour.
 
 ## Dispatching work
 
+- **Manager budget first.** The manager is the costliest context in the run. At each task boundary
+  check its size: at 250K, commit, bring the state file up to date, and compact or start a fresh
+  session. Read code by `grep -n` and line ranges, never a source file whole; review with
+  `git diff --stat`, then one file at a time. In this repo's clones `autoCompactWindow` in
+  `.claude/settings.local.json` (gitignored) enforces it at 300,000 as the backstop.
+- **Confirm what a dispatch needs, then dispatch.** Never put `Agent` in the same batch as the brief's
+  write, the freeze release or the lane start it depends on. In one delivery that failed three times:
+  two briefs a hook had refused to write, and one file still frozen.
+- **Run agents in parallel where files are disjoint**: docs beside the last code batch, the next brief
+  while an agent builds. Only one of them runs tests at a time.
 - **Dispatch each test task red-only.** The prompt says, first line: write the tests, record the
   red, then STOP. Review the red and its Coverage table, then **resume the same agent** with
   "implement". Agents skipped the red three times when the STOP came mid-prompt or the prompt read
@@ -212,7 +249,10 @@ edits to a test frozen by `Freeze-Tests.ps1`.
    Either send it back to extract a shared helper, or keep the copy when it reads better (two tools
    of the same shape, a data table) and log that call with its reason. The "Existing" rows are not
    this task's to fix.
-7. **Demand mutation proof** for any test that arrived green.
+7. **Demand mutation proof only for a test that arrived green**: one mutant per test, at most 5 per
+   task. A test seen red on its own assertion needs none. An invalid mutant (an analyzer error) is
+   skipped, not chased. Concurrency tests are the exception: always prove those
+   ([Testing.md](Testing.md#writing-concurrency-tests)).
 8. **Treat any new flaky test as a bug** to root-cause before commit. In this delivery that rule
    found a harness trap and three real store bugs. A retry, a longer wait or a wider tolerance
    is not a root cause.

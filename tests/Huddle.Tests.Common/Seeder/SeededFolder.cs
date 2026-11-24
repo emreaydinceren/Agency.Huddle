@@ -35,11 +35,17 @@ internal sealed class SeededFolder : IDisposable
     /// <summary>Seeds the default scenario into a new temp folder.</summary>
     /// <param name="ct">Cancels the seeding.</param>
     /// <returns>The seeded folder.</returns>
-    internal static async Task<SeededFolder> CreateAsync(CancellationToken ct)
+    internal static Task<SeededFolder> CreateAsync(CancellationToken ct) => CreateAsync(ScenarioCatalog.DefaultName, ct);
+
+    /// <summary>Seeds the named scenario into a new temp folder.</summary>
+    /// <param name="scenarioName">The scenario's name, as <see cref="ScenarioCatalog"/> lists it.</param>
+    /// <param name="ct">Cancels the seeding.</param>
+    /// <returns>The seeded folder.</returns>
+    internal static async Task<SeededFolder> CreateAsync(string scenarioName, CancellationToken ct)
     {
         string root = Path.Combine(Path.GetTempPath(), "seed-tests", Guid.NewGuid().ToString("N"), "root");
-        IScenario scenario = ScenarioCatalog.Find(ScenarioCatalog.DefaultName)
-            ?? throw new InvalidOperationException("The default scenario is not registered.");
+        IScenario scenario = ScenarioCatalog.Find(scenarioName)
+            ?? throw new InvalidOperationException($"The scenario '{scenarioName}' is not registered.");
         SeedSummary summary = await SeedRunner.RunAsync(new SeedRequest(scenario, root, Today), [], ct);
         return new SeededFolder(root, summary);
     }

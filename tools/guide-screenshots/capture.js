@@ -135,8 +135,9 @@ async function main() {
   const tab = (page, name) => page.locator('.tab-item').filter({ hasText: name }).first();
 
   // 1. The Activity bar and the sidebar, on its Rooms view. The bar's callouts sit in the left band, the
-  // sidebar's in the right one. The seed has Rooms and Tasks waiting, so the Needs you card is drawn; New room is
-  // below the fold of a 900px window, so it has no callout and the guide names it in prose.
+  // sidebar's in the right one. The seed has a Room waiting (a waiting Task no longer draws the card), so the
+  // Rooms waiting on you card is drawn. The Agents must be Online on the mock adapter, so every Agent has its Room
+  // in the list; New room is then below the fold of a 900px window, so it has no callout and the guide names it in prose.
   let page = await open(context, '/');
   await nav(page, 'Grace').click();
   await page.waitForTimeout(800);

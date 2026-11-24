@@ -4,6 +4,7 @@ using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
 using Agency.Huddle.App.Tasks;
+using Agency.Huddle.App.Tasks.Views;
 using Agency.Huddle.Seeder.Model;
 
 namespace Agency.Huddle.Tests.Seeder;
@@ -56,7 +57,7 @@ public sealed class SeedFeedTests
         FeedStore store = new(options);
         string human = seed.Summary.Plan.HumanName;
 
-        foreach (FeedSourceType type in new[] { FeedSourceType.TaskAssignedToYou, FeedSourceType.TaskGateOn })
+        foreach (FeedSourceType type in new[] { FeedSourceType.TaskAssignedToYou, FeedSourceType.TaskGateOn, FeedSourceType.TaskNeedsYou })
         {
             IReadOnlyList<FeedItem> items = store.Unresolved(type);
             Assert.NotEmpty(items);
@@ -68,5 +69,22 @@ public sealed class SeedFeedTests
                 Assert.True(TaskFeedRules.Holds(type, task, human, static _ => false, item.Payload), $"{item.TargetKey} no longer holds {type}");
             }
         }
+    }
+
+    /// <summary>SEED-INV-13: Every seeded Task that waits on the Human has an unresolved <c>task-needs-you</c> item, because start-up posts one for any that lacks it and would add to the seeded Feed.</summary>
+    [Fact]
+    public async Task EveryTaskWaitingOnTheHuman_HasAnOpenNeedsYouItem()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        var options = seed.Options();
+        using PersonaStore personas = new(new AgentPaths(options), new PersonaModelStore(options), new PersonaEffortStore(options), new PersonaWorkModeStore(options), NullLogger<PersonaStore>.Instance);
+        using TaskStore tasks = new(options, personas, TimeProvider.System, NullLogger<TaskStore>.Instance);
+        FeedStore store = new(options);
+
+        HashSet<string> open = new(store.Unresolved(FeedSourceType.TaskNeedsYou).Select(static item => item.TargetKey), StringComparer.Ordinal);
+        string[] waiting = [.. tasks.All.Where(TaskQuery.WaitsOnHuman).Select(static task => task.Id.ToString()).Order(StringComparer.Ordinal)];
+
+        Assert.NotEmpty(waiting);
+        Assert.All(waiting, id => Assert.Contains(id, open));
     }
 }
