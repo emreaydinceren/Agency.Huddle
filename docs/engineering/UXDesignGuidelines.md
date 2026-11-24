@@ -449,6 +449,7 @@ Browser-side code lives in `wwwroot/` as ES modules. `Components/App.razor` load
 | `resize.js` (`Resize`) | Drag-to-resize for the left and right sidebars; imports `storage.js` |
 | `library-document.js` (`LibraryDocument`) | A Library document's visibility refresh and heading scroll |
 | `avatar-library.js` (`AvatarLibrary`) | The Avatar Library search box's Escape guard |
+| `menu-keys.js` (`MenuKeys`) | One Escape closes any open menu and returns focus to the button that opened it; started once by `MenuKeys` in `MainLayout`, so no menu wires it |
 | `task-list-resize.js` (`TaskListResize`) | Drag-to-resize columns on any `.task-list-grid`. A drag trades width between the two columns beside the border, so the table keeps its width; neither goes below 56px or its content. `TaskListView` registers through the module's `register`, and a finished drag calls its `[JSInvokable] OnColumnsResized`, which saves the widths to `TaskView.ColumnWidths`. Each handle is focusable (`tabindex="0"`, an `aria-label` naming its column); Left and Right move the border 16px, Shift 64px, and each press is saved, like `T7a` |
 
 Many rules in `wwwroot/css/` are pinned by tests (`ThemeSourceTests`, `AppStylesheetTests`, the
@@ -607,7 +608,8 @@ browser's `preview_start` instead of starting the server itself. Then check:
   so "the lines are in order and the second cues are present" means the same thing in all five.
 - **Width:** the full window and a narrow one; the page fills its pane and scrolls inside.
 - **Keyboard:** every control can be reached with Tab, the focus ring shows, and Escape
-  closes overlays.
+  closes overlays. A ⋮ menu closes on one Escape however it was opened, and focus goes back
+  to its button (`menu-keys.js`).
 - **Consistency questions:** measure with `getComputedStyle` in the browser rather than
   reading CSS, and compare against a sibling screen that follows the rule.
 - **Sizes:** run the text census, `tools/text-census/text-census.js`, on the changed

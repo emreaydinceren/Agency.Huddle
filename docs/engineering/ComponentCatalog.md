@@ -1135,6 +1135,7 @@ counted). A module may also import another one: `pointer-drag.js` is reached onl
 | `feed.js` | 37 | The Feed list's scroll awareness |
 | `library-document.js` | 35 | Refresh an open document when the page is visible again |
 | `avatar-library.js` | 22 | Escape handling in the avatar library search |
+| `menu-keys.js` | 124 | One Escape closes an open menu and focus returns to its button |
 | `clipboard.js` | 20 | The one `copy`, with a fallback for a non-secure context |
 | `storage.js` | 9 | Guarded `localStorage` `get` and `set` |
 

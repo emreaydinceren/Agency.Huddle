@@ -2,7 +2,7 @@
 
 Prove the Agency.Huddle shell holds together: that the five routes this page exercises (`/`, `/rooms/{RoomId}`, `/library`, `/settings`, `/settings/{Tab}`) resolve, that the fixed 240px `MudDrawer` is identical on every one of them, and above all that the shell's own assets actually load. The drawer holds the `Rooms` group (the room list, with **New room** inside it), the `Teams` group, the `Tasks` and `Library` groups, and a bottom row of two icon-only links, Archived and **Settings**. There is no Agents page: `/agents` shows "not found". The Tasks and Teams pages (`/tasks…`, `/teams/…`) have no shell-level test here, and the Library page (`/library`) is used only as a page that is not a Room. The asset check is the reason this area is tested by hand: `@Assets["..."]` hands back an unresolved key verbatim instead of throwing, so a stale stylesheet or script name renders as an ordinary-looking href that 404s with no build warning, no startup error, no log line and no visual error. That exact failure shipped live for a month after the 2026-09-12 namespace rename. Nothing in this area needs a Claude turn, so every test below is free.
 
-**44 tests** · 44 free, none paid · about 3.6 hours.
+**45 tests** · 45 free, none paid · about 3.9 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -1689,6 +1689,45 @@ The drawer content is shorter than the viewport in step 6 no matter how small yo
 
 - Both panes show the same trail, or the click changes the right pane's tab.
 - The browser URL does not name the left pane's page after the click.
+
+### SHELLNAV-47 — One Escape closes a ⋮ menu, and focus goes back to its button
+
+**Free** · about 20 min
+
+*Issue #781: after a mouse click MudBlazor needed a second Escape and, for a custom activator, left focus on the page. `wwwroot/menu-keys.js` makes one Escape close any open menu; the page's keyboard rule is in the UX guidelines.*
+
+**Before you start**
+
+- `P-LAUNCH-UAT`, Agents off is fine. Open the Feed on `Needs you` and expand a gated Task's card so that **More decisions** shows. Use **Actions for …** on a sidebar Room or Agent row, and the Tasks page's **Filter** and Views menus.
+
+**Steps**
+
+1. Click **Actions for** a sidebar row. Press Escape once. Look at the menu and at what has the focus ring.
+2. Tab to the same button, press Enter, press Escape once. Look again.
+3. Do steps 1 and 2 for **More decisions** on the expanded card.
+4. Click the row's button, press ArrowDown twice and ArrowUp once, then Escape.
+5. Click the row's button, then click an empty part of the page, for example beside the page title.
+6. Open the Tasks page's View menu (the ⋮ in the page header), choose **Rename…**, and look at what has focus.
+7. Right-click a tab and press Escape once. On the Tasks page open **Filter** with a click and press Escape once.
+8. Tab to a Feed card, press Enter to expand it, press Escape with no menu open. Repeat with focus on the card's **More decisions** button, and with nothing focused.
+9. On the Tasks page open **Filter**, open its **Team** select, and press Escape twice. Then open **Filter**, click into **Search tasks**, and press Escape.
+10. Open the Tasks page's View menu, choose **Fields…**, open **Add field**, and press Escape twice.
+
+**Pass if — all of these**
+
+- At steps 1, 2 and 3 one Escape closes the menu, the focus ring is back on the button that opened it, and at step 3 the card is still expanded.
+- At step 4 the focus moves down, down, up through the items, and one Escape closes the menu and returns focus to the button.
+- At step 5 the menu closes and the focus is not back on the row's button.
+- At step 6 the Rename dialog opens and holds the focus (no ring on the ⋮ button).
+- At step 7 one Escape closes the tab's menu and one Escape closes **Filter**.
+- At step 8 the card collapses when focus is on the card itself; it stays expanded when focus is on **More decisions** or nowhere (as before this fix).
+- At step 9 the first Escape closes only the Team select and the second closes **Filter**. With focus in **Search tasks**, Escape leaves **Filter** open (the field keeps its own Escape).
+- At step 10 the first Escape closes only the **Add field** menu, with focus on its button and the dialog still open; the second closes the dialog.
+
+**Fail if — any of these**
+
+- A second Escape is needed after a click, or focus ends on the page body after the Escape.
+- A click elsewhere puts focus back on the menu's button, or a menu's item that opens a dialog loses the dialog's focus to the button.
 
 ---
 
