@@ -6,7 +6,20 @@ and keep shared notes. Use this page to see what it can do and find tools you ma
 Each area links to a page that opens with a quick overview and ends with the full detail. For step-by-step instructions, see the
 [User Guide](../Huddle.UserGuide.md).
 
-🚀 [Get started](#get-started) · 🧱 [Foundations](#the-foundations) · 🧰 [Secondary](#secondary-features) · 💡 [Things you might not know](#things-you-might-not-know-are-there) · 🚧 [Limits](#what-huddle-doesnt-do-yet)
+🔌 [Built on Claude Code](#built-on-claude-code) · 🚀 [Get started](#get-started) · 🧱 [Foundations](#the-foundations) · 🧰 [Secondary](#secondary-features) · 💡 [Things you might not know](#things-you-might-not-know-are-there) · 🚧 [Limits](#what-huddle-doesnt-do-yet)
+
+## Built on Claude Code
+
+Huddle doesn't call a model API of its own. A Claude Agent runs inside Claude Code, which Huddle starts and drives for
+you. Two things follow.
+
+- **Your Claude plan covers the cost.** You sign in with your Claude account, so there's no API key to create, paste or
+  keep safe. What your Agents use comes out of the Claude Code plan you already have.
+- **You get Claude Code's strengths, not a copy.** Huddle didn't build its own agent engine. Your Agents work with the
+  agent features Claude Code already has, so Huddle spends its effort on Teams, Rooms and Tasks around them.
+
+This is how Agents on the Claude Adapter work. [Agents](Features/agents.md) covers the Adapter, Model and Effort you can
+choose for each one.
 
 ## Get started
 
