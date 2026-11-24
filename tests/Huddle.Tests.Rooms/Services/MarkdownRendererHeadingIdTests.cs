@@ -65,6 +65,27 @@ public sealed partial class MarkdownRendererHeadingIdTests
         Assert.Equal(expected, rendered);
     }
 
+    /// <summary>A link to a heading of the same note points at that note's own page address plus the heading's id, so it jumps instead of leaving the page.</summary>
+    [Fact]
+    public void NoteRender_InPageLink_PointsAtTheHeadingOnTheSamePage()
+    {
+        string html = MarkdownRendererHeadingIdTests.NoteHtml("[Jump](#What-Huddle-doesnt-do-yet)\n\n## What Huddle doesn't do yet\n\ntext");
+
+        Assert.Contains("href=\"/library?root=teams&amp;path=Marketing%2Fa.md#doc-h-what-huddle-doesnt-do-yet\"", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"doc-h-what-huddle-doesnt-do-yet\"", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>An in-page link with anything odd in its fragment stays <c>#</c>, and the same link in chat is never rewritten.</summary>
+    [Fact]
+    public void InPageLink_OddFragmentOrChat_StaysHash()
+    {
+        string odd = MarkdownRendererHeadingIdTests.NoteHtml("[x](#a\"b)");
+        string chat = MarkdownRenderer.ToHtml("[x](#risks)");
+
+        Assert.Contains("href=\"#\"", odd, StringComparison.Ordinal);
+        Assert.Contains("href=\"#\"", chat, StringComparison.Ordinal);
+    }
+
     /// <summary>A heading that tries to break out of markup yields a slug-only id and no raw script tag.</summary>
     [Fact]
     public void NoteRender_HostileHeading_IdIsSlugOnly()

@@ -155,6 +155,7 @@ public static partial class MarkdownRenderer
         if (noteLibrary is not null && from is not null)
         {
             MarkdownRenderer.LinkNote(document, noteLibrary, from, markdown, trustToken);
+            MarkdownRenderer.LinkPageAnchors(document, from, trustToken);
         }
 
         if (library is not null)
@@ -1176,6 +1177,12 @@ public static partial class MarkdownRenderer
         if (url is not null && url.StartsWith(trustToken, StringComparison.Ordinal))
         {
             string href = url[trustToken.Length..];
+            // A page's own address, built by LinkPageAnchors from this render's note and carrying the marker.
+            if (href.StartsWith("/library?root=", StringComparison.Ordinal) && href.Contains("#doc-h-", StringComparison.Ordinal))
+            {
+                return href;
+            }
+
             return href.StartsWith(MarkdownRenderer.LibraryFilesPrefix, StringComparison.Ordinal) &&
                 MarkdownRenderer.IsSafeLibraryFilesHref(href[MarkdownRenderer.LibraryFilesPrefix.Length..])
                     ? href
