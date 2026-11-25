@@ -19,7 +19,7 @@ public sealed class BuiltinAgentUpdateTests
     private const string OldSentence = "You are the Chief of Staff of an earlier release.";
 
     private static readonly string EarlierText = BuiltinAgent.DefaultText.Replace(
-        "You are the Chief of Staff.", OldSentence, StringComparison.Ordinal);
+        "Your role is Chief of Staff; the Human may give you a different name.", OldSentence, StringComparison.Ordinal);
 
     private static PersonaStore NewStore(TempDataDir dataDir) => new(
         new AgentPaths(dataDir.Options()), new PersonaModelStore(dataDir.Options()), new PersonaEffortStore(dataDir.Options()),
@@ -209,6 +209,20 @@ public sealed class BuiltinAgentUpdateTests
 
         Assert.Equal(BuiltinAgentVersions.CurrentHash, BuiltinAgentVersions.Hash(renamed));
         Assert.NotEqual(BuiltinAgentVersions.CurrentHash, BuiltinAgentVersions.Hash(EarlierText));
+    }
+
+    /// <summary>
+    /// The default text calls Chief of Staff the Agent's role, never its name: the Human may rename
+    /// the Agent, and its prompt then gives the new name beside this text.
+    /// </summary>
+    [Fact]
+    public void DefaultText_NamesChiefOfStaffAsARole_NotAsTheAgentsName()
+    {
+        var (_, body) = PersonaFrontmatter.Parse(BuiltinAgent.DefaultText);
+
+        Assert.Contains("Your role is Chief of Staff", body, StringComparison.Ordinal); // contains-ok: one sentence of a long shipped Persona
+        Assert.DoesNotContain("You are the Chief of Staff", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("that is you:", body, StringComparison.Ordinal);
     }
 
     /// <summary>
