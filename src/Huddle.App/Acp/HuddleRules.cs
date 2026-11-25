@@ -26,6 +26,7 @@ internal static class HuddleRules
         ("{{closeTaskTool}}", "close_task"),
         ("{{createTaskTool}}", "create_task"),
         ("{{memoryTool}}", "memory"),
+        ("{{createProjectTool}}", "create_project"),
     ];
 
     /// <summary>The bare names of every tool the rules mention, for a notice sent where the session's own tool names are not known.</summary>

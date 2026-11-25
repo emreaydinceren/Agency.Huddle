@@ -209,8 +209,9 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 : *Avoid*: system rules, guardrails.
 
 **Mission**
-: A Project's goal, given as a Task the Human assigns the Team's manager and kept by
-  the manager in the Project's Team Memory as `mission.md`.
+: A Project's goal, given as a Task the Human assigns the Team's manager (the manager
+  creates it for a Project it started) and kept by the manager in the Project's Team
+  Memory as `mission.md`.
 : *Avoid*: objective, epic.
 
 **Gate**

@@ -95,6 +95,10 @@ the goal, what done looks like and where the work stands. It reads that file whe
 wakes, so the goal survives a restart. Change the mission by telling the manager, or by
 editing `mission.md` yourself.
 
+When you ask for work that is too large for a few Tasks, the manager starts a Project
+for it without asking you first, tells you what it started and why, and creates the
+mission Task itself. Renaming and archiving a Project stay yours.
+
 ## The Needs You level
 
 The **Needs You level** says how much of a Team's work waits for you. There are two levels.

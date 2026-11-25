@@ -1619,6 +1619,19 @@ internal static class PromptCatalog
     private static PromptDefinition[] BuildPart22() =>
     [
         new PromptDefinition(
+            Key: "tool.createProject.description",
+            Label: "create_project description",
+            HelperText:
+                "The one-line job description a model reads for the create_project tool. Takes no " +
+                "placeholders.",
+            Default:
+                """
+                Creates a Project in a Team, for work too large for a few Tasks. Give the Team and the Project's name. Only the Team's manager or the Chief of Staff can create one. Archiving and renaming a Project stay the Human's.
+                """,
+            Placeholders: [],
+            RequiredPlaceholders: [],
+            Timing: PromptTiming.NextSession),
+        new PromptDefinition(
             Key: "tool.triageRequest.description",
             Label: "triage_request description",
             HelperText:

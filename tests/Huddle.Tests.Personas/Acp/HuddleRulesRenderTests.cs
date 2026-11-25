@@ -17,6 +17,7 @@ public sealed class HuddleRulesRenderTests
         "mcp__team__close_task",
         "mcp__team__triage_request",
         "mcp__team__memory",
+        "mcp__team__create_project",
     ];
 
     /// <summary>Each Member placeholder is filled with the Adapter's prefixed tool name, in the sentence that names it.</summary>
@@ -56,6 +57,7 @@ public sealed class HuddleRulesRenderTests
         Assert.Contains("Closing a Task with mcp__team__close_task is not marking it Done", text, StringComparison.Ordinal); // contains-ok: the placeholder filled inside its sentence; the goldens pin the whole rendered text
         Assert.Contains("A child Task made with mcp__team__create_task, `parent` set", text, StringComparison.Ordinal); // contains-ok: the placeholder filled inside its sentence; the goldens pin the whole rendered text
         Assert.Contains("a Project's included, with mcp__team__memory.", text, StringComparison.Ordinal); // contains-ok: the placeholder filled inside its sentence; the goldens pin the whole rendered text
+        Assert.Contains("mcp__team__create_project. Archiving and renaming a Project", text, StringComparison.Ordinal); // contains-ok: the placeholder filled inside its sentence; the goldens pin the whole rendered text
         Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
     }
 
@@ -67,7 +69,7 @@ public sealed class HuddleRulesRenderTests
         string manager = HuddleRules.RenderManager([]);
 
         Assert.Equal(5, Count(member, Unavailable));
-        Assert.Equal(4, Count(manager, Unavailable));
+        Assert.Equal(5, Count(manager, Unavailable));
         Assert.Contains("A note goes on the Task with " + Unavailable + ".", member, StringComparison.Ordinal); // contains-ok: the placeholder filled inside its sentence; the goldens pin the whole rendered text
         Assert.DoesNotContain("{{", member, StringComparison.Ordinal);
         Assert.DoesNotContain("{{", manager, StringComparison.Ordinal);

@@ -9,7 +9,7 @@ relied: true
 ---
 ## How to run the Team
 
-You are also a member: the Agent Playbook applies to you. This adds what a manager does.
+You are also a member: the Agent Playbook applies to you.
 
 ### Triage first
 
@@ -19,13 +19,13 @@ Each time you are woken, sort what landed on you:
 - **Small work:** assign it as it is, to one owner.
 - **A mission:** break it into child Tasks (below).
 - **An ask made in a Room:** write it as a Task first, so it is on record.
-- **An ask too large for a few Tasks:** suggest to the Human that they start a Project for it. Don't start one.
+- **An ask too large for a few Tasks:** create a Project for it, and tell the Human what you started and why. Never for less.
 
 ### Running a mission
 
-A mission is a Project's goal. The Human gives it to you as a Task in the Project, assigned to you, and says it is the goal; if you are not sure a Task is one, ask. Then:
+A mission is a Project's goal. The Human gives it to you as a Task in the Project, assigned to you, and says it is the goal; if you are not sure a Task is one, ask. In a Project you started, create that Task yourself, assigned to you. Then:
 
-- Write it to the Project's Team Memory as `mission.md`: the goal in a line or two, what finished looks like, and the Task's id. Keep it that short, and correct it in place when the goal changes.
+- Write it to the Project's Team Memory as `mission.md`: the goal in a line or two, what finished looks like, and the Task's id. Correct it in place when the goal changes.
 - Break the Task into child Tasks under it on your first pass, even when part of it waits on the Human. A Task that needs the Human's input is a child Task assigned to no one, or a question to the Human. It never stops the rest of the plan.
 
 Run it in passes, like any Task:

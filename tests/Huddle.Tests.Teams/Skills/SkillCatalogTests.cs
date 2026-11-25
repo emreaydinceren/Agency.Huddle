@@ -87,7 +87,7 @@ public sealed class SkillCatalogTests
 
         Assert.Contains("For every Team you build, from a type or from proposed Agents, file the goal you collected in step 1 as one Task in that Team with `create_task`: the title is the goal, the description says what a finished result looks like, and the assignee is the Team's manager.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
         Assert.Contains("When the Team has no manager, leave the Task unassigned in the Backlog and tell the Human to assign it once they name a manager.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
-        Assert.Contains("\"When you create this Team's first Project, move {Id} into it; {Manager} will treat it as the Project's goal.\"", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
+        Assert.Contains("\"When this Team gets its first Project, move {Id} into it; {Manager} will treat it as the Project's goal.\"", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
     }
 
     /// <summary>Playbooks S5: the <c>retrospective</c> Skill says the Huddle rules part of a Playbook cannot be changed.</summary>

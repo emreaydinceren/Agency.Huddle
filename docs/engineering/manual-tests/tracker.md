@@ -1548,6 +1548,7 @@ Team Playbooks: the Playbooks tab, delivery to an Agent, the Turn notice and Pro
 | [PLAYBOOK-10](team-playbooks.md#playbook-10--a-retro-proposal-to-an-uncustomized-member-playbook-customizes-it-on-accept) |  | Pass |  | Third run 2026-11-18, `891f9848`, paid lane: Cal's proposal card targets `_member-playbook.md` with a unified diff; Accept wrote the file with `basedOn` and the chip reads Customized. See the Run log. |
 | [PLAYBOOK-11](team-playbooks.md#playbook-11--live-haiku-follows-the-playbook-loop-and-the-mission-) | 💰 | Pass |  | Fourth run 2026-11-18, `9c5945ea`, Sonnet 5.5 low: both of Bo's passes end with a `State:` line; Sal's first pass wrote `mission.md`, three child Tasks (SALE-0003 to SALE-0005, parent SALE-0002) and a decision ending `State: waiting for the Human`. See the Run log. |
 | [PLAYBOOK-12](team-playbooks.md#playbook-12--the-chief-of-staff-files-the-goal-task-for-a-new-team-) | 💰 | Fail |  | Fourth run 2026-11-18, `9c5945ea`, Sonnet 5.5 low: goal Task SPRI-0001 filed (assigned to Mara Lead) and the move line given, but the proposed Team has no `_team.md` and no manager, so moving the Task into a Project woke nobody. See the Run log. No Gitea issue opened yet. |
+| [PLAYBOOK-13](team-playbooks.md#playbook-13--a-manager-and-the-chief-of-staff-create-a-project-) | 💰 |  |  |  |
 
 ## welcome
 

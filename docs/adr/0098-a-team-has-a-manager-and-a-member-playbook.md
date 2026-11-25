@@ -42,7 +42,7 @@ the Project's Team Memory.**
 | The spine | Both Playbooks are built on one loop, **do a step, check the result, decide the next step, record it**, at two scales: a member on a Task, the manager on a mission |
 | Process | Stays, and gets shorter. It keeps what is specific to the team type and everything the code reads (see below). The copied generic paragraphs move into the Member Playbook's Huddle rules |
 | A Project's mission | The goal of a Project, given as an ordinary Task the Human puts in the Project and assigns the manager. The manager writes it to the Project's Team Memory as `mission.md`. No new key, field, service or page area |
-| Who creates Projects | The Human only. No Agent tool creates a Project |
+| Who creates Projects | The Human only. No Agent tool creates a Project. *Amended by [ADR-0106](0106-a-teams-manager-and-the-chief-of-staff-create-projects.md): a Team's manager and the Chief of Staff create them too* |
 
 ## The loop
 
@@ -62,6 +62,8 @@ The manager's pass starts with triage of whatever landed on it: a question is an
 `team-management` Skill already says how); small work is assigned as it is; a mission is broken into child Tasks; an ask
 made in a Room is first written as a Task, so it is on record. An ask too large for loose Tasks is brought to the
 Human with a suggestion to start a Project. The manager does not start one.
+*Amended by [ADR-0106](0106-a-teams-manager-and-the-chief-of-staff-create-projects.md): the manager starts it and
+says what it started and why.*
 
 ## What stays in Process
 
@@ -120,7 +122,7 @@ not something Huddle marks. When unsure, the manager asks.
 | One Playbooks default per team type | A household manager and a development manager differ, but per-type defaults would rebuild the duplication inside Playbooks. Revisit when a real type needs one |
 | A mission as a field on the Team | A Team works on several missions at once and moves between them; a Project already bundles Rooms, Tasks, files, memory and a Needs You level for one piece of work |
 | A `mission:` key in `_project.md`, with a service, a reserved tag, a picker and a mission area on the Project page | A subsystem for one sentence. It needs a guard on `_project.md`, refusals for unsuitable Tasks and an Apply for edits made outside the app, and it shows nothing the Project's Tasks tab and its Team Memory do not |
-| The manager creates a Project for a large ask | Starting a piece of work is the Human's call |
+| The manager creates a Project for a large ask | Starting a piece of work is the Human's call. *Reversed by [ADR-0106](0106-a-teams-manager-and-the-chief-of-staff-create-projects.md)* |
 | A timer that wakes the manager to look for work | Huddle wakes Agents on events; a child Task's change already wakes the manager for its next pass |
 
 ## Open for the spec

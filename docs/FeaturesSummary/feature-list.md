@@ -425,7 +425,9 @@ and the Team Room header. PRs: #275.
 own, and has a square avatar rather than an icon. Its own **Spent** adds up the Turns that ran in
 its Rooms, one amount per currency, and deleting a Room keeps what it spent. A Room
 started with the "+" under **ROOMS** while a Project is selected belongs to that Project, and
-cannot be moved. PRs: #96, then #335, #520, #634.
+cannot be moved. A Team's manager, and the Chief of Staff in any Team, can also create a Project
+with the `create_project` tool, with no approval, for work too large for a few Tasks; archiving and
+renaming stay the Human's. PRs: #96, then #335, #520, #634.
 
 **7.4 Team and Project pages.** Tabs: **Agents** (role cards and roster, with **Add an Agent**:
 from the roles catalog, from other Teams or from scratch), **Library** (the
@@ -581,8 +583,8 @@ file, so an improved default reaches every such Team. When the default changes a
 shows a warning and Agents read only the first part. An Agent cannot edit a Playbook; a retro may propose a change.
 The built-in process files no longer repeat the generic text the Huddle rules now carry. A Project's **mission** is a
 Task the Human assigns the manager; the manager keeps it in the Project's Team Memory as `mission.md`, plans child
-Tasks and works through them, and only the Human creates a Project. Team-building files the goal it collected as a
-Task for the new Team's manager. PRs: #678, #681.
+Tasks and works through them. For a Project the manager started itself (7.3), it creates that Task too.
+Team-building files the goal it collected as a Task for the new Team's manager. PRs: #678, #681.
 
 ## 9. Tasks
 

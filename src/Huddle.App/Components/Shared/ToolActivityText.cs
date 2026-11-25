@@ -44,6 +44,7 @@ internal static partial class ToolActivityText
         ["log_change"] = "Logging a change",
         ["add_evidence"] = "Adding evidence",
         ["add_comment"] = "Adding a comment",
+        ["create_project"] = "Creating a Project",
         ["validate_agent"] = "Checking an Agent",
         ["propose_agents"] = "Proposing Agents",
         ["propose_sprint"] = "Proposing a Sprint",

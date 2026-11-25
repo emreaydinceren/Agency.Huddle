@@ -61,7 +61,7 @@ retros, §10 Process trimming, §11 the docs that change, §12 the slices with t
 | U12 | Nova, a member of *Sales*, starts a session | The Team Memory listing in its prompt already includes *Launch*'s `mission.md` and its description |
 | U13 | An Agent's Write or Edit targets `_member-playbook.md` or `_manager-playbook.md` | Refused by the permission handler, as an `AGENTS.md` write is |
 | U14 | A retro proposes a change to the Member Playbook of a Team that never customized | The card shows the change against the default text, titled "Customizes the Member Playbook". Accept writes the file |
-| U15 | The Chief of Staff finishes building a Team | It files the goal it collected as a Task in the new Team, assigned to its manager, and tells the Human to move it into a Project when they create one |
+| U15 | The Chief of Staff finishes building a Team | It files the goal it collected as a Task in the new Team, assigned to its manager, and tells the Human to move it into the Team's first Project |
 
 ---
 
@@ -138,7 +138,8 @@ Huddle enforces these rules. Where the Playbook text says otherwise, these win.
 
 ### 4.2 Manager Huddle rules (`Playbooks/HuddleRules/manager.md`)
 
-Placeholders: `{{triageRequestTool}}`, `{{closeTaskTool}}`, `{{createTaskTool}}`, `{{memoryTool}}`.
+Placeholders: `{{triageRequestTool}}`, `{{closeTaskTool}}`, `{{createTaskTool}}`, `{{memoryTool}}`,
+`{{createProjectTool}}` ([ADR-0106](adr/0106-a-teams-manager-and-the-chief-of-staff-create-projects.md)).
 
 ```markdown
 These add to the Member rules, for the Team you manage.
@@ -148,7 +149,8 @@ These add to the Member rules, for the Team you manage.
 - Closing a Task with {{closeTaskTool}} is not marking it Done: use it for a question you answered, with the
   answer recorded on the Task first.
 - Done is reached only through the Team's Definition of Done and gates, for a mission as for any Task.
-- Only the Human creates a Project.
+- A manager creates a Project in a Team they manage, and the Chief of Staff in any Team, with
+  {{createProjectTool}}. Archiving and renaming a Project stay the Human's.
 - A child Task made with {{createTaskTool}}, `parent` set and no `project` is filed in its parent's Project.
 - You write the Team Memory of the Teams you manage, a Project's included, with {{memoryTool}}.
 ```
@@ -199,7 +201,7 @@ pointed at it.
 ```markdown
 ## How to run the Team
 
-You are also a member: the Member Playbook applies to you. This adds what a manager does.
+You are also a member: the Member Playbook applies to you.
 
 ### Triage first
 
@@ -209,15 +211,15 @@ Each time you are woken, sort what landed on you:
 - **Small work:** assign it as it is, to one owner.
 - **A mission:** break it into child Tasks (below).
 - **An ask made in a Room:** write it as a Task first, so it is on record.
-- **An ask too large for a few Tasks:** suggest to the Human that they start a Project for it. Don't start one.
+- **An ask too large for a few Tasks:** create a Project for it, and tell the Human what you started and why. Never for less.
 
 ### Running a mission
 
 A mission is a Project's goal. The Human gives it to you as a Task in the Project, assigned to you, and says it
-is the goal; if you are not sure a Task is one, ask. Then:
+is the goal; if you are not sure a Task is one, ask. In a Project you started, create that Task yourself, assigned to you. Then:
 
 - Write it to the Project's Team Memory as `mission.md`: the goal in a line or two, what finished looks like,
-  and the Task's id. Keep it that short, and correct it in place when the goal changes.
+  and the Task's id. Correct it in place when the goal changes.
 - Break the Task into child Tasks under it on your first pass, even when part of it waits on the Human. A Task that needs the Human's input is a child Task assigned to no one, or a question to the Human. It never stops the rest of the plan.
 
 Run it in passes, like any Task:
@@ -524,6 +526,10 @@ no picker and no Project page area. It is two habits the Playbooks teach (§4.3,
 2. The Human says the Task is the Project's goal, in the Task or in a Room. Knowing it is the manager's judgement;
    when unsure, it asks (§4.4).
 
+A manager may also start the Project itself, for an ask too large for a few Tasks, with `create_project`
+([ADR-0106](adr/0106-a-teams-manager-and-the-chief-of-staff-create-projects.md)). It tells the Human what it started
+and why, creates the mission Task in the Project assigned to itself, and writes `mission.md` as below.
+
 ### 8.2 What the manager keeps
 
 The manager writes `mission.md` to the Project's Team Memory, `Teams/<Team>/<Project>/memory/`, with the `memory`
@@ -556,7 +562,7 @@ In step 6 of the `team-building` Skill, for every Team the Chief of Staff builds
 it files the goal it collected in step 1 as one Task in that Team with `create_task`: the title is the goal, the
 description says what a finished result looks like, and the assignee is the Team's manager. When the Team has no
 manager, it leaves the Task unassigned in the Backlog and tells the Human to assign it once they name a manager. It then
-tells the Human: "When you create this Team's first Project, move {Id} into it; {Manager} will treat it as the Project's
+tells the Human: "When this Team gets its first Project, move {Id} into it; {Manager} will treat it as the Project's
 goal." The Skill gains that step and its sentence; no tool changes (D-10).
 
 ---
