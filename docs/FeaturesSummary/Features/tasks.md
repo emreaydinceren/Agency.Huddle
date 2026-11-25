@@ -201,8 +201,7 @@ Past the 10 wake-ups, changes still save, and nobody wakes until you select **Al
 make resets the count, and so does a restart. A waiting hand-off stays in the Feed, with **Wake {Agent}** on
 its card after a restart.
 
-A review Task is assigned to the reviewer, so the ordinary assignee wake reaches them; there is no separate wake
-for a Task entering a review state.
+A review Task is assigned to the reviewer, so the ordinary assignee wake reaches them.
 
 ### The Timeline in depth
 

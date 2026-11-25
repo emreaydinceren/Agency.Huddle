@@ -66,7 +66,7 @@ save a profile.
 
 A Theme is a JSON skin of palette, tokens and structural traits, so adding one means editing data. The picker lists
 Light Themes and Dark Themes separately. Nordic Light and Cobalt Dark apply until you choose others, and your own
-choice always wins. A saved Cobalt Soft choice becomes Cobalt and keeps its accent; other older Theme choices map to Lumen.
+choice always wins. Older saved Theme choices map to Lumen.
 
 ### The Welcome page switch
 
@@ -83,7 +83,6 @@ with nothing ticked.
 ### Spending in depth
 
 - A line can appear when an Agent's spend counts in more than one Team, because **Total** counts every Agent once.
-- Money is shown with no trailing zeros and at most two decimals.
 - The panel covers only what the Adapters report.
 - Removing an Agent removes its spend from the panel.
 - For one Agent, see **Spent since start** and **Total spent** on its card. For a Team, see **Spent** on its page.
@@ -128,8 +127,7 @@ adds the next and last pass, **Tidy now** and **Open the last list**. See
 ### Sessions
 
 This section sets how much a fresh session rereads of a Room: a limit in Messages and an estimated limit in tokens. See
-[Rooms and chat](rooms-and-chat.md#sessions-and-catch-up). A change saves when you leave the field, and a small
-confirmation appears.
+[Rooms and chat](rooms-and-chat.md#sessions-and-catch-up).
 
 ### Where each setting is saved
 

@@ -21,8 +21,6 @@ Open **Teams**, then **Build a team**:
    drafts the type's suggested roles in one go. You can also write your own roles.
 4. **Approve & hire.** Huddle creates the Team and its process, and hires the drafts.
 
-The four steps stay pinned at the top of the page as you scroll.
-
 Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in its one-to-one for that Team,
 and creates it only after you say yes.
 
@@ -95,7 +93,7 @@ They are unique regardless of case.
 | --- | --- |
 | **Team type** | Cards show what each type does, how many roles it has besides the manager, and **You have one** if you already run it. **Blank Team** has no roles or process |
 | **Team details** | **Library folder** starts as the Team's own folder under your Teams folder, follows the name as you type it, and is created when you approve. Type or pick another folder to use it as the Team's workspace, or clear the field for none. A type that needs a repository, such as **Development Team**, starts empty and asks for one before you can go on. Choose a **Process** if the type offers more than one |
-| **Hire** | Suggested roles come first, then your own, then the hiring pool. Role cards show their whole description and share one height, and the roster wraps so no Agent is cut off. **Add** again drafts a second Agent in that role. **Add all suggested** drafts only as many roles as fit, the manager first, and says how many it left out. A dashed avatar ring means not hired yet |
+| **Hire** | Suggested roles come first, then your own, then the hiring pool. **Add** again drafts a second Agent in that role. **Add all suggested** drafts only as many roles as fit, the manager first, and says how many it left out. A dashed avatar ring means not hired yet |
 | **Approve & hire** | Off until the details are complete and the roster has at least one Agent. A hint says which is missing |
 
 - **Your own roles.** The **Add** (+) card takes a title, what it does, instructions and model strength. They
@@ -227,7 +225,7 @@ Changes to the Tasks tab's filters last for the current visit only, and stay ins
 | `Team:Acp:MaxAgentsPerTeam` | 8 | Agents in one Team |
 | `Team:Acp:MaxLiveProcesses` | 16 | Agent processes at once, across every Team |
 
-A hire past either limit is refused with a plain sentence, worded the same wherever you hire. In **Build a team**, the roster stops at the Team's limit: every **Add** is off with the reason beside it, and removing a draft makes room. A value of zero turns a limit off.
+A hire past either limit is refused. In **Build a team**, the roster stops at the Team's limit, and removing a draft makes room. A value of zero turns a limit off.
 
 ### Household in depth
 

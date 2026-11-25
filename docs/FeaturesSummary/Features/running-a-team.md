@@ -19,9 +19,8 @@ A Team's process has two parts:
   timing.
 
 **Build a team** writes them from the team type, or you can start from the manager's card. The
-**Process** tab shows the settings first: the Team's Needs You level, **One Task at a time in each Project** and a
-switch per gate that's on. Under the last two it says what each does and what **On** and **Off** mean. Below them,
-**Process document** is the Team's `AGENTS.md`, and **Edit** opens it in the Library beside its preview.
+**Process** tab holds the Team's Needs You level, **One Task at a time in each Project**, a switch per gate that's
+on, and the Team's `AGENTS.md`.
 
 ## Give a Team its Playbooks
 
@@ -107,7 +106,7 @@ A locked **Huddle rules** panel sits above each Playbook. The Manager Playbook t
 backlog and the Agent Playbook tells Agents to take their next Task from `next_task`. It holds the mechanics Huddle enforces, such as what counts
 as Evidence and how a review works, and it is always sent and can't be edited. A Playbook is long text that every
 Agent reads every session, so keep a customized one short: the tab warns when it is over the limit, and Agents read
-only the first part. The buttons are at the top right of the tab, and **Edit** opens the Team's own copy in **Split**.
+only the first part.
 Agents can't edit a Playbook; they propose a change in a retro, or ask you.
 
 **The mission.** The manager writes the goal, what done looks like and where the work stands to `mission.md` in the
@@ -137,9 +136,6 @@ kept.
 The **Process** tab lists only gates that are on, so edit `_team.md` to turn one on. Turning one off asks first,
 naming the risk. Above the gates it shows the Team's [Needs You level](#needs-you-levels). `accept-before-merge` has no
 switch there, because the level replaces it.
-
-A Team with no `AGENTS.md` shows "No process yet" under **Process document**. **Add a process** writes a blank outline
-and opens it, and never replaces a file that's already there.
 
 </details>
 
@@ -296,8 +292,7 @@ use the Task's normal wake budget.
 
 - **Done isn't closed.** An Agent that closes an unconfirmed Request is refused. You can still close one.
 - **Leaving Backlog.** Only triage moves a Request out, and an Agent that tries otherwise is refused. You can
-  override from the Task panel. An edit to the file in another program that skips triage, or closes an unconfirmed
-  Request, is undone and logged.
+  override from the Task panel.
 - **Bug Requests** need sections such as **Steps to reproduce** and **Expected and actual**.
 - **Permissions.** The built-in `team-management` Skill grants `file_request`, `triage_request` and `list_teams`. The
   built-in `request-confirmation` Skill grants `confirm_request`, and every role whose coverage includes verify carries

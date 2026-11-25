@@ -88,11 +88,6 @@ count opens the Feed's **Needs you** list.
 
 *The Top Bar: the page's trail, search, the Notifications bell, the Right sidebar toggle and the light/dark switch.*
 
-## Use a narrow window
-
-Below 600 px wide, the sidebar starts closed. An Activity bar button opens it over the page, and the Top bar fits the
-window. The Right sidebar starts closed in a window narrower than 960 px.
-
 ## In more detail
 
 ### The Welcome page
@@ -151,7 +146,7 @@ window. The Right sidebar starts closed in a window narrower than 960 px.
 archived. Remote access is a tab in **Settings**.
 
 The sidebar resizes from 200 to 480 px, and the Right sidebar from 240 to 560 px. Both remember their state per
-browser. In a window narrower than 600 px the sidebar is closed on every start and a navigation never opens it. The whole UI is drawn at 90% zoom.
+browser. The whole UI is drawn at 90% zoom.
 
 ### The Teams sidebar
 

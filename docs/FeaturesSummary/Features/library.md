@@ -38,7 +38,6 @@ own folder.
 | --- | --- |
 | ✏️ **Three modes** | Markdown opens in **Read**, **Edit** or **Split**. `Ctrl+S` saves |
 | **A formatting toolbar** | Shortcuts for bold, italic, headings, code and lists |
-| **Alert boxes** | `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` are drawn as coloured boxes, as on GitHub |
 | **Safe saves** | Huddle keeps your encoding and line endings, and asks what to do if the file changed on disk |
 | **Other files** | Images preview, a PDF offers **Open in default app**, and other text is read-only |
 
@@ -84,8 +83,6 @@ on `/`. Huddle reads these and writes nothing back.
 
 - Delete sends a file to the Recycle Bin.
 - Roots, Teams, Projects and Agent folders are protected from moving.
-- A reference to a Library file in a Message keeps working if you move or copy your data folder. Files outside it keep
-  their full path.
 
 > [!WARNING]
 > A `memory/` folder isn't protected the way Team and Project folders are. If you rename or delete it, Agents

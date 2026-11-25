@@ -24,8 +24,6 @@ resolved.
   waits on you, and there is no separate page for it.
 - **Stay current** with a live "↑ n new items" pill.
 
-The cards sit in a centred reading column, so lines stay short.
-
 <img src="../../images/feed/feed-tab-header.png" alt="The top of the Feed tab: a Live chip, tabs with counts, and an All teams menu." width="640">
 
 *The Feed header, with a Live chip, tabs with counts and an All teams menu.*
@@ -76,9 +74,6 @@ Task, or the Task is reassigned. A notice only tells you something, such as a Jo
 dismiss it, from the bell or with **Dismiss** on its card. Dismissing an ask hides it from the bell, but it keeps
 waiting in **Needs you** until it is settled. A gated Task you move to **Needs you** is posted as an ask.
 
-When you decide a Task on its card in the **Feed** tab, the card stays where it is, dimmed, until the list loads
-again. After **Accept** it says what your Accept did. The counts drop at once.
-
 ### Reading a Feed card
 
 A card shows who did what, a chip for the Task, Room or document it's about, the Team, and for a Notification a pill
@@ -106,9 +101,9 @@ holds its decision, **Accept**, **Request changes** or **Decline**, and a spend 
 | Event | What you see |
 | --- | --- |
 | **Needs Human** turns the gate on | A Notification with its reason, until you turn the gate off or decide the Task, it waits in **Needs you**, or it closes |
-| A Helper pauses at its cap, or fails three times in a row | **Huddle** says so under **Helpers**, linking to its card on **Settings > Helpers** |
+| A Helper pauses at its cap, or fails three times in a row | **Huddle** says so in the Feed, linking to its card on **Settings > Helpers** |
 | **AGENTS.md Changes** skips a small edit | A line saying it didn't tell Agents, with the reason |
-| **Team Memory** doesn't file a proposal | The reason, under **Helpers** |
+| **Team Memory** doesn't file a proposal | A line in the Feed with the reason |
 
 A Helper's wake-up Message is written by **Huddle**, so it doesn't answer a Mention of you or clear a Room from **Needs
 you**.

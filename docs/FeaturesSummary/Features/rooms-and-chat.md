@@ -48,7 +48,6 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 | 💬 **Replies stream** | They appear as they are written, and **Stop** cancels a Turn |
 | **Tool calls appear as rows** | Each row shows the file and line. An edit row opens an **Edit preview** |
 | **Pictures show in the Message** | A screenshot an Agent took shows right in the Room, shrunk to the Message's width. Several pictures together form a grid, and a click opens one larger |
-| **Text around tool calls stays apart** | What an Agent wrote before and after its tool calls is kept a paragraph apart, not run together |
 | **A failed Turn says so** | The failure is shown in the Room |
 | **Spend appears on the card** | It is shown per currency |
 | **Context fill appears in the Members panel** | As a percentage and a bar that turns amber at 75% and red at 90% |
@@ -57,8 +56,7 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 
 An Agent can ask you a question with options, drawn as a card in the Room. Your answer comes back to
 it as a Message. Questions, retry dialogs and forms from its tools use the same kind of card. A question
-with option buttons is still waiting if Huddle restarts. The cards scroll with the Transcript, so an old one moves
-up out of view instead of staying pinned.
+with option buttons is still waiting if Huddle restarts.
 
 ## Keep long chats under control
 
@@ -89,8 +87,6 @@ and listed under **All**.
 - **Archive** hides a Room, and it still works. **Delete** permanently removes the transcript, after
   a confirmation.
 - Half-written Messages are kept per Room.
-- Small Team avatars stay square.
-- One Escape closes a menu you opened with the mouse, and focus returns to the button that opened it.
 - Team Rooms can't be renamed.
 - The Chief of Staff can search every Room.
 
@@ -243,9 +239,6 @@ A Task's description or comments never show pictures this way.
   says which one you are on, such as "3 of 4".
 - **Close it** with Escape or the close button, and for the window with a click outside the picture. You land back on
   the picture you opened.
-- **A deleted file** shows its description in grey text, not a broken-picture icon.
-- **Long Rooms stay light.** Only the pictures near the screen are fetched, and the list keeps its place when one
-  arrives.
 
 A picture from the web (an address starting `https://`) still shows if an Agent links one, which tells that host
 your address.
@@ -257,7 +250,6 @@ your address.
 - Your Messages sit on the right in a tinted bubble. An Agent's text sits beside its avatar with no card.
 - A separator marks each day, and consecutive Messages from one Agent share a name and avatar.
 - A Task change that wakes an Agent shows as one slim line. Select it to see the changes.
-- The composer starts at 3 lines and grows to 18.
 
 Tool-call rows show the last six calls with **Waiting**, **Running**, **Failed** or done. They aren't saved,
 and disappear when the reply finishes or the app restarts.

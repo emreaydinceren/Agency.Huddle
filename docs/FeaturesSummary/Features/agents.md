@@ -22,8 +22,7 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
   Team's **Agents** tab.
 - **Find one anywhere.** Agents live in Teams and have no page of their own, so press `Ctrl+K` and search for the
   name.
-- **Rename safely.** A rename carries the Agent's avatar, Tasks and saved Views with it, and the Agents that share
-  a Room with it are told the new name.
+- **Rename safely.** A rename carries the Agent's avatar, Tasks and saved Views with it.
 
 ## Choose how it thinks and how much it may do
 
@@ -129,7 +128,7 @@ can't match yours.
 | The avatar | Nothing restarts | Everything |
 | Account connectors, on | The Agent restarts, and the change applies on its next Turn | Rooms, transcripts and personal Memory |
 | Account connectors, off, or the browser switch | Applies at once, with no restart and no question | Everything |
-| The name | The folder, avatar and session records move. Tasks and saved Views are rewritten, and Rooms named after the Agent are renamed. The Agent, and every other Agent in a Room with it, hears the new name on its next Turn there. The Agent's account connectors switch off | Messages already posted keep the old name. Rooms you named yourself are left alone |
+| The name | The folder, avatar and session records move. Tasks and saved Views are rewritten, and Rooms named after the Agent are renamed. The Agent, and every other Agent in a Room with it, hears the new name. The Agent's account connectors switch off | Messages already posted keep the old name. Rooms you named yourself are left alone |
 | **Restart** | Every Room starts a fresh conversation, with catch-up | Rooms, transcripts and personal Memory |
 | **Remove**, after a confirmation | The definition file, Model, Effort, Work mode, avatar and browser profile, with every site it was signed in to, are deleted, and the Agent goes offline | Rooms, transcripts and its `work/` folder. Tasks keep its name but no longer wake anyone |
 
@@ -279,10 +278,6 @@ may notice:
   comes back if you return to initials or a label.
 - **Drafts in Build a team.** A new draft Agent on the hire step can be renamed and have its avatar changed on its
   card, before anything is saved.
-- **Where the editor opens.** A saved picture opens on the choice it came from. A picture picked before Huddle
-  recorded that opens on **Upload an image**.
-- **Empty choices.** A label or upload you haven't set shows an icon in a dashed outline, and the library choice
-  shows one of its pictures as a sample until you pick one.
 - **Saving.** While you create or edit an Agent, **Apply** holds the avatar until you save the card. On a
   viewed Agent, **Save** writes it at once.
 - **Filtering the library.** Filter by skin tone, by text and by tags. Two tags show only pictures with both.
@@ -322,7 +317,6 @@ spend.
 | Symptom | Cause and fix |
 | --- | --- |
 | An Agent forgot your conversation | It restarted after an edit, a membership change or **Restart**. Put lasting facts in Memory |
-| A renamed Agent still uses its old name | Its conversation was last used before Huddle told Agents about renames. Press **Restart** on it once; it forgets its conversations and catches up from the transcript |
 | An Agent file doesn't appear | See **Files that didn't load**. Common causes are a missing `name`, `title` or `alias`, a duplicate alias, or a `name` that doesn't match the file |
 | All Agents show **Offline** | The agent host is off, for example with `--Team:Acp:Enabled=false` |
 | **Offline** with *Claude needs you to sign in again* | Run `claude` in a terminal, sign in, and send the Message again |
