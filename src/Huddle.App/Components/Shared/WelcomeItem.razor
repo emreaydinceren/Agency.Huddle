@@ -1,19 +1,23 @@
 @*
-    One line of the Welcome checklist: a tick the Human sets by hand ("I don't need to worry about this anymore"), a title, a
-    line saying what the item is for and, on the right, the one button that opens its place. Ticked, the item shrinks to its
-    title (in secondary ink) and a quiet button; the checkbox, the title and the button stay in the same elements, so keyboard
-    focus stays on the tick. The title is an h3 under a group heading, or an h2 (HeadingTag) where the item stands alone, as the
-    assistant item does in its panel. The page owns what a tick means and saves it (WelcomeStore); this component draws it.
-    See docs/Huddle.Welcome-Specifications.md.
+    One line of the Welcome checklist: usually a tick the Human sets by hand ("I don't need to worry about this anymore"), a
+    title, a line saying what the item is for and, on the right, the one button that opens its place. Ticked, the item shrinks
+    to its title (in secondary ink) and a quiet button; the checkbox, the title and the button stay in the same elements, so
+    keyboard focus stays on the tick. An item with no DoneChanged handler is plain (the Learn entries): no tick, never drawn
+    done, and its title sits flush left. The title is an h3 under a group heading, or an h2 (HeadingTag) where the item stands
+    alone, as the assistant item does in its panel. The page owns what a tick means and saves it (WelcomeStore); this
+    component draws it. See docs/Huddle.Welcome-Specifications.md.
 *@
 <div class="@this.RowClass">
-    <div class="welcome-item-check" title="@TickMeaning">
-        <MudCheckBox T="bool" Value="@this.Done" ValueChanged="@this.DoneChanged" Color="Color.Primary" Dense="true"
-                     aria-label="@($"{this.Title}: {TickMeaning}")" />
-    </div>
+    @if (this.Tickable)
+    {
+        <div class="welcome-item-check" title="@TickMeaning">
+            <MudCheckBox T="bool" Value="@this.Done" ValueChanged="@this.DoneChanged" Color="Color.Primary" Dense="true"
+                         aria-label="@($"{this.Title}: {TickMeaning}")" />
+        </div>
+    }
     <div class="welcome-item-body">
         <MudText Typo="Typo.subtitle1" HtmlTag="@this.HeadingTag" Class="card-title welcome-item-title">@this.Title</MudText>
-        @if (!this.Done)
+        @if (!this.IsDone)
         {
             if (!string.IsNullOrEmpty(this.Text))
             {
@@ -26,7 +30,7 @@
     @if (!string.IsNullOrEmpty(this.ActionLabel))
     {
         <div class="welcome-item-action">
-            <ActionButton Role="@(this.Done ? ButtonRole.Quiet : ButtonRole.Secondary)" StartIcon="@this.ActionIcon" OnClick="this.OnAction">@this.ActionLabel</ActionButton>
+            <ActionButton Role="@(this.IsDone ? ButtonRole.Quiet : ButtonRole.Secondary)" StartIcon="@this.ActionIcon" OnClick="this.OnAction">@this.ActionLabel</ActionButton>
         </div>
     }
 </div>
@@ -56,7 +60,7 @@
     [Parameter]
     public bool Done { get; set; }
 
-    /// <summary>Raised with the new value when the Human ticks or unticks the item.</summary>
+    /// <summary>Raised with the new value when the Human ticks or unticks the item; with no handler the item is plain, with no tick.</summary>
     [Parameter]
     public EventCallback<bool> DoneChanged { get; set; }
 
@@ -76,7 +80,14 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private string RowClass => this.Done
-        ? $"welcome-item welcome-item-{this.Id} welcome-item-done"
-        : $"welcome-item welcome-item-{this.Id}";
+    private bool Tickable => this.DoneChanged.HasDelegate;
+
+    private bool IsDone => this.Tickable && this.Done;
+
+    private string RowClass => (this.Tickable, this.IsDone) switch
+    {
+        (false, _) => $"welcome-item welcome-item-{this.Id} welcome-item-plain",
+        (true, true) => $"welcome-item welcome-item-{this.Id} welcome-item-done",
+        _ => $"welcome-item welcome-item-{this.Id}",
+    };
 }

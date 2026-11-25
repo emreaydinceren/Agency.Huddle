@@ -1648,7 +1648,7 @@ body.sidebar-resizing {
     white-space: nowrap;
 }
 
-/* ---- Welcome page: the assistant panel on top, then Learn (a third) and Get started (two thirds); rows sit on the page ground between hairlines ------------ */
+/* ---- Welcome page: two stacks, Learn and Recent (a third, left) beside the assistant panel and Get started (two thirds, right); rows sit on the page ground between hairlines ------------ */
 
 /* Three classes outrank `.mud-container.page-reading` (task-form.css), as for .feed-page above. */
 .mud-container.page-reading.welcome-page {
@@ -1661,41 +1661,34 @@ body.sidebar-resizing {
     container: welcome-page / inline-size;
 }
 
-/* One column by default, in DOM order: Get started, Learn, Recent (setup first on a phone). */
+/* Two independent stacks. One column by default, in DOM order: main (assistant, Get started) then side (Learn, Recent), so setup comes first on a phone. */
 .welcome-columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-        "start"
-        "learn"
-        "recent";
+        "main"
+        "side";
     column-gap: 32px;
 }
 
-.welcome-start {
-    grid-area: start;
+.welcome-main {
+    grid-area: main;
 }
 
-.welcome-learn {
-    grid-area: learn;
+.welcome-side {
+    grid-area: side;
 }
 
-.welcome-recent-group {
-    grid-area: recent;
-}
-
-/* Two columns from 720px of page width: Learn and Recent stacked at the left, Get started at the right across both rows. */
+/* Two columns from 720px of page width: the side stack at the left, the main stack at the right, both starting on the same line. */
 @container welcome-page (min-width: 720px) {
     .welcome-columns {
         grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-        grid-template-rows: auto 1fr;
-        grid-template-areas:
-            "learn start"
-            "recent start";
+        grid-template-areas: "side main";
+        align-items: start;
     }
 }
 
-/* The assistant is the primary path: a raised panel above the columns. */
+/* The assistant is the primary path: a raised panel at the top of the main stack, level with the Learn heading. */
 .welcome-assistant {
     container: welcome-assistant / inline-size;
     margin-block: 16px 8px;
@@ -1764,9 +1757,22 @@ body.sidebar-resizing {
     color: var(--mud-palette-text-secondary);
 }
 
+/* A plain row (the Learn entries) has no tick: the title sits flush left, as the group heading does. */
+.welcome-item-plain {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "body action";
+}
+
 /* An open row stacks its button under the text below 440px of its column; a done row is one line at every width. */
 @container (max-width: 439.98px) {
-    .welcome-item:not(.welcome-item-done) {
+    .welcome-item-plain {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "body"
+            "action";
+    }
+
+    .welcome-item:not(.welcome-item-done, .welcome-item-plain) {
         grid-template-columns: auto 1fr;
         grid-template-areas:
             "check body"

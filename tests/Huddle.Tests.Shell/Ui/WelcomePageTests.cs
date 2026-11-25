@@ -61,6 +61,14 @@ public sealed class WelcomePageTests
         { "features", LibraryLinkQuery.BuildPageUri("user-guide", "FeaturesSummary/Features-&-Capabilities.md") },
     };
 
+    /// <summary>The three tickable fixed items and the address each opens, path and query.</summary>
+    public static TheoryData<string, string> TickablePlaces => new()
+    {
+        { "profile", "/settings/profile" },
+        { "team", "/teams/build" },
+        { "chat", "/" },
+    };
+
     /// <summary>The checkbox component of the item at <paramref name="position"/> in the page, so a test can tell a kept checkbox from a re-created one (bUnit re-parses the markup on every render, so a DOM node says nothing).</summary>
     private static MudCheckBox<bool> CheckBoxAt(IRenderedComponent<WelcomePage> cut, int position) =>
         cut.FindComponents<MudCheckBox<bool>>()[position].Instance;
@@ -134,7 +142,7 @@ public sealed class WelcomePageTests
         Assert.Single(cut.FindAll(TickSelector("assistant")));
     }
 
-    /// <summary>The page reads the assistant first, then Get started (profile, Team, chat), Learn (guide, features) and Recent in DOM order, the groups inside the columns grid and the assistant outside it, with the prompt drawn.</summary>
+    /// <summary>The page reads the assistant first, then Get started (profile, Team, chat), Learn (guide, features) and Recent in DOM order: the assistant and Get started in the main stack, Learn and Recent in the side stack, both inside the columns grid.</summary>
     [Fact]
     public async Task Render_WithThePrompt_ShowsTheAssistantFirstThenTheGroupsInOrder()
     {
@@ -148,12 +156,79 @@ public sealed class WelcomePageTests
             ["Set up with your AI assistant", "Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do"],
             ItemTitles(cut));
         Assert.Equal(["Get started", "Learn", "Recent"], cut.FindAll("h2.group-label").Select(static heading => heading.TextContent.Trim()));
-        Assert.Empty(cut.FindAll(".welcome-columns .welcome-item-assistant"));
-        Assert.Equal(
-            ["welcome-group welcome-start", "welcome-group welcome-learn", "welcome-group welcome-recent-group"],
-            cut.FindAll(".welcome-columns > section").Select(static section => section.ClassName));
         Assert.Equal("Welcome", cut.Find("h1").TextContent.Trim());
         Assert.Equal("Start here. Tick anything you don't need to worry about anymore.", cut.Find(".page-header-subtitle").TextContent.Trim());
+    }
+
+    /// <summary>The columns grid holds two stacks in DOM order, main then side; main is the assistant panel then Get started, side is Learn then Recent, so Learn can sit beside the assistant.</summary>
+    [Fact]
+    public async Task Render_HoldsTwoStacks_MainThenSide()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Equal(["welcome-main", "welcome-side"], cut.Find(".welcome-columns").Children.Select(static child => child.ClassName));
+        Assert.Equal(["welcome-assistant", "welcome-group welcome-start"], cut.Find(".welcome-main").Children.Select(static child => child.ClassName));
+        Assert.Equal(["welcome-group welcome-learn", "welcome-group welcome-recent-group"], cut.Find(".welcome-side").Children.Select(static child => child.ClassName));
+        Assert.Equal("welcome-columns", cut.Find(".welcome-body").FirstElementChild?.ClassName);
+    }
+
+    /// <summary>Learn has no checkbox and no tick wrapper while each of the four tickable items has one; its rows are plain, never done.</summary>
+    [Fact]
+    public async Task Learn_HasNoCheckbox_WhileTheOtherItemsHaveOne()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Empty(cut.FindAll(".welcome-learn input[type=checkbox]"));
+        Assert.Empty(cut.FindAll(".welcome-learn .welcome-item-check"));
+        Assert.Equal(4, cut.FindAll(".welcome-columns input[type=checkbox]").Count);
+        Assert.Equal(
+            ["welcome-item welcome-item-guide welcome-item-plain", "welcome-item welcome-item-features welcome-item-plain"],
+            cut.FindAll(".welcome-learn .welcome-item").Select(static row => row.ClassName));
+    }
+
+    /// <summary>Without the assistant item there are three checkboxes, none of them in Learn.</summary>
+    [Fact]
+    public async Task Learn_WithoutTheAssistant_StillHasNoCheckbox()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: false);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Empty(cut.FindAll(".welcome-learn input[type=checkbox]"));
+        Assert.Equal(3, cut.FindAll(".welcome-columns input[type=checkbox]").Count);
+    }
+
+    /// <summary>An old <c>welcome.json</c> that lists "guide" and "features" as done still loads, and the rows stay open with their text and button.</summary>
+    [Fact]
+    public async Task Learn_WithOldGuideAndFeaturesTicksInTheFile_StaysOpen()
+    {
+        using TempDataDir dataDir = new();
+        File.WriteAllText(Path.Combine(dataDir.Path, "welcome.json"), "{ \"showOnStartup\": true, \"done\": [\"guide\", \"features\"] }");
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        ctx.Services.GetRequiredService<BunitNavigationManager>().NavigateTo("/welcome");
+
+        Assert.Equal("welcome-item welcome-item-guide welcome-item-plain", cut.Find(".welcome-item-guide").ClassName);
+        Assert.Equal(
+            "Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library.",
+            cut.Find(".welcome-item-guide .welcome-item-text").TextContent.Trim());
+        cut.Find(".welcome-item-guide .welcome-item-action button").Click();
+        Assert.Equal(
+            LibraryLinkQuery.BuildPageUri("user-guide", "Huddle.UserGuide.md"),
+            new Uri(ctx.Services.GetRequiredService<BunitNavigationManager>().Uri).PathAndQuery);
+        Assert.NotEmpty(cut.FindAll(".welcome-item-features .welcome-item-text"));
     }
 
     /// <summary>The startup switch is on by default, and the footer links to the Appearance tab of Settings.</summary>
@@ -188,7 +263,7 @@ public sealed class WelcomePageTests
         Assert.True(File.Exists(Path.Combine(dataDir.Path, "welcome.json")));
     }
 
-    /// <summary>The five fixed items open their place when not ticked: the guide and the features in the Library, the rest in the app.</summary>
+    /// <summary>The five fixed items open their place: the guide and the features (plain rows) in the Library, the rest in the app.</summary>
     /// <param name="id">The item's id.</param>
     /// <param name="expected">The address it opens, path and query.</param>
     [Theory]
@@ -210,7 +285,7 @@ public sealed class WelcomePageTests
     /// <param name="id">The item's id.</param>
     /// <param name="expected">The address it opens, path and query.</param>
     [Theory]
-    [MemberData(nameof(Places))]
+    [MemberData(nameof(TickablePlaces))]
     public async Task Items_Done_StillOpenTheirPlace(string id, string expected)
     {
         using TempDataDir dataDir = new();
@@ -257,17 +332,15 @@ public sealed class WelcomePageTests
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
         using WelcomeStore owned = store;
-        store.SaveDone(WelcomeItemIds.Guide, true);
+        store.SaveDone(WelcomeItemIds.Team, true);
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
-        Assert.Empty(cut.FindAll(".welcome-item-guide .welcome-item-text"));
+        Assert.Empty(cut.FindAll(".welcome-item-team .welcome-item-text"));
 
-        cut.Find(TickSelector("guide")).Change(false);
+        cut.Find(TickSelector("team")).Change(false);
 
-        Assert.False(store.IsDone(WelcomeItemIds.Guide));
-        Assert.Equal("welcome-item welcome-item-guide", cut.Find(".welcome-item-guide").ClassName);
-        Assert.Equal(
-            "Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library.",
-            cut.Find(".welcome-item-guide .welcome-item-text").TextContent.Trim());
+        Assert.False(store.IsDone(WelcomeItemIds.Team));
+        Assert.Equal("welcome-item welcome-item-team", cut.Find(".welcome-item-team").ClassName);
+        Assert.Equal(TeamText, cut.Find(".welcome-item-team .welcome-item-text").TextContent.Trim());
     }
 
     /// <summary>A done assistant item is its title line only: no prompt, no Copy prompt, no small print; ticking it again brings them back.</summary>
@@ -321,8 +394,8 @@ public sealed class WelcomePageTests
 
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
 
-        Assert.Equal(5, cut.FindAll(".welcome-columns .welcome-item h3.welcome-item-title").Count);
-        Assert.Empty(cut.FindAll(".welcome-columns .welcome-item h2"));
+        Assert.Equal(5, cut.FindAll(".welcome-group .welcome-item h3.welcome-item-title").Count);
+        Assert.Empty(cut.FindAll(".welcome-group .welcome-item h2"));
         Assert.Single(cut.FindAll(".welcome-assistant > .welcome-item-assistant h2.welcome-item-title"));
     }
 
@@ -338,6 +411,7 @@ public sealed class WelcomePageTests
 
         Assert.Empty(cut.FindAll(".welcome-assistant"));
         Assert.Equal("welcome-columns", cut.Find(".welcome-body").FirstElementChild?.ClassName);
+        Assert.Equal("welcome-group welcome-start", cut.Find(".welcome-main").FirstElementChild?.ClassName);
     }
 
     /// <summary>The checkbox's accessible name is on the <c>input</c> itself: the item's title, then what the tick means.</summary>
@@ -365,11 +439,11 @@ public sealed class WelcomePageTests
 
         cut.Find(TickSelector("profile")).Change(true);
         cut.Find(".welcome-startup-switch input").Change(false);
-        cut.Find(TickSelector("guide")).Change(true);
+        cut.Find(TickSelector("team")).Change(true);
 
         Assert.False(store.ShowOnStartup);
         Assert.True(store.IsDone(WelcomeItemIds.Profile));
-        Assert.True(store.IsDone(WelcomeItemIds.Guide));
+        Assert.True(store.IsDone(WelcomeItemIds.Team));
         using WelcomeStore reloaded = new(dataDir.Options(), NullLogger<WelcomeStore>.Instance);
         Assert.False(reloaded.ShowOnStartup);
         Assert.True(reloaded.IsDone(WelcomeItemIds.Profile));
