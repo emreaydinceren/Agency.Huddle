@@ -45,7 +45,7 @@ Finance Tracker. Every spend or signature waits for you. Only the Household Mana
 | --- | --- |
 | **Agents** | The roster, with **Add an Agent** first |
 | **Library** | The Library, scoped to this Team |
-| **Process** | The Team's rules, gates and Needs You level, on a Team with a `_team.md` file |
+| **Process** | The Team's Needs You level, gates and process document, on a Team with a `_team.md` file |
 | **Manager playbook** | The Playbook that tells the Team's manager how to work |
 | **Agent playbook** | The Playbook that tells the other Agents how to work |
 | **Details** | Type, name, purpose, Library folder and rename |

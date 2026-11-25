@@ -237,8 +237,11 @@ On macOS (Apple Silicon), in Terminal:
 curl -fsSL https://github.com/emreaydinceren/Agency.Huddle/releases/latest/download/install.sh | sh
 ```
 
-It opens in your browser, and the **Chief of Staff** is the first Agent you meet:
-tell it what you want help with and it proposes a Team. Start Huddle later with
+It opens in your browser on the **Welcome** page, a short checklist: set up your
+profile, hire your first Team, open a chat. The **Chief of Staff** is the first
+Agent you meet: tell it what you want help with and it proposes a Team. For what
+else is there, see [Features & Capabilities](docs/FeaturesSummary/Features-&-Capabilities.md);
+Welcome opens the same page as **What Huddle can do**. Start Huddle later with
 `huddle` and stop it with `huddle stop`. If you're not signed in to Claude yet,
 the installer prints `claude auth login` for you to run once.
 
@@ -256,7 +259,8 @@ On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\app\onboarding\START.md
 ~/Library/Application Support/Agency.Huddle/install/app/onboarding/START.md.
 ```
 
-The installer prints the same prompt with the exact path when it finishes.
+The installer prints the same prompt with the exact path when it finishes, and the
+Welcome page has it with a **Copy prompt** button.
 [onboarding/](onboarding/) has the script and the screens it shows.
 
 > [!CAUTION]

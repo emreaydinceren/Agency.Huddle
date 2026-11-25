@@ -38,6 +38,7 @@ own folder.
 | --- | --- |
 | ✏️ **Three modes** | Markdown opens in **Read**, **Edit** or **Split**. `Ctrl+S` saves |
 | **A formatting toolbar** | Shortcuts for bold, italic, headings, code and lists |
+| **Alert boxes** | `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` are drawn as coloured boxes, as on GitHub |
 | **Safe saves** | Huddle keeps your encoding and line endings, and asks what to do if the file changed on disk |
 | **Other files** | Images preview, a PDF offers **Open in default app**, and other text is read-only |
 

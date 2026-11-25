@@ -66,7 +66,7 @@ save a profile.
 
 A Theme is a JSON skin of palette, tokens and structural traits, so adding one means editing data. The picker lists
 Light Themes and Dark Themes separately. Nordic Light and Cobalt Dark apply until you choose others, and your own
-choice always wins. Older saved Theme choices map to Lumen.
+choice always wins. A saved Cobalt Soft choice becomes Cobalt and keeps its accent; other older Theme choices map to Lumen.
 
 ### The Welcome page switch
 

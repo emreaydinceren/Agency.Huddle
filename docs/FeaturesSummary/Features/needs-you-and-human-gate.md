@@ -198,6 +198,8 @@ move it instead.
 If anyone changes the Task after you accept it, the card says "Changed since you accepted it." and the Task
 returns to the list for a new decision. Your reasons also reach the next retrospective.
 
+A Task that lists no Proof says "No Proof is needed." An accepted Task that leaves **Needs you** and comes back needs a new Accept.
+
 If the Proof is incomplete, **Accept** is locked, and you can still **Request changes** or use **Ask {name}**.
 Save any Task edits before deciding.
 

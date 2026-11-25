@@ -76,6 +76,9 @@ Task, or the Task is reassigned. A notice only tells you something, such as a Jo
 dismiss it, from the bell or with **Dismiss** on its card. Dismissing an ask hides it from the bell, but it keeps
 waiting in **Needs you** until it is settled. A gated Task you move to **Needs you** is posted as an ask.
 
+When you decide a Task on its card in the **Feed** tab, the card stays where it is, dimmed, until the list loads
+again. After **Accept** it says what your Accept did. The counts drop at once.
+
 ### Reading a Feed card
 
 A card shows who did what, a chip for the Task, Room or document it's about, the Team, and for a Notification a pill
