@@ -35,10 +35,11 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 **Pass if — all of these**
 
 - At step 2 a Tab titled **Welcome** is open and active and its page shows the heading **Welcome**, though no profile is saved.
-- At step 2 opening any other address, such as `/rooms`, still lands on Settings › Profile until a profile is saved.
+- At step 2 opening any other page in a new browser tab, such as `/tasks`, still lands on Settings › Profile until a profile is saved.
 - At step 4 a Tab titled **Welcome** is open and active.
 - At step 4 after closing it, moving between pages does not open it again until the app or the browser page is started again.
 - Starting the browser on a link to a Room (for example `http://localhost:5100/rooms/<id>`) with a saved profile shows that Room, active, with **Welcome** open beside it and the Room's Tab not lost.
+- Starting a private window on the root address with a saved profile and at least one active Room shows that Room, active, with **Welcome** open beside it.
 - Pressing an item's button on the Welcome page leaves the **Welcome** Tab open beside the page it opened.
 
 ### WELCOME-02 — Unticking the switch is saved at once and stops it opening

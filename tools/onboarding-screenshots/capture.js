@@ -160,6 +160,27 @@ async function applyTheme(browser, dataDir, theme) {
   }
 }
 
+/**
+ * Switches a lane's "Show welcome page on startup" off and waits until a fresh browser opens without it. With it on, the
+ * cleared Tabs of every shot bring the Welcome Tab back: on a first run it takes the picture's place, and elsewhere it adds a Tab.
+ */
+async function hideWelcome(browser, dataDir) {
+  fs.writeFileSync(path.join(dataDir, 'welcome.json'), JSON.stringify({ showOnStartup: false }) + '\n');
+  let shown = true;
+  for (let i = 0; i < 20 && shown; i++) {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    const page = await context.newPage();
+    await page.goto(laneUrl(dataDir) + '/settings/profile');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+    shown = (await page.getByRole('tab', { name: 'Welcome' }).count()) > 0;
+    await context.close();
+  }
+  if (shown) {
+    throw new Error(`The Welcome page still opens on ${laneUrl(dataDir)}.`);
+  }
+}
+
 /** Captures every picture of one lane in one Theme. */
 async function captureLane(browser, lane, dataDir, theme) {
   const base = laneUrl(dataDir);
@@ -187,20 +208,23 @@ async function captureLane(browser, lane, dataDir, theme) {
   await context.close();
 }
 
-/** Captures every picture in both Themes, then puts each lane's appearance.json back. */
+/** Captures every picture in both Themes, then puts each lane's appearance.json and welcome.json back. */
 async function main() {
   if (!BLANK || !TEAM) {
     throw new Error('Usage: node capture.js <blankDataDir> <teamDataDir> [outDir]');
   }
   fs.mkdirSync(OUT, { recursive: true });
   const lanes = [['blank', BLANK], ['team', TEAM]];
-  const saved = lanes.map(([, dir]) => {
-    const file = path.join(dir, 'appearance.json');
+  const saved = lanes.flatMap(([, dir]) => ['appearance.json', 'welcome.json'].map((name) => {
+    const file = path.join(dir, name);
     return [file, fs.existsSync(file) ? fs.readFileSync(file) : null];
-  });
+  }));
   // Headless Chromium hides scrollbars; keep them, so a picture shows what a real browser shows.
   const browser = await chromium.launch({ executablePath: chromiumPath(), ignoreDefaultArgs: ['--hide-scrollbars'] });
   try {
+    for (const [, dir] of lanes) {
+      await hideWelcome(browser, dir);
+    }
     for (const theme of THEMES) {
       for (const [lane, dir] of lanes) {
         await applyTheme(browser, dir, theme);

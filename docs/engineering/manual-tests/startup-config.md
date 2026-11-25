@@ -50,7 +50,7 @@ standing conventions. This area adds:
 - The console prints `Hosting environment: Development`.
 - The page renders as TWO columns: a narrow sidebar on the left and a wide main column on the right.
 - The sidebar contains, in this order: a button labelled exactly `New room`, a room list that shows the title `No rooms yet` with the line `Start an agent to create one.` under it, and, last, an icon-only Settings link (a cog with the accessible name `Settings`, tooltip `Settings`). Other entries (Teams, Tasks, Library, Archived) may sit between them; their order and content are not judged here. There is no `Agents` link.
-- On a data folder with no `profile.json` (a fresh install), the address bar reads `/settings/profile` and the main column shows the Settings **Profile** tab with its welcome line - the first-run redirect STARTUPCONFIG-35 covers. Where `profile.json` already exists, the main column shows the same empty state as the sidebar, `No rooms yet. Start an agent to create one.`, and no Room.
+- The address bar reads `/welcome` and the main column shows the **Welcome** page, with or without a saved profile (STARTUPCONFIG-35 covers the first run). Two things change that and are not a failure: `showOnStartup` `false` in `welcome.json`, and Tabs the browser kept from an earlier run.
 
 **Fail if — any of these**
 
@@ -1205,40 +1205,45 @@ A Human Message is documented to clear THIS specific condition and nothing else.
 
 Back to [the manual test script](../manual-tests.md).
 
-### STARTUPCONFIG-35 — A blank system opens on Settings > Profile until you save a profile
+### STARTUPCONFIG-35 — A blank system opens on Welcome and sends other pages to your profile until you save one
 
 **Free** · about 5 min
 
-*Proves the first thing a new user sees is their own profile, that the redirect never traps them, and that it stops once a profile is saved.*
+*Proves a new user is shown the Welcome page first, that every other page then leads to their own profile until they save it, that the redirect never traps them, and that it stops once a profile is saved. WELCOME-01 covers the Welcome Tab itself.*
 
 **Before you start**
 
-- The app is stopped. Delete `src\Huddle.App\App_Data\profile.json` if it exists (`Remove-Item src\Huddle.App\App_Data\profile.json -ErrorAction SilentlyContinue`).
+- The app is stopped. Delete `src\Huddle.App\App_Data\profile.json` and `src\Huddle.App\App_Data\welcome.json` if they exist (`Remove-Item src\Huddle.App\App_Data\profile.json, src\Huddle.App\App_Data\welcome.json -ErrorAction SilentlyContinue`).
+- A new private browser window is open. An ordinary one may hold Tabs from an earlier run, and a Welcome Tab kept there is not opened again.
 
 **Steps**
 
-1. Launch with [`P-LAUNCH-FREE`](common.md#p-launch-free) and open http://localhost:5100.
+1. Launch with [`P-LAUNCH-FREE`](common.md#p-launch-free) and open http://localhost:5100 in the private window.
 2. Read the address bar and the main column.
-3. Click **Library** in the Activity bar.
-4. Open http://localhost:5100 again in a new browser tab.
-5. In that tab, click the avatar on the profile card, choose **A short label**, type `ME` and press **Save** in the dialog.
-6. Press **Save** under the fields without changing anything.
-7. Open http://localhost:5100 in another new tab.
+3. Press **Open your profile** beside **Set up your profile**, and read them again.
+4. Click **Feed** in the Activity bar.
+5. Open http://localhost:5100/tasks in a new browser tab of the same window.
+6. In that tab, click the avatar on the profile card, choose **A short label**, type `ME` and press **Save** in the dialog.
+7. Press **Save** under the fields without changing anything.
+8. Open http://localhost:5100/tasks in another new browser tab of the same window.
 
 **Pass if — all of these**
 
-- After step 2 the address bar reads `/settings/profile`, the **Profile** tab is selected and a welcome line starts `Welcome. Start by telling your Agents who you are`.
-- Step 3 opens **Library** and stays there - the redirect does not trap you.
-- After step 5 the card's avatar reads `ME`.
-- After step 6 the welcome line is gone and `profile.json` exists under `src\Huddle.App\App_Data`.
-- Step 7 opens the app's normal landing page, not `/settings/profile`.
+- After step 2 the address bar reads `/welcome`, a Tab titled **Welcome** is active and the page shows the heading **Welcome**.
+- After step 3 the address bar reads `/settings/profile`, the **Profile** tab is selected, a welcome line starts `Welcome. Start with your profile`, and the **Welcome** Tab is still open.
+- Step 4 opens the **Feed** and stays there - the redirect does not trap you.
+- Step 5 lands on `/settings/profile`, not on Tasks.
+- After step 6 the card's avatar reads `ME`, and `profile.json` does not exist yet under `src\Huddle.App\App_Data`: saving an avatar is not saving a profile.
+- After step 7 the welcome line is gone and `profile.json` exists under `src\Huddle.App\App_Data`.
+- Step 8 stays on `/tasks` and shows the Tasks page.
 
 **Fail if — any of these**
 
-- Step 2 shows the Rooms page -> the first-run redirect did not run.
-- Step 3 bounces back to `/settings/profile` -> the redirect is trapping navigation.
-- Step 7 still lands on `/settings/profile` -> saving did not create `profile.json`, or the store did not see it.
+- Step 2 shows the Rooms page or Settings -> the Welcome Tab did not take the first run.
+- Step 4 bounces back to `/settings/profile` -> the redirect is trapping navigation.
+- Step 5 shows Tasks -> the first-run redirect did not run.
+- Step 8 still lands on `/settings/profile` -> saving did not create `profile.json`, or the store did not see it.
 
 **Inconclusive if**
 
-The browser was already open on another page of the app when you launched: a running circuit keeps its page, and only a fresh page load checks for a profile. Open a new tab and repeat step 2.
+Step 2 lands on `/settings/profile` with a **Welcome** Tab already open, or with none: the browser restored Tabs from an earlier run, or `welcome.json` holds `showOnStartup` `false`. Delete that file, open a new private window and repeat from step 1.

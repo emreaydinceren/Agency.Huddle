@@ -289,7 +289,7 @@ Startup, configuration and first-run state — [area file](startup-config.md)
 | [STARTUPCONFIG-32](startup-config.md#startupconfig-32--team__acp__tracewiretrue-dumps-the-tool-servers-bearer-token-to-the-console) |  | Active |  |  |
 | [STARTUPCONFIG-33](startup-config.md#startupconfig-33--a-spent-per-persona-token-budget-reads-as-degraded-on-the-agent-tile-and-in-the-room-banner) | 💰 | Active |  |  |
 | [STARTUPCONFIG-34](startup-config.md#startupconfig-34--a-human-message-clears-a-token-budget-degraded-state-and-lets-the-persona-work-again) | 💰 | Active |  |  |
-| [STARTUPCONFIG-35](startup-config.md#startupconfig-35--a-blank-system-opens-on-settings--profile-until-you-save-a-profile) |  | Active |  |  |
+| [STARTUPCONFIG-35](startup-config.md#startupconfig-35--a-blank-system-opens-on-welcome-and-sends-other-pages-to-your-profile-until-you-save-one) |  | Active |  |  |
 
 ## room-messaging
 
@@ -1204,7 +1204,7 @@ Second Brain from zero: three Teams hired by hand, documents ingested into memor
 
 | Test | 💰 | Status | Issue | Notes |
 | --- | --- | --- | --- | --- |
-| [ZERO-01](second-brain-zero.md#zero-01--an-empty-folder-starts-on-the-profile-page) |  | Pass |  | run 2026-11-05, see the Run log |
+| [ZERO-01](second-brain-zero.md#zero-01--an-empty-folder-starts-on-the-welcome-page) |  | Pass |  | run 2026-11-05, see the Run log |
 | [ZERO-02](second-brain-zero.md#zero-02--the-chief-of-staff-greets-a-new-human) | 💰 | Pass |  | run 2026-11-05, see the Run log |
 | [ZERO-03](second-brain-zero.md#zero-03--hire-the-family-team) | 💰 | Pass |  | run 2026-11-05, see the Run log |
 | [ZERO-04](second-brain-zero.md#zero-04--the-manager-starts-with-its-process-and-second-brain-skills) | 💰 | Pass |  | run 2026-11-05, see the Run log |

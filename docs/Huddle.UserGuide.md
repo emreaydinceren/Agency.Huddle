@@ -85,9 +85,8 @@ claude auth login
 to paste into an AI assistant that can run commands on your computer, such as Claude Code,
 Claude Cowork, Codex or GitHub Copilot. The assistant asks you a few questions, opens Huddle in
 a browser, fills in your profile and your first Team with your answers, and shows you around;
-you press the buttons that save or spend. It never types your passwords and tells you what a
-click costs before you press it. The script it follows is `app/onboarding/START.md` in the
-install folder.
+you press the buttons that save, hire or send. It never types your passwords. The script it follows
+is `app/onboarding/START.md` in the install folder.
 
 **Starting it later.** On Windows use the Start menu entry `Agency Huddle`, or type `huddle`
 in a new PowerShell window. On macOS open `Agency Huddle` from your Applications folder in your
@@ -188,7 +187,7 @@ Every page has its own address, so you can bookmark it:
 | `/tasks/item/{TaskId}` | One Task, opened over your last View, for example `/tasks/item/BUSI-0001` |
 | `/tasks/item/{TaskId}/edit` | One Task in edit mode, in a Tab of its own, for example `/tasks/item/BUSI-0001/edit` |
 | `/library?scopeRoot=teams&scopePath=` | The Library, scoped to a root |
-| `/settings/{tab}` | Settings: Profile, Prompts, Helpers, Spending, Appearance, Skills, Team types, Library, Sessions, Remote access. A blank system opens on `/settings/profile` until you save a profile |
+| `/settings/{tab}` | Settings: Profile, Prompts, Helpers, Spending, Appearance, Skills, Team types, Library, Sessions, Remote access. A blank system opens on the Welcome page, and sends every other address to `/settings/profile` until you save a profile |
 
 </details>
 

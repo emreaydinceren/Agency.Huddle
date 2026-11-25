@@ -1,7 +1,8 @@
 @*
     The Settings page's Profile tab: who the Human is. A live ProfileCard shows the Human the way
-    Agents and the avatar popover see them, and the fields under it edit the Name, Alias, Title
-    and Description stored in profile.json (HumanProfileStore).
+    the avatar popover does, and the fields under it edit the Name, Alias, Title and Description
+    stored in profile.json (HumanProfileStore). An Agent receives only the Name and the Alias: the
+    Title, the Description and the avatar are for people, so no text here may say Agents read them.
 
     The avatar on the card is a "Change avatar" button that opens AvatarEditorDialog, the same editor
     an Agent card opens. The dialog is not deferred: its Save writes avatars.json at once under the
@@ -29,8 +30,8 @@
 @if (!this.Profiles.IsSaved)
 {
     <Notice Severity="NoticeLevel.Info" Class="profile-welcome">
-        Welcome. Start by telling your Agents who you are: your Name, an optional Alias they can
-        @@mention you by, and your title. Click the avatar to give yourself a face.
+        Welcome. Start with your profile: the Name your Agents know you by, an optional Alias they can
+        @@mention you by, and your Title. Click the avatar to give yourself a face.
     </Notice>
 }
 

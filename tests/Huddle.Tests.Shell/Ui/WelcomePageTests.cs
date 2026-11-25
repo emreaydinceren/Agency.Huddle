@@ -91,7 +91,7 @@ public sealed class WelcomePageTests
         Assert.Equal(
             "Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.",
             cut.Find(".welcome-onboarding-words").TextContent.Trim());
-        Assert.Equal("Your Agents run on your own Claude account and cost money. The assistant tells you what a click costs before you press it.", cut.Find(".welcome-onboarding-cost").TextContent.Trim());
+        Assert.DoesNotContain("cost", cut.Find(".welcome-assistant").TextContent, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("Huddle sends this nowhere. It goes to your clipboard only.", cut.Find(".welcome-onboarding-nowhere").TextContent.Trim());
     }
 

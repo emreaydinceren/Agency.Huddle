@@ -1,5 +1,5 @@
 // Captures the product tour's screenshots in tour/screens/ from a running seeded app.
-// Usage: node capture.js [baseUrl] [outDir]. See README.md in this folder.
+// Usage: node capture.js [baseUrl] [outDir] [seedRoot]. See README.md in this folder.
 'use strict';
 
 const path = require('path');
@@ -10,6 +10,8 @@ const { chromium } = require('playwright-core');
 const BASE = process.argv[2] || 'http://localhost:5311';
 const OUT = process.argv[3] || path.resolve(__dirname, '../../tour/screens');
 const SEED = process.argv[4] || 'C:\\seeds\\tour';
+const APPEARANCE = path.join(SEED, 'data', 'appearance.json');
+const WELCOME = path.join(SEED, 'data', 'welcome.json');
 const VIEWPORT = { width: 1440, height: 900 };
 
 /** A Team Room's id, read from the seed's manifest: ids are minted on each seed run. */
@@ -112,7 +114,7 @@ const THEMES = [
 
 /** Writes the Theme into the lane's appearance.json and waits until a fresh page renders it. */
 async function applyTheme(browser, theme) {
-  fs.writeFileSync(path.join(SEED, 'data', 'appearance.json'), JSON.stringify({ theme: theme.id }) + '\n');
+  fs.writeFileSync(APPEARANCE, JSON.stringify({ theme: theme.id }) + '\n');
   const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await context.newPage();
   let marker = null;
@@ -129,22 +131,45 @@ async function applyTheme(browser, theme) {
   }
 }
 
-/** Captures every picture in SHOTS in every Theme, then puts the lane's appearance.json back. */
+/**
+ * Switches the seed's "Show welcome page on startup" off and waits until a fresh browser opens without it. With it on, the
+ * cleared Tabs of every shot bring a Welcome Tab back beside the page.
+ */
+async function hideWelcome(browser) {
+  fs.writeFileSync(WELCOME, JSON.stringify({ showOnStartup: false }) + '\n');
+  let shown = true;
+  for (let i = 0; i < 20 && shown; i++) {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    const page = await context.newPage();
+    await page.goto(BASE + '/feed');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+    shown = (await page.getByRole('tab', { name: 'Welcome' }).count()) > 0;
+    await context.close();
+  }
+  if (shown) {
+    throw new Error(`The Welcome page still opens on ${BASE}. Is ${SEED} the seed that app runs on?`);
+  }
+}
+
+/** Captures every picture in SHOTS in every Theme, then puts the lane's appearance.json and welcome.json back. */
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const appearance = path.join(SEED, 'data', 'appearance.json');
-  const original = fs.existsSync(appearance) ? fs.readFileSync(appearance) : null;
+  const saved = [APPEARANCE, WELCOME].map((file) => [file, fs.existsSync(file) ? fs.readFileSync(file) : null]);
   const browser = await chromium.launch({ executablePath: chromiumPath() });
   try {
+    await hideWelcome(browser);
     for (const theme of THEMES) {
       await applyTheme(browser, theme);
       await captureAll(browser, theme);
     }
   } finally {
-    if (original) {
-      fs.writeFileSync(appearance, original);
-    } else {
-      fs.rmSync(appearance, { force: true });
+    for (const [file, original] of saved) {
+      if (original) {
+        fs.writeFileSync(file, original);
+      } else {
+        fs.rmSync(file, { force: true });
+      }
     }
     await browser.close();
   }

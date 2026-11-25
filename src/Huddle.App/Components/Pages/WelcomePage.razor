@@ -44,7 +44,6 @@
                             <pre class="welcome-onboarding-prompt" aria-label="The prompt to paste">@prompt</pre>
                             <ActionButton Role="ButtonRole.Primary" StartIcon="@Icons.Material.Outlined.ContentCopy" Class="welcome-onboarding-copy" OnClick="this.CopyPromptAsync">Copy prompt</ActionButton>
                             <MudText Typo="Typo.body2" Class="welcome-item-text mt-2 welcome-onboarding-words">Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.</MudText>
-                            <MudText Typo="Typo.body2" Class="welcome-item-text mt-1 welcome-onboarding-cost">Your Agents run on your own Claude account and cost money. The assistant tells you what a click costs before you press it.</MudText>
                             <MudText Typo="Typo.caption" Class="welcome-item-text mt-1 d-block welcome-onboarding-nowhere">Huddle sends this nowhere. It goes to your clipboard only.</MudText>
                         </WelcomeItem>
                     </section>
@@ -61,7 +60,7 @@
 
                 <section class="welcome-group welcome-start">
                     <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Get started</MudText>
-                    <WelcomeItem Id="@WelcomeItemIds.Profile" Title="Set up your profile" Text="Tell your Agents who you are: your name, your avatar and how to address you."
+                    <WelcomeItem Id="@WelcomeItemIds.Profile" Title="Set up your profile" Text="The name your Agents call you by, and the avatar you appear with."
                                  Done="@this.Store.IsDone(WelcomeItemIds.Profile)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Profile, on))"
                                  ActionLabel="Open your profile" ActionIcon="@Icons.Material.Outlined.Person" OnAction="this.OpenProfile" />
                     <WelcomeItem Id="@WelcomeItemIds.Team" Title="Hire your first Team" Text="Pick a Team type and hire the Agents who will do the work with you."

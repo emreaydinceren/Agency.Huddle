@@ -20,6 +20,8 @@ user name (the default, `C:\seeds\tour`), and look at every one before committin
    `http://localhost:5311`, `tour/screens/` and `C:\seeds\tour`.
 
 The script switches the Theme by writing the seed's `data/appearance.json`, waits until the page
-renders it, and puts the file back when it is done. It reads each Team Room's id from the seed's
+renders it, and puts the file back when it is done. It also turns **Show welcome page on startup**
+off in the seed's `data/welcome.json` and puts that file back, because the Welcome Tab would
+otherwise open beside the page in every picture. It reads each Team Room's id from the seed's
 `manifest.md`, because ids are minted on every seed run. It finds Chromium the same way as
 `tools/guide-screenshots/capture.js`.

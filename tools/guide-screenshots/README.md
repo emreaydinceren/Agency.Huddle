@@ -34,10 +34,12 @@ free mock adapter: `run.ps1 -Seed` alone starts real, paid Agents.
    Room that is waiting; a waiting Task no longer draws it.
 2. Install `playwright-core` anywhere outside the repo, for example
    `npm i playwright-core` in a scratch folder, and point `NODE_PATH` at its `node_modules`.
-3. Run `node tools/guide-screenshots/capture.js [baseUrl] [outDir]`. The defaults are
-   `http://localhost:1111` and `docs/images/user-guide/`.
+3. Run `node tools/guide-screenshots/capture.js [baseUrl] [outDir] [seedRoot]`. The defaults are
+   `http://localhost:1111`, `docs/images/user-guide/` and `C:\seeds\huddle\guide-shots`.
 
 The script uses the newest Chromium under `%LOCALAPPDATA%\ms-playwright`
 (`npx playwright install chromium` puts one there), or the `chrome.exe` named by the
 `CHROMIUM` environment variable. It clears the browser's saved tabs before each shot, so
-it does not depend on what you had open.
+it does not depend on what you had open. It also turns **Show welcome page on startup** off in the
+seed's `data/welcome.json` and puts that file back when it is done, because the Welcome Tab would
+otherwise open beside the page.

@@ -1,5 +1,5 @@
 // Captures the annotated screenshots in docs/images/user-guide/ from a running seeded app.
-// Usage: node capture.js [baseUrl] [outDir]. See README.md in this folder.
+// Usage: node capture.js [baseUrl] [outDir] [seedRoot]. See README.md in this folder.
 'use strict';
 
 const path = require('path');
@@ -9,6 +9,8 @@ const { chromium } = require('playwright-core');
 
 const BASE = process.argv[2] || 'http://localhost:1111';
 const OUT = process.argv[3] || path.resolve(__dirname, '../../docs/images/user-guide');
+const SEED = process.argv[4] || 'C:\\seeds\\huddle\\guide-shots';
+const WELCOME = path.join(SEED, 'data', 'welcome.json');
 const VIEWPORT = { width: 1440, height: 900 };
 const SCALE = 2;
 const CALLOUT = '#d6336c';
@@ -124,10 +126,47 @@ async function shot(app, annotator, file, clip, pad, callouts) {
   await annotate(annotator, raw, clip, padding, marks, file);
 }
 
-/** Captures the six User Guide screenshots. */
+/**
+ * Switches the seed's "Show welcome page on startup" off and waits until a fresh browser opens without it. With it on, the
+ * cleared Tabs of every shot bring a Welcome Tab back beside the page.
+ */
+async function hideWelcome(browser) {
+  fs.writeFileSync(WELCOME, JSON.stringify({ showOnStartup: false }) + '\n');
+  let shown = true;
+  for (let i = 0; i < 20 && shown; i++) {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    const page = await context.newPage();
+    await page.goto(BASE + '/feed');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+    shown = (await page.getByRole('tab', { name: 'Welcome' }).count()) > 0;
+    await context.close();
+  }
+  if (shown) {
+    throw new Error(`The Welcome page still opens on ${BASE}. Is ${SEED} the seed that app runs on?`);
+  }
+}
+
+/** Captures the six User Guide screenshots, then puts the seed's welcome.json back. */
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
+  const original = fs.existsSync(WELCOME) ? fs.readFileSync(WELCOME) : null;
   const browser = await chromium.launch({ executablePath: chromiumPath() });
+  try {
+    await hideWelcome(browser);
+    await captureAll(browser);
+  } finally {
+    if (original) {
+      fs.writeFileSync(WELCOME, original);
+    } else {
+      fs.rmSync(WELCOME, { force: true });
+    }
+    await browser.close();
+  }
+}
+
+/** Captures the six User Guide screenshots. */
+async function captureAll(browser) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE, colorScheme: 'light' });
   const annotator = await context.newPage();
   const nav = (page, name) => page.locator('.mud-navmenu').getByText(name, { exact: true }).first();
@@ -255,8 +294,6 @@ async function main() {
     { n: 7, target: page.getByText('Manager + 7 roles').first(), at: 'bottom', by: 'bottom' },
   ]);
   await page.close();
-
-  await browser.close();
 }
 
 main().catch((e) => {

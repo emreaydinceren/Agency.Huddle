@@ -601,9 +601,9 @@ File: [`docs/engineering/manual-tests/startup-config.md`](startup-config.md#star
 | --- | --- | --- | --- | --- |
 | 2026-09-14 | Pass *(earlier script)* | `e7863e44` |  | Continued from 33 without restarting. The strip was still showing. `Hello again @tester` drew a reply from the Degraded Persona - `Let's get started on those tests! @tester2` - the `member-health-alert` strip disappeared, and the /agents tile returned to `Online` with a green dot rgb(63,191,90) and no tooltip. Room and tile agreed at every step. The ping-pong then hit the OTHER cap, `Agents have sent 4 replies since you last spoke, and are paused.` - Team__AgentMessageBudget doing its job, not this test's concern. Cleanup done: app stopped, both Personas deleted, Teams empty, no Team__ variables left, 0 adapters. |
 
-### STARTUPCONFIG-35 — A blank system opens on Settings > Profile until you save a profile
+### STARTUPCONFIG-35 — A blank system opens on Welcome and sends other pages to your profile until you save one
 
-File: [`docs/engineering/manual-tests/startup-config.md`](startup-config.md#startupconfig-35--a-blank-system-opens-on-settings--profile-until-you-save-a-profile)
+File: [`docs/engineering/manual-tests/startup-config.md`](startup-config.md#startupconfig-35--a-blank-system-opens-on-welcome-and-sends-other-pages-to-your-profile-until-you-save-one)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6227,9 +6227,9 @@ File: [`docs/engineering/manual-tests/second-brain.md`](second-brain.md#sb-10--a
 
 ## Second Brain from zero: three Teams hired by hand, documents ingested into memory, and a Development Team building an app
 
-### ZERO-01 — An empty folder starts on the Profile page
+### ZERO-01 — An empty folder starts on the Welcome page
 
-File: [`docs/engineering/manual-tests/second-brain-zero.md`](second-brain-zero.md#zero-01--an-empty-folder-starts-on-the-profile-page)
+File: [`docs/engineering/manual-tests/second-brain-zero.md`](second-brain-zero.md#zero-01--an-empty-folder-starts-on-the-welcome-page)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
