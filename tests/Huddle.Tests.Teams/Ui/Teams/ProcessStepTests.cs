@@ -150,7 +150,7 @@ public sealed class ProcessStepTests
         Assert.False(File.Exists(Path.Combine(dir.Path, TeamPaths.AgentsMdFileName)));
     }
 
-    /// <summary>The tab shows a gate switch per enabled gate and the NF-5 sentence beside checks-before-merge.</summary>
+    /// <summary>The tab shows a gate switch per enabled gate, the NF-5 sentence under checks-before-merge only, and one lead above them all.</summary>
     [Fact]
     public async Task Tab_TwoGates_ShowsSwitchesAndTheChecksSentence()
     {
@@ -162,8 +162,87 @@ public sealed class ProcessStepTests
         IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
 
         Assert.Equal(["qa-evidence-before-done", "checks-before-merge"], cut.FindAll("div.process-tab-gate").Select(static gate => gate.GetAttribute("data-gate")).ToList());
-        Assert.Equal(Nf5Sentence, cut.Find("div[data-gate='checks-before-merge'] .process-tab-gate-note").TextContent.Trim());
-        Assert.Empty(cut.FindAll("div[data-gate='qa-evidence-before-done'] .process-tab-gate-note"));
+        Assert.Equal(
+            "Looks at the latest recorded run of the Team's check command, such as its tests, when an Agent runs git merge or git push. A Team with no check command isn't held back. " + Nf5Sentence,
+            cut.Find("div[data-gate='checks-before-merge'] .process-tab-gate-note").TextContent.Trim());
+        Assert.DoesNotContain(Nf5Sentence, cut.Find("div[data-gate='qa-evidence-before-done'] .process-tab-gate-note").TextContent, StringComparison.Ordinal);
+        Assert.Equal(
+            "Huddle refuses a change that breaks one of these rules. You can still move a Task with Move anyway in its Task panel, unless the Task requires your acceptance. Agents can't do that. "
+            + "If you switch a rule off, it leaves this page. To bring it back, add it to the gates line of the Team's _team.md file.",
+            Assert.Single(cut.FindAll(".process-tab-gates-lead")).TextContent);
+    }
+
+    /// <summary>Each gate's switch carries that gate's own words: what it does, then what having it on and off means.</summary>
+    [Theory]
+    [InlineData(
+        "qa-evidence-before-done",
+        "Asks for proof that a Task was checked: Evidence from a member whose job includes verifying work, or a child Task tagged verify that is Done.",
+        "On: a Task can't move to Done until that proof is on it, which adds a step to each Task.",
+        "Off: a Task can be marked Done with no check on record.")]
+    [InlineData(
+        "checks-before-merge",
+        "Looks at the latest recorded run of the Team's check command, such as its tests, when an Agent runs git merge or git push. A Team with no check command isn't held back. " + Nf5Sentence,
+        "On: the merge or push is refused until that run has passed.",
+        "Off: an Agent can merge or push code without a passing check.")]
+    [InlineData(
+        "spec-approved-before-build",
+        "For a Task with a parent Task, asks for that parent, the spec, to be approved first. A Task with no parent isn't held back.",
+        "On: the Task can't move to In Progress until the spec is approved.",
+        "Off: Agents can start building before the spec is approved, and that work may have to be redone.")]
+    [InlineData(
+        "failing-test-before-fix",
+        "For a bug Task, asks for Evidence of a test that failed first and passed later.",
+        "On: the bug can't move to Needs You or Done without that test, so there is proof the fix works.",
+        "Off: a bug can be called fixed with no test to prove it.")]
+    [InlineData(
+        "blockers-done-before-start",
+        "A Task can name other Tasks that must be finished before it, called its blockers. Finished means Done, Cancelled, Duplicate or Rejected. A blocker waiting for you in Needs You isn't finished yet.",
+        "On: a Task can't move to In Progress, Needs You or Done until all its blockers are finished, so one stuck Task can hold up others. Only you or the Team's manager can remove a blocker.",
+        "Off: an Agent can start or finish a Task before the work it depends on is ready, and any Agent can remove a blocker.")]
+    [InlineData(
+        "one-in-progress-per-assignee",
+        "Lets each Agent, and you, have only one Task In Progress at a time, counting Tasks in every Team. It limits people, not Projects: two Agents can still work on the same Project at once.",
+        "On: to start another Task, an Agent first finishes its current one, hands it to you in Needs You, or puts it back. In Progress then shows what each Agent is working on now.",
+        "Off: an Agent can start several of this Team's Tasks at once, and may leave some half done.")]
+    public async Task Tab_Gate_SaysWhatItDoesAndWhatOnAndOffMean(string id, string what, string on, string off)
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        ArrangeTwoGates(ctx, dir);
+        Assert.True(ProcessDocument.TryParseGate(id, out GateId only));
+        DiskTeamFolders folders = Assert.IsType<DiskTeamFolders>(ctx.Services.GetRequiredService<ITeamFolders>());
+        TeamFile file = Assert.IsType<TeamFile>(folders.File);
+        folders.File = file with { Process = file.Process with { Gates = [only] } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        IElement gate = Assert.Single(cut.FindAll("div.process-tab-gate"));
+        Assert.Equal(what, gate.QuerySelector(".setting-switch-helper")?.TextContent.Trim());
+        Assert.Equal([on, off], gate.QuerySelectorAll(".setting-switch-effect").Select(static line => line.TextContent.Trim()));
+    }
+
+    /// <summary>No gate the tab draws a switch for is left without its words, a gate added later included.</summary>
+    [Fact]
+    public async Task Tab_EveryGate_HasWords()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        ArrangeTwoGates(ctx, dir);
+        DiskTeamFolders folders = Assert.IsType<DiskTeamFolders>(ctx.Services.GetRequiredService<ITeamFolders>());
+        TeamFile file = Assert.IsType<TeamFile>(folders.File);
+        folders.File = file with { Process = file.Process with { Gates = [.. Enum.GetValues<GateId>().Where(static gate => ProcessDocument.TryParseGate(ProcessDocument.ToId(gate), out _))] } };
+
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        IReadOnlyList<IElement> gates = cut.FindAll("div.process-tab-gate");
+        Assert.Equal(6, gates.Count);
+        Assert.All(gates, static gate =>
+        {
+            Assert.NotEmpty(Assert.Single(gate.QuerySelectorAll(".setting-switch-helper")).TextContent.Trim());
+            Assert.Equal(["On:", "Off:"], gate.QuerySelectorAll(".setting-switch-effect b").Select(static lead => lead.TextContent));
+        });
     }
 
     /// <summary>The tab renders the document body as Markdown.</summary>

@@ -570,7 +570,9 @@
     max-width: 640px;
 }
 
-.process-tab-level {
+.process-tab-level,
+.process-tab-one-in-progress,
+.process-tab-gates {
     margin-bottom: 24px;
 }
 

@@ -37,26 +37,32 @@
     }
     else
     {
-        <ActionButton Role="ButtonRole.Secondary" OnClick="this.Edit" Class="process-tab-edit">Edit</ActionButton>
         @if (this.error is not null)
         {
             <Notice Severity="NoticeLevel.Error" Class="process-tab-error">@this.error</Notice>
         }
         @if (this.gates.Any(static gate => gate != GateId.AcceptBeforeMerge))
         {
-            <MudStack Spacing="1" Class="my-2">
-                @foreach (GateId gate in this.gates.Where(static gate => gate != GateId.AcceptBeforeMerge))
-                {
-                    GateId current = gate;
-                    string id = ProcessDocument.ToId(current);
-                    string name = ProcessDocument.DisplayName(current);
-                    <div class="process-tab-gate" data-gate="@id">
-                        <SettingSwitch @key="@($"{id}:{this.version}")" Value="true" Label="@name" ValueChanged="@(on => this.OnGateChanged(current, on))"
-                                       Helper="@(current == GateId.ChecksBeforeMerge ? ChecksBeforeMergeNote : null)" LineHookClass="process-tab-gate-note" />
-                    </div>
-                }
-            </MudStack>
+            <section class="process-tab-gates" aria-label="Rules Huddle enforces">
+                <div class="group-label">Rules Huddle enforces</div>
+                <MudText Typo="Typo.caption" Class="d-block process-tab-gate-note process-tab-gates-lead">@ProcessTabCopy.GatesLead</MudText>
+                <MudStack Spacing="4" Class="my-2">
+                    @foreach (GateId gate in this.gates.Where(static gate => gate != GateId.AcceptBeforeMerge))
+                    {
+                        GateId current = gate;
+                        string id = ProcessDocument.ToId(current);
+                        string name = ProcessDocument.DisplayName(current);
+                        <div class="process-tab-gate" data-gate="@id">
+                            <SettingSwitch @key="@($"{id}:{this.version}")" Value="true" Label="@name" ValueChanged="@(on => this.OnGateChanged(current, on))"
+                                           Helper="@ProcessTabCopy.What(current)" WhenOn="@ProcessTabCopy.WhenOn(current)" WhenOff="@ProcessTabCopy.WhenOff(current)"
+                                           LineHookClass="process-tab-gate-note" />
+                        </div>
+                    }
+                </MudStack>
+            </section>
         }
+        @* Edit opens AGENTS.md, so it sits with the document and not among the switches. *@
+        <ActionButton Role="ButtonRole.Secondary" OnClick="this.Edit" Class="process-tab-edit">Edit</ActionButton>
         @if (this.text is not null)
         {
             <MarkdownView Class="process-tab-document" LibraryStyle="true" Markdown="@PersonaFrontmatter.Parse(this.text).Body" />
@@ -66,8 +72,6 @@
 
 @code {
     private const string SaveFailed = "Team settings could not be saved.";
-
-    private const string ChecksBeforeMergeNote = "Checks before merge only works in work modes where the adapter asks before running shell commands.";
 
     private string? text;
     private IReadOnlyList<GateId> gates = [];

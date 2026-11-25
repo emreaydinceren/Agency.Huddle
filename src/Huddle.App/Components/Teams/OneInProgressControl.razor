@@ -20,7 +20,7 @@
     else
     {
         <SettingSwitch Value="@(this.team == RuleSetting.On)" ValueChanged="this.OnTeamChanged" Label="One Task at a time in each Project"
-                       Helper="Each Project of this Team then has at most one Task In Progress. A Project can override it." LineHookClass="one-in-progress-hint" />
+                       Helper="@ProcessTabCopy.OneInProgressWhat" WhenOn="@ProcessTabCopy.OneInProgressOn" WhenOff="@ProcessTabCopy.OneInProgressOff" LineHookClass="one-in-progress-hint" />
     }
 
     @if (this.error is not null)
