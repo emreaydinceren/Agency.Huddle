@@ -848,6 +848,12 @@
     padding: 16px;
 }
 
+/* Focus moves to the page or the read view after a decision (a programmatic target, not a control), so it draws no ring. */
+.task-detail:focus-visible,
+.task-read-view:focus-visible {
+    outline: none;
+}
+
 /* A rounder corner than MudBlazor's own outlined-field default (--mud-default-borderradius, 8px in
    this theme) - closer to a native form field's look - scoped to the detail panel's own inputs so
    the rest of the app's buttons, cards and dialogs keep their existing radius. Repeats the ".mud-

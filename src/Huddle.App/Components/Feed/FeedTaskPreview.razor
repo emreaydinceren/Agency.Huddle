@@ -89,11 +89,11 @@
     }
     @if (this.Item.IsGated)
     {
-        @if (!this.HideGateSentence)
+        @if (!this.HideGateSentence && this.GateSentence is { } gateSentence)
         {
             <div class="feed-preview-footer">
                 <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" />
-                <span>@this.GateSentence</span>
+                <span>@gateSentence</span>
             </div>
         }
         @if (this.HelperLine is { } helperLine)
@@ -131,12 +131,25 @@
     /// </summary>
     private string? HelperLine => HelperGateNote.For(this.Item.ChangeLog, this.Item.IsGated, this.Helpers.All, !string.IsNullOrWhiteSpace(this.Item.Action));
 
-    private string GateSentence
+    /// <summary>
+    /// The sentence under a gated Task, in the tense of what happened: what the Human's Accept did, when there was one; nothing once the Task
+    /// is Done or closed; otherwise what Accepting would do.
+    /// </summary>
+    private string? GateSentence
     {
         get
         {
-            string progress = this.proof.IsComplete ? HumanGateCopy.AllProofIn : HumanGateCopy.ProofProgress(this.proof.MetCount, this.proof.Total);
-            return progress + " " + HumanGateCopy.AcceptSentence(this.Item.Assignee ?? HumanGateCopy.UnassignedAssignee, this.Item.Action);
+            if (HumanGateCopy.AcceptedResult(this.Item, this.Clock) is { } result)
+            {
+                return result;
+            }
+
+            if (this.Item.Status.IsTerminal() || this.Item.Location.Closed)
+            {
+                return null;
+            }
+
+            return HumanGateCopy.ProofFirstLine(this.proof) + " " + HumanGateCopy.AcceptSentence(this.Item.Assignee ?? HumanGateCopy.UnassignedAssignee, this.Item.Action);
         }
     }
 

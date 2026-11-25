@@ -60,7 +60,7 @@
 @inject IProofSource ProofSource
 @implements IDisposable
 
-<div class="task-detail">
+<div class="task-detail" tabindex="-1" @ref="this.root">
 @if (this.deleted)
 {
     <Notice Severity="NoticeLevel.Warning" Class="task-detail-deleted">This Task was deleted</Notice>
@@ -490,7 +490,7 @@ else if (this.loaded is { } task)
 
             @if (task.IsGated && task.Status == TaskState.NeedsYou)
             {
-                <TaskDecisionCard Task="@task" Proof="@this.proof" Blocked="@this.HasPending" OnReload="this.OnDecisionReload" />
+                <TaskDecisionCard Task="@task" Proof="@this.proof" Blocked="@this.HasPending" OnReload="this.OnDecisionReload" OnDecided="this.OnDecided" />
             }
         }
 
@@ -699,6 +699,8 @@ else if (this.loaded is { } task)
 
     private bool uploading;
     private bool disposed;
+    private bool focusAfterRender;
+    private ElementReference root;
     private CancellationTokenSource uploadCts = new();
 
     /// <summary>The most files one pick may hold; the per-edit cap is enforced by <see cref="OnFilesPickedAsync"/>, so a pick past it gets the spec's own text and not the file input's.</summary>
@@ -788,6 +790,12 @@ else if (this.loaded is { } task)
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         _ = firstRender;
+        if (this.focusAfterRender && !this.disposed)
+        {
+            this.focusAfterRender = false;
+            await BrowserCall.FocusAsync(this.root);
+        }
+
         bool wanted = !this.disposed && this.loaded is not null && !this.deleted && this.descriptionMode == DescriptionViewMode.Edit && this.descriptionEditor.Context is not null;
         if (wanted == (this.toolbarHandle is not null))
         {
@@ -1101,6 +1109,13 @@ else if (this.loaded is { } task)
     private void OnDecisionReload()
     {
         this.Refresh();
+    }
+
+    /// <summary>A decision was saved: the decision card is about to leave, so focus moves to the page itself once it has redrawn.</summary>
+    /// <param name="decision">The decision, which the focus does not depend on.</param>
+    private void OnDecided(TaskDecision decision)
+    {
+        this.focusAfterRender = true;
     }
 
     /// <summary>Resolves <see cref="loaded"/>'s Origin Room name, or leaves it <see langword="null"/> when there is none or it no longer exists (Spec §13.6).</summary>

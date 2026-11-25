@@ -14,6 +14,11 @@ date: 2026-10-19
 > Amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (built 2026-11-23): the decision card is drawn on a Feed card instead of the
 > `/needs-you` page. The gate and what Accept is bound to do not change.
 
+> Amended (2026-11-24): an acceptance counts after the latest logged move **into or out of** Needs You, and with
+> neither logged, any `accepted <hash>` entry counts. A Task can reach Needs You through a file edit that logged
+> only `edited outside Huddle`, and demanding a logged move in refused the Human's Accept with nowhere to go. A
+> move out still ends an earlier acceptance. The Timeline shows `accepted` without the hash.
+
 Agents do the work and the Human makes the calls. A Task that names an **Action** (something
 that leaves the Team or cannot easily be undone: sending, paying, signing, publishing, merging,
 deleting), or that the Human marked **Requires your acceptance**, is **Human-gated**. It cannot

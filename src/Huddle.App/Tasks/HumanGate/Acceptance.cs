@@ -7,6 +7,7 @@ internal static class Acceptance
     private const string OutsidePrefix = "edited outside Huddle: ";
     private const string StatusPrefix = "status: ";
     private const string IntoNeedsYou = " → Needs You";
+    private const string OutOfNeedsYou = "status: Needs You → ";
     private const string PartSeparator = "; ";
     private const int HashLength = 12;
 
@@ -25,7 +26,8 @@ internal static class Acceptance
     /// <param name="task">The Task.</param>
     /// <returns>
     /// <see cref="AcceptanceState.Valid"/> or <see cref="AcceptanceState.Stale"/> when the Task is in Needs You and its latest
-    /// <c>accepted</c> entry follows its latest move into Needs You; otherwise <see cref="AcceptanceState.None"/>.
+    /// <c>accepted</c> entry follows its latest logged move into or out of Needs You (any <c>accepted</c> entry when the log holds
+    /// neither) and no refused outside edit; otherwise <see cref="AcceptanceState.None"/>.
     /// </returns>
     public static AcceptanceInfo Of(TaskItem task)
     {
@@ -37,7 +39,7 @@ internal static class Acceptance
         }
 
         IReadOnlyList<ChangeLogEntry> log = task.ChangeLog;
-        int entered = -1;
+        int boundary = -1;
         int accepted = -1;
         int refused = -1;
         for (int index = 0; index < log.Count; index++)
@@ -47,9 +49,9 @@ internal static class Acceptance
                 refused = index;
             }
 
-            if (EntersNeedsYou(log[index].Summary))
+            if (MovesAcrossNeedsYou(log[index].Summary))
             {
-                entered = index;
+                boundary = index;
             }
 
             if (HashOf(log[index].Summary) is not null)
@@ -58,7 +60,9 @@ internal static class Acceptance
             }
         }
 
-        if (entered < 0 || accepted < entered || refused > accepted)
+        // No boundary at all (a file edited while Huddle was off logs only a bare entry) leaves an accepted entry counting: Accept must never
+        // refuse the entry it has itself just appended. A move out of Needs You voids an acceptance as a move in does (Spec §6.4).
+        if (accepted < 0 || accepted < boundary || refused > accepted)
         {
             return AcceptanceInfo.NoAcceptance;
         }
@@ -95,14 +99,26 @@ internal static class Acceptance
         return log[^2].At;
     }
 
-    /// <summary>True when a Change log summary records a move into Needs You.</summary>
+    /// <summary>
+    /// What the Human reads for a Change log summary: <c>accepted</c> for an <c>accepted &lt;hash&gt;</c> entry, whose hash is the file's
+    /// business and not the reader's, and the summary as it is for any other. The file, the log and the Agents' tools keep the hash.
+    /// </summary>
+    /// <param name="summary">The Change log summary.</param>
+    public static string Display(string summary)
+    {
+        ArgumentNullException.ThrowIfNull(summary);
+        return HashOf(summary) is null ? summary : AcceptedPrefix.TrimEnd();
+    }
+
+    /// <summary>True when a Change log summary records a move into or out of Needs You, also as a part of an outside edit's summary.</summary>
     /// <param name="summary">The summary.</param>
-    private static bool EntersNeedsYou(string summary)
+    private static bool MovesAcrossNeedsYou(string summary)
     {
         string text = summary.StartsWith(OutsidePrefix, StringComparison.Ordinal) ? summary[OutsidePrefix.Length..] : summary;
         foreach (string part in text.Split(PartSeparator))
         {
-            if (part.StartsWith(StatusPrefix, StringComparison.Ordinal) && part.Contains(IntoNeedsYou, StringComparison.Ordinal))
+            if (part.StartsWith(StatusPrefix, StringComparison.Ordinal)
+                && (part.Contains(IntoNeedsYou, StringComparison.Ordinal) || part.StartsWith(OutOfNeedsYou, StringComparison.Ordinal)))
             {
                 return true;
             }

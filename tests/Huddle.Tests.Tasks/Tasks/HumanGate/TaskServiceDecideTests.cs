@@ -93,6 +93,33 @@ public sealed class TaskServiceDecideTests
         Assert.Equal(accepted.ChangeLog.Count, harness.Store.Get(task.Id)?.ChangeLog.Count);
     }
 
+    /// <summary>
+    /// A gated Task in Needs You whose log holds only its creation and the bare "edited outside Huddle" entry (edited while Huddle was off) has no
+    /// logged move into Needs You. Accept still lands: it is accepted into Done with both entries written, and is not refused as waiting.
+    /// </summary>
+    [Fact]
+    public void Decide_AcceptOnTaskWithNoLoggedMoveIntoNeedsYou_IsAcceptedIntoDone()
+    {
+        using TaskToolHarness harness = Build();
+        TaskItem seeded = harness.SeedOnDisk(TestTasks.Make(
+            id: "PLAT-0042",
+            title: "Write the reply",
+            status: TaskState.NeedsYou,
+            assignee: "Nova",
+            changeLog:
+            [
+                TestTasks.Entry("2026-10-18T09:00:00Z", "Ada", "created"),
+                TestTasks.Entry("2026-10-18T10:00:00Z", "Emre", "edited outside Huddle"),
+            ]) with { HumanGate = true });
+
+        TaskResult result = harness.Service.Decide(seeded.Id, TaskDecision.Accept, null, seeded.Version, HumanOf(harness));
+
+        TaskResult.Saved saved = Assert.IsType<TaskResult.Saved>(result);
+        Assert.Equal(TaskState.Done, harness.Store.Get(seeded.Id)?.Status);
+        Assert.Equal("accepted " + HashOf(seeded), saved.Task.ChangeLog[^2].Summary);
+        Assert.Equal("status: Needs You → Done", saved.Task.ChangeLog[^1].Summary);
+    }
+
     /// <summary>Accept on a Task that is not in Needs You is refused.</summary>
     [Fact]
     public void Decide_AcceptOutsideNeedsYou_IsRefused()

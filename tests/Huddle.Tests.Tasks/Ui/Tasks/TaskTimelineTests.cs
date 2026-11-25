@@ -10,6 +10,7 @@ using Agency.Huddle.App.Components.Tasks;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Acp.Tools;
+using Agency.Huddle.Tests.Tasks;
 
 /// <summary>
 /// Pins the Task Timeline (<see cref="TaskTimeline"/>, T15g to T15i and the edit page's equivalents, Spec §7.7, ADR-0086) in both of its
@@ -92,6 +93,36 @@ public sealed class TaskTimelineTests
         Assert.Equal("Timeline (4)", cut.Find(".task-detail-history-heading").TextContent.Trim());
         Assert.Equal(["task-timeline-event", "task-timeline-comment", "task-timeline-evidence", "task-timeline-event"], Kinds(cut));
         Assert.Equal(["created", "priority: Medium → Urgent"], cut.FindAll(".task-timeline-event .task-detail-history-summary").Select(static summary => summary.TextContent.Trim()));
+    }
+
+    /// <summary>
+    /// An <c>accepted &lt;hash&gt;</c> entry reads "accepted" in the Timeline of both hosts: the hash stays in the file and the log, but the
+    /// Human is not shown it.
+    /// </summary>
+    /// <param name="editForm">Whether the edit form hosts the timeline (otherwise the read view).</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Render_AcceptedEntry_ShowsAcceptedWithoutTheHash(bool editForm)
+    {
+        ManualTimeProvider clock = new(Start);
+        using TaskToolHarness harness = new(clock);
+        TaskItem task = harness.SeedOnDisk(TestTasks.Make(
+            id: "PLAT-0042",
+            title: "Write the reply",
+            status: TaskState.NeedsYou,
+            changeLog:
+            [
+                TestTasks.Entry("2026-11-14T09:00:00Z", "Nova", "status: In Progress → Needs You"),
+                TestTasks.Entry("2026-11-14T10:00:00Z", "Emre", "accepted 8c33e45542d5"),
+            ]) with { HumanGate = true, Action = "send the reply" });
+        await using MudBunitContext ctx = UiTestHost.Create().WithHarness(harness);
+
+        IRenderedComponent<ContainerFragment> cut = editForm ? RenderEditForm(ctx, task.Id) : RenderReadView(ctx, task.Id);
+
+        IReadOnlyList<string> summaries = [.. cut.FindAll(".task-timeline-event .task-detail-history-summary").Select(static summary => summary.TextContent.Trim())];
+        Assert.Contains("accepted", summaries, StringComparer.Ordinal);
+        Assert.DoesNotContain("8c33e45542d5", cut.Markup, StringComparison.Ordinal);
     }
 
     /// <summary>An Evidence entry is marked with the Evidence chip and shows the command in monospace, the exit code as a success chip, the full log path and the note.</summary>

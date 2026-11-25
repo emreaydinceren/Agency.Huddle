@@ -1,3 +1,6 @@
+using Agency.Huddle.App.Tasks;
+using Agency.Huddle.App.Tasks.HumanGate;
+
 namespace Agency.Huddle.App.Components.Tasks;
 
 /// <summary>
@@ -65,12 +68,67 @@ internal static class HumanGateCopy
     /// <param name="total">How many items there are.</param>
     public static string ProofProgress(int met, int total) => $"{met} of {total} Proof items are in.";
 
+    /// <summary>The card's first line when the Task's Proof asks for nothing (row 15).</summary>
+    public const string NoProofNeeded = "No Proof is needed.";
+
+    /// <summary>The first line for a Proof, said once for every place that shows it (row 15).</summary>
+    /// <param name="proof">The Task's Proof.</param>
+    public static string ProofFirstLine(Proof proof)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        if (proof.Total == 0)
+        {
+            return NoProofNeeded;
+        }
+
+        return proof.IsComplete ? AllProofIn : ProofProgress(proof.MetCount, proof.Total);
+    }
+
     /// <summary>The Accept sentence (row 16): the second sentence of the explanation.</summary>
     /// <param name="assignee">The assignee's name.</param>
     /// <param name="action">The Action, or <see langword="null"/>.</param>
     public static string AcceptSentence(string assignee, string? action) => string.IsNullOrWhiteSpace(action)
         ? "Accepting marks it Done; nothing is sent or published."
-        : $"Accepting lets {assignee} {WithoutOwnName(assignee, action.Trim())}.";
+        : $"Accepting lets {assignee} {InSentence(WithoutOwnName(assignee, action.Trim()))}.";
+
+    /// <summary>
+    /// An Action in the middle of a sentence: its first letter is lower-cased when the second is lower case, so "Email the apology" reads
+    /// "email the apology" while "PR 12 goes to main" and "SQL runs" keep their capitals.
+    /// </summary>
+    /// <param name="action">The trimmed Action.</param>
+    private static string InSentence(string action) =>
+        action.Length > 1 && char.IsUpper(action[0]) && char.IsLower(action[1]) ? char.ToLowerInvariant(action[0]) + action[1..] : action;
+
+    /// <summary>"You accepted this" with the moment, for an Accept that took the Task straight to Done.</summary>
+    /// <param name="moment">The moment in the Human's words, as <see cref="TaskDates.HumanMomentInPhrase"/> gives it.</param>
+    public static string YouAccepted(string moment) => $"You accepted this {moment}.";
+
+    /// <summary>
+    /// What happened to a gated Task the Human accepted, read from its Change log: "You accepted this ..." when the Accept took it straight to
+    /// Done, the accepted line when the acceptance is valid and the Task names an Action, and nothing otherwise.
+    /// </summary>
+    /// <param name="task">The Task.</param>
+    /// <param name="clock">The clock that says what today is.</param>
+    /// <returns>The sentence, or <see langword="null"/> when there is nothing to report.</returns>
+    public static string? AcceptedResult(TaskItem task, TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        ArgumentNullException.ThrowIfNull(clock);
+
+        if (Acceptance.AcceptedIntoDoneAt(task) is { } at)
+        {
+            return YouAccepted(TaskDates.HumanMomentInPhrase(at, clock));
+        }
+
+        AcceptanceInfo acceptance = Acceptance.Of(task);
+        if (acceptance.State == AcceptanceState.Valid && !string.IsNullOrWhiteSpace(task.Action))
+        {
+            string assignee = string.IsNullOrWhiteSpace(task.Assignee) ? UnassignedAssignee : task.Assignee;
+            return AcceptedWithAction(acceptance.By ?? string.Empty, assignee, task.Action.Trim());
+        }
+
+        return null;
+    }
 
     /// <summary>An Action an Agent wrote as "Quinn: run the tests" loses that name, because the sentence already says who.</summary>
     /// <param name="assignee">The assignee's name.</param>
@@ -95,7 +153,7 @@ internal static class HumanGateCopy
     /// <param name="human">Who accepted.</param>
     /// <param name="assignee">The assignee's name.</param>
     /// <param name="action">The Action.</param>
-    public static string AcceptedWithAction(string human, string assignee, string action) => $"Accepted by {human}. {assignee} can now {action}.";
+    public static string AcceptedWithAction(string human, string assignee, string action) => $"Accepted by {human}. {assignee} can now {InSentence(action)}.";
 
     /// <summary>The trail (row 25).</summary>
     /// <param name="assignee">The assignee's name.</param>

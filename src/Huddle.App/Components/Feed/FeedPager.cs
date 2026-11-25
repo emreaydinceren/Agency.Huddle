@@ -14,6 +14,7 @@ namespace Agency.Huddle.App.Components.Feed;
 internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismissed = false)
 {
     private readonly HashSet<long> hidden = [];
+    private readonly HashSet<long> kept = [];
     private readonly Dictionary<long, (bool Resolved, bool Dismissed)> known = [];
     private int loadedCount;
     private long lowestLoadedId;
@@ -84,7 +85,8 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
 
     /// <summary>
     /// Brings the rows already drawn up to date without a new list: a row whose resolved or dismissed state changed is replaced by its new
-    /// version in <see cref="Items"/>, and in the Needs you view a row that left the query is removed. <see cref="ListKey"/> stays, so the
+    /// version in <see cref="Items"/>, and in the Needs you view a row that left the query is removed, unless the Human decided it here
+    /// (<see cref="Keep"/>): that row stays, redrawn as resolved. <see cref="ListKey"/> stays, so the
     /// list keeps its expanded card and its waiting new items.
     /// </summary>
     /// <returns>What changed, for the list to patch the rows it holds itself.</returns>
@@ -95,18 +97,25 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
         HashSet<long> removed = [];
         foreach ((long id, (bool Resolved, bool Dismissed) before) in this.known.ToList())
         {
-            if (!current.TryGetValue(id, out FeedItem? now))
+            bool isKept = this.kept.Contains(id);
+            if (!current.TryGetValue(id, out FeedItem? now) && isKept)
+            {
+                now = this.ReadRow(id);
+            }
+
+            if (now is null)
             {
                 if (this.Category == FeedCategory.NeedsYou)
                 {
                     _ = removed.Add(id);
                     _ = this.known.Remove(id);
+                    _ = this.kept.Remove(id);
                 }
             }
             else if (before != this.StateOf(now))
             {
                 this.known[id] = this.StateOf(now);
-                if (this.Category == FeedCategory.NeedsYou && (now.ResolvedAt is not null || this.IsHidden(now)))
+                if (!isKept && this.Category == FeedCategory.NeedsYou && (now.ResolvedAt is not null || this.IsHidden(now)))
                 {
                     _ = removed.Add(id);
                 }
@@ -170,6 +179,23 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
         };
     }
 
+    /// <summary>
+    /// Keeps a row the Human decided in this list: when its ask resolves, the row stays where it is, redrawn as resolved, until the next
+    /// <see cref="Load()"/>. Rows resolved anywhere else still leave by themselves. Call it before the Feed writer can report the change.
+    /// </summary>
+    /// <param name="id">The item's id.</param>
+    public void Keep(long id)
+    {
+        if (this.known.ContainsKey(id))
+        {
+            _ = this.kept.Add(id);
+        }
+    }
+
+    /// <summary>Reads one stored row again, for a kept row that the Needs you query no longer returns.</summary>
+    private FeedItem? ReadRow(long id) =>
+        store.Page(new FeedQuery(id + 1, 1, null, null, FeedCategory.All, false)).FirstOrDefault(item => item.Id == id);
+
     private void Load(int limit)
     {
         IReadOnlyList<FeedItem> page = store.Page(this.QueryFor(null, limit));
@@ -180,6 +206,7 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
         this.Arrived = false;
         this.ListKey++;
         this.known.Clear();
+        this.kept.Clear();
         foreach (FeedItem item in this.Items)
         {
             this.Remember(item);

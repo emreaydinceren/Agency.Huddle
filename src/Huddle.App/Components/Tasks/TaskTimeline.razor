@@ -10,6 +10,7 @@
 @using Microsoft.Extensions.Options
 @using Agency.Huddle.App.Library
 @using Agency.Huddle.App.Services
+@using Agency.Huddle.App.Tasks.HumanGate
 @inject TimeProvider Clock
 @inject Agency.Huddle.App.Avatars.AvatarStore Avatars
 @inject TaskStore Store
@@ -52,7 +53,7 @@
                             @this.EvidenceBody(entry)
                             break;
                         default:
-                            <div class="doc-history-summary task-detail-history-summary">@entry.Text</div>
+                            <div class="doc-history-summary task-detail-history-summary">@Acceptance.Display(entry.Text)</div>
                             break;
                     }
                     <div class="doc-history-when task-detail-history-date">@TaskDetail.FormatHistoryDate(entry.At, this.Clock)</div>

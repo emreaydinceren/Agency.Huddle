@@ -68,7 +68,7 @@
         <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
     }
 
-    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" />
+    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" OnDecided="this.OnDecided" />
 
     @if (this.Pager.HasMore)
     {
@@ -310,6 +310,9 @@
     }
 
     private void ShowMore() => this.Pager.ShowMore();
+
+    /// <summary>The Human decided a card's Task here: the card stays in the list, redrawn as resolved, until the list is loaded afresh. Runs before the writer can report the change.</summary>
+    private void OnDecided(FeedItem item) => this.Pager.Keep(item.Id);
 
     private void OnItemsAdded(IReadOnlyList<FeedItem> added)
     {
