@@ -667,11 +667,11 @@ Each pinned root appears in the table with a **Remove** button. The built-in **T
 
 ---
 
-### L18 — run.ps1 -CleanOnly deletes the database and Agent definitions, and keeps everything else
+### L18 — run.ps1 -CleanOnly returns the data folder to zero
 
 **Free** · about 8 min
 
-*UAT: `run.ps1 -CleanOnly` deletes the previous run's SQLite database and every Agent definition file, then exits without building or starting anything. Work Dirs, `Teams/`, prompts and appearance are left alone.*
+*UAT: `run.ps1 -CleanOnly` deletes everything directly inside the data folder (database, Agents with their Work Dirs, `Teams/`, prompts, appearance), keeps the folder itself, then exits without building or starting anything.*
 
 **Before you start**
 
@@ -689,14 +689,14 @@ Each pinned root appears in the table with a **Remove** button. The built-in **T
 
 - The script exits without building or starting the app (nothing answers on `http://localhost:5100`).
 - `team.db` (with `team.db-wal` and `team.db-shm` if present) is gone.
-- `Agents\Ada\Ada.md` and `Agents\Bo\Bo.md` are gone.
-- `Agents\Ada\work\notes.md`, everything under `Teams\`, `prompts.json` and `appearance.json` are still there, as are `Agents\.layout-migrated` and `Agents\_unsorted`.
+- `Agents\`, `Teams\`, `prompts.json` and `appearance.json` are gone, including the markers you put in them.
+- The data folder itself still exists and is empty.
 
 **Fail if — any of these**
 
 - The script builds or starts the app.
-- Anything beyond the database and the definition files is deleted.
-- A definition file is left behind.
+- Anything is left inside the data folder.
+- The data folder itself is deleted.
 
 ---
 

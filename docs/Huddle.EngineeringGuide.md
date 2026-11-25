@@ -173,7 +173,7 @@ feature. A refactor that changes one of these removes the benefit silently:
 | Independent first answers | A Turn's prompt is fixed when its Mention arrives: the read loop takes the Catch-up and builds the work item there, not when the Turn starts, so a Turn queued behind another still cannot see replies posted meanwhile. This holds in group Rooms; in a one-to-one the Human's Messages waiting when a Turn starts fold into it (ADR-0092), and a re-sent Turn reads what came after its Message (ADR-0091) | `PersonaRunner.EnqueueReply`, `RoomSession.FoldBehind` |
 | Secrets | `list_agents` shows other Agents a Persona's frontmatter fields, minus `_`-prefixed and excluded keys, and never its body. A secret belongs in the body; a frontmatter field is public to every Agent | `PersonaFrontmatter.ComposeJobDescription`, `ListAgentsTool` |
 | Different blind spots | The Model is stored per Persona and applied at session start | `PersonaModelStore` |
-| Memory that outlives a session | The Work Dir is created when missing and never deleted by the app. `run.ps1 -Clean` leaves it alone. A rename moves it, and gives up with a logged warning if the old process still holds it | `DotAcpAgentHostFactory.cs:89-90`, `run.ps1:27-31`, `PersonaRenameCascade.cs:225-264` |
+| Memory that outlives a session | The Work Dir is created when missing and never deleted by the app. `run.ps1 -Clean` is the one exception: it empties the whole data folder, Work Dirs included. A rename moves it, and gives up with a logged warning if the old process still holds it | `DotAcpAgentHostFactory.cs:89-90`, `run.ps1:27-31`, `PersonaRenameCascade.cs:225-264` |
 
 ## Relationships
 
