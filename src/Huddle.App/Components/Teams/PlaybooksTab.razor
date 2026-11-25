@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Agency.Huddle.App.Acp
+@using Agency.Huddle.App.Components.Library
 @using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Library
 @using Agency.Huddle.App.Services
@@ -15,8 +16,8 @@
 @*
     Team Playbooks spec §7.2 to §7.4: a Playbook tab of a Team page. The Team page has one tab for the Manager Playbook and one for the Member
     Playbook, and each renders this component for its own kind: its state chip, the Huddle rules (read-only), the Default updated notice, the text
-    and the actions. Customize writes the Team's own file and opens it in the Library, Edit opens it there (the Library's editor is the one Markdown
-    editor), Keep my version restamps it and Reset deletes it after the shared confirm.
+    and, at the right of the header row, the actions. Customize writes the Team's own file and opens it in the Library in Split, Edit opens it there
+    the same way (the Library's editor is the one Markdown editor), Keep my version restamps it and Reset deletes it after the shared confirm.
 *@
 
 <section class="playbooks-tab">
@@ -39,6 +40,25 @@
                 {
                     <Chip T="string" Look="ChipLook.Status" Text="@(ownFile ? "Customized for this Team" : "Huddle default")" />
                 }
+                <MudStack Row="true" Spacing="1" Class="playbook-actions">
+                    @if (!ownFile)
+                    {
+                        <MudTooltip Text="Turn on the Library to customize a Playbook." Disabled="@this.LibraryEnabled">
+                            <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Edit" Disabled="@(!this.LibraryEnabled)"
+                                          OnClick="@(() => this.Customize(current))">Customize for this Team</ActionButton>
+                        </MudTooltip>
+                        <ActionButton OnClick="@(() => this.EditTheDefault(current))">Edit the default</ActionButton>
+                    }
+                    else
+                    {
+                        <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.Edit(current))">Edit</ActionButton>
+                        @if (unknownBase)
+                        {
+                            <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.KeepMyVersion(current))">Keep my version</ActionButton>
+                        }
+                        <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.Reset(current))">Reset to default…</ActionButton>
+                    }
+                </MudStack>
             </div>
             <MudPaper Outlined="true" Class="playbook-rules">
                 <div class="playbook-rules-caption">
@@ -82,25 +102,6 @@
             {
                 <MudText Typo="Typo.caption" Class="playbook-unknown-base">Huddle can't tell which default this started from.</MudText>
             }
-            <MudStack Row="true" Spacing="1" Class="playbook-actions">
-                @if (!ownFile)
-                {
-                    <MudTooltip Text="Turn on the Library to customize a Playbook." Disabled="@this.LibraryEnabled">
-                        <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Edit" Disabled="@(!this.LibraryEnabled)"
-                                      OnClick="@(() => this.Customize(current))">Customize for this Team</ActionButton>
-                    </MudTooltip>
-                    <ActionButton OnClick="@(() => this.EditTheDefault(current))">Edit the default</ActionButton>
-                }
-                else
-                {
-                    <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.Edit(current))">Edit</ActionButton>
-                    @if (unknownBase)
-                    {
-                        <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.KeepMyVersion(current))">Keep my version</ActionButton>
-                    }
-                    <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.Reset(current))">Reset to default…</ActionButton>
-                }
-            </MudStack>
         </section>
     }
 </section>
@@ -165,7 +166,7 @@
         if (this.Folders.FindTeam(this.Team).Value is { } folder)
         {
             string relative = $"{folder.RelativePath}/{PlaybookFile.FileName(kind == PlaybookKind.Manager)}";
-            this.Navigation.NavigateTo($"/library?root={Uri.EscapeDataString(folder.Root.Id)}&path={Uri.EscapeDataString(relative)}");
+            this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri(folder.Root.Id, relative, LibraryMode.Split));
         }
     }
 

@@ -835,13 +835,15 @@ themselves are not shared: see [Patterns still built by hand](#patterns-still-bu
 
 | | |
 | --- | --- |
-| Path | `Components/Teams/PlaybooksTab.razor` (206 lines; state from `PlaybookStore.GetState`, `PlaybookStatus`) |
+| Path | `Components/Teams/PlaybooksTab.razor` (210 lines; state from `PlaybookStore.GetState`, `PlaybookStatus`) |
 | Sites | 1 (`Pages/TeamPage.razor`, the Team page's Playbooks tab) |
 | Key parameters | `Team` |
 
 One section per Playbook, the Manager's first and then the Member's, each in its own
 `section.playbook-section` (`data-kind` `manager` or `member`). Top to bottom:
 
+- **Header row** (`playbook-header`): the label, the state chip and, at the right edge, the actions. It
+  wraps on a narrow pane.
 - **State chip.** A `Chip` (`ChipLook.Status`): "Huddle default" while the Team has no file,
   "Customized for this Team" with one, and an Info "Default updated" when Huddle's default changed
   after the Team customized it.
@@ -853,9 +855,9 @@ One section per Playbook, the Manager's first and then the Member's, each in its
   diff in a `<pre class="playbook-diff">` once shown. An unreadable file and an over-length one are two
   more notices (Error and Warning).
 - **The text**, rendered Markdown in a `library-rendered` div (`playbook-text`).
-- **Action row.** With no own file: "Customize for this Team" (writes the Team's file and opens it in the
-  Library; disabled with a tooltip when the Library is off) and "Edit the default" (Settings, Prompts).
-  With an own file: "Edit" (opens the file in the Library, the one Markdown editor), "Keep my version"
+- **Actions** (`playbook-actions`, the header row's last child). With no own file: "Customize for this
+  Team" (writes the Team's file and opens it in the Library in Split; disabled with a tooltip when the Library is off) and "Edit the default" (Settings, Prompts).
+  With an own file: "Edit" (opens the file in the Library in Split, the one Markdown editor), "Keep my version"
   (only when the base is unknown) and "Reset to default…" behind the shared confirm.
 
 **A watch item, not a component.** "Default versus customized for this Team or Agent" (a state, then

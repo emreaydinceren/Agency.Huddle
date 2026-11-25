@@ -85,11 +85,12 @@ Three things this page checks in more than one case, so they are described once.
 - The URLs end `/teams/Sales/manager-playbook` and `/teams/Sales/agent-playbook`.
 - One section per tab: **Manager Playbook** on the first, **Agent Playbook** on the second, each with the chip `Huddle default`.
 - Each has a Huddle rules box with a lock icon, the caption `Huddle enforces these. They are always sent and can't be edited.` and rendered rules text. The box cannot be edited.
-- Each has the rendered default text below the rules box and two buttons: **Customize for this Team** and **Edit the default**.
+- Each has the rendered default text below the rules box and two buttons at the right of the chip's row, above the rules box: **Customize for this Team** and **Edit the default**.
 - A Project page has no Playbook tab.
 
 **Fail if — any of these**
 
+- The buttons are below the text -> the action row is outside the header row.
 - A tab is missing, or sits after Details -> `TeamPageTabs` order is wrong.
 - A text cursor appears in the rules box, or a button edits them -> the rules are editable.
 - The chip reads anything other than `Huddle default` with no file present.
@@ -98,7 +99,7 @@ Three things this page checks in more than one case, so they are described once.
 
 **Free** · about 10 min
 
-*Proves Customize writes the file, opens it in the Library editor, and that the tab follows the file.*
+*Proves Customize writes the file, that it and Edit open it in the Library in Split, and that the tab follows the file.*
 
 **Before you start**
 
@@ -107,14 +108,14 @@ Three things this page checks in more than one case, so they are described once.
 **Steps**
 
 1. On Sales › **Playbooks**, in the **Member Playbook** section, hover **Customize for this Team** and read it, then click it.
-2. Read the page that opens. Add a last line `Always end with the word Sales.` and save in the editor (**Edit** or **Split** mode, as the Library's other files).
-3. Go back to Sales › **Playbooks**.
+2. Read the page that opens. Add a last line `Always end with the word Sales.` and save.
+3. Close the Library Tab and go back to Sales › **Agent Playbook**. Read the tab, then click **Edit**.
 4. In `<data>\Teams\Sales\`, open `_member-playbook.md` in a text editor.
 
 **Pass if — all of these**
 
-- After step 1 the Library editor opens on `Teams/Sales/_member-playbook.md`, and the file holds the Huddle default text as its body.
-- After step 3 the Member section's chip reads `Customized for this Team` and the text ends with `Always end with the word Sales.`. Its buttons are **Edit** and **Reset to default…**.
+- After step 1 the Library opens on `Teams/Sales/_member-playbook.md` with **Split** selected, the editor beside its preview, and the file holds the Huddle default text as its body.
+- After step 3 the Member section's chip reads `Customized for this Team` and the text ends with `Always end with the word Sales.`. Its buttons, at the right of the chip's row, are **Edit** and **Reset to default…**. **Edit** opens the same file with **Split** selected.
 - The Manager section is unchanged: chip `Huddle default`.
 - The file starts with `---`, a `basedOn: 'sha256:` line of 16 hex characters, and `---`, then the body.
 - With the Library off (Settings › Library, hide the Teams Root; skip if you cannot), **Customize for this Team** is disabled and its tooltip reads `Turn on the Library to customize a Playbook.` Turn the Library back on.

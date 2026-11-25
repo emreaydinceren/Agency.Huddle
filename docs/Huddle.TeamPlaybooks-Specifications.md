@@ -435,10 +435,10 @@ shows one section.
 M15  PlaybooksTab (section.playbooks-tab)
 ├── M15a  section.playbook-section[data-kind=manager]
 │   ├── M15b  header row: group-label "Manager Playbook" + state chip
+│   │   └── M15f  action row, at the right: MudStack Row (.playbook-actions)
 │   ├── M15c  Huddle rules: MudPaper Outlined (.playbook-rules), lock icon, caption, rendered Markdown
 │   ├── M15d  Default updated notice: MudAlert Info (.playbook-updated), with its own actions and diff
-│   ├── M15e  the text: div.playbook-text.library-rendered
-│   └── M15f  action row: MudStack Row (.playbook-actions)
+│   └── M15e  the text: div.playbook-text.library-rendered
 └── M15a  section.playbook-section[data-kind=member]  (same children)
 ```
 
@@ -457,11 +457,11 @@ Settled here, so the tests can assert them exactly (agents/Testing.md):
 | `M15f` buttons | **Customize for this Team** (Outlined, Small, Edit icon), **Edit the default** (Text, Small) | **Edit** (Outlined, Small), **Reset to default…** (Outlined, Small) | as Customized | **Edit**, **Keep my version**, **Reset to default…** |
 
 - **Customize for this Team** writes the file with the effective default as its body and the current `basedOn`,
-  stores the base (§5.2), then opens the file in the Library editor, as the Process tab's **Edit** opens `AGENTS.md`
-  (`ProcessTab.Edit`). It needs the Library on; with it off, the button is disabled with the tooltip "Turn on the
+  stores the base (§5.2), then opens the file in the Library in **Split**, the editor beside its preview
+  (`/library?…&mode=split`). It needs the Library on; with it off, the button is disabled with the tooltip "Turn on the
   Library to customize a Playbook." A file that already exists (written meanwhile) is opened, not overwritten.
 - **Edit the default** navigates to Settings › Prompts.
-- **Edit** opens the file in the Library editor. There is no editor on the tab: the Library's (Edit, Split,
+- **Edit** opens the file in the Library in **Split** too. There is no editor on the tab: the Library's (Edit, Split,
   `MarkdownToolbar`) is the one Markdown editor (UXDesignGuidelines catalog).
 - **The `M15d` notice** reads "Huddle's default {Member|Manager} Playbook changed after this Team customized it."
   Its actions: **Show changes** toggles `pre.playbook-diff` under it (the unified diff of §5.2, the retro card's

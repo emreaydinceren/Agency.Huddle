@@ -228,6 +228,10 @@
     [Parameter]
     public LibraryPath? Scope { get; set; }
 
+    /// <summary>The mode the document opens in. A change to Edit or Split for the document already open lifts it out of Read; a change never takes an open editor away, since it may hold unsaved edits.</summary>
+    [Parameter]
+    public LibraryMode InitialMode { get; set; }
+
     /// <summary>Raised when a resolved link inside the rendered document is clicked (Task 12.2.i-b).</summary>
     [Parameter]
     public EventCallback<LibraryPath> OnNavigate { get; set; }
@@ -261,6 +265,7 @@
     private LibraryPath? loadedPath;
     private IDisposable? locationChangingRegistration;
     private LibraryMode mode = LibraryMode.Read;
+    private LibraryMode appliedInitialMode = LibraryMode.Read;
     private bool dirty;
     private string? saveError;
     private string? previewText;
@@ -334,8 +339,15 @@
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
+        bool modeChanged = this.appliedInitialMode != this.InitialMode;
+        this.appliedInitialMode = this.InitialMode;
         if (LibraryPathComparer.Instance.Equals(this.loadedPath, this.Path))
         {
+            if (modeChanged && this.mode == LibraryMode.Read)
+            {
+                this.mode = this.InitialMode;
+            }
+
             return;
         }
 
@@ -343,7 +355,7 @@
         this.content = null;
         this.missing = false;
         this.definitionName = null;
-        this.mode = LibraryMode.Read;
+        this.mode = this.InitialMode;
         this.dirty = false;
         this.saveError = null;
         this.previewText = null;

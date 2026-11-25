@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Agency.Huddle.App.Components.Library;
 using Agency.Huddle.App.Library;
+using static Agency.Huddle.Tests.Ui.Library.LibraryDocumentTestSupport;
 using static Agency.Huddle.Tests.Ui.Library.LibraryExplorerTests;
 
 namespace Agency.Huddle.Tests.Ui.Library;
@@ -96,6 +97,53 @@ public sealed class LibraryExplorerPartTests : IDisposable
         cut.WaitForAssertion(() => Assert.Equal("b.md", bridge.OpenPath?.RelativePath));
     }
 
+    /// <summary>An address that now asks for Split lifts the file already open out of Read; a later plain address for the same file leaves it in Split, so an edit under way stays.</summary>
+    [Fact]
+    public async Task DocumentOnly_ChangedInitialMode_LiftsTheOpenFileOutOfRead()
+    {
+        string root = this.fixture.LibraryFixture.CreatePinnedRoot("Notes");
+        File.WriteAllText(Path.Combine(root, "a.md"), "# A");
+        LibraryPath a = this.fixture.LibraryFixture.Resolve(root, "a.md");
+
+        await using MudBunitContext ctx = this.NewContext();
+        SetupEditorModule(ctx, "# A");
+        IRenderedComponent<ContainerFragment> cut = RenderHost(ctx, a.Root.Id);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".library-rendered")));
+        Assert.Empty(cut.FindComponents<LibraryEditor>());
+
+        DocumentHost host = cut.FindComponent<DocumentHost>().Instance;
+        await cut.InvokeAsync(() => host.ShowAsync("a.md", LibraryMode.Split));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".library-document-split")));
+
+        await cut.InvokeAsync(() => host.ShowAsync("a.md"));
+        Assert.Single(cut.FindAll(".library-document-split"));
+    }
+
+    /// <summary>The address's mode belongs to the file it names: one for another file with Split opens that file in Split, and the next one without a mode opens its file in Read.</summary>
+    [Fact]
+    public async Task DocumentOnly_InitialMode_BelongsToItsFile()
+    {
+        string root = this.fixture.LibraryFixture.CreatePinnedRoot("Notes");
+        File.WriteAllText(Path.Combine(root, "a.md"), "# A");
+        File.WriteAllText(Path.Combine(root, "b.md"), "# B");
+        LibraryPath a = this.fixture.LibraryFixture.Resolve(root, "a.md");
+
+        await using MudBunitContext ctx = this.NewContext();
+        SetupEditorModule(ctx, "# B");
+        IRenderedComponent<ContainerFragment> cut = RenderHost(ctx, a.Root.Id);
+        LibraryBrowserBridge bridge = ctx.Services.GetRequiredService<LibraryBrowserBridge>();
+        cut.WaitForAssertion(() => Assert.Equal("a.md", bridge.OpenPath?.RelativePath));
+        DocumentHost host = cut.FindComponent<DocumentHost>().Instance;
+
+        await cut.InvokeAsync(() => host.ShowAsync("b.md", LibraryMode.Split));
+        cut.WaitForAssertion(() => Assert.Equal("b.md", bridge.OpenPath?.RelativePath));
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".library-document-split")));
+
+        await cut.InvokeAsync(() => host.ShowAsync("a.md"));
+        cut.WaitForAssertion(() => Assert.Equal("a.md", bridge.OpenPath?.RelativePath));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".library-document-split")));
+    }
+
     /// <summary>A rename made in the Sidebar's tree reaches the page: the open file follows it to its new name.</summary>
     [Fact]
     public async Task DocumentOnly_RenameFromTheTree_FollowsTheFile()
@@ -179,6 +227,13 @@ public sealed class LibraryExplorerPartTests : IDisposable
         return ctx;
     }
 
+    private static IRenderedComponent<ContainerFragment> RenderHost(MudBunitContext ctx, string rootId) => ctx.RenderWithPopovers(builder =>
+    {
+        builder.OpenComponent<DocumentHost>(0);
+        builder.AddAttribute(1, nameof(DocumentHost.RootId), rootId);
+        builder.CloseComponent();
+    });
+
     private static IRenderedComponent<ContainerFragment> RenderPart(
         MudBunitContext ctx,
         LibraryExplorerPart part,
@@ -201,6 +256,7 @@ public sealed class LibraryExplorerPartTests : IDisposable
     private sealed class DocumentHost : ComponentBase
     {
         private string file = "a.md";
+        private LibraryMode mode;
 
         /// <summary>The Root the file lies in.</summary>
         [Parameter]
@@ -208,9 +264,11 @@ public sealed class LibraryExplorerPartTests : IDisposable
 
         /// <summary>Changes the file the address names and re-renders.</summary>
         /// <param name="relative">The file's path under the Root.</param>
-        public Task ShowAsync(string relative)
+        /// <param name="mode">The mode the address asks for.</param>
+        public Task ShowAsync(string relative, LibraryMode mode = LibraryMode.Read)
         {
             this.file = relative;
+            this.mode = mode;
             return this.InvokeAsync(this.StateHasChanged);
         }
 
@@ -224,6 +282,7 @@ public sealed class LibraryExplorerPartTests : IDisposable
             builder.AddAttribute(4, nameof(LibraryExplorer.InitialRoot), this.RootId);
             builder.AddAttribute(5, nameof(LibraryExplorer.ShowScopeRoot), false);
             builder.AddAttribute(6, nameof(LibraryExplorer.StateKey), "test");
+            builder.AddAttribute(7, nameof(LibraryExplorer.InitialMode), this.mode);
             builder.CloseComponent();
         }
     }

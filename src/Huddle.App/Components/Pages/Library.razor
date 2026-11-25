@@ -1,8 +1,9 @@
 @*
     Spec §6.9 "Pop out": the full /library page. Holds the Library at full width in
     LibraryExplorerLayout.SideBySide, StateKey "page" (its own remembered open file/divider,
-    the docked pane that once had its own "pane" key is gone). Four query parameters, all optional: Root/Path open a
-    specific file (the same pair LibraryLinkQuery.BuildPageUri builds); ScopeRoot/ScopePath, when
+    the docked pane that once had its own "pane" key is gone). Five query parameters, all optional: Root/Path open a
+    specific file (the same pair LibraryLinkQuery.BuildPageUri builds) and Mode says how (split, edit or the default,
+    read); ScopeRoot/ScopePath, when
     BOTH are given, scope the whole page to that folder exactly like a scoped explorer elsewhere
     (Spec §6.16) - a single, not the pair, leaves the page unscoped. When the Library is disabled
     the page shows the settled refusal instead of ever constructing an explorer.
@@ -43,7 +44,7 @@
            open document is asked to leave first, and the key names just the scope. *@
         <LibraryExplorer @key="@this.QueryKey()" Part="LibraryExplorerPart.DocumentOnly" Layout="LibraryExplorerLayout.SideBySide" StateKey="page"
                           Scopes="@this.Scopes()" ShowScopeRoot="@(this.Scopes() is null)" ShowTitle="false"
-                          InitialRoot="@this.Root" InitialFile="@this.InitialFile()"
+                          InitialRoot="@this.Root" InitialFile="@this.InitialFile()" InitialMode="@LibraryLinkQuery.ParseMode(this.Mode)"
                           OnOpenFileChanged="@this.OnOpenFileChanged" />
     }
 </MudContainer>
@@ -53,13 +54,17 @@
 
     private bool Enabled => this.Options.Value.Library.Enabled;
 
-    /// <summary>The pinned root id of the file to open, from <c>?root=</c>. The four query parameters are plain parameters, filled from the URL of the Tab that shows this page by <c>TabPageRoutes</c>: <c>SupplyParameterFromQuery</c> would read the browser URL, which names only the focused group's Tab.</summary>
+    /// <summary>The pinned root id of the file to open, from <c>?root=</c>. The five query parameters are plain parameters, filled from the URL of the Tab that shows this page by <c>TabPageRoutes</c>: <c>SupplyParameterFromQuery</c> would read the browser URL, which names only the focused group's Tab.</summary>
     [Parameter]
     public string? Root { get; set; }
 
     /// <summary>The file's path relative to <see cref="Root"/>, from <c>?path=</c>.</summary>
     [Parameter]
     public string? Path { get; set; }
+
+    /// <summary>The mode to open the file in, from <c>?mode=</c>: <c>edit</c>, <c>split</c>, or Read for anything else.</summary>
+    [Parameter]
+    public string? Mode { get; set; }
 
     /// <summary>The scope's root id, from <c>?scopeRoot=</c>. Only takes effect together with <see cref="ScopePath"/>.</summary>
     [Parameter]
