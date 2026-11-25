@@ -1,8 +1,8 @@
 # Set up Agency.Huddle with your AI assistant
 
 You've installed Agency.Huddle. Your own AI assistant can set it up with you: it asks a few
-questions, opens Huddle in a browser you can watch, fills in the screens with your answers, shows
-you around, and introduces you to your first Team's manager. You press the buttons that save,
+questions, opens Huddle in a browser you can watch, tells you what goes where, shows you around, and
+introduces you to your first Team's manager. You type your own words and press the buttons that save,
 hire or send. It never types your passwords.
 
 Paste this into an AI assistant that can run commands on your computer, such as Claude Code,
