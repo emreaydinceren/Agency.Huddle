@@ -242,7 +242,7 @@ itself.
 | --- | --- |
 | A hire says the Team is full | A [hire limit](#hire-limits) was reached |
 | The Chief of Staff says a role cannot be hired yet | A Skill or Pack the role needs isn't ready. Set it up, or ask for a role it lists as ready |
-| An Agent isn't on the Team's roster | Use **Add an Agent** > **From other teams**. An Agent whose file didn't load is listed at the top of the tab |
+| An Agent isn't on the Team's roster | Use **Add an Agent** > **From other teams**. An Agent whose file didn't load is listed on the tab |
 | A rename was refused | The name isn't a valid folder name, is taken, or is an old name that stays reserved. Pick another |
 | The Feed says a rename is stuck | A step could not finish, such as a file held open. Close what holds it, and the rename finishes at the next start |
 | Restore was refused | Something now has that name. Rename one of them, then restore |

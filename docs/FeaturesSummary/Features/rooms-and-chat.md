@@ -53,7 +53,7 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 
 ## Answer an Agent's questions
 
-An Agent can ask you a question with options, drawn as a card in the Room. Your answer comes back to
+An Agent can ask you a question with options in the Room. Your answer comes back to
 it as a Message. Questions, retry dialogs and forms from its tools use the same kind of card. A question
 with option buttons is still waiting if Huddle restarts.
 
@@ -186,9 +186,8 @@ files, so for Claude a PDF stays a path and it opens the file itself.
 A picture an Agent links, such as a screenshot of a web page, shows in the Room, and several sent together show as a
 grid. The file must be in the Library, and the Agent must give its full path.
 
-Click a picture to look at it larger, in a pane beside the Messages so you keep reading and typing, or in front as a
-window. **Show in front** and **Show beside the chat** switch between the two, and the arrow buttons step through the
-Message's pictures.
+Click a picture to look at it larger while you keep reading and typing beside it, and step through the Message's
+pictures.
 
 > [!NOTE]
 > A picture from the web (an address starting `https://`) still shows if an Agent links one, which tells that host
@@ -221,7 +220,7 @@ promise of later work needs a way back, such as a Task, a Job, a Follow-up or a 
 <details>
 <summary>New Rooms, joiners, digests and what happens when a Team goes away</summary>
 
-- **New Rooms.** Use **New room** in a Team's More (⋮) menu. Its members are listed first, and you can still
+- **New Rooms.** Use **New room** in a Team's More (⋮) menu. You can also
   select an Agent from another Team.
 - **The Team Room.** A later joiner is invited automatically.
 - **Two one-to-ones.** A Team's one-to-one is separate from the one under **Rooms**, so they don't mix.

@@ -68,19 +68,17 @@ both. Nothing is installed. PRs: #752.
 
 ## 2. The shell: Activity bar, sidebars, tabs and search
 
-**2.1 Activity bar.** A VS Code-style strip that opens the **Feed** and chooses what the sidebar shows: **Rooms**,
+**2.1 Activity bar.** It opens the **Feed** and chooses what the sidebar shows: **Rooms**,
 **Teams**, **Tasks**, **Library** and **Scheduled**. **Archived** and **Settings** are on it too. Agents are on their
 Team's page, and Remote access is a tab in **Settings**. PRs: #206, then #334, #531.
 
 **2.2 Team shortcuts.** Every Team gets an avatar tile in the Activity bar, on by default. Clicking one shows that Team in
-the sidebar: itself and its Projects, with the selected one's **ROOMS**, **TASKS** and **LIBRARY** below. ROOMS splits
-into **Needs you** and **All** while a Room is waiting, and its "+" starts a new Room. Right-click removes a shortcut or
-turns them all off; the Team page has **Show shortcut** / **Hide shortcut**. PRs: #277, then #278, #517.
+the sidebar: itself and its Projects, with the selected one's **ROOMS**, **TASKS** and **LIBRARY** below.
+The Team page has **Show shortcut** / **Hide shortcut**. PRs: #277, then #278, #517.
 
 **2.3 Sidebar views.**
 
-- **Rooms** shows the **Rooms waiting on you** card, then **Group by: All | Team**. **All** has a
-  **Needs you** folder above an **All** folder; **Team** puts every Room in a folder per
+- **Rooms** shows the **Rooms waiting on you** card, then every Room, all together or grouped by
   Team.
 - **Teams** shows one Team at a time, the one whose page is open, and **Switch team** lists
   every Team and **Build a team**. **PROJECTS** lists its Projects, each with its open Tasks,
@@ -92,14 +90,12 @@ turns them all off; the Team page has **Show shortcut** / **Hide shortcut**. PRs
 
 PRs: #249, #276, #335, #508, #516, #522, #531.
 
-**2.4 Tabs and split panes.** Everything opens in a tab. One click opens an italic preview tab
-that the next click replaces; a double-click, or typing on the page, keeps it. A tab can be
-pinned, closed (×, middle-click, Alt+W) or moved into a second pane beside the first, so
-two pages show at once. Tabs and panes come back after a reload or restart, per browser.
+**2.4 Tabs and split panes.** Everything opens in a tab. A tab can be pinned, or moved into a second pane so
+two pages show at once. Tabs and panes come back after a reload or restart.
 PRs: #147, then #148.
 
 **2.5 Top Bar.** It shows the trail of the focused tab (each crumb navigates), the Global Search box, the light/dark
-switch and the Notifications bell. While a gated Task waits on the Human, a **Tasks need you** pill with the count opens
+switch and the Notifications bell. While a gated Task waits on the Human, **Tasks need you** opens
 the Feed's **Needs you** list. PRs: #150 (breadcrumb), then #162.
 
 **2.6 Global Search.** `Ctrl+K`, or `/`, opens one box that finds Teams, Agents, Library
@@ -110,7 +106,7 @@ it, and a search starts at 3 characters. It keeps no index, so every search read
 `Enter` opens a result in the current tab; `Ctrl+Enter` opens it in a new tab. PRs: #167,
 then #279 (aliases), #408.
 
-**2.7 Right sidebar.** A panel on the right edge that shows things about the current page.
+**2.7 Right sidebar.** It shows things about the current page.
 
 | On | Panels |
 | --- | --- |
@@ -169,7 +165,7 @@ a Room header's avatar, the popover also offers **Start afresh**. PRs: #187, the
 #268, #270, #292, #335.
 
 **3.7 The Human's profile.** **Settings > Profile** holds the Human's Name, Alias (a second name
-that @mentions them), Title, description and avatar, drawn as the same card an Agent gets.
+that @mentions them), Title, description and avatar, on the same card an Agent gets.
 Renaming yourself moves your avatar and Tasks with you. PRs: #200.
 
 **3.8 The Chief of Staff.** A built-in Agent that helps assemble a Team: it proposes Agents and
@@ -317,8 +313,8 @@ PRs: #658.
 
 **5.18 Pictures in chat.** An image a Message links shows in the Room, and several together form a grid. It shows only for
 a Library file named by its absolute path; the Agents' chat rules ask them to write it that way and to keep the pictures
-together. A click opens the picture in a preview, a pane beside the Messages or a window, switchable with **Show in
-front** or **Show beside the chat**, where the arrow buttons step through the Message's pictures. A Task's description,
+together. A click opens the picture in a preview beside the Messages or in front, which steps through the Message's
+pictures. A Task's description,
 comments and Evidence show no pictures. An `https://` picture still shows, which discloses the Human's address to that
 host. PRs: #756.
 
@@ -600,7 +596,7 @@ Changing rank wakes no one. PRs: #693.
 priority and blockers, and writes nothing: an open blocker is listed just ahead of the Task it
 blocks, and the first Task that can start is **Next**. The **Task order** panel in the Right
 sidebar (on a Team's Room and beside a Task you open) shows **Started** Tasks first, then **Next**,
-the Backlog folded under its count, and why each Task sits where it does. An Agent asks for its next
+the Backlog, and why each Task sits where it does. An Agent asks for its next
 Task with the `next_task` tool. Two gates keep the work orderly: a person has at most one Task In
 Progress, and a Team can ask for one Task at a time in each Project (see 8.1). PRs: #694, #696, #697.
 

@@ -91,7 +91,7 @@ browser on this computer asks for the token.
 
 ### Reading the Security check
 
-It sits at the bottom of **Remote access**, and the goal is an empty list. A **lan** bind is flagged as unencrypted, and
+The check is in **Remote access**, and the goal is an empty list. A **lan** bind is flagged as unencrypted, and
 **Funnel** as critical.
 
 ### Lock-out commands

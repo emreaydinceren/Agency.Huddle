@@ -68,8 +68,8 @@ waiting in **Needs you** until it is settled. A gated Task you move to **Needs y
 
 ### Reading a Feed card
 
-A card shows who did what, a chip for the Task, Room or document it's about, the Team, and for a Notification a pill
-such as "Waiting for you".
+A card shows who did what, a chip for the Task, Room or document it's about, the Team, and what a Notification
+waits for.
 
 <img src="../../images/components/feed-cards.png" alt="Two Feed cards: Hattie assigned you a Task, with an Assigned to you pill, and a Huddle card in the Helpers group saying Needs Human failed 3 times in a row, with a Waiting for you pill." width="640">
 

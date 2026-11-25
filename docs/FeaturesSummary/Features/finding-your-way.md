@@ -45,17 +45,13 @@ Agents are on their Team's page, on the **Agents** tab. To find one anywhere, se
 
 ## Work in tabs
 
-| Gesture | What happens |
-| --- | --- |
-| **Preview** | One click opens an italic preview tab that the next click replaces |
-| **Keep** | Double-click, or type on the page, to keep a tab |
-| **Pin** or **close** | Pin a tab, or close it with ×, a middle-click or `Alt+W` |
-| **Split** | Move a tab into a second pane to see two pages at once |
-| **Come back** | Tabs and panes return after a reload or restart, per browser |
+- **See two pages at once.** Move a tab into a second pane.
+- **Keep what you use.** Pin a tab so it stays open.
+- **Pick up where you left off.** Your tabs and panes come back after a reload or restart.
 
 ![A tab strip with a kept tab, a hovered tab showing its menu, split and close controls, and an italic preview tab.](../../images/user-guide/tab-strip.png)
 
-*A tab strip: a kept tab, a hovered tab with its menu, split and close controls, and an italic preview tab.*
+*A tab strip, with the menu and the split control.*
 
 ## Use the Right sidebar
 
@@ -71,9 +67,8 @@ The panel on the right changes with the page:
 
 ## Use the Top Bar
 
-The bar shows the focused tab's trail, with each crumb clickable, plus search, the light/dark switch, the
-Notifications bell and the Right sidebar toggle. While a gated Task waits on you, a **Tasks need you** pill with the
-count opens the Feed's **Needs you** list.
+Search, switch between light and dark, and open your Notifications from any page. While a gated Task waits on you,
+**Tasks need you** opens the Feed's **Needs you** list.
 
 ![The Top Bar, with the page's trail, the search box, the Notifications bell, the Right sidebar toggle and the light/dark switch.](../../images/components/shell-top-bar.png)
 
@@ -86,26 +81,16 @@ count opens the Feed's **Needs you** list.
 - **Setting up with an assistant.** **Set up with your AI assistant** offers a prompt to copy into your own AI
   assistant, which sets Huddle up with you. It is offered on the computer running Huddle, when the setup script ships
   beside the app.
-- **The items.** **User guide** opens the guide in the Library. **Set up your profile** opens **Settings > Profile**,
-  **Hire your first Team** opens **Build a team**, and **Open a chat** opens the root chat.
-- **First run.** The Chief of Staff starts on Sonnet, the model tiers have defaults, and Huddle itself posts the first
-  onboarding message, not an Agent. The hire step of **Build a team** has **Add all suggested**.
 
 ### Search in depth
 
 <details>
-<summary>Keys, matching rules and limits</summary>
-
-| Key | What it does |
-| --- | --- |
-| `Alt+1` to `Alt+6` | Pick a chip |
-| `Ctrl+Left`, `Ctrl+Right` | Move between chips |
+<summary>Matching rules and limits</summary>
 
 - **Matching** ignores case and looks for the exact phrase you typed.
 - **Library** matches contents as well as names, for entries up to 1 MB, and note aliases.
 - **Tasks** match the title, assignee, Action and the first 4,000 characters of the description, with title hits first.
-- **Older items.** Closed Tasks and archived chats are found too, after the rest.
-- **What opens.** An Agent opens its card. A Room opens at the matching Message.
+- **Older items.** Closed Tasks and archived chats are found too.
 - **No index.** Every search reads fresh, so new Messages and files appear straight away.
 - **Agents search too.** An Agent's search lists every matching Message, not only the newest one in each Room, and
   can match a pattern. The Chief of Staff searches every Room; other Agents search the Rooms they are in unless they ask for all.
@@ -116,8 +101,8 @@ count opens the Feed's **Needs you** list.
 
 | Button | What the sidebar shows |
 | --- | --- |
-| **Rooms** | The **Rooms waiting on you** card, then **Group by: All \| Team**. **All** has **Needs you** and **All** folders. **Team** puts every Room in a folder per Team, in name order |
-| **Teams** | One Team at a time, the one whose page you have open, with a Team selector, its **Projects**, and the **Rooms**, **Tasks** and **Library** of what you select. See [The Teams sidebar](#the-teams-sidebar) |
+| **Rooms** | The Rooms waiting on you, then every Room, all together or grouped by Team |
+| **Teams** | One Team at a time, with a Team selector, its **Projects**, and the **Rooms**, **Tasks** and **Library** of what you select. See [The Teams sidebar](#the-teams-sidebar) |
 | **Tasks** | **All Tasks**, **My Tasks**, your Views and **New view** |
 | **Library** | The folders and files of every root, with a search box, **New note** and **New folder** |
 | **Scheduled** | Every Job, and **New job** |
@@ -127,28 +112,12 @@ archived.
 
 ### The Teams sidebar
 
-The **Teams** button and a Team's tile show the same view, for one Team.
-
 - **Team selector.** **Switch team** lists every Team and **Build a team**.
 - **Projects.** **PROJECTS** lists the Team's Projects, each with its open Tasks, and its "+" starts a Project. Select
   a Project, or **No project**, to narrow what is below to its Rooms, Tasks and files.
 - **Sections below.** **ROOMS**, **TASKS** and **LIBRARY** show the Team, the selected Project or **No project**. Start
   a chat with the "+" on **ROOMS**, and create a View with the "+" on **TASKS**.
 - **Archiving.** The More (⋮) menus on a Team and on a Project archive it. Restore it from the **Archived** page.
-
-### Tabs in depth
-
-<details>
-<summary>Tab shortcuts</summary>
-
-| To | Do this |
-| --- | --- |
-| Move to the next or previous tab | `Alt+Page Down`, `Alt+Page Up` |
-| Open a tab's menu | Right-click it, or hover and press **More (⋮)** |
-| Pin it | **Pin tab**, which keeps it at the start of the strip as an icon with no × |
-| Split | **Move right** or **Move left**, which opens a second pane the first time |
-
-</details>
 
 ### Bookmarking a page
 
@@ -178,10 +147,10 @@ Every page has its own address:
 
 ### Right sidebar panels
 
-| Panel | What it shows | What selecting it does |
-| --- | --- | --- |
-| **Members** | Everyone in the Room, Agents first, with status and context fill | Opens the member's profile |
-| **Tasks in this chat** | Each Task mentioned, newest first | Opens the Task. The arrow scrolls to the Message |
-| **Documents in this chat** | Each Library file mentioned, newest first | Opens the file. The arrow scrolls to the Message |
-| **Outline** | The note's headings | Scrolls to the heading, or moves the cursor in **Edit** |
-| **Linked documents** | The notes this one links to, with `(not found)` for a missing one | Opens the note |
+| Panel | What it gives you |
+| --- | --- |
+| **Members** | Everyone in the Room, with status and context fill |
+| **Tasks in this chat** | Each Task mentioned, and the Message that mentions it |
+| **Documents in this chat** | Each Library file mentioned, and the Message that mentions it |
+| **Outline** | The note's headings, to jump to one |
+| **Linked documents** | The notes this one links to, missing ones included |
