@@ -85,7 +85,7 @@ it in a headless browser (see [Checking a web page](#checking-a-web-page)).
 ## Improve with retrospectives
 
 A Retro agent reads the Team's own records and proposes up to three exact-text changes to its rules, or to a customized Playbook. You
-accept or decline each from a card in the Room. Accepted changes go into `Retro register.md`, and the next
+accept or decline each from a card in the Team Room. Accepted changes go into `Retro register.md`, and the next
 retro checks whether they worked.
 
 ## Work across Teams
@@ -296,7 +296,8 @@ use the Task's normal wake budget.
 
 - **Done isn't closed.** An Agent that closes an unconfirmed Request is refused. You can still close one.
 - **Leaving Backlog.** Only triage moves a Request out, and an Agent that tries otherwise is refused. You can
-  override from the Task panel.
+  override from the Task panel. An edit to the file in another program that skips triage, or closes an unconfirmed
+  Request, is undone and logged.
 - **Bug Requests** need sections such as **Steps to reproduce** and **Expected and actual**.
 - **Permissions.** The built-in `team-management` Skill grants `file_request`, `triage_request` and `list_teams`. The
   built-in `request-confirmation` Skill grants `confirm_request`, and every role whose coverage includes verify carries

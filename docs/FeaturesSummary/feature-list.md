@@ -65,6 +65,11 @@ page (2.8) offers the same prompt with a Copy button. On a new install the Chief
 Sonnet at medium effort, tier defaults are set, Huddle itself (not an Agent) posts the onboarding
 steps, and Build a team's hire step has **Add all suggested**. PRs: #759, #789, #790, #792, then #807, #810.
 
+**1.4 The product tour.** A visitor pastes one prompt from `tour/README.md` (also in the README) into an AI
+assistant that can run commands. The assistant fetches only the `tour/` folder, follows `tour/TOUR.md` and walks the
+visitor through Huddle with real screenshots, as a Second Brain, as agent teams that build software, or
+both. Nothing is installed. PRs: #752.
+
 ## 2. The shell: Activity bar, sidebars, tabs and search
 
 **2.1 Activity bar.** A VS Code-style strip at the far left. The **Feed** icon is always first.
@@ -98,7 +103,7 @@ remembered per browser. PRs: #277, then #278, #517.
   folder**. A file opens in a tab that shows only the document.
 - The sidebar is resizable, 200 to 480 px, and remembers its width per browser.
 
-PRs: #249, #251, #273, #276, #332, #335, #508, #516, #522, #531.
+PRs: #249, #251, #273, #276, #332, #335, #508, #516, #522, #531, #554.
 
 **2.4 Tabs and split panes.** Everything opens in a tab. One click opens an italic preview tab
 that the next click replaces; a double-click, or typing on the page, keeps it. A tab can be
@@ -108,7 +113,9 @@ Half-written messages are kept per Room. PRs: #147, then #148, #251.
 
 **2.5 Top Bar.** A fixed bar across the window shows the trail of the focused tab (each crumb
 navigates), the Global Search box, the light/dark switch, the Notifications bell and the
-Right sidebar toggle. The whole UI is drawn at 90% zoom. PRs: #150 (breadcrumb), then #162.
+Right sidebar toggle. While a gated Task waits on the Human, a **Tasks need you** pill with the count opens the
+Feed's **Needs you** list; Tasks merely assigned to the Human do not count in it. The whole UI is drawn at
+90% zoom. PRs: #150 (breadcrumb), then #162, #744.
 
 **2.6 Global Search.** `Ctrl+K`, or `/`, opens one box that finds Teams, Agents, Library
 entries (names and contents up to 1 MB, and note aliases), Tasks (title, assignee, Action
@@ -163,7 +170,9 @@ Name or Alias may not change to the Human's own, and names Huddle draws skip it.
 **3.2 The Agent card.** There is no Agents page; an Agent is opened from its Team's Agents tab or from search. The card shows a
 presence badge (online, starting, working, error, offline) and has **Message**, **Edit**,
 **Open**, **Restart** and **Remove**. **New agent** starts with a random unused first name
-and a random avatar colour. PRs: #70, #135, #153.
+and a random avatar colour. The card's **Skills** section is one list with a **Search Skills** box: **On this
+computer** holds the Skills that can be ticked, and a folded **Needs setup first** group holds the rest, with
+**Copy prompt**. PRs: #70, #135, #153, #690.
 
 **3.3 Rename, restart and remove.** A rename moves the folder, avatar, session pointers and
 `team.db` row, rewrites every Task's creator or assignee and every View filter, and renames
@@ -215,7 +224,8 @@ place gets one question. A new Chief of Staff starts on Sonnet at medium effort,
 At start-up an unedited older file updates to the shipped text and keeps its name, alias,
 Model, Effort and Work mode; an edited file stays as it is, with one Notification per shipped
 version. It reads every Room when it searches, and a team manager's `reported.md` before it
-summarises a digest. PRs: #71, then #136, #377, #385, #406, #569, #580.
+summarises a digest. A proposed Agent whose role needs a Skill or Pack that is not ready is refused, naming the
+Team type's ready roles. PRs: #71, then #136, #377, #385, #406, #569, #577, #580.
 
 **3.9 The Agent's browser.** Every Agent has a browser of its own, on from the start, through
 Playwright MCP and an Edge or Chrome already installed. Reading a page runs at once; every
@@ -236,7 +246,7 @@ all your connected accounts?" and restarts the Agent. Each use then asks the Hum
 that names the Agent and the tool and shows the request as sent, with **Allow once** or
 **Refuse**; ten minutes unanswered refuses it and every further connector call of that Turn.
 A rename, **Reset to default** on the Chief of Staff and a Work mode that never asks switch it
-off. The Feed records each switch. PRs: #433.
+off. The Feed records each switch. PRs: #433, then #431 (off by default).
 
 ## 4. Adapters, models and work modes
 
@@ -326,8 +336,9 @@ what each reference is. **Copy link** on a Room makes the same reference. PRs: #
 **5.14 Attaching files.** The paperclip, paste or drag-and-drop saves each file into the Library
 at once: the **Raw** root, per Room, or the Team's `raw/` folder for a Team chat. The file's
 path goes into the Message, and the file's document history logs it as created. Removing the
-chip before sending deletes the file and its history. The limits are 25 MiB per file and 10 per
-Message. SVGs and programs are refused, checked by content, not name. PRs: #170, then #335, #447.
+chip before sending deletes the file and its history. Several files show their chips together and are read one
+after another, and removing a chip that is still waiting cancels only its own. The limits are 25 MiB per file and
+10 per Message. SVGs and programs are refused, checked by content, not name. PRs: #170, then #335, #426, #447.
 
 **5.15 Rename, archive and delete.** Rename with the pencil (not for a Team Room). Archive hides
 a Room, which still works. Delete removes it and permanently deletes the transcript, after a
@@ -370,10 +381,10 @@ address to that host. EXIF orientation is ignored for the reserved size. PRs: #7
 ## 6. What Agents can do from a chat
 
 **6.1 Questions (`ask_human`).** An Agent asks the Human a question with options, drawn as a
-card in the Room; the answer comes back as a Message. PRs: #110.
+card at the end of the Transcript, which scrolls with it; the answer comes back as a Message. PRs: #110, then #770.
 
 **6.2 Elicitation.** ACP elicitation requests (AskUserQuestion, retry dialogs and MCP forms) are
-bridged to the same kind of card as `ask_human`. PRs: #113.
+bridged to the same kind of card as `ask_human`. PRs: #113, then #770.
 
 **6.3 Image and PDF prompt blocks.** A Library image the Human names reaches the Agent as an
 image block, not a path. A named PDF goes as an embedded document to an Adapter with no file
@@ -418,8 +429,9 @@ off. PRs: #670.
 **7.1 Teams.** A Team is a label in each member's `teams:` list plus a folder `Teams/<Team>/`,
 optionally with `_team.md` (type, manager, workspace, purpose, avatar, gates, schedules). An
 Agent can belong to many Teams. **Duplicate** copies a Team's roster into a new Team, hiring
-each member afresh. Team **Spent** totals cost per currency. A Team can be renamed or
-archived but not deleted in the app. PRs: #96, then #136, #335, #523.
+each member under a new name with the Model, Effort, Work mode and Adapter it had; account connectors and
+memory are not copied. Team **Spent** totals cost per currency. A Team can be renamed or
+archived but not deleted in the app. PRs: #96, then #136, #335, #523, #578, #625.
 
 **7.2 Team avatar.** A Team has its own avatar, drawn as a rounded square so it never reads as
 a person, and stored in `_team.md`. It shows in the sidebar, the Team page, the Feed, search
@@ -440,7 +452,7 @@ Library scoped to the Team; a Team's Tasks are Views in the sidebar's Tasks sect
 **Process** (for a Team with a `_team.md`), **Manager playbook**, **Agent playbook** and **Details** (type, name, purpose, Library
 folder, rename). The header holds **Show shortcut** / **Hide shortcut**, **Edit
 avatar...**, **Duplicate** and **Archive**. A Project page has Library and Tasks only, with
-**Edit avatar...** and **Archive** in its header. PRs: #96, then #100, #101, #151, #185, #335, #516, #809.
+**Edit avatar...** and **Archive** in its header. PRs: #96, then #100, #101, #151, #185, #335, #516, #689, #690, #809.
 
 **7.5 Build a team.** A four-step wizard at `/teams/build`: **Team type**, **Team details**
 (name, purpose, Library folder with a folder picker, which starts as the Team's own folder and is empty
@@ -451,15 +463,17 @@ drawn name and avatar, which can be re-rolled, edited or removed, and a draft's 
 Agent cap: every **Add** is off with the reason beside it, and one refusal wording is used wherever a hire is
 refused. Role cards show their whole description at one height, and the roster wraps. A draft takes its Skills
 from the type's role, and one not yet downloaded is marked and can be unticked. A draft whose Adapter reports nobody signed in
-shows a warning with **Check again**; it never blocks the hire. Custom roles
+shows a warning with **Check again**; it never blocks the hire. Each roster card shows the Adapter, Model and Effort
+its Agent will run on, and an unpicked one reads **Agent default** or **Model default**. Custom roles
 can be written and are saved in `custom-roles.json`. Approving copies the Skills the roster
 needs, creates the Team, writes its process (with a **Process** choice when a type offers
 several), hires the drafts and makes the manager. The Team page's **Agents** tab reuses the
 Hire step, with **Remove from team**, **Delete agent** and **Save changes**.
 
-Hiring a typed Team starts a paid Turn: Huddle posts the onboarding steps in the Human's
-one-to-one Room with the manager, who proposes a starter Task in its reply and creates it only
-after the Human says yes. PRs: #185, then #201, #202, #339, #374, #633, #759, #765, #766, #768, #775.
+Hiring a typed Team starts a paid Turn: Huddle posts the onboarding steps in the manager's
+one-to-one for that Team (the Room the Team page's **Message** opens), and the manager proposes a starter Task in
+its reply and creates it only after the Human says yes. PRs: #185, then #201, #202, #339, #374, #555, #633, #636,
+#759, #763, #765, #766, #768, #775.
 
 **7.6 Team types and the hiring pool.** 26 built-in team types, with **Development Team** and
 **Household** first, plus the user's own in `TeamTypes/`. A single hiring pool holds every
@@ -474,7 +488,7 @@ default Team limit). Its
 household-basics process gives every job one owner, opens one Task per occurrence of a
 recurring chore, gates every spend or signature behind the Human, and runs a weekly check-in
 and a 28-day retro. A role whose connector (such as `email:read`) is not listed in
-`connectors.json` shows **Not connected yet**, which never blocks the hire. PRs: #136, then #281, then #545.
+`connectors.json` shows **Not connected yet**, which never blocks the hire. PRs: #136, then #281, then #545, #559.
 
 **7.8 Rename a Team or a Project (Beta, not recommended).** **Rename team...** and **Rename project...** in a row's
 More menu, and **Rename** on a Team's **Details** tab, ask for the new name (checked by the
@@ -522,15 +536,19 @@ enforces**, a switch per gate that is on (not `accept-before-merge`). The One Ta
 what the rule does and what **On** and **Off** mean. Turning a gate off asks first, and only the Human
 can override a gate, with **Move anyway** on the Task, which is logged. The Team's `AGENTS.md` follows under **Process
 document**, where **Edit** opens it in the Library in **Split**. A Team without one has **Add a process**, which writes a
-blank outline and opens it, and never replaces a file. PRs: #136, then #335, #397, #398, #588, #672, #694, #696, #697, #812, #814.
+blank outline and opens it, and never replaces a file. PRs: #136, then #335, #397, #398, #587, #588, #672, #694, #696, #697, #812, #814.
 
 **8.2 Accept before merge.** At the default level, a merge into `main` by any Agent of any
 Team, and any push Huddle sees, is refused until an open Task of that Team has the Human's
 Accept, whatever the Team's `gates:` line says; merging `main` into a feature branch still
 runs. A Team whose process lists `accept-before-merge` (every development process) tells the Agent
-to name the merge as the Task's Action, and a refused Agent sees only a plain denial. An Accept counts for 24 hours, or one hour when it took the Task straight to
+to name the merge as the Task's Action, and a refused Agent sees only a plain denial. When such a Team's
+Task completes its Proof with no Action, Huddle sets **Merge this Task's work into main** itself and moves the
+Task to **Needs you**, unless the Human turned the gate off. Rewriting its own settings does not lift the gate for an Agent: the ask rules
+travel with its session, and a file tool's edit of the files the gate lives in is refused (a shell command's is not
+seen). An Accept counts for 24 hours, or one hour when it took the Task straight to
 Done, and another merge by the Team also passes in that time. It guards against an Agent's
-ordinary mistake and is an early warning, not enforcement or a security boundary. PRs: #402.
+ordinary mistake and is an early warning, not enforcement or a security boundary. PRs: #402, then #420, #434.
 
 **8.3 Needs You level.** A level per scope (Settings, a Team, a project; the most specific wins)
 says how much waits for the Human. Under Ask me (the default) nothing changes. Under Run inside
@@ -542,31 +560,33 @@ Team and the 24-hour push window get past it; the level control says so in a "Wh
 branch protection on the git server is the guarantee (issue #608 is the parked design for enforcement). The level is kept in `team.db` by scope id, and
 a Task's level is fixed where Huddle placed it and can only get stricter. An optional spend cap per scope falls back to Ask me and asks Yes or No for one more cap.
 The level replaces the Process tab's `accept-before-merge` switch and its start-up migration,
-and only the Human can set it or the cap. PRs: #601, then #605.
+and only the Human can set it or the cap. PRs: #601, then #605, #642.
 
 **8.4 Evidence and the tool-call log.** Agents attach Evidence to a Task with `add_evidence`,
 which adds an `evidence` entry to the Task's Timeline. An entry holds a command with its exit
 code, a note, or both, and a command with no exit code is refused. Every tool call is logged
 with its arguments, and an App Tool's answer, to `logs/tool-calls/<Agent>/<date>.jsonl`, so an
-Evidence entry can point at the exact call. PRs: #136, then #340, #379, #591.
+Evidence entry can point at the exact call. PRs: #136, then #340, #379, #583, #591.
 
 **8.5 Digests, retros and manager wake-ups.** Digests run on time and retros run after N Done
 Tasks or N days, posted in the Team Room. The manager is woken about Task changes, and the
-assignee of a blocked Task is woken once when its last blocker finishes (Done, Cancelled, Duplicate or Rejected). PRs: #136.
+assignee of a blocked Task is woken once when its last blocker finishes (Done, Cancelled, Duplicate or Rejected). A
+question Task given to a manager ends Closed, with the answer in Evidence. PRs: #136, then #552.
 
 **8.6 Requests between Teams.** One Team files a bug, feature, feedback or question into
 another's Backlog as a Task marked **Needs triage**. The receiving manager accepts it,
 declines it with a reason, or asks for more information. The Request closes only when the
 requesting Team's verifier confirms delivery, with `confirm_request`, which the built-in
 `request-confirmation` Skill grants and every role that verifies carries. Reaching Done wakes the requesting manager with
-a line naming who can confirm, and a refused close or confirm says what is needed. A
-**Requests** filter and a chip mark them. PRs: #136, then #382, #589.
+a line naming who can confirm, and a refused close or confirm says what is needed. A hand edit of the file that
+would take a Request out of Backlog without triage, or close it unconfirmed, is undone and logged. A
+**Requests** filter and a chip mark them. PRs: #136, then #382, #446, #589.
 
 **8.7 Retrospectives.** A Retro agent reads the Team's own records (`read_records`) and proposes
 up to three exact-text changes to `AGENTS.md`, `_team.md` or a member file
-(`propose_retro_changes`). The Human accepts or declines each from a card in the Room. Accepted
+(`propose_retro_changes`). The Human accepts or declines each from a card in the Team Room. Accepted
 changes go into `Retro register.md`, and the next retro verifies them. A proposal may also target a Team's
-customized Playbook (8.10), never the Huddle rules. PRs: #136, then #335, #678.
+customized Playbook (8.10), never the Huddle rules. PRs: #136, then #335, #425, #678.
 
 **8.8 Sprint proposals.** A manager can `propose_sprint`; **Approve** creates the Sprint and
 adds the Tasks. When every Task it names runs inside the Team, Huddle approves it at once
@@ -608,9 +628,10 @@ append-only Timeline of events, comments and Evidence (with day and time); Evide
 not a status: it is a child Task tagged `review` or `verify`, assigned to the reviewer and listed
 in the work Task's blockers. The reviewer approves by moving it to Done, or leaves it open with
 findings as a comment. A Task an Agent creates is filed in the Project of the Room it was asked
-for in, then its parent's, unless one is named. Closing is separate from status and moves the
+for in, then its parent's, unless one is named, and it remembers that Room as its origin, so its
+wake-ups go there. Closing is separate from status and moves the
 file to `_closed/`; there is no delete. Hand edits are noticed and logged, and two people
-editing the same Task get a per-field merge. PRs: #79, then #245, #591, #615, #672.
+editing the same Task get a per-field merge. PRs: #79, then #245, #459, #591, #615, #672.
 
 **9.2 Wake on change.** A change to an Agent's Task that the assignee acts on (the assignee, title,
 description, blockers, Action, a move to another Team or Project, or a status move that starts,
@@ -624,7 +645,7 @@ within 5 seconds are combined. A review Task is assigned to the reviewer, so the
 wake reaches them (ADR-0096). Each Task allows 10 Agent-made wake-ups before the Human must **Allow 10 more**. A
 hand-off refused by a spent Task budget or a paused Room waits: one Notification names who is
 waiting, and **Allow 10 more** or the Room's **Continue** delivers it. After a restart the
-Notification stays, with **Wake {Agent}** on its card. PRs: #79, then #340, #372, #412, #615, #672, #698.
+Notification stays, with **Wake {Agent}** on its card. PRs: #79, then #340, #372, #412, #435, #615, #672, #698.
 
 **9.3 Views, List and Board.** **All Tasks**, **My Tasks** and any saved View. A View can be a
 List or a Kanban Board. The toolbar has a **Filter** menu (Team, Project, Assignee, Sprint,
@@ -681,11 +702,13 @@ a Form and any dismissal are not. PRs: #166, then #230, #334, #601, #656.
 **Proof** checklist comes from the Team's **Definition of Done** in `AGENTS.md`, using four
 rule kinds. When Evidence or an update completes the Proof, Huddle moves a gated Task from
 In Progress to **Needs you** by itself and wakes nobody; setting an Action on a ready Task does the
-same, unless the Human set it. The assignee may move the Task too, and must when the Proof
-completes with no Task write. The Human **Accepts**, **Requests changes** or **Declines** from
+same, unless the Human set it. A new review of an attached document, or a tagged child Task reaching Done, moves
+the Task too. The assignee may move it, and must when the Proof completes in some other way with no Task write,
+such as a change in who covers a step. Where the Definition of Done names no command, a note alone counts as
+Evidence. The Human **Accepts**, **Requests changes** or **Declines** from
 a decision card. Only the Human can make a gated Task Done. Dragging a gated card to Done opens
 the decision instead. A Task that lists no Proof says "No Proof is needed." An Accept counts after
-the Task's latest move into or out of **Needs you**, so a Task that leaves and comes back needs a new one. PRs: #230, then #250, #335, #379, #402, #672, #804.
+the Task's latest move into or out of **Needs you**, so a Task that leaves and comes back needs a new one. PRs: #230, then #250, #335, #379, #402, #592, #595, #672, #804.
 
 **10.3 Helpers.** Small background agents that make one stateless judgement, with no tools, Room
 or memory, and let Huddle apply the verdict. There are four: **Needs Human**, **Team Memory**,
@@ -732,11 +755,11 @@ PRs: #667.
 **12.1 Feed.** One stored history of what Agents and Huddle did: Tasks created, Rooms started,
 documents changed, asks raised and resolved. It never shows Message text, and the
 Human decides Tasks and spend caps on its cards. The **Notifications** bell in the Top Bar counts items that need the Human and
-opens the **Notifications** panel, with categories (Needs you, All, Tasks, Documents, Rooms,
-Gates, Helpers). The **Feed** tab shows cards by day, with Team and Agent filters,
+opens the **Notifications** panel. The panel and the **Feed** tab have two categories, **All** and **Needs you**,
+and only **Needs you** shows a count. The **Feed** tab shows cards by day, with Team and Agent filters,
 expandable previews and a live "↑ n new items" pill. A Task decided on its card under **Needs you** stays in
 place, dimmed, until the list loads again, and an accepted one says what the Accept did. Items are kept 30 days;
-an open ask is never deleted. PRs: #242, then #804.
+an open ask is never deleted. A one-to-one Room that Huddle creates by itself posts nothing. PRs: #242, then #503, #778, #804.
 
 **12.2 Helpers in the Feed.** A Helper's gate change appears as a Notification with its reason. A
 Helper that pauses at its cap or keeps failing is reported by **Huddle** in the Helpers
@@ -887,7 +910,7 @@ Before it reports it reads the file, so it says "no change since Monday" instead
 itself. Lines older than 14 days (`Team:Memory:Reported:KeepDays`; 0 or less keeps all) are dropped
 weekly, and the oldest go first when the file grows too big. An Agent that only does Task work
 for a manager has none, the Chief of Staff reads a team manager's before it summarises a digest,
-and the Human can edit it in the Library. PRs: #653.
+and the Human can edit it in the Library. PRs: #653, then #662, #666.
 
 **16.7 Memory Tidy.** A Helper that runs weekly (`Team:Memory:Tidy:When`, Sunday 03:00 local time
 by default, or `daily`) over each Agent's own Memory folder, then over Huddle-wide Memory. It skips
@@ -915,7 +938,7 @@ JSON skin (palette, `--hu-*` tokens and structural traits), so adding one means 
 The user picks one light and one dark Theme on **Settings > Appearance**, plus an accent
 colour, and the Top Bar button switches between them. A saved **Cobalt Soft** choice, and its
 accent, move to **Cobalt** at start-up. PRs: #9 (dark mode), then #58, #64,
-#74, #81, #171, #212, #213, #284, #800.
+#74, #81, #171, #212, #213, #284, #773, #800.
 
 **17.2 Prompts.** Every piece of text sent to a model is configuration: defaults live in code,
 each override is one file in the **Prompts** root (deleting it restores the default), and
@@ -931,8 +954,8 @@ per Team, the Chief of Staff, each Agent in no Team and the Helpers, then a **To
 every Agent once. Currencies are never added together. It sets no budgets or limits. PRs: #367.
 
 **17.4 Settings layout.** Sections in a left menu: **Profile**, **Prompts**, **Helpers**, **Spending**,
-**Appearance**, **Needs You level**, **Personas**, **Skills**, **Team types**, **Library**,
-**Sessions** and **Remote access**. PRs: #70, #204, #292, #367, #601.
+**Needs You level**, **Appearance**, **Skills**, **Team types**, **Library**,
+**Sessions** and **Remote access**. PRs: #70, #204, #292, #367, #601, #744.
 
 ## 18. Remote access
 
@@ -960,8 +983,8 @@ PRs: #283, then #310.
 set. Its scenarios include `software-co` and `uat`, with Team Rooms, references, uploads,
 Sprints, Requests, Task attachments, document history, tagged notes and front matter
 examples, Jobs with their Rooms and schedule sections Huddle cannot read, and an archived Team,
-Project and Team Rooms for the **Archived** page. PRs: #98, then #196, #226, #265, #279, #282,
-#519, #521.
+Project and Team Rooms for the **Archived** page. `software-co` also has **Storefront**, an agent development
+Team. PRs: #98, then #196, #226, #265, #279, #282, #519, #521, #752.
 
 **19.2 Demo agents off by default.** The built-in demo agents no longer start unless asked.
 PRs: #133.
@@ -973,8 +996,9 @@ PRs: #133.
 (`-PipeName` overrides it), so two ports run side by side. It builds Release without the code
 analyzers unless `-RunAnalyzers` is given, and `-LogLevel` sets the console level for the run.
 `-Clean` first deletes everything inside the data folder, and `-CleanOnly` does only that. Both refuse a
-drive root or the home folder, and unlink a link instead of following it. PRs:
-#524, then #527, #510, #806.
+drive root or the home folder, and unlink a link instead of following it. Once the app listens, the script
+opens it in the default browser, unless `-NoBrowser` is given. PRs:
+#524, then #527, #510, #691, #806.
 
 **19.5 Diagrams in the User Guide.** The User Guide draws a built-in diagram inline from a
 catalog id, starting with the layers of the Second Brain. The SVG is inlined from the app and never
@@ -1017,6 +1041,10 @@ Behaviour that an earlier PR description promises but that no longer exists:
 | **Cobalt Soft** as a Theme name | **Cobalt**; a saved choice moves by itself | #800 |
 | **Archive** at the foot of a Team's **Details** tab | **Archive** in the Team page's header and its row's More menu | #809 |
 | Playbook buttons below the Playbook's text, opening the Library in **Read** | Buttons at the top right, opening in **Split** | #678 -> #811 |
+| An **Agents** page and its Activity bar button | A Team's **Agents** tab, with **Add an Agent** | #690 |
+| **Personas** in **Settings** | Where Agent definitions are stored, under **Settings > Library** | #70 -> #744 |
+| The Feed's Tasks, Documents, Rooms, Gates and Helpers categories | **All** and **Needs you** | #242 -> #503 |
+| Question and Elicitation cards in a fixed strip above the composer | Cards at the end of the Transcript that scroll with it | #110, #113 -> #770 |
 | Intel macOS builds | Apple Silicon only; an Intel Mac fails the installer's machine check | #128 -> #659 |
 
 ## 21. Designed but not built

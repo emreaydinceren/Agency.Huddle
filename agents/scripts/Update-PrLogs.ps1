@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     Step 1 of docs/FeaturesSummary/UPDATING.md. Everything it writes goes to private/feature-logs/, is
-    CRLF, and has email addresses, the local Windows user path and the Gitea host redacted, because
-    these files are tracked and the secret scan reads them. It:
+    CRLF, and has email addresses, the local Windows user path, the Gitea host and .local host names
+    redacted, because these files are tracked and the secret scan reads them. It:
       1. reads every PR (open, closed, merged) through the Gitea API;
       2. rewrites PRs.md, all PR descriptions, oldest first;
       3. appends every PR not yet in pr-classification.csv to it with kind 'unclassified';
@@ -37,8 +37,9 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 $origin = [Uri](git -C $repoRoot remote get-url origin).Trim()
 if (-not $BaseUrl) { $BaseUrl = "$($origin.Scheme)://$($origin.Host):$($origin.Port)" }
 
+# A lone CR in a PR description makes git treat the whole file as not text, which turns every line into a diff.
 function Write-Crlf([string] $path, [string] $text) {
-    [IO.File]::WriteAllText($path, ($text -replace "`r?`n", "`r`n"), $utf8)
+    [IO.File]::WriteAllText($path, ($text -replace "`r(?!`n)", '' -replace "`r?`n", "`r`n"), $utf8)
 }
 
 # Masks what must not reach a tracked file: PR text quotes email addresses, local paths and the host.
@@ -49,7 +50,10 @@ function Get-Redacted([string] $text) {
         if ($m.Value -match 'noreply@|@users\.noreply\.|@(.*\.)?example\.(com|org)$') { $m.Value } else { 'user@example.com' }
     })
     $paths = [regex]::Replace($emails, "Users[\\/]{1,2}$([regex]::Escape($env:USERNAME))\b", 'Users/user', 'IgnoreCase')
-    return [regex]::Replace($paths, [regex]::Escape($origin.Host), 'gitea-host.example', 'IgnoreCase')
+    $hosts = [regex]::Replace($paths, [regex]::Escape($origin.Host), 'gitea-host.example', 'IgnoreCase')
+
+    # The same shape as the internal-mdns-host rule in .gitleaks.toml, so what that rule reports is masked here.
+    return [regex]::Replace($hosts, '(?m)\b[a-z0-9][a-z0-9-]*\.local(?=(?::[0-9]+)?(?:[/''"`:;,)\]}<>|\s]|$))', 'host.example')
 }
 
 $token = [Environment]::GetEnvironmentVariable('GITEA_ACCESS_TOKEN', 'User')
@@ -68,10 +72,11 @@ do {
     $page++
 } while ($batch.Count -gt 0)
 
+# head.label, not head.ref: once a branch is deleted, Gitea reports its ref as refs/pull/<n>/head.
 $prs = $all |
     Select-Object number, state, merged, created_at,
         @{ n = 'title'; e = { Get-Redacted $_.title } }, @{ n = 'body'; e = { Get-Redacted $_.body } },
-        @{ n = 'head'; e = { $_.head.ref } }, @{ n = 'base'; e = { $_.base.ref } } |
+        @{ n = 'head'; e = { $_.head.label } }, @{ n = 'base'; e = { $_.base.ref } } |
     Sort-Object number
 
 function Get-Body([object] $pr) {
@@ -116,7 +121,7 @@ foreach ($p in $prs) {
         $rows.Add([pscustomobject]@{ number = $p.number; kind = 'unclassified'; area = ''; title = $p.title })
     }
 }
-$rows | Sort-Object { [int]$_.number } | Export-Csv $csvPath -NoTypeInformation -Encoding utf8
+$rows | Sort-Object { [int]$_.number } | Export-Csv $csvPath -Encoding utf8
 Write-Crlf $csvPath ([IO.File]::ReadAllText($csvPath))
 
 # 4. Prs-Feature.md from the 'feature' rows.

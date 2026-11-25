@@ -23,7 +23,7 @@ Open **Teams**, then **Build a team**:
 
 The four steps stay pinned at the top of the page as you scroll.
 
-Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in your one-to-one Room,
+Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in its one-to-one for that Team,
 and creates it only after you say yes.
 
 ## Start from a template
@@ -63,7 +63,7 @@ to none.
 
 | You want to | How |
 | --- | --- |
-| **Duplicate** a Team | Copies the roster into a new Team, hiring each member afresh |
+| **Duplicate** a Team | Copies the roster into a new Team, each member under a new name with its Model, Effort, Work mode and Adapter |
 | **Add a shortcut** | Each Team can have an avatar tile in the Activity bar, opening its Team and Project list with their Rooms, Tasks and Library. Tiles are on by default |
 | **Give a Team an avatar** | It is drawn as a rounded square so it never reads as a person |
 | **See the Team's spend** | A total per currency, and a Project's own spend on its page |
@@ -210,7 +210,7 @@ Development Team.
 <summary>Show what a duplicate copies</summary>
 
 The dialog asks for a name and a workspace folder. The copy has the same type, and each member is hired
-afresh under a new name. No memory, files or Tasks are copied. Members whose role no longer exists are listed
+under a new name with the Model, Effort, Work mode and Adapter it had. No account connectors, memory, files or Tasks are copied. Members whose role no longer exists are listed
 as skipped.
 
 </details>

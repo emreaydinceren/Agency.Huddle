@@ -81,7 +81,8 @@ state.
 ## Use the Top Bar
 
 The bar shows the focused tab's trail, with each crumb clickable, plus search, the light/dark switch, the
-Notifications bell and the Right sidebar toggle.
+Notifications bell and the Right sidebar toggle. While a gated Task waits on you, a **Tasks need you** pill with the
+count opens the Feed's **Needs you** list.
 
 ![The Top Bar, with the page's trail, the search box, the Notifications bell, the Right sidebar toggle and the light/dark switch.](../../images/components/shell-top-bar.png)
 
