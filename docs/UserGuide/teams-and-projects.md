@@ -79,9 +79,10 @@ file manager, becomes a Project too. There is no separate Project record.
 
 Huddle renames and archives Teams and Projects; it does not delete them.
 
-- **Rename.** Choose **Rename** beside **Archive** on a Team's **Details** tab, or
+- **Rename (Beta).** Renaming is experimental: it isn't entirely stable yet, and it
+  isn't recommended. Choose **Rename** on a Team's **Details** tab, or
   from the More (⋮) menu on its row in the sidebar; a Project has the same item on
-  its row and page. Huddle lists every consequence in the confirmation before it
+  its row and page. Huddle lists every consequence beside the button and in the confirmation before it
   changes anything, rewrites every stored copy of the name, and posts one line in
   the Team Room. The old name keeps working for reads and links (ADR-0084). A folder
   you rename by hand in Explorer is not a rename: Huddle reads it as one Team gone

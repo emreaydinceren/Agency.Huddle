@@ -74,7 +74,7 @@ public sealed class TeamRenameUnchangedNameTests
     /// <summary>The Details context of the archive tests, with the rename service registered.</summary>
     private static MudBunitContext NewDetailsContext(RecordingTeamRenamer renamer)
     {
-        MudBunitContext ctx = ArchiveTeamUiTests.NewDetailsContext(new RecordingArchiveService());
+        MudBunitContext ctx = ArchiveTeamUiTests.NewDetailsContext();
         ctx.Services.AddSingleton<ITeamRenamer>(renamer);
         return ctx;
     }

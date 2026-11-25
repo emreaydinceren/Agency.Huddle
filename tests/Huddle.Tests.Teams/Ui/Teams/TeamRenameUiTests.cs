@@ -18,9 +18,9 @@ namespace Agency.Huddle.Tests.Ui.Teams;
 /// </summary>
 public sealed class TeamRenameUiTests
 {
-    /// <summary>The Details tab has one Rename button, beside Archive in the same row.</summary>
+    /// <summary>The Details tab has one Rename button and no Archive, which the page header has.</summary>
     [Fact]
-    public async Task DetailsTab_ShowsRenameButtonBesideArchive()
+    public async Task DetailsTab_ShowsRenameButtonAndNoArchive()
     {
         await using MudBunitContext ctx = NewDetailsContext(new RecordingTeamRenamer());
 
@@ -28,7 +28,41 @@ public sealed class TeamRenameUiTests
 
         IElement rename = Assert.Single(cut.FindAll("button.team-details-rename"));
         Assert.Equal("Rename", rename.TextContent.Trim());
-        Assert.Same(cut.Find("button.team-details-archive").ParentElement, rename.ParentElement);
+        Assert.DoesNotContain(cut.FindAll("button"), static button => button.TextContent.Trim() == "Archive");
+    }
+
+    /// <summary>Beside Rename stand the Beta advice as a Warning, then the confirmation's consequences and points, with nothing about a Turn under way.</summary>
+    [Fact]
+    public async Task DetailsTab_ShowsTheConfirmationsWordsBesideRename()
+    {
+        await using MudBunitContext ctx = NewDetailsContext(new RecordingTeamRenamer { MidTurn = ["Nova"] });
+
+        IRenderedComponent<ContainerFragment> cut = ArchiveTeamUiTests.RenderDetails(ctx);
+
+        IElement rename = cut.Find("button.team-details-rename");
+        IElement note = cut.Find(".team-details-rename-note");
+        Assert.Same(rename.ParentElement, note.ParentElement);
+        Assert.Equal(TeamRenameConfirmation.Beta, note.QuerySelector(".team-details-rename-beta[role='status']")?.TextContent.Trim());
+        IElement consequences = Assert.Single(note.Children, static child => child.LocalName == "p");
+        Assert.Equal(TeamRenameConfirmation.Consequences(TeamRenameKind.Team), consequences.TextContent.Trim());
+        Assert.Equal(
+            [.. TeamRenameConfirmation.Points(TeamRenameKind.Team, "Home", 1, []).Select(static point => point.Lead + point.Text)],
+            note.QuerySelectorAll("li").Select(static item => item.TextContent.Trim()).ToArray());
+    }
+
+    /// <summary>The number of Agents that restart follows the catalog while the tab is open.</summary>
+    [Fact]
+    public async Task DetailsTab_MembersChange_UpdatesTheRestartCount()
+    {
+        FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Home", [], ["Nova"], true)] };
+        await using MudBunitContext ctx = NewDetailsContext(new RecordingTeamRenamer(), catalog);
+        IRenderedComponent<ContainerFragment> cut = ArchiveTeamUiTests.RenderDetails(ctx);
+        Assert.Equal("1 Agent restarts and starts a new conversation.", cut.Find(".team-details-rename-note li strong").TextContent);
+
+        catalog.Teams = [new TeamSummary("Home", [], ["Nova", "Ada"], true)];
+        catalog.Raise();
+
+        cut.WaitForAssertion(() => Assert.Equal("2 Agents restart and start new conversations.", cut.Find(".team-details-rename-note li strong").TextContent));
     }
 
     /// <summary>Clicking Rename opens the name dialog "Rename team", labelled Name, holding the current name, with Cancel and Rename.</summary>
@@ -416,9 +450,9 @@ public sealed class TeamRenameUiTests
     private static FakeTeamCatalog ProjectCatalog() => new() { Teams = [new TeamSummary("Live", ["Marketing", "Other"], ["Nova"], true)] };
 
     /// <summary>The Details context of the archive tests, with the rename service registered.</summary>
-    private static MudBunitContext NewDetailsContext(RecordingTeamRenamer renamer)
+    private static MudBunitContext NewDetailsContext(RecordingTeamRenamer renamer, FakeTeamCatalog? catalog = null)
     {
-        MudBunitContext ctx = ArchiveTeamUiTests.NewDetailsContext(new RecordingArchiveService());
+        MudBunitContext ctx = ArchiveTeamUiTests.NewDetailsContext(catalog);
         ctx.Services.AddSingleton<ITeamRenamer>(renamer);
         return ctx;
     }

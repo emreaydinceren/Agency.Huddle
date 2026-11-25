@@ -48,7 +48,7 @@ Finance Tracker. Every spend or signature waits for you. Only the Household Mana
 | **Process** | The Team's rules, gates and Needs You level, on a Team with a `_team.md` file |
 | **Manager playbook** | The Playbook that tells the Team's manager how to work |
 | **Agent playbook** | The Playbook that tells the other Agents how to work |
-| **Details** | Type, name, purpose, Library folder and archive |
+| **Details** | Type, name, purpose, Library folder and rename |
 
 A Team's Tasks are in the sidebar's **TASKS** section, which lists the Team's Task Views. A Project's page has
 **Library** and **Tasks** tabs, and its own **Spent** total. Any ordinary sub-folder of a Team folder is a
@@ -69,7 +69,7 @@ to none.
 | **See the Team's spend** | A total per currency, and a Project's own spend on its page |
 | **Choose how much waits for you** | The Needs You level, on the Team's **Process** tab or a Project's **Needs You level...** action. See [Needs you and the Human gate](needs-you-and-human-gate.md) |
 | **Connect a workspace** | Such as a code repository, so members know where the real work lives |
-| **Rename** a Team or a Project | **Rename team...** or **Rename project...**, on its page or in its sidebar menu. A confirmation lists what can go wrong. The folder, Rooms, Tasks, Views and links move with it, the Team Room gets one line saying so, an Agent that may know the old name is told once, and the old name still reaches it. See [Renaming a Team or a Project](#renaming-a-team-or-a-project) |
+| **Rename** a Team or a Project (Beta) | Experimental and not recommended. **Rename team...** or **Rename project...**, on its page or in its sidebar menu. A confirmation lists what can go wrong. The folder, Rooms, Tasks, Views and links move with it, the Team Room gets one line saying so, an Agent that may know the old name is told once, and the old name still reaches it. See [Renaming a Team or a Project](#renaming-a-team-or-a-project) |
 | **Archive** a Team or a Project | From its row's More (⋮) menu in the sidebar or from its page. The folder moves unchanged into the read-only **Archive**, and **Restore** on the **Archived** page brings it back. See [Second Brain and Memory](second-brain-and-memory.md) |
 
 ## Good to know
@@ -148,6 +148,8 @@ the Team has a Project.
 
 <details>
 <summary>Show what a rename changes</summary>
+
+Renaming is an experimental feature in Beta. It isn't entirely stable yet, and it isn't recommended.
 
 Choose **Rename team...** or **Rename project...** from the More (⋮) menu on its sidebar row, or **Rename** on a Team's
 **Details** tab. Huddle asks for the new name, checked by the same rules as a new one, then shows a confirmation before

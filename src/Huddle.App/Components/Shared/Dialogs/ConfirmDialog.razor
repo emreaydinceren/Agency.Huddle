@@ -10,12 +10,7 @@
         <MudText Typo="Typo.body1">@this.Message</MudText>
         @if (this.Points is { Count: > 0 })
         {
-            <ul class="mt-2 mb-0 ps-5">
-                @foreach (ConfirmPoint point in this.Points)
-                {
-                    <li class="mud-typography mud-typography-body1"><strong>@point.Lead</strong>@point.Text</li>
-                }
-            </ul>
+            <ConfirmPointList Points="this.Points" />
         }
     </DialogContent>
     <DialogActions>

@@ -111,8 +111,8 @@ changes it; "Journal" means it keeps the old name and is resolved through the re
 
 ### 5.1 Who and where
 
-A Team is renamed from a **Rename** button beside **Archive** on its **Details** tab (Outlined, Small, the
-pencil icon) and from **Rename team…**, just above **Archive team…**, in the More (⋮) menu of its row in the
+A Team is renamed from a **Rename** button on its **Details** tab (Outlined, Small, the
+pencil icon), with the confirmation's message and points (§7) beside it, and from **Rename team…**, just above **Archive team…**, in the More (⋮) menu of its row in the
 sidebar. The button stands where an earlier draft had a pencil beside the Name, because the Details tab does
 not show the Name as an editable field. A Project is renamed from **Rename project…**, just above **Archive
 project**, in its row's More (⋮) menu. Only the Human can rename; there is no Agent tool.
@@ -326,6 +326,7 @@ the message; the pure `TeamRenameConfirmation` builds them, and existing confirm
 exception to [design-system.md](engineering/design-system.md)'s "one sentence of body says what is
 lost": a rename loses several different things, and the Human asked to see them all.
 
+> Renaming is an experimental feature in Beta. It is not entirely stable yet, and it is not recommended.
 > Huddle moves the Team's folder and updates its Rooms, Tasks, Requests and saved Views. Some things
 > can go wrong or stay behind:
 >

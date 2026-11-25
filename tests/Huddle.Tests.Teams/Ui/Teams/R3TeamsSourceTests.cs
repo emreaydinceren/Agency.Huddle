@@ -126,7 +126,7 @@ public sealed class R3TeamsSourceTests
     {
         string css = CssText.AppCss(CssNewlines.AsIs);
         string rail = CssText.RuleBodyLoose(css, ".mud-tabs:not(.mud-tabs-vertical) > .mud-tabs-panels");
-        string roster = CssText.RuleBodyLoose(css, ".team-page-wide .team-tasks-tab,\r\n.team-page-wide .team-roster,\r\n.team-page-wide .team-details");
+        string roster = CssText.RuleBodyLoose(css, ".team-page-wide .team-tasks-tab,\r\n.team-page-wide .team-roster,\r\n.team-page-wide .team-details,\r\n.team-page-wide .team-details-rename-row");
 
         Assert.Equal("padding-top: 24px;", rail);
         Assert.DoesNotContain("padding-top", roster, StringComparison.Ordinal);

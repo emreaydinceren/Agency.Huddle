@@ -62,7 +62,7 @@ watches: its own `work/` folder, its Teams' folders and anything you list under 
 
 ## Archive what's finished
 
-Archive a Team from its **Details** tab or a Project from its row. The folder moves unchanged into the
+Archive a Team from its page or a Project from its row. The folder moves unchanged into the
 read-only **Archive**, its Rooms are archived and its Tasks leave the Boards. Huddle first says how
 many open Tasks it would hide.
 

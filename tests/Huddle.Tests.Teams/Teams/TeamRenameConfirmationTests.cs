@@ -11,6 +11,7 @@ namespace Agency.Huddle.Tests.Teams;
 public sealed class TeamRenameConfirmationTests
 {
     private const string Marketing = "Marketing";
+    private const string BetaAdvice = "Renaming is an experimental feature in Beta. It is not entirely stable yet, and it is not recommended. ";
     private const string Restart = " Each one keeps a summary of recent Messages but loses its working context.";
 
     /// <summary>A Team's title is the question naming both names.</summary>
@@ -27,15 +28,15 @@ public sealed class TeamRenameConfirmationTests
         Assert.Equal("Rename project Launch to Launch-2027?", TeamRenameConfirmation.Title(TeamRenameKind.Project, "Launch", "Launch-2027"));
     }
 
-    /// <summary>The message names the Team's folder for a Team and the Project's folder for a Project.</summary>
+    /// <summary>The message opens with the Beta advice, then names the Team's folder for a Team and the Project's folder for a Project.</summary>
     [Fact]
     public void Message_TeamAndProject_NameTheirFolder()
     {
         Assert.Equal(
-            "Huddle moves the Team's folder and updates its Rooms, Tasks, Requests and saved Views. Some things can go wrong or stay behind:",
+            BetaAdvice + "Huddle moves the Team's folder and updates its Rooms, Tasks, Requests and saved Views. Some things can go wrong or stay behind:",
             TeamRenameConfirmation.Message(TeamRenameKind.Team));
         Assert.Equal(
-            "Huddle moves the Project's folder and updates its Rooms, Tasks, Requests and saved Views. Some things can go wrong or stay behind:",
+            BetaAdvice + "Huddle moves the Project's folder and updates its Rooms, Tasks, Requests and saved Views. Some things can go wrong or stay behind:",
             TeamRenameConfirmation.Message(TeamRenameKind.Project));
     }
 

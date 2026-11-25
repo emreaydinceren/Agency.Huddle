@@ -1147,6 +1147,7 @@
 @media (max-width: 600px) {
     .team-page-wide .team-roster,
     .team-page-wide .team-details,
+    .team-page-wide .team-details-rename-row,
     .team-page-wide .team-tasks-tab {
         padding-inline: 8px;
     }

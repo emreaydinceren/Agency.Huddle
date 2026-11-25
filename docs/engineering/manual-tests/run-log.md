@@ -2267,7 +2267,7 @@ File: [`docs/engineering/manual-tests/library.md`](library.md#l17--a-real-obsidi
 
 ### L18 — run.ps1 -CleanOnly deletes the database and Agent definitions, and keeps everything else
 
-File: [`docs/engineering/manual-tests/library.md`](library.md#l18--runps1--cleanonly-deletes-the-database-and-agent-definitions-and-keeps-everything-else)
+File: [`docs/engineering/manual-tests/library.md`](library.md#l18--runps1--cleanonly-returns-the-data-folder-to-zero)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

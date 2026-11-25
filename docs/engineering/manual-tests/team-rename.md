@@ -32,7 +32,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Steps**
 
-1. Read the buttons at the foot of the tab.
+1. Read the button at the foot of the tab and the text beside it.
 2. Select **Rename**. Read the dialog's title, its field and its buttons.
 3. Type `Research` into the field. Read the message under it.
 4. Replace the text with `Bad,Name`. Read the message.
@@ -41,7 +41,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Pass if — all of these**
 
-- At step 1 **Rename**, with a pencil icon, stands beside **Archive**.
+- At step 1 **Rename**, with a pencil icon, is the only button there. Beside it are a Warning notice (`Renaming is an experimental feature in Beta. It is not entirely stable yet, and it is not recommended.`), then the confirmation's message and its five points, the first reading `3 Agents restart and start new conversations.`, with no point about a Turn under way.
 - At step 2 the dialog is titled `Rename team`, the field is labelled `Name` and holds `Marketing`, and the buttons are **Cancel** then **Rename**.
 - At step 3 a message says a Team named `Research` already exists, and **Rename** does not proceed.
 - At step 4 a message says a Team name can't contain commas, semicolons or square brackets.
@@ -68,8 +68,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Pass if — all of these**
 
 - At step 2 the title reads `Rename Marketing to Growth?`.
-- The message says Huddle moves the Team's folder and updates its Rooms, Tasks, Requests and saved Views, and that some things can go wrong or stay behind.
-- Five points follow, each with a bold lead: `3 members restart and start new conversations.` (with the summary and working-context sentence); `Agents are told on their next Turn, not now.`; `Agents' own notes keep the old name`; `Links outside Huddle break.` naming `Teams/Marketing`; and `This can't be undone in one step,` saying `Marketing` stays reserved.
+- The message opens with `Renaming is an experimental feature in Beta. It is not entirely stable yet, and it is not recommended.`, then says Huddle moves the Team's folder and updates its Rooms, Tasks, Requests and saved Views, and that some things can go wrong or stay behind.
+- Five points follow, each with a bold lead: `3 Agents restart and start new conversations.` (with the summary and working-context sentence); `Agents are told on their next Turn, not now.`; `Agents' own notes keep the old name`; `Links outside Huddle break.` naming `Teams/Marketing`; and `This can't be undone in one step,` saying `Marketing` stays reserved.
 - No point names a mid-Turn member, because no Turn is running.
 - The **Rename** button is red, and **Cancel** comes first.
 - At step 4 nothing has changed: `Marketing` is still the Team's name everywhere and `Growth` does not exist.

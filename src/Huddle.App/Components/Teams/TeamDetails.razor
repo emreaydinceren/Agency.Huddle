@@ -1,12 +1,12 @@
 @using Agency.Huddle.App.Components.Pages
-@using Agency.Huddle.App.SecondBrain
+@using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Teams
 @inject ITeamCatalog Catalog
-@inject IArchiveService Archive
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject ITeamRenamer Renamer
 @inject NavigationManager Navigation
+@implements IDisposable
 
 @*
     The Team page's Details tab: Build a team's type and details sections for an existing Team, with its own Save
@@ -21,15 +21,22 @@
 
 <BuildTeam Team="@this.Team" />
 
-@* Archive (Spec 6.9, D-46, T16): asks first, then the service moves the Team out of the Boards and the sidebar. *@
-<div class="team-details-archive-row">
+@* Rename, beside what the confirmation will say (Team Rename Spec §7), so the cost is read before the button is pressed. The words come
+   from the same builder; only who is mid-Turn is left to the confirmation, as it changes by the second. Archive is in the page header. *@
+<div class="team-details-rename-row">
     <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Edit"
                   Class="team-details-rename" OnClick="this.RenameAsync">Rename</ActionButton>
-    <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Inventory2"
-                  Class="team-details-archive" OnClick="this.ArchiveAsync">Archive</ActionButton>
+    <div class="team-details-rename-note">
+        <Notice Severity="NoticeLevel.Warning" Class="team-details-rename-beta">@TeamRenameConfirmation.Beta</Notice>
+        <MudText Typo="Typo.body2">@TeamRenameConfirmation.Consequences(TeamRenameKind.Team)</MudText>
+        <ConfirmPointList Points="@TeamRenameConfirmation.Points(TeamRenameKind.Team, this.Team, this.MemberCount, [])" Small="true" />
+    </div>
 </div>
 
 @code {
+    /// <inheritdoc />
+    protected override void OnInitialized() => this.Catalog.Changed += this.OnCatalogChanged;
+
     /// <summary>Asks for the new name and the confirmation (see <see cref="TeamRenameActions"/>), then follows the renamed Team to its page, on the same tab.</summary>
     private async Task RenameAsync()
     {
@@ -40,15 +47,8 @@
         }
     }
 
-    /// <summary>Asks T16's question with the counts and the Agents left without a Team, then archives the Team once on Archive.</summary>
-    private async Task ArchiveAsync()
-    {
-        if (await TeamArchiveActions.ArchiveTeamAsync(this.Archive, this.Dialogs, this.Snackbar, this.Team))
-        {
-            // The Team page is for a live Team; the archived Team is listed on the Archived page.
-            this.Navigation.NavigateTo("/");
-        }
-    }
+    /// <summary>How many Agents the rename restarts.</summary>
+    private int MemberCount => this.Catalog.Find(this.Team)?.Members.Count ?? 0;
 
     /// <summary>The Team's workspace path when it is set but cannot be read (Spec §6.4, T18); otherwise <see langword="null"/>.</summary>
     private string? UnreadableWorkspace =>
@@ -57,4 +57,14 @@
     /// <summary>The Team whose details are shown, in the catalog's spelling.</summary>
     [Parameter, EditorRequired]
     public string Team { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public void Dispose() => this.Catalog.Changed -= this.OnCatalogChanged;
+
+    /// <summary>Redraws: the Team page's own redraw stops here, as the Team's name has not changed, and the member count may have.</summary>
+    private void OnCatalogChanged() => _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
+    {
+        this.StateHasChanged();
+        return Task.CompletedTask;
+    });
 }
