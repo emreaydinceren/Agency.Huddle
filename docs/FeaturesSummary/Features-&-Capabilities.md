@@ -69,7 +69,7 @@ Reach for these as your setup grows.
 | --- | --- | --- |
 | **Search from anywhere** | Press `Ctrl+K` or `/` to find Teams, Agents, files, Tasks and Messages. | [Finding your way around](Features/finding-your-way.md#search-everything) |
 | **Wake everyone** | `@all` wakes every Agent in a group Room. | [Rooms and chat](Features/rooms-and-chat.md#decide-who-answers) |
-| **Rename a Team or Project** | Use **Rename team...** or **Rename project...**. Its folder, Rooms, Tasks and links move with it, and Agents are told once. | [Teams and Projects](Features/teams-and-projects.md) |
+| **Rename a Team or Project** (Beta) | Experimental and not recommended yet. Use **Rename team...** or **Rename project...**. Its folder, Rooms, Tasks and links move with it, and Agents are told once. | [Teams and Projects](Features/teams-and-projects.md) |
 | **Edit by hand** | Agents, Tasks and Jobs are plain files that Huddle picks up when you change them. | [Tasks](Features/tasks.md#read-and-edit) |
 | **Move files without breaking links** | Moving a note rewrites every `[[link]]` to it. | [Library](Features/library.md#reorganise-without-breaking-links) |
 

@@ -159,7 +159,7 @@ old facts into `memory/archive/`. They're kept, but no longer carried in every s
 ## Archiving a Team or a Project
 
 When an area of your life or work goes quiet, archive it. For a Team, choose **Archive team** from
-the More (⋮) menu on its row in the sidebar, or **Archive** on the Team's **Details** tab. For a
+the More (⋮) menu on its row in the sidebar, or **Archive** at the top of the Team's page. For a
 Project, choose **Archive project** from the More (⋮) menu on its row, or **Archive** at the top of
 the Project's page. Archiving moves the whole folder, unchanged, into the **Archive** root, which is
 laid out just like Teams.

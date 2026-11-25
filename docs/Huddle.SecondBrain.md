@@ -321,7 +321,7 @@ at that level, and an unarchive is refused if its name has been taken under `Tea
 
 **Rules:**
 
-1. **Only the Human archives and unarchives,** from the Team's Details tab or the Project's
+1. **Only the Human archives and unarchives,** from the Team's page or the Project's
    row. An Agent may *recommend* it. For example, a monthly check run as a Job could list Teams
    and Projects with no changes in 60 days and propose *keep* or *archive* for each. It never
    archives on its own.
@@ -863,7 +863,7 @@ Names are reserved **at both levels**, always ignoring case:
 | Archiving: `Library/LibraryRootStore.cs`, the Library path resolver | — | An **Archive** Library root over `{DataDir}/Archive/`; a missing `Teams/` path falls back to the same path under `Archive/`, marked *archived* |
 | Archiving: `Teams/TeamNames.cs`, Team and Project creation | — | A new Team or Project name can't match one under `Archive/` at that level |
 | Archiving: Task reference lookup (ADR-0055) | Finds Tasks under `Teams/` | Falls back to `Archive/` for an archived Task's id, shown as archived |
-| Archiving: Team page, sidebar | — | **Archive** and **Unarchive** on the Team's Details tab and each Project row; **Archived Teams** and **Archived Projects** lists |
+| Archiving: Team page, sidebar | — | **Archive** and **Unarchive** on the Team's page and each Project row; **Archived Teams** and **Archived Projects** lists |
 | Agent page (`Components/Shared/AgentProfileCard.razor`) | Shows the Persona file only | Adds the read-only "What this Agent reads" view, built from `SystemPromptComposer`'s labelled parts |
 | Seeder | `Uploads`, `TaskUploads`, `_team.md`, `Process.md`, `Instructions.md`, `<Name>.md` | Seed only the new structure: `raw/`, an `outputs/` example, `AGENTS.md` at the three Team levels, `_team.md` with the process settings, Personas as `<Name>.md`, `schedule.md` where a scenario has Jobs. A test data folder is re-seeded, never converted |
 | Retired files at start-up: a new start-up check, `run.ps1 -Clean` | Nothing notices old files | Start-up logs a warning naming each retired file or folder it finds (`Process.md`, `Instructions.md`, `Uploads/`, `prompts.json`) and saying it is no longer read; `run.ps1 -Clean` removes the data folder so it can be re-seeded |

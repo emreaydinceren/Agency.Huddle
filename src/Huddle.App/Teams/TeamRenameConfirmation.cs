@@ -6,6 +6,9 @@ namespace Agency.Huddle.App.Teams;
 /// <summary>The words of the rename confirmation (Team Rename Spec §7), built from what the rename touches.</summary>
 internal static class TeamRenameConfirmation
 {
+    /// <summary>The standing advice against renaming, first wherever a rename is offered or confirmed.</summary>
+    public const string Beta = "Renaming is an experimental feature in Beta. It is not entirely stable yet, and it is not recommended.";
+
     private const int NamedAtMost = 3;
 
     /// <summary>The confirmation's title, a question.</summary>
@@ -15,9 +18,13 @@ internal static class TeamRenameConfirmation
     public static string Title(TeamRenameKind kind, string oldName, string newName) =>
         kind == TeamRenameKind.Project ? $"Rename project {oldName} to {newName}?" : $"Rename {oldName} to {newName}?";
 
-    /// <summary>The sentence above the points.</summary>
+    /// <summary>The confirmation's text above the points: <see cref="Beta"/>, then <see cref="Consequences"/>.</summary>
     /// <param name="kind">A Team or a Project.</param>
-    public static string Message(TeamRenameKind kind) =>
+    public static string Message(TeamRenameKind kind) => $"{Beta} {Consequences(kind)}";
+
+    /// <summary>What Huddle does, leading into the points.</summary>
+    /// <param name="kind">A Team or a Project.</param>
+    public static string Consequences(TeamRenameKind kind) =>
         $"Huddle moves the {Noun(kind)}'s folder and updates its Rooms, Tasks, Requests and saved Views. Some things can go wrong or stay behind:";
 
     /// <summary>The points of what can go wrong or stay behind, in order.</summary>

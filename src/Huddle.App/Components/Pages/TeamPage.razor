@@ -116,7 +116,7 @@
                     <TeamShortcutButton Team="@sourceTeam" />
                     <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.ContentCopy"
                                   Class="team-page-actions" OnClick="@(() => this.DuplicateAsync(sourceTeam))">Duplicate</ActionButton>
-                    @* Asks T16's question first (TeamArchiveActions), as the Details tab's Archive does. *@
+                    @* Asks T16's question first (TeamArchiveActions), as the sidebar's Archive team… does. *@
                     <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Inventory2"
                                   Class="team-page-actions team-page-archive" OnClick="@(() => this.ArchiveTeamAsync(sourceTeam))">Archive</ActionButton>
                 </Actions>
@@ -459,7 +459,7 @@
         _ = await this.DialogService.ShowAsync<NeedsYouLevelDialog>($"Needs You level of {project}", parameters, NeedsYouLevelDialog.Options);
     }
 
-    /// <summary>Asks T16's question and archives the Team; once archived the page goes Home, as the Details tab's Archive does.</summary>
+    /// <summary>Asks T16's question and archives the Team; once archived the page goes Home, as a Team page is for a live Team.</summary>
     private async Task ArchiveTeamAsync(string team)
     {
         if (await TeamArchiveActions.ArchiveTeamAsync(this.Archive, this.DialogService, this.Snackbar, team))

@@ -151,7 +151,8 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
 
 .team-page-wide .team-tasks-tab,
 .team-page-wide .team-roster,
-.team-page-wide .team-details {
+.team-page-wide .team-details,
+.team-page-wide .team-details-rename-row {
     padding: 0 16px 16px;
 }
 

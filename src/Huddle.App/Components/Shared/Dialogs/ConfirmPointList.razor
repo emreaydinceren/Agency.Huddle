@@ -1,0 +1,23 @@
+@*
+    The points of a confirm, each with its lead in bold. ConfirmDialog draws them under its message; a page that shows the same points
+    before the dialog opens (the Team page's Details tab) draws them here too, in its own type size.
+*@
+
+<ul class="mt-2 mb-0 ps-5">
+    @foreach (ConfirmPoint point in this.Points)
+    {
+        <li class="@this.ItemClass"><strong>@point.Lead</strong>@point.Text</li>
+    }
+</ul>
+
+@code {
+    /// <summary>The points, in order.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ConfirmPoint> Points { get; set; } = [];
+
+    /// <summary>Whether the points are in <c>body2</c>, for a page; a dialog's are in <c>body1</c>.</summary>
+    [Parameter]
+    public bool Small { get; set; }
+
+    private string ItemClass => this.Small ? "mud-typography mud-typography-body2" : "mud-typography mud-typography-body1";
+}

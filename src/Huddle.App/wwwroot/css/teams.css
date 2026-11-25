@@ -280,6 +280,20 @@
     max-width: 32rem;
 }
 
+/* Rename on the Details tab: the button, and beside it what renaming costs; under it where the pane is too narrow for both. */
+.team-details-rename-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.team-details-rename-note {
+    flex: 1 1 20rem;
+    max-width: 48rem;
+    color: var(--mud-palette-text-secondary);
+}
+
 /* The team types wrap into rows and never scroll sideways, as do the roles and the roster below. */
 .team-type-grid {
     display: grid;

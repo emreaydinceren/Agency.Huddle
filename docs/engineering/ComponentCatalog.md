@@ -990,7 +990,7 @@ Cancel and one primary button, drawn by [`DialogFooter`](#dialog-footer). A pick
 | Dialog | Path | Opened from |
 | --- | --- | --- |
 | `NameDialog` | `Components/Shared/Dialogs/NameDialog.razor` | 5 sites |
-| `ConfirmDialog`, through `ConfirmAsync` | `Components/Shared/Dialogs/` | 20 sites |
+| `ConfirmDialog`, through `ConfirmAsync`; its points are a `ConfirmPointList` (2 sites: it and `TeamDetails`) | `Components/Shared/Dialogs/` | 20 sites |
 | `AvatarEditorDialog` | `Components/Shared/AvatarEditorDialog.razor` | 4 sites |
 | `AgentProfileCard` | `Components/Shared/` | 3 sites |
 | `JobEditorDialog` | `Components/Jobs/` | 3 sites |

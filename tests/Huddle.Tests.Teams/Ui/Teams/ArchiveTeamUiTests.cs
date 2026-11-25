@@ -27,22 +27,22 @@ namespace Agency.Huddle.Tests.Ui.Teams;
 /// <summary>
 /// Pins the archive UI (Spec 6.9, D-46, Settled texts T16 and T17). The UI talks to <c>IArchiveService</c>, a new
 /// interface that <c>ArchiveService</c> implements (it is a sealed class with ten dependencies, so a fake needs the seam).
-/// The Team's Details tab has <c>button.team-details-archive</c> ("Archive"); it opens the shared confirm whose title is
+/// The Team page's header has <c>button.team-page-archive</c> ("Archive"); it opens the shared confirm whose title is
 /// "Archive {Team}?" and whose body is the rest of T16. A Project page has <c>button.team-project-archive</c>, and the
 /// sidebar's Team, header and Project rows have Archive menus. Restoring (and T17, its refusal) is the Archived page's,
 /// pinned in <c>ArchivedPageTests</c>; the sidebar and the Team page no longer list what is archived.
 /// </summary>
 public sealed class ArchiveTeamUiTests
 {
-    /// <summary>The Details tab shows one Archive button.</summary>
+    /// <summary>The Team page shows one Archive button, in its header.</summary>
     [Fact]
-    public async Task DetailsTab_ShowsArchiveButton()
+    public async Task TeamPage_HeaderShowsArchiveButton()
     {
-        await using MudBunitContext ctx = NewDetailsContext(new RecordingArchiveService());
+        await using MudBunitContext ctx = NewPageContext(new RecordingArchiveService());
 
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
 
-        Assert.Equal("Archive", Assert.Single(cut.FindAll("button.team-details-archive")).TextContent.Trim());
+        Assert.Equal("Archive", Assert.Single(cut.FindAll(".page-header-actions button.team-page-archive")).TextContent.Trim());
     }
 
     /// <summary>Clicking Archive opens the confirm: T16's question as the title, its counts and names as the body, then Cancel and Archive.</summary>
@@ -50,16 +50,16 @@ public sealed class ArchiveTeamUiTests
     public async Task ArchiveClick_OpensConfirmWithT16()
     {
         RecordingArchiveService archive = new() { Confirmation = new ArchiveConfirmation(3, 1, ["Ada", "Bo"]) };
-        await using MudBunitContext ctx = NewDetailsContext(archive);
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        await using MudBunitContext ctx = NewPageContext(archive);
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
 
         await ClickArchiveAsync(cut);
 
-        Assert.Equal("Archive Home?", cut.Find(".mud-dialog-title").TextContent.Trim());
+        Assert.Equal("Archive Business?", cut.Find(".mud-dialog-title").TextContent.Trim());
         // 3 open and 1 waiting come from the fake's confirmation; Ada and Bo are its NoTeamNames, joined with ", ".
         Assert.Equal("3 open Tasks and 1 waiting on you will leave the Boards. These Agents will have no Team: Ada, Bo.", cut.Find(".mud-dialog-content").TextContent.Trim());
         Assert.Equal(["Cancel", "Archive"], [.. cut.FindAll(".mud-dialog-actions button").Select(button => button.TextContent.Trim())]);
-        Assert.Equal(["Home"], archive.Confirmed);
+        Assert.Equal(["Business"], archive.Confirmed);
     }
 
     /// <summary>When no Agent is left without a Team the body is only the first sentence.</summary>
@@ -67,8 +67,8 @@ public sealed class ArchiveTeamUiTests
     public async Task ArchiveClick_NoOrphanedAgents_OmitsTheSecondSentence()
     {
         RecordingArchiveService archive = new() { Confirmation = new ArchiveConfirmation(0, 0, []) };
-        await using MudBunitContext ctx = NewDetailsContext(archive);
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        await using MudBunitContext ctx = NewPageContext(archive);
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
 
         await ClickArchiveAsync(cut);
 
@@ -80,8 +80,8 @@ public sealed class ArchiveTeamUiTests
     public async Task Cancel_ArchivesNothing()
     {
         RecordingArchiveService archive = new();
-        await using MudBunitContext ctx = NewDetailsContext(archive);
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        await using MudBunitContext ctx = NewPageContext(archive);
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
         await ClickArchiveAsync(cut);
 
         await cut.InvokeAsync(() => DialogButton(cut, "Cancel").ClickAsync());
@@ -95,23 +95,23 @@ public sealed class ArchiveTeamUiTests
     public async Task ConfirmArchive_CallsTheServiceOnce()
     {
         RecordingArchiveService archive = new();
-        await using MudBunitContext ctx = NewDetailsContext(archive);
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        await using MudBunitContext ctx = NewPageContext(archive);
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
         await ClickArchiveAsync(cut);
 
         await cut.InvokeAsync(() => DialogButton(cut, "Archive").ClickAsync());
 
-        cut.WaitForAssertion(() => Assert.Equal(["Home"], archive.Archived));
+        cut.WaitForAssertion(() => Assert.Equal(["Business"], archive.Archived));
     }
 
     /// <summary>After the Team is archived the page leaves its own (now archived) Team page for Home.</summary>
     [Fact]
     public async Task ConfirmArchive_Success_NavigatesAwayFromTheTeamPage()
     {
-        await using MudBunitContext ctx = NewDetailsContext(new RecordingArchiveService());
+        await using MudBunitContext ctx = NewPageContext(new RecordingArchiveService());
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("/teams/Home/details");
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        navigation.NavigateTo("/teams/Business/details");
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
         await ClickArchiveAsync(cut);
 
         await cut.InvokeAsync(() => DialogButton(cut, "Archive").ClickAsync());
@@ -124,10 +124,10 @@ public sealed class ArchiveTeamUiTests
     public async Task ConfirmArchive_Refused_ShowsTheReasonAndStays()
     {
         RecordingArchiveService archive = new() { ArchiveOutcome = new ArchiveOutcome(false, "Home has files open in another program. Close them and try again.") };
-        await using MudBunitContext ctx = NewDetailsContext(archive);
+        await using MudBunitContext ctx = NewPageContext(archive);
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("/teams/Home/details");
-        IRenderedComponent<ContainerFragment> cut = RenderDetails(ctx);
+        navigation.NavigateTo("/teams/Business/details");
+        IRenderedComponent<ContainerFragment> cut = RenderPageWithDialogs(ctx);
         ISnackbar snackbar = ctx.Services.GetRequiredService<ISnackbar>();
         await ClickArchiveAsync(cut);
 
@@ -135,7 +135,7 @@ public sealed class ArchiveTeamUiTests
 
         cut.WaitForAssertion(() => Assert.Equal("Home has files open in another program. Close them and try again.", Assert.Single(snackbar.ShownSnackbars).Message));
         Assert.Equal(Severity.Warning, snackbar.ShownSnackbars.Single().Severity);
-        Assert.Equal("http://localhost/teams/Home/details", navigation.Uri);
+        Assert.Equal("http://localhost/teams/Business/details", navigation.Uri);
     }
 
     /// <summary>The sidebar no longer lists archived Teams: with some archived, the Teams view draws no Archived Teams group or Unarchive (the Archived page restores them).</summary>
@@ -188,27 +188,6 @@ public sealed class ArchiveTeamUiTests
 
         IRenderedComponent<TeamPage> team = RenderPage(ctx);
         Assert.Equal("Team", Assert.Single(team.FindAll(".page-header-title .page-kind-chip")).TextContent.Trim());
-    }
-
-    /// <summary>The Team page's header Archive button asks T16's question for that Team and archives it once on Archive.</summary>
-    [Fact]
-    public async Task TeamPage_HeaderArchive_AsksThenArchivesTheTeam()
-    {
-        RecordingArchiveService archive = new();
-        await using MudBunitContext ctx = NewPageContext(archive);
-        IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(builder =>
-        {
-            builder.OpenComponent<TeamPage>(0);
-            builder.AddAttribute(1, nameof(TeamPage.Team), "Business");
-            builder.CloseComponent();
-        });
-
-        Assert.Equal("Archive", Assert.Single(cut.FindAll(".page-header-actions button.team-page-archive")).TextContent.Trim());
-        _ = cut.InvokeAsync(() => cut.Find("button.team-page-archive").ClickAsync());
-        await cut.WaitForAssertionAsync(() => Assert.Equal("Archive Business?", cut.Find(".mud-dialog-title").TextContent.Trim()));
-        await cut.InvokeAsync(() => DialogButton(cut, "Archive").ClickAsync());
-
-        cut.WaitForAssertion(() => Assert.Equal(["Business"], archive.Archived));
     }
 
     /// <summary>A Team page (not a Project page) has no project-archive button.</summary>
@@ -388,7 +367,7 @@ public sealed class ArchiveTeamUiTests
     /// <summary>Starts the Archive click without awaiting it (the handler awaits the dialog) and waits for the confirm.</summary>
     private static async Task ClickArchiveAsync(IRenderedComponent<ContainerFragment> cut)
     {
-        _ = cut.InvokeAsync(() => cut.Find("button.team-details-archive").ClickAsync());
+        _ = cut.InvokeAsync(() => cut.Find("button.team-page-archive").ClickAsync());
         await cut.WaitForAssertionAsync(() => Assert.NotEmpty(cut.FindAll(".mud-dialog-title")));
     }
 
@@ -402,6 +381,15 @@ public sealed class ArchiveTeamUiTests
         {
             builder.OpenComponent<TeamDetails>(0);
             builder.AddAttribute(1, nameof(TeamDetails.Team), "Home");
+            builder.CloseComponent();
+        });
+
+    /// <summary>Renders the Business Team page with popovers and the dialog provider.</summary>
+    private static IRenderedComponent<ContainerFragment> RenderPageWithDialogs(MudBunitContext ctx) =>
+        ctx.RenderWithPopovers(builder =>
+        {
+            builder.OpenComponent<TeamPage>(0);
+            builder.AddAttribute(1, nameof(TeamPage.Team), "Business");
             builder.CloseComponent();
         });
 
@@ -420,15 +408,11 @@ public sealed class ArchiveTeamUiTests
             .Add(x => x.Team, "Business")
             .Add(x => x.Project, project));
 
-    /// <summary>A context for the Details tab: a catalog holding Home, the build form stubbed, and the archive service.</summary>
-    internal static MudBunitContext NewDetailsContext(RecordingArchiveService archive)
+    /// <summary>A context for the Details tab: a catalog holding Home, and the build form stubbed.</summary>
+    internal static MudBunitContext NewDetailsContext(FakeTeamCatalog? teams = null)
     {
-        FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Home", [], ["Nova"], true)] };
-        MudBunitContext ctx = UiTestHost.Create(services =>
-        {
-            services.AddSingleton<ITeamCatalog>(catalog);
-            services.AddSingleton<IArchiveService>(archive);
-        });
+        FakeTeamCatalog catalog = teams ?? new() { Teams = [new TeamSummary("Home", [], ["Nova"], true)] };
+        MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton<ITeamCatalog>(catalog));
         ctx.ComponentFactories.AddStub<BuildTeam>();
         return ctx;
     }

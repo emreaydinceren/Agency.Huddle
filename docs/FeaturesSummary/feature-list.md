@@ -469,7 +469,7 @@ recurring chore, gates every spend or signature behind the Human, and runs a wee
 and a 28-day retro. A role whose connector (such as `email:read`) is not listed in
 `connectors.json` shows **Not connected yet**, which never blocks the hire. PRs: #136, then #281, then #545.
 
-**7.8 Rename a Team or a Project.** **Rename team...** and **Rename project...** in a row's
+**7.8 Rename a Team or a Project (Beta, not recommended).** **Rename team...** and **Rename project...** in a row's
 More menu, and **Rename** on a Team's **Details** tab, ask for the new name (checked by the
 same rules as a new one) and then show a confirmation of what can go wrong: members restart and
 lose their working context (a member mid-Turn is named), Agents hear of the new name only on
@@ -818,7 +818,7 @@ Helper writes the summary once per edit; if it is off, paused or takes over 30 s
 Agent gets the changed lines instead. A small edit it judges not meaningful reaches no Agent
 and is listed in the Feed. PRs: #376.
 
-**15.4 Archive.** A Team is archived from its row's menu or its **Details** tab, a Project from its row's menu or its page, and the whole
+**15.4 Archive.** A Team is archived from its row's menu or its page, a Project from its row's menu or its page, and the whole
 folder moves unchanged into the read-only **Archive** root. It leaves every prompt, its Rooms
 are archived and its Tasks leave the Boards; Huddle first says how many open Tasks it would
 hide. Old links open the file with an **Archived** chip. The **Archived** page (Teams, Projects and Rooms tabs, each Room showing where it belongs)
