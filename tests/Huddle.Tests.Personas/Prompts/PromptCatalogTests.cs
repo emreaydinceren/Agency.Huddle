@@ -44,11 +44,12 @@ public sealed partial class PromptCatalogTests
     /// Count was 197: <c>helper.memoryTidy.system</c> and <c>helper.memoryTidy.folder</c> (Memory Tidy spec §6.9), after 195:
     /// <c>systemPrompt.memoryReportedDescription</c> and <c>systemPrompt.memoryReportedOneLine</c> (Memory Tidy spec §6.3), and
     /// <c>systemPrompt.memoryAgentFolderRefusal</c>, <c>systemPrompt.memoryReportedNone</c> and <c>systemPrompt.memoryReportedNoManager</c> (§6.4).
+    /// Count now 244: plus <c>turn.selfRenamed</c>, <c>turn.memberRenamed</c> and <c>turn.alias</c> for the Name change notice.
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(241,PromptCatalog.All.Count);
+        Assert.Equal(244, PromptCatalog.All.Count);
     }
 
     /// <summary>
