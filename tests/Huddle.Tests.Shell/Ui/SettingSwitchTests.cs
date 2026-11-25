@@ -55,6 +55,27 @@ public sealed class SettingSwitchTests
             line.ClassList);
     }
 
+    /// <summary>A switch that says what on and off mean shows a line for each under the helper, and a disabled switch with a reason shows only the reason.</summary>
+    /// <param name="disabled">Whether the switch is disabled.</param>
+    /// <param name="expected">The lines expected under it, in order, joined by a bar.</param>
+    [Theory]
+    [InlineData(false, "What it does.|On: it helps.|Off: it doesn't.")]
+    [InlineData(true, "Why it is off.")]
+    public async Task WhenOnAndOff_FollowTheHelper_AndHideBehindTheReason(bool disabled, string expected)
+    {
+        await using MudBunitContext ctx = new();
+
+        IRenderedComponent<SettingSwitch> cut = ctx.Render<SettingSwitch>(p => p
+            .Add(s => s.Label, "Browser")
+            .Add(s => s.Helper, "What it does.")
+            .Add(s => s.WhenOn, "it helps.")
+            .Add(s => s.WhenOff, "it doesn't.")
+            .Add(s => s.Disabled, disabled)
+            .Add(s => s.DisabledReason, "Why it is off."));
+
+        Assert.Equal(expected, string.Join('|', cut.FindAll(".mud-typography-caption").Select(static line => line.TextContent.Trim())));
+    }
+
     /// <summary>Flipping the switch raises the new value to the caller at once.</summary>
     [Fact]
     public async Task Flip_RaisesValueChanged()

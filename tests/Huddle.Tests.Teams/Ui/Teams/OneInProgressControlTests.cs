@@ -82,6 +82,26 @@ public sealed class OneInProgressControlTests
         Assert.DoesNotContain(OneInProgressRule.Key, written.Compose(), StringComparison.Ordinal);
     }
 
+    /// <summary>The Team's switch says what it limits, that a Project can differ, and what on and off mean.</summary>
+    [Fact]
+    public async Task TeamSwitch_Shown_SaysWhatItDoesAndWhatOnAndOffMean()
+    {
+        await using MudBunitContext ctx = new();
+        _ = Arrange(ctx, RuleSetting.Absent);
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx, project: null);
+
+        Assert.Equal(
+            "Lets each Project of this Team have only one Task In Progress, no matter who works on it. Tasks with no Project share one limit. A Project can choose differently on its own Process tab.",
+            Hint(cut));
+        Assert.Equal(
+            [
+                "On: the next Task of a Project can't start until the current one is done, is waiting for you in Needs You, or is put back. Work goes one step at a time, but Agents may have to wait for each other. Tasks already In Progress keep going.",
+                "Off: several Tasks of a Project can be In Progress at once. That can be faster, but the work can clash.",
+            ],
+            cut.FindAll(".setting-switch-effect").Select(static line => line.TextContent.Trim()));
+    }
+
     /// <summary>A Team file that cannot be written shows an error under the switch.</summary>
     [Fact]
     public async Task TeamSwitch_SaveRefused_ShowsAnError()

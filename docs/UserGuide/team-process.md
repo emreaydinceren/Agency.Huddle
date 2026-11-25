@@ -40,8 +40,8 @@ Team, and household basics for a Household.
 ## The Process tab
 
 A Team with a `_team.md` has a **Process** tab on its page. It shows the Team's
-`AGENTS.md` as a document, with an **Edit** button that opens it in the Library.
-Above the document sits the Team's [Needs You level](#the-needs-you-level) with the caption "A merge into main and every push that Huddle sees in an Agent's command wait for your Accept. The level above decides which merges wait.", and below it one switch for each gate `_team.md` turns on (except `accept-before-merge`, which the level replaces). Turning a
+`AGENTS.md` as a document, with an **Edit** button just above it that opens it in the Library.
+Above the document sits the Team's [Needs You level](#the-needs-you-level) with the caption "A merge into main and every push that Huddle sees in an Agent's command wait for your Accept. The level above decides which merges wait.", and below it the switch **One Task at a time in each Project** and, under **Rules Huddle enforces**, one switch for each gate `_team.md` turns on (except `accept-before-merge`, which the level replaces). Under each switch, the tab says what the rule does and what **On** and **Off** mean for the Team. Turning a rule's
 switch off asks first, naming the gate and its risk (for example, "A Task can then
 be marked Done with no verified Evidence."). Only **Turn off** rewrites the `gates:`
 line of `_team.md`; **Cancel** leaves the file alone and the switch on. The tab only

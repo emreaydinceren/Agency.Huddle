@@ -3,13 +3,22 @@
 @* The one switch: a setting that takes effect the moment it is flipped (ComponentCatalog, SettingSwitch; the B6 rule). A setting that
    waits for Save, Create or Apply, or a pick from a list, is a MudCheckBox with Color.Primary instead (CV20). Always Small and Primary,
    so every switch is the same 44 x 24 px and a switched-on track is never grey (Q-A7-1). The label names the setting, never its state
-   (Q-A7-2). One caption line follows the switch: the disabled reason while it is disabled and has one, otherwise the helper. No wrapper
-   element, so the switch and its line stay direct children of the caller's layout. *@
+   (Q-A7-2). One caption line follows the switch: the disabled reason while it is disabled and has one, otherwise the helper. A setting
+   whose consequences need saying adds WhenOn and WhenOff, one line each, under its helper. No wrapper element, so the switch and its lines stay
+   direct children of the caller's layout. *@
 <MudSwitch T="bool" Value="@this.Value" ValueChanged="this.ValueChanged" Label="@this.Label" Disabled="@this.Disabled"
            Size="Size.Small" Color="Color.Primary" Class="@this.Class" @attributes="this.UserAttributes" />
 @if (this.LineText is { } line)
 {
     <MudText Typo="Typo.caption" Class="@this.LineClass" role="@(this.ShowsReason ? "status" : null)">@line</MudText>
+}
+@if (!this.ShowsReason && !string.IsNullOrWhiteSpace(this.WhenOn))
+{
+    <MudText Typo="Typo.caption" Class="d-block mud-text-secondary setting-switch-effect mt-1"><b>On:</b> @this.WhenOn</MudText>
+}
+@if (!this.ShowsReason && !string.IsNullOrWhiteSpace(this.WhenOff))
+{
+    <MudText Typo="Typo.caption" Class="d-block mud-text-secondary setting-switch-effect mt-1"><b>Off:</b> @this.WhenOff</MudText>
 }
 
 @code {
@@ -29,6 +38,14 @@
     /// <summary>One caption line under the switch saying what the setting does; hidden while a <see cref="DisabledReason"/> shows.</summary>
     [Parameter]
     public string? Helper { get; set; }
+
+    /// <summary>What having the setting on means, after a bold "On:" on its own caption line under the <see cref="Helper"/>; hidden while a <see cref="DisabledReason"/> shows.</summary>
+    [Parameter]
+    public string? WhenOn { get; set; }
+
+    /// <summary>What having the setting off means, after a bold "Off:" on the line below <see cref="WhenOn"/>; hidden while a <see cref="DisabledReason"/> shows.</summary>
+    [Parameter]
+    public string? WhenOff { get; set; }
 
     /// <summary>Whether the switch is disabled.</summary>
     [Parameter]
