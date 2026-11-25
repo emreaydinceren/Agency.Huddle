@@ -140,7 +140,9 @@ rename and reads as correct for a removal.
   its `cwd`, the Work Dir is not a jail, and the Adapter auto-loads `CLAUDE.md` and
   `.claude/settings.json` from it. Leaving it behind silently discarded whatever an Agent had
   written for itself — an orphan no document had ever mentioned.
-- A rename still restarts the session and still loses that Agent's conversation memory. A
-  system prompt is fixed at `session/new`; nothing here changes that.
+- A rename restarts the Agent, but since Room Sessions ([ADR-0024](0024-an-agent-holds-one-session-per-room.md))
+  its stored sessions move with it and resume, so it keeps its conversation memory. A resumed
+  session keeps the system prompt it opened with, so the `NameChanged` Turn Hook tells the Agent,
+  and the other Agents in its Rooms, on their next Turn (amended 2026-11-25).
 - `mcp__team__list_agents` stops advertising a permanently-offline ghost to every model, which
   was the most expensive symptom: a model could invite one into a Room.

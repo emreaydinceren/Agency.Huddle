@@ -12,6 +12,7 @@ internal static class PlaceholderCatalog
     {
         ["{{actor}}"] = "Who made the change.",
         ["{{agent}}"] = "The name of the Agent.",
+        ["{{alias}}"] = "The Agent's Alias, the short handle people may write to mention it.",
         ["{{askHumanTool}}"] = "The exact name of the tool for asking the Human, for this session.",
         ["{{assignee}}"] = "The Agent or person the Task is assigned to.",
         ["{{blockers}}"] = "The open Tasks that block this one, each as an id and a bracket with its details.",

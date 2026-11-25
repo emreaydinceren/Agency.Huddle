@@ -15,12 +15,13 @@ internal sealed class TurnHookPipeline(IReadOnlyList<ITurnHook> hooks, TurnHookS
 
     /// <summary>
     /// The one place that knows the production order of the hooks, by name: the Team rename notice first because it says where files
-    /// moved, then AGENTS.md because a rule change governs how the Agent reads everything after it, then the Huddle-wide Memory hook,
-    /// then File Changes. A new hook is one class and one entry here.
+    /// moved, then Name changes because they say who is who, then AGENTS.md because a rule change governs how the Agent reads
+    /// everything after it, then the Huddle-wide Memory hook, then File Changes. A new hook is one class and one entry here.
     /// </summary>
     internal static readonly List<string> ProductionOrder =
     [
         TeamRenamedTurnHook.HookName,
+        NameChangedTurnHook.HookName,
         AgentsMdTurnHook.HookName,
         PlaybooksTurnHook.HookName,
         HuddleMemoryTurnHook.HookName,

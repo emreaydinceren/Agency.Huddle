@@ -459,6 +459,29 @@ internal static class PromptCatalog
             Timing: PromptTiming.Live),
 
         new PromptDefinition(
+            Key: "turn.selfRenamed",
+            Label: "Agent renamed: Turn notice to itself",
+            HelperText: "Tells an Agent that its own name changed. {{oldName}} is the old name, {{newName}} the new one.",
+            Default:
+                "Your name is now \"{{newName}}\"; it was \"{{oldName}}\". You are the same Agent with the same role, so Messages signed " +
+                "\"{{oldName}}\" are yours. Answer to \"{{newName}}\" from now on, and use it wherever you would have written the old name.",
+            Placeholders: ["{{oldName}}", "{{newName}}"], RequiredPlaceholders: ["{{oldName}}", "{{newName}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "turn.memberRenamed",
+            Label: "Agent renamed: Turn notice to others",
+            HelperText: "Tells an Agent that another Agent in the Room was renamed. {{oldName}} is the old name, {{newName}} the new one.",
+            Default: "\"{{oldName}}\" is now called \"{{newName}}\": the same Agent under a new name. Write @{{newName}} to mention them.",
+            Placeholders: ["{{oldName}}", "{{newName}}"], RequiredPlaceholders: ["{{oldName}}", "{{newName}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "turn.alias",
+            Label: "Alias: Turn notice",
+            HelperText: "Tells an Agent the short handle people may write to mention it. {{alias}} is that handle.",
+            Default: "People may also write @{{alias}} to mention you. That is you.",
+            Placeholders: ["{{alias}}"], RequiredPlaceholders: ["{{alias}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
             Key: "room.teamRenamed",
             Label: "Team renamed: Team Room line",
             HelperText: "The line posted into the Team Room when the Team is renamed. {{oldName}} and {{newName}} are the names.",
@@ -502,7 +525,7 @@ internal static class PromptCatalog
                 "without it every Agent would answer as the same unnamed voice.",
             Default:
                 """
-                You are a member of the Team chat application. You speak as "{{personaName}}".
+                You are a member of the Team chat application. Your name is "{{personaName}}".
                 """,
             Placeholders: ["{{personaName}}"],
             RequiredPlaceholders: ["{{personaName}}"],

@@ -113,6 +113,10 @@ was said at the time.
   log line is added to those Tasks.
 - Rooms that were auto-named after the Agent are renamed. Rooms you named
   yourself are left alone.
+- The Agent hears its new name on its next Turn in each Room, and so does every
+  other Agent in a Room with it. Nothing is posted in the Room. A conversation
+  that was last used before Huddle had this notice is not told; select
+  **Restart** on the Agent if it still uses the old name.
 
 ## Removing an Agent
 

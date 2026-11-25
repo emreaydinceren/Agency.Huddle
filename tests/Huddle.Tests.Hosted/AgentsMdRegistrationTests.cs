@@ -27,7 +27,7 @@ public sealed class AgentsMdRegistrationTests
         Assert.NotNull(services.GetService<AgentsMdScopes>());
     }
 
-    /// <summary>The supervisor the real container builds plans a pipeline whose first hook is Team Renamed and whose second is AGENTS.md, so the hooks are wired, not just registered.</summary>
+    /// <summary>The supervisor the real container builds plans a pipeline that starts Team Renamed, Name Changed, AGENTS.md, so the hooks are wired, not just registered.</summary>
     [Fact]
     public async Task Container_SupervisorBuildsAPipelineWithTeamRenamedFirstThenAgentsMd()
     {
@@ -36,7 +36,7 @@ public sealed class AgentsMdRegistrationTests
 
         PersonaSupervisor.StartPlan plan = supervisor.PlanStart(new Persona("Vera", "---\nname: 'Vera'\n---\nYou help."));
 
-        Assert.Equal(["TeamRenamed", "AgentsMd"], plan.Hooks.HookNames.Take(2));
+        Assert.Equal(["TeamRenamed", "NameChanged", "AgentsMd"], plan.Hooks.HookNames.Take(3));
     }
 
     /// <summary>The supervisor's File Changes hook is built with the AGENTS.md scopes: an in-scope AGENTS.md change is left out of File Changes through the real provider.</summary>
