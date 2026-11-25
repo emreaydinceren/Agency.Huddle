@@ -45,7 +45,7 @@
                            Default: off (runs on -DataDir).
       -SeedRoot <path>     Seed root -Seed reads.
                            Default: <system drive>:\seeds\huddle\software-co.
-      -Clean               Delete team.db and every Agent definition file first.
+      -Clean               Delete everything in the data folder first (zero state).
                            No prompt, cannot be undone. Default: off (deletes nothing).
       -CleanOnly           Do -Clean's deletion, then exit.
                            Default: off.
@@ -124,14 +124,12 @@
     Default: <system drive>:\seeds\huddle\software-co, the seeder's own default.
 
 .PARAMETER Clean
-    Delete the previous run's SQLite database (Team:DataDir/team.db, plus its -wal/-shm
-    sidecar files) and every Agent definition file
-    (Team:DataDir/Agents/<Folder>/<Folder>.md, matched case-insensitively) before
-    building and starting the app. Opt-in and irreversible - there is no prompt, so only
-    pass it when you mean to start from an empty roster. Every work/ directory and all of
-    Teams/ (Team folders and Library notes) are left alone, as is
-    Agents/_unsorted and the Agents/.layout-migrated marker. Other App_Data
-    content (prompts, appearance, avatars, rooms, logs) is left alone too.
+    Return the data folder to its zero state before building and starting the app: delete
+    everything directly inside Team:DataDir (the SQLite database, Agents with their work/
+    folders, Teams and Library notes, rooms, avatars, settings, logs). The folder itself
+    stays, and the app recreates what it needs on the next start. Opt-in and irreversible -
+    there is no prompt, so only pass it when you mean to start from nothing. Refuses a
+    -DataDir that is a drive root or the home folder.
     Default: off - nothing is deleted.
 
 .PARAMETER CleanOnly
@@ -229,28 +227,35 @@ $dataDir = if ([System.IO.Path]::IsPathRooted($dataDirInput)) { $dataDirInput } 
 $agentsDir = Join-Path $dataDir 'Agents'
 $dbPath = Join-Path $dataDir 'team.db'
 
-# The definition file inside an Agent folder is the one whose base name matches the
-# folder name, case-insensitively (FolderSnapshot.PathComparer's own rule). _unsorted is
-# migration overflow, never an Agent, and is skipped; work/ subdirectories and the
-# .layout-migrated marker are never touched.
-function Get-DefinitionFilesToClean {
-    param([string]$AgentsDir)
+# -Clean returns the data folder to its zero state: everything directly inside it goes (the
+# database, Agents, Teams, rooms, avatars, logs, settings), and the app rebuilds what it needs on
+# the next start. The folder itself stays. A link inside it is unlinked, never followed.
+function Get-DataDirEntriesToClean {
+    param([string]$DataDirPath)
 
-    $result = [System.Collections.Generic.List[string]]::new()
-    if (-not (Test-Path -LiteralPath $AgentsDir)) {
-        return $result
+    if (-not (Test-Path -LiteralPath $DataDirPath)) {
+        return @()
     }
 
-    Get-ChildItem -LiteralPath $AgentsDir -Directory | Where-Object {
-        -not $_.Name.Equals('_unsorted', [System.StringComparison]::OrdinalIgnoreCase)
-    } | ForEach-Object {
-        $folder = $_
-        Get-ChildItem -LiteralPath $folder.FullName -File -Filter '*.md' -ErrorAction SilentlyContinue |
-            Where-Object { $_.BaseName.Equals($folder.Name, [System.StringComparison]::OrdinalIgnoreCase) } |
-            ForEach-Object { $result.Add($_.FullName) }
+    # A mistyped -DataDir must not turn -Clean into a wipe of a drive root or a profile folder.
+    $full = [System.IO.Path]::GetFullPath($DataDirPath).TrimEnd('\', '/')
+    if ($full.Length -lt 8 -or $full -ieq [System.IO.Path]::GetFullPath($HOME).TrimEnd('\', '/')) {
+        throw "Refusing to clean '$full': it is too close to a drive root or the home folder."
     }
 
-    return $result
+    return @(Get-ChildItem -LiteralPath $DataDirPath -Force | ForEach-Object { $_.FullName })
+}
+
+function Remove-DataDirEntry {
+    param([string]$Path)
+
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        # Delete the link itself; -Recurse could walk into its target.
+        $item.Delete()
+    } else {
+        Remove-Item -LiteralPath $Path -Recurse -Force
+    }
 }
 
 # Mirrors AdapterLocator.RelativeAdapterPath (src/Huddle.App/Acp/AdapterLocator.cs): the file
@@ -301,13 +306,11 @@ if ($PSBoundParameters.ContainsKey('DataDir') -or $Seed) {
 # -- Clean-only: skip every other check, delete, exit -------------------------
 
 if ($CleanOnly) {
-    $dbFiles = @($dbPath, "$dbPath-wal", "$dbPath-shm") | Where-Object { Test-Path -LiteralPath $_ }
-    $definitionFiles = Get-DefinitionFilesToClean -AgentsDir $agentsDir
-    $toDelete = @($dbFiles) + @($definitionFiles)
+    $toDelete = Get-DataDirEntriesToClean -DataDirPath $dataDir
 
     if ($DryRun) {
         Write-Host ''
-        Write-Host 'Dry run - files that would be deleted' -ForegroundColor Cyan
+        Write-Host 'Dry run - items that would be deleted' -ForegroundColor Cyan
         if ($toDelete.Count -eq 0) {
             Write-Host '   Nothing to delete.' -ForegroundColor Gray
         } else {
@@ -321,12 +324,12 @@ if ($CleanOnly) {
     }
 
     Write-Host ''
-    Write-Host 'Cleaning previous database and Agent definitions...' -ForegroundColor Cyan
+    Write-Host "Cleaning $dataDir to its zero state..." -ForegroundColor Cyan
     if ($toDelete.Count -eq 0) {
         Write-Host '   Nothing to delete.' -ForegroundColor Gray
     } else {
         foreach ($file in $toDelete) {
-            Remove-Item -LiteralPath $file -Force
+            Remove-DataDirEntry -Path $file
             Write-Host "   Deleted $file" -ForegroundColor Gray
         }
     }
@@ -418,11 +421,9 @@ if ($DryRun) {
         Write-Host "   Setup : $acpInstallScript (ACP adapter not installed)" -ForegroundColor Gray
     }
     if ($Clean) {
-        $dbFiles = @($dbPath, "$dbPath-wal", "$dbPath-shm") | Where-Object { Test-Path -LiteralPath $_ }
-        $definitionFiles = Get-DefinitionFilesToClean -AgentsDir $agentsDir
-        $toDelete = @($dbFiles) + @($definitionFiles)
+        $toDelete = Get-DataDirEntriesToClean -DataDirPath $dataDir
 
-        Write-Host '   Clean : delete the following files' -ForegroundColor Gray
+        Write-Host '   Clean : delete the following items' -ForegroundColor Gray
         if ($toDelete.Count -eq 0) {
             Write-Host '      Nothing to delete.' -ForegroundColor Gray
         } else {
@@ -499,21 +500,15 @@ if ($needsAcpSetup) {
 
 if ($Clean) {
     Write-Host ''
-    Write-Host 'Cleaning previous database and Agent definitions...' -ForegroundColor Cyan
+    Write-Host "Cleaning $dataDir to its zero state..." -ForegroundColor Cyan
 
-    $dbFiles = @($dbPath, "$dbPath-wal", "$dbPath-shm") | Where-Object { Test-Path -LiteralPath $_ }
-    foreach ($dbFile in $dbFiles) {
-        Remove-Item -LiteralPath $dbFile -Force
-        Write-Host "   Deleted $dbFile" -ForegroundColor Gray
+    $entries = Get-DataDirEntriesToClean -DataDirPath $dataDir
+    foreach ($entry in $entries) {
+        Remove-DataDirEntry -Path $entry
+        Write-Host "   Deleted $entry" -ForegroundColor Gray
     }
 
-    $definitionFiles = Get-DefinitionFilesToClean -AgentsDir $agentsDir
-    foreach ($definitionFile in $definitionFiles) {
-        Remove-Item -LiteralPath $definitionFile -Force
-        Write-Host "   Deleted $definitionFile" -ForegroundColor Gray
-    }
-
-    if (-not $dbFiles -and $definitionFiles.Count -eq 0) {
+    if ($entries.Count -eq 0) {
         Write-Host '   Nothing to delete.' -ForegroundColor Gray
     }
 }

@@ -302,10 +302,9 @@ the Human holds an unprompted introduction before the Human has typed anything, 
 **Before you start**
 
 - Take the [§0.4](../manual-tests.md#04-rollback) rollback copy of `App_Data` first if you want it
-  back. `run.ps1 -Clean` deletes only `team.db` (+ `-wal`/`-shm`) and each
-  `Agents\<Folder>\<Folder>.md` definition file (`run.ps1:49-56`). It keeps all of `Teams\`, every
-  `work\` folder, `rooms` and the logs. A fresh `team.db` mints new Room ids, so no stale Transcript
-  file is reachable through it.
+  back. `run.ps1 -Clean` deletes everything directly inside the data folder
+  (`team.db` and its sidecars, `Agents\` with every `work\` folder, `Teams\`, `rooms`, the logs and
+  the settings files), so the app starts from zero.
 - The Chief of Staff's own `work\` folder (and any memory in it) survives `-Clean` and could colour
   the Greeting. For the cleanest run delete `<data>\Agents\Chief of Staff\work` by hand first; if
   you leave it, a leftover memory folder is acceptable, but record that it existed and whether the
