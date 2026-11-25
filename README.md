@@ -245,11 +245,10 @@ the installer prints `claude auth login` for you to run once.
 **Let your AI assistant set it up with you.** The install includes a script for
 the AI assistant you already use. It asks you a few questions, opens Huddle in
 a browser, fills in the screens with your answers while you press the buttons
-that save or spend, shows you around, and introduces you to your first Team's
-manager. It never types your passwords, and it tells you what a click costs
-before you press it. Paste this into an assistant that can run commands,
-such as Claude Code, Claude Cowork, Codex or GitHub Copilot (Claude Sonnet at
-medium effort is plenty):
+that save, hire or send, shows you around, and introduces you to your first
+Team's manager. It never types your passwords. Paste this into an assistant that
+can run commands, such as Claude Code, Claude Cowork, Codex or GitHub Copilot
+(Claude Sonnet at medium effort is plenty):
 
 ```text
 Help me set up Agency.Huddle. Read app/onboarding/START.md in its install folder and follow it.

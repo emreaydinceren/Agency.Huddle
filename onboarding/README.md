@@ -2,8 +2,8 @@
 
 You've installed Agency.Huddle. Your own AI assistant can set it up with you: it asks a few
 questions, opens Huddle in a browser you can watch, fills in the screens with your answers, shows
-you around, and introduces you to your first Team's manager. You press the buttons that save or
-spend. It never types your passwords, and it tells you what a click costs before you press it.
+you around, and introduces you to your first Team's manager. You press the buttons that save,
+hire or send. It never types your passwords.
 
 Paste this into an AI assistant that can run commands on your computer, such as Claude Code,
 Claude Cowork, Codex or GitHub Copilot:
@@ -14,9 +14,8 @@ On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\app\onboarding\START.md
 ~/Library/Application Support/Agency.Huddle/install/app/onboarding/START.md.
 ```
 
-Any assistant works. We recommend Claude Sonnet at medium effort: quick, careful, and cheap
-enough for a short session. It takes about half an hour with the full look around, less if you skip
-some, and hiring your first Team costs well under a dollar in Claude usage.
+Any assistant works. We recommend Claude Sonnet at medium effort: quick and careful. It takes about
+half an hour with the full look around, less if you skip some.
 
 ## What's here
 

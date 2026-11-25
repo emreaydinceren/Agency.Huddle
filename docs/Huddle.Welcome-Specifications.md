@@ -49,7 +49,7 @@ The page is 1080px wide at most, centred. The title is **Welcome**, the subtitle
 
 The Human's profile need not be saved. A blank install redirects every page to Settings › Profile (`MainLayout.RedirectFirstRun`), but `/welcome` is let through that redirect, and the Welcome Tab opens from the first render, so a new Human is shown the page and its assistant item (section 8) first. Every other address is still redirected until the profile is saved.
 
-**Focus and the arriving Tab.** The Welcome Tab is kept (permanent), so pressing an item's button never replaces it. It takes focus, and the browser navigates to `/welcome`, only when the Human arrived at `/` or the profile is not saved (a first run). Any other arrival, such as a link to `/rooms/abc`, keeps its page: that Tab is kept so Welcome cannot replace it, Welcome opens beside it, and the arrival stays active. "Open Welcome page" on Appearance also keeps the Tab it was pressed in, then opens and shows Welcome kept.
+**Focus and the arriving Tab.** The Welcome Tab is kept (permanent), so pressing an item's button never replaces it. It takes focus, and the browser navigates to `/welcome`, only when the first render is still at `/` or the profile is not saved (a first run). With a saved profile the first render is at `/` only while there is no active Room: otherwise `Chat` redirects `/` to the first active Room while prerendering, and that counts as an arrival at the Room. Any other arrival, such as a link to `/rooms/abc`, keeps its page: that Tab is kept so Welcome cannot replace it, Welcome opens beside it, and the arrival stays active. "Open Welcome page" on Appearance also keeps the Tab it was pressed in, then opens and shows Welcome kept.
 
 It runs once per layout, so a re-render never opens it again after the Human closed it.
 
@@ -101,7 +101,7 @@ The item **Set up with your AI assistant**, the primary path and the first thing
 
 - **Rules.** Full paths in double quotes, never `%LOCALAPPDATA%` or `~`. No stop token, no bootstrap link, no secret: the assistant reads the token from `instance.json` and asks for its own link. Shown only to a session that came in over loopback (`GatewayClaims.Ingress`); a remote session sees "Open Huddle on that computer to use guided onboarding." in the item, which keeps its tick.
 - **Copy** is `PromptClipboard.CopyAsync`, and the text is shown in a read-only block. Copy path (WSL) is not offered.
-- **Words beside it:** "Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty." Agents run on the Human's own Claude account and cost money, and the assistant says what a click costs before it is pressed. Huddle sends nothing anywhere; the text only goes to the clipboard.
+- **Words beside it:** "Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty." Neither the item nor guided onboarding mentions cost (the assistant answers if asked). Huddle sends nothing anywhere; the text only goes to the clipboard.
 
 ## 9. Tests
 
