@@ -80,7 +80,7 @@ Reach for these as your setup grows.
 | **Shrink a long conversation** | `@nova /compact` frees an Agent's memory, using its alias in place of `nova`. | [Agents](Features/agents.md#look-after-a-running-agent) |
 | **Give an Agent a clean start** | **Start afresh** opens a new session in one Room and keeps every Message. | [Rooms and chat](Features/rooms-and-chat.md#keep-long-chats-under-control) |
 | **Pick up where you left off** | Messages an Agent hadn't answered when Huddle closed are answered on the next start. **Don't answer** calls off the ones still waiting. | [User Guide](../UserGuide/agent-replies.md#after-huddle-restarts) |
-| **See pictures in the chat** | A screenshot an Agent took shows in the Room, several together form a grid, and a click opens one larger beside the chat or in front. | [Rooms and chat](Features/rooms-and-chat.md#pictures-in-a-message) |
+| **See pictures in the chat** | A screenshot an Agent took shows in the Room, and a click opens it larger beside the chat or in front. | [Rooms and chat](Features/rooms-and-chat.md#pictures-in-a-message) |
 | **Let an Agent come back to you** | When an Agent says it will check something later, it sets a Follow-up. The Room shows when, with **Cancel**. | [User Guide](../UserGuide/agent-replies.md#when-an-agent-says-it-will-come-back-to-you) |
 
 ### Look inside
@@ -121,5 +121,4 @@ Huddle also has some deliberate limits:
 > **Spending is reported, not capped.** **Settings > Spending** sets no budgets. The one cap is the optional
 > **Spend cap (USD)** on a Team or Project set to **Run inside the Team**, which hands the decision back to you.
 
-- **Teams can't be deleted in the app.** They can be archived and restored from **Archived**.
 - **Merge gates aren't a security boundary.** They guard against an Agent's ordinary mistake.

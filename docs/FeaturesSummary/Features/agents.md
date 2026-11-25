@@ -13,15 +13,11 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 
 ## Create and shape an Agent
 
-- **Add one from a Team's Agents tab.** **Add an Agent** is the first tile on the roster, and it offers three
-  choices: **From roles catalog**, **From other teams** and **From scratch**. **From scratch** opens a blank
-  **New agent** card with an unused first name and a random avatar colour, and you change whatever you like.
+- **Add one from a Team's Agents tab.** **Add an Agent** offers three choices: **From roles catalog**, **From other
+  teams** and **From scratch**.
 - **Write its instructions in plain Markdown.** Each Agent is a file you can edit in Huddle or in
-  any text editor. Huddle notices a hand edit within half a second.
-- **See what went wrong.** A file Huddle can't read is listed under **Files that didn't load**, at the top of a
-  Team's **Agents** tab.
-- **Find one anywhere.** Agents live in Teams and have no page of their own, so press `Ctrl+K` and search for the
-  name.
+  any text editor.
+- **Find one anywhere.** Press `Ctrl+K` and search for the name.
 - **Rename safely.** A rename carries the Agent's avatar, Tasks and saved Views with it.
 
 ## Choose how it thinks and how much it may do
@@ -109,17 +105,6 @@ you by name or alias, and you appear on the same kind of card they do.
 
 ## In more detail
 
-### Naming rules
-
-<details>
-<summary>Show the naming rules</summary>
-
-Names and aliases are at most 64 characters and start with a letter or digit. They may contain letters,
-digits, `_`, `-` and single spaces, with no dots. They must be unique across all Agents, and an Agent's
-can't match yours.
-
-</details>
-
 ### What each change does to a running Agent
 
 | You change | What happens | What stays |
@@ -132,14 +117,9 @@ can't match yours.
 | **Restart** | Every Room starts a fresh conversation, with catch-up | Rooms, transcripts and personal Memory |
 | **Remove**, after a confirmation | The definition file, Model, Effort, Work mode, avatar and browser profile, with every site it was signed in to, are deleted, and the Agent goes offline | Rooms, transcripts and its `work/` folder. Tasks keep its name but no longer wake anyone |
 
-An Edit card has no **Teams** field. To add an Agent to a Team, use **Add an Agent** > **From other teams** on that
-Team's **Agents** tab. The Agent joins this Team and stays in its others. To take it off, use **Remove from team**
-on the same tab.
-
 ### Adding an Agent to a Team
 
-On a Team's **Agents** tab, **Add an Agent** is the first tile on the roster. Point at it, tab to it or tap it for
-three choices:
+On a Team's **Agents** tab, **Add an Agent** gives you three choices:
 
 | Choice | What it does |
 | --- | --- |
@@ -147,20 +127,18 @@ three choices:
 | **From other teams** | Lists every Agent not on this Team, grouped by Team, with Agents in no Team under **No team**. Pick one and it goes on the roster as **New** |
 | **From scratch** | Opens a blank **New agent** card. **Save draft** puts it on the roster, and **Save changes** hires it |
 
-Closing a window adds nobody, and nothing is saved until **Save changes**. A **Message** button on a member's roster
-card opens this Team's one-to-one with them. A Team with no Agents shows **No Agents**.
+Nobody is hired until **Save changes**. An Agent added from another Team stays in its others, and **Remove from team** on
+the same tab takes it off this one. **Message** on a member's roster card opens this Team's one-to-one with them.
 
-### Status badges
+### Agent status
 
-| Badge | Means |
+| Status | Means |
 | --- | --- |
-| Green circle with a check | Online and ready |
-| Amber circle that pulses | Starting up |
-| Blue circle that pulses | Working now |
-| Red circle with a dash | Something is wrong. Open the Agent to see why |
-| Hollow grey ring | Offline, or asleep with nothing to do |
-
-Hover a badge to see the reason.
+| **Online** | Ready |
+| **Starting** | Getting ready to work |
+| **Working** | Working now |
+| **Error** | Something is wrong. Open the Agent to see why |
+| **Offline** | Not running, or asleep with nothing to do |
 
 ### Work modes
 
@@ -196,6 +174,7 @@ work inside a site you signed in to for it.
   or script asks first, on a card in the Room that names the Agent and shows what it will do, such as the exact
   text to type. Choose **Allow once** or **Refuse**. There is no "always allow". After a refusal the Agent says
   what it wanted to do and does not retry.
+
 <details>
 <summary>More rules for the browser</summary>
 
@@ -268,23 +247,9 @@ may notice:
 
 </details>
 
-### Avatar details
+### Using your own avatar pictures
 
-<details>
-<summary>Show the avatar details</summary>
-
-- **Short labels.** Small avatars in rows and the sidebar show a label's first three characters.
-- **Colours.** A colour can be changed to another swatch but not cleared. An image covers it, and the colour
-  comes back if you return to initials or a label.
-- **Drafts in Build a team.** A new draft Agent on the hire step can be renamed and have its avatar changed on its
-  card, before anything is saved.
-- **Saving.** While you create or edit an Agent, **Apply** holds the avatar until you save the card. On a
-  viewed Agent, **Save** writes it at once.
-- **Filtering the library.** Filter by skin tone, by text and by tags. Two tags show only pictures with both.
-- **Your own library.** Set `Team:AvatarLibrary:Dir` to a folder with a `master.json` and pictures. A folder
-  that doesn't exist turns the library off, and uploading still works.
-
-</details>
+Set `Team:AvatarLibrary:Dir` to a folder with a `master.json` and pictures, and the library shows yours instead.
 
 ### Agents hired from a role
 
@@ -308,7 +273,6 @@ spend.
 - **Only you can run it**, and only commands listed on the Agent's card work.
 - **Details can be lost.** The Agent keeps a summary, so put lasting facts in Memory.
 - **It costs a little.** A compaction is a model call that **Spent since start** doesn't show.
-- **Just after a start,** it may be treated as an ordinary Message. Try again a moment later.
 
 </details>
 

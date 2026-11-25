@@ -13,7 +13,7 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 ## See what's waiting on you
 
 The **Feed** is the one list of what waits on you. Open it with the **Needs you** filter, and you decide on its
-cards. There is no separate page for it. The list is complete:
+cards. The list is complete:
 
 <img alt="The Feed's header and filter row: All, Needs you, Tasks, Documents, Rooms and Gates, each with a count, and an All teams selector." src="../../images/feed/feed-tab-header.png" width="640">
 
@@ -30,8 +30,7 @@ cards. There is no separate page for it. The list is complete:
 Expand a card to decide: a gated Task that waits shows the same **Accept**, **Request changes** and **Decline**
 card as on the Task, and a spend cap shows **Let it spend another** and **No**. The **Wake** buttons stay on their cards.
 
-The **Rooms waiting on you** card in the sidebar lists the Rooms too, and its heading opens the Feed's **Needs you**.
-A Room leaves the card when you post or press ×.
+The **Rooms waiting on you** card in the sidebar lists the Rooms too.
 
 ## Decide before work leaves the Team
 
@@ -88,26 +87,8 @@ Adapter, Model, Effort and cap.
 
 ### How the Rooms waiting on you card works
 
-<details>
-<summary>Show how the card behaves</summary>
-
-Rooms are listed longest wait first, and each row shows who asked and when.
-
-| You do this | What happens |
-| --- | --- |
-| Open the Room | It stays listed, so you can read now and come back |
-| Post in the Room | It leaves the list |
-| Press × | It hides until something new makes it wait. The Question or Form behind it stays unanswered |
-| Press **Continue** on a paused Room | Only the paused reason clears |
-
-After a restart, Rooms with an unanswered mention in the last 50 Messages are listed again. A Question an Agent
-asked that is still waiting is listed again too, with its card still in the Room. A waiting Form is gone, and so
-is any × you pressed.
-
-Tasks to decide are in the Feed's **Needs you**, not on this card. They leave only when you decide or the status
-changes, and after a restart any that is missing from the Feed is posted again.
-
-</details>
+The card lists Rooms longest wait first, with who asked and when. A Room stays on it while you read, and leaves when you
+post in it or press ×. After a restart, Rooms with an unanswered mention and Questions still waiting are listed again.
 
 ### What gets gated
 
@@ -181,9 +162,7 @@ On the Task, each line shows a tick or an open circle, with who owns the open on
 {name}** posts a Message from you asking for it. A line Huddle can't read says so and never counts as met. On
 an ordinary Task the list is for information and locks nothing.
 
-A new review of an attached document, or a tagged child Task reaching Done, moves the Task too. Some Proof, such as
-role coverage, can complete without any change to the Task. Huddle doesn't move the Task then, and the assignee may
-move it instead.
+A new review of an attached document, or a tagged child Task reaching Done, moves the Task too.
 
 </details>
 
@@ -200,16 +179,6 @@ returns to the list for a new decision. Your reasons also reach the next retrosp
 
 If the Proof is incomplete, **Accept** is locked, and you can still **Request changes** or use **Ask {name}**.
 Save any Task edits before deciding.
-
-### Dragging a gated card to Done
-
-| From | Result |
-| --- | --- |
-| In Progress or earlier | Refused, and the card stays |
-| Needs you, Proof incomplete | Refused, with the locked notice and **Ask {name}** |
-| Needs you, Proof complete | The decision card opens. **Accept** completes the move |
-
-There is no **Move anyway** for a gated Task.
 
 ### Helpers in depth
 
@@ -233,7 +202,6 @@ the status or an Evidence line changed.
 - **Cost.** A call costs a fraction of a cent on Haiku, about 12 cents a day at a cap of 50. The wake-up of an
   assignee is a full Turn on that Agent's model and usually costs more. It happens at most once per Task.
 - **Settings.** Each card also has **Edit the prompt**, **Save** and **Reset to defaults**.
-- **When Adapters are off,** Helpers do nothing, and the tab says so.
 
 </details>
 

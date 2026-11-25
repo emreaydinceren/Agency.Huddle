@@ -68,49 +68,39 @@ both. Nothing is installed. PRs: #752.
 
 ## 2. The shell: Activity bar, sidebars, tabs and search
 
-**2.1 Activity bar.** A VS Code-style strip at the far left. The **Feed** icon is always first.
-Below it, its buttons choose what the sidebar shows: **Rooms**, **Teams**, **Tasks**,
-**Library** and **Scheduled**. There is no Agents button: Agents are on their Team's page. **Archived** and **Settings** sit at the bottom;
-Remote access is a tab in **Settings**. Only the last tile clicked is lit. Selecting the
-active button folds the sidebar away. PRs: #206, then #334, #517, #531.
+**2.1 Activity bar.** A VS Code-style strip that opens the **Feed** and chooses what the sidebar shows: **Rooms**,
+**Teams**, **Tasks**, **Library** and **Scheduled**. **Archived** and **Settings** are on it too. Agents are on their
+Team's page, and Remote access is a tab in **Settings**. PRs: #206, then #334, #531.
 
-**2.2 Team shortcuts.** Every Team gets an avatar tile in the Activity bar, between the Feed
-link and the view buttons, on by default. Clicking one shows that Team in the sidebar: a
-selectable list of itself and its Projects, with the selected one's **ROOMS**, **TASKS** and
-**LIBRARY** below. ROOMS splits into **Needs you** and **All** while a Room is waiting, and
-its "+" starts a new Room. Right-click removes a shortcut or turns them all off; the Team
-page has **Show shortcut** / **Hide shortcut** beside **Edit avatar...**. The choice is
-remembered per browser. PRs: #277, then #278, #517.
+**2.2 Team shortcuts.** Every Team gets an avatar tile in the Activity bar, on by default. Clicking one shows that Team in
+the sidebar: itself and its Projects, with the selected one's **ROOMS**, **TASKS** and **LIBRARY** below. ROOMS splits
+into **Needs you** and **All** while a Room is waiting, and its "+" starts a new Room. Right-click removes a shortcut or
+turns them all off; the Team page has **Show shortcut** / **Hide shortcut**. PRs: #277, then #278, #517.
 
 **2.3 Sidebar views.**
 
 - **Rooms** shows the **Rooms waiting on you** card, then **Group by: All | Team**. **All** has a
   **Needs you** folder above an **All** folder; **Team** puts every Room in a folder per
-  Team, in name order. Waiting Rooms wear a **Needs you** pill. A
-  one-to-one Room's row shows the Agent's picture and title.
-- **Teams** shows one Team at a time, the one whose page is open. A card at the top names it,
-  and **Switch team** lists every Team and **Build a team**. **PROJECTS** lists its Projects,
-  each with a square avatar and its open Tasks, plus a **No project** row once a Project
-  exists. **ROOMS**, **TASKS** (every View, narrowed to the scope at `/teams/{Team}/tasks/{View}`)
-  and **LIBRARY** follow for the Team, the selected Project or **No project**. Archived Teams
-  and Projects are restored from the **Archived** page.
-- **Tasks** lists **All Tasks**, **My Tasks**, the saved Views and **New view** at the top level.
+  Team.
+- **Teams** shows one Team at a time, the one whose page is open, and **Switch team** lists
+  every Team and **Build a team**. **PROJECTS** lists its Projects, each with its open Tasks,
+  plus **No project**. **ROOMS**, **TASKS** (every View, narrowed to the scope) and **LIBRARY**
+  follow for the Team, the selected Project or **No project**.
+- **Tasks** lists **All Tasks**, **My Tasks**, the saved Views and **New view**.
 - **Library** holds the tree of every root, with the search box, **New note** and **New
-  folder**. A file opens in a tab that shows only the document.
-- The sidebar is resizable, 200 to 480 px, and remembers its width per browser.
+  folder**.
 
-PRs: #249, #251, #273, #276, #332, #335, #508, #516, #522, #531.
+PRs: #249, #276, #335, #508, #516, #522, #531.
 
 **2.4 Tabs and split panes.** Everything opens in a tab. One click opens an italic preview tab
 that the next click replaces; a double-click, or typing on the page, keeps it. A tab can be
 pinned, closed (×, middle-click, Alt+W) or moved into a second pane beside the first, so
 two pages show at once. Tabs and panes come back after a reload or restart, per browser.
-Half-written messages are kept per Room. PRs: #147, then #148, #251.
+PRs: #147, then #148.
 
-**2.5 Top Bar.** A fixed bar across the window shows the trail of the focused tab (each crumb
-navigates), the Global Search box, the light/dark switch, the Notifications bell and the
-Right sidebar toggle. While a gated Task waits on the Human, a **Tasks need you** pill with the count opens the
-Feed's **Needs you** list. The whole UI is drawn at 90% zoom. PRs: #150 (breadcrumb), then #162.
+**2.5 Top Bar.** It shows the trail of the focused tab (each crumb navigates), the Global Search box, the light/dark
+switch and the Notifications bell. While a gated Task waits on the Human, a **Tasks need you** pill with the count opens
+the Feed's **Needs you** list. PRs: #150 (breadcrumb), then #162.
 
 **2.6 Global Search.** `Ctrl+K`, or `/`, opens one box that finds Teams, Agents, Library
 entries (names and contents up to 1 MB, and note aliases), Tasks (title, assignee, Action
@@ -120,8 +110,7 @@ it, and a search starts at 3 characters. It keeps no index, so every search read
 `Enter` opens a result in the current tab; `Ctrl+Enter` opens it in a new tab. PRs: #167,
 then #279 (aliases), #408.
 
-**2.7 Right sidebar.** A panel on the right edge that shows things about the current page. It
-can be opened, closed and resized, and its state is remembered.
+**2.7 Right sidebar.** A panel on the right edge that shows things about the current page.
 
 | On | Panels |
 | --- | --- |
@@ -131,33 +120,30 @@ can be opened, closed and resized, and its state is remembered.
 | A Task's edit page | **Activity**, **Blocked by**, **Blocks**, **Task order**, **Linked documents** |
 | Anything, from the bell | **Notifications** |
 
-The toggle pulses once when a panel becomes available. PRs: #190, then #193, #234, #242,
-#247, #255, #263, #264, #694.
+PRs: #190, then #193, #242, #247, #255, #263, #264, #694.
 
 **2.8 The Welcome page.** A **Welcome** Tab opens on each start unless the Human unticks **Show welcome page on
 startup**. It is a checklist of setup items the Human ticks by hand: **Set up with your AI assistant**, with a prompt to
 copy into the Human's own AI assistant (offered when the setup script ships beside the app and the session is on this
 computer, see 1.3), then **Get started** (**Set up your profile**, **Hire your first Team**, **Open a chat**). **Learn**
-links the **User guide** and **What Huddle can do**, the bundled feature overview, and the page lists the Tabs open now.
+links the **User guide** and **What Huddle can do**, the bundled feature overview.
 **Settings > Appearance** has the same startup switch and an **Open Welcome page** button. The User guide is a built-in,
 read-only Library root (`User guide`, left out of search) fed from the guide that ships beside the app. PRs: #792, then
-#801, #803, #805.
+#801, #803.
 
 ## 3. Agents
 
 **3.1 An Agent is a Markdown file.** `Agents/<Name>/<Name>.md`: front matter (`name`, `title`,
 `alias`, optional `teams`, `skills`, `adapter`, `watches`) and private instructions below.
 The `name` in the front matter is the identity, not the file name. Huddle watches the folder
-and picks up a hand edit within half a second. A file that fails validation is listed under
+and picks up a hand edit. A file that fails validation is listed under
 **Files that didn't load**. Model, Effort and Work mode live in `team.db`, not the file. PRs: #3
 (identity), #70 (Settings > Personas tab).
 
 **3.2 The Agent card.** There is no Agents page; an Agent is opened from its Team's Agents tab or from search. The card shows a
 presence badge (online, starting, working, error, offline) and has **Message**, **Edit**,
-**Open**, **Restart** and **Remove**. **New agent** starts with a random unused first name
-and a random avatar colour. The card's **Skills** section is one list with a **Search Skills** box: **On this
-computer** holds the Skills that can be ticked, and a folded **Needs setup first** group holds the rest, with
-**Copy prompt**. PRs: #70, #135, #153, #690.
+**Open**, **Restart** and **Remove**. The card's **Skills** section has a search box and lists the Skills that can be
+ticked, with **Copy prompt** for those that need setup first. PRs: #70, #690.
 
 **3.3 Rename, restart and remove.** A rename moves the folder, avatar, session pointers and
 `team.db` row, rewrites every Task's creator or assignee and every View filter, and renames
@@ -166,11 +152,9 @@ conversation; the next turn catches up from the transcript (see **Room Sessions*
 **Remove** deletes only the definition file. PRs: #50, then #292.
 
 **3.4 Avatars.** An avatar is chosen per Agent, stored in `avatars.json` and not part of the
-Persona. The editor offers a stack of choice cards: **Initials of the name**, **A short
-label** (up to six characters, with an emoji picker), **Image from the library**, and
-**Upload an image** (PNG, JPEG or WebP, up to 512 KB). Initials and labels sit on a
-background colour from a palette. The editor opens from the avatar itself. PRs: #68, then #137,
-#152, #269, #272, #275.
+Persona. It is the **Initials of the name**, **A short label** (up to six characters, with an emoji picker), an **Image
+from the library**, or **Upload an image** (PNG, JPEG or WebP, up to 512 KB). Initials and labels sit on a background
+colour from a palette. PRs: #68, then #137, #152, #269, #275.
 
 **3.5 Avatar library.** 252 ready-made pixel-art pictures ship with the app, generated by
 `tools/avatar-pixel-art`. They can be filtered by skin tone and tag (hair, glasses, top
@@ -179,15 +163,13 @@ Agent keeps it if the library moves. `Team:AvatarLibrary:Dir` can point at anoth
 or at nothing to turn it off. PRs: #137, then #152, #506, #511, #767, #771.
 
 **3.6 Profile card.** The same card is drawn for an Agent in the roster and in a popover from
-any avatar. It shows the title, Adapter, Model and Effort. An Agent's title also sits
-beside its name in message headers. The Agent's card lists **What this Agent reads**:
+any avatar. It shows the title, Adapter, Model and Effort. The Agent's card lists **What this Agent reads**:
 every part of its next session's prompt, where each comes from and where to change it. From
-a Room header's avatar, the popover also offers **Start afresh**. PRs: #187, then #257,
+a Room header's avatar, the popover also offers **Start afresh**. PRs: #187, then
 #268, #270, #292, #335.
 
 **3.7 The Human's profile.** **Settings > Profile** holds the Human's Name, Alias (a second name
-that @mentions them), Title, description and avatar, drawn as the same card an Agent gets. A
-blank system opens on the Welcome page and sends every other page here until a profile is saved.
+that @mentions them), Title, description and avatar, drawn as the same card an Agent gets.
 Renaming yourself moves your avatar and Tasks with you. PRs: #200.
 
 **3.8 The Chief of Staff.** A built-in Agent that helps assemble a Team: it proposes Agents and
@@ -278,7 +260,7 @@ a Turn, and a failed Turn says so in the Room. PRs: #8.
 **5.7 Turn detail and Spend.** While an Agent works, its reply shows its last six tool calls as
 rows (Waiting, Running, Failed or done), with the file and line. An edit row opens an **Edit
 preview**. The card shows **Spent since start** per currency, and any Agent with stored
-spend also shows **Total spent**. Tool-call rows are not saved. PRs: #99, then #136, #367.
+spend also shows **Total spent**. PRs: #99, then #136, #367.
 
 **5.8 Room Sessions.** Each Agent keeps a separate conversation per Room, opened on demand,
 closed after 30 minutes idle, at most 3 open per Agent, and resumed where the Adapter
@@ -293,12 +275,10 @@ is deleted in the background, and the Room shows a note with **See what it rerea
 opens the text as sent. PRs: #292, then #338.
 
 **5.10 Context fill.** The **Members** panel shows how full each Agent's context window is in
-this Room, as a percentage and a bar that turns amber at 75% and red at 90%. Its tooltip ends
-with the Model that answered. The reading survives a restart. PRs: #247, then #256, #338.
+this Room, and which Model answered. PRs: #247, then #338.
 
-**5.11 Conversation layout.** The Human's Messages sit on the right in an accent-tinted bubble;
-an Agent's text sits beside its avatar with no card. Day separators group the Messages, and
-a Task change that wakes an Agent shows as one slim line. PRs: #74, then #135.
+**5.11 Task changes in the conversation.** A Task change that wakes an Agent shows as one slim line in the Room, which
+opens to show the changes. PRs: #135.
 
 **5.12 @ and # references.** `@` picks an Agent, Room, Team or Library file (`@room:` and `@lib:`
 narrow it); `#` picks a Task. A sent reference keeps a snapshot, so it later shows a
@@ -311,16 +291,14 @@ path goes into the Message, and the file's document history logs it as created. 
 chip before sending deletes the file and its history. The limits are 25 MiB per file and
 10 per Message. SVGs and programs are refused, checked by content, not name. PRs: #170, then #335, #447.
 
-**5.14 Rename, archive and delete.** Rename with the pencil (not for a Team Room). Archive hides
+**5.14 Rename, archive and delete.** Rename with the pencil. Archive hides
 a Room, which still works. Delete removes it and permanently deletes the transcript, after a
 confirmation. PRs: #49, #65.
 
 **5.15 Team chats and the Team Room.** A Room belongs to the root or to one Team. Every Team has
-a Team Room holding the Human and all its members; it is created with the first member and
-cannot be renamed. A member's **Message** button opens that Team's own one-to-one, which is
-labelled with the Team's icon and name (the Agent's name, then the Team) and listed under
-**All**, separate from the Agent's one-to-one under **Rooms**. A Room may belong to one
-Project of its Team. When a Team goes away, its Rooms are archived. PRs: #169, then #508, #639.
+a Team Room holding the Human and all its members. A member's **Message** button opens that Team's own one-to-one,
+separate from the Agent's one-to-one under **Rooms**. A Room may belong to one
+Project of its Team. When a Team goes away, its Rooms are archived. PRs: #169, then #508.
 
 **5.16 Waiting Messages survive a restart.** A Room's waiting Turns are kept in `team.db`, so a
 Message an Agent had not answered survives Huddle closing, crashing or the computer
@@ -337,16 +315,12 @@ Agent is busy, or that waited through a restart, is answered in one Turn and one
 Room answers each Mention on its own, and a command such as `@nova /compact` ends the group.
 PRs: #658.
 
-**5.18 Pictures in chat.** An image a Message links shows in the Room, scaled to the Message's width and never
-taller than a set share of the screen, with its description as the tooltip. Two or more together on consecutive lines
-form a grid of equal, cropped tiles. It shows only for a Library file named by its absolute path (a relative path, or
-a file that does not exist, draws the description in grey text, and a path with a space needs angle brackets); the
-Agents' chat rules ask them to write it that way and to keep the pictures together. A click opens the picture in a
-preview: a pane beside the Messages when the chat is about 860 pixels wide or more without the Members panel, otherwise
-a window, switchable with **Show in front** or **Show beside the chat** and remembered in the browser. The arrow buttons
-or Left and Right keys step through the Message's pictures ("3 of 4"), and Escape closes it. A Task's
-description, comments and Evidence show no pictures. An `https://` picture still shows, which discloses the Human's
-address to that host. PRs: #756.
+**5.18 Pictures in chat.** An image a Message links shows in the Room, and several together form a grid. It shows only for
+a Library file named by its absolute path; the Agents' chat rules ask them to write it that way and to keep the pictures
+together. A click opens the picture in a preview, a pane beside the Messages or a window, switchable with **Show in
+front** or **Show beside the chat**, where the arrow buttons step through the Message's pictures. A Task's description,
+comments and Evidence show no pictures. An `https://` picture still shows, which discloses the Human's address to that
+host. PRs: #756.
 
 ## 6. What Agents can do from a chat
 
@@ -381,9 +355,9 @@ look. The copy has the same Name, Persona, Model and rules but no Room history, 
 `AGENTS.md`; it sees only a brief of at most 1,000 characters (`Team:Goldfish:MaxBriefChars`) that the
 Agent writes with `goldfish(instructions)` and the files the brief names. The Human asks in a
 Message ("@Ruth, goldfish docs/spec.md: can it be built as written?"), or a Team's process asks for
-it, as the spec-driven process does for spec reviews. The Room shows a row with the brief word for
-word, a header chip "Ruth in goldfish mode" with the minutes and a **Call back** button, and a
-fish on the avatar; each Message from the copy carries the Agent's name, a fish and the word goldfish for good. Any Mention
+it, as the spec-driven process does for spec reviews. The Room shows the brief word for
+word and a chip "Ruth in goldfish mode" with the minutes and a **Call back** button, and each Message from the copy is
+marked as goldfish for good. Any Mention
 of Ruth in that Room goes to the copy, which asks by posting, while Ruth answers normally in
 her other Rooms. The copy leaves with `goldfish_done`; **Call back**, **Stop** or a Message that is
 only "@Ruth comeback" ends it at once, and a restart ends it as interrupted and never resumes
@@ -401,32 +375,29 @@ optionally with `_team.md` (type, manager, workspace, purpose, avatar, gates, sc
 Agent can belong to many Teams. **Duplicate** copies a Team's roster into a new Team, hiring
 each member under a new name with the Model, Effort, Work mode and Adapter it had; account connectors and
 memory are not copied. Team **Spent** totals cost per currency. A Team can be renamed or
-archived but not deleted in the app. PRs: #96, then #136, #335, #523.
+archived. PRs: #96, then #136, #335, #523.
 
-**7.2 Team avatar.** A Team has its own avatar, drawn as a rounded square so it never reads as
-a person, and stored in `_team.md`. It shows in the sidebar, the Team page, the Feed, search
-and the Team Room header. PRs: #275.
+**7.2 Team avatar.** A Team has its own avatar, stored in `_team.md`. It shows in the sidebar, the Team page, the Feed,
+search and the Team Room header. PRs: #275.
 
 **7.3 Projects.** Any ordinary sub-folder of a Team folder is a Project (`memory`, `raw`,
 `outputs` and names starting with `_` or `.` are excluded). A Project has no members of its
-own, and has a square avatar rather than an icon. Its own **Spent** adds up the Turns that ran in
+own. Its own **Spent** adds up the Turns that ran in
 its Rooms, one amount per currency, and deleting a Room keeps what it spent. A Room
-started with the "+" under **ROOMS** while a Project is selected belongs to that Project, and
-cannot be moved. A Team's manager, and the Chief of Staff in any Team, can also create a Project
+started with the "+" under **ROOMS** while a Project is selected belongs to that Project. A Team's manager, and the Chief
+of Staff in any Team, can also create a Project
 with the `create_project` tool, with no approval, for work too large for a few Tasks; archiving and
-renaming stay the Human's. PRs: #96, then #335, #520, #634, #816.
+renaming stay the Human's. PRs: #96, then #335, #634, #816.
 
 **7.4 Team and Project pages.** Tabs: **Agents** (role cards and roster, with **Add an Agent**:
 from the roles catalog, from other Teams or from scratch), **Library** (the
 Library scoped to the Team; a Team's Tasks are Views in the sidebar's Tasks section, not a tab),
 **Process** (for a Team with a `_team.md`), **Manager playbook**, **Agent playbook** and **Details** (type, name, purpose, Library
-folder, rename). The header holds **Show shortcut** / **Hide shortcut**, **Edit
-avatar...**, **Duplicate** and **Archive**. A Project page has Library and Tasks only, with
-**Edit avatar...** and **Archive** in its header. PRs: #96, then #100, #101, #151, #185, #335, #516, #690.
+folder, rename), with **Show shortcut** / **Hide shortcut**, **Edit avatar...**, **Duplicate** and **Archive**. A Project
+page has Library and Tasks. PRs: #96, then #185, #335, #516, #690.
 
 **7.5 Build a team.** A four-step wizard at `/teams/build`: **Team type**, **Team details**
-(name, purpose, Library folder with a folder picker, which starts as the Team's own folder and is empty
-when the type requires one),
+(name, purpose and Library folder),
 **Hire** and **Approve & hire**. In **Hire**, each role card's **Add** drafts an Agent with a
 drawn name and avatar, which can be re-rolled, edited or removed. **Add all suggested** drafts the
 suggested roles, manager first, only as many as fit the per-Team Agent cap. A draft takes its Skills
@@ -470,11 +441,8 @@ failing raises a Feed notice. PRs: #523.
 
 **7.9 Project scope in the sidebar.** In the **Teams** sidebar a Team's Projects are a
 selectable list beside a **Switch team** selector. Selecting a Project, or **No project** (the
-Rooms, Tasks and files that belong to no Project; it appears once a Project exists), narrows the
-**ROOMS**, **TASKS** and **LIBRARY** below to it, with routes such as
-`/teams/{Team}/projects/{Project}/tasks/{View}` and `/teams/{Team}/no-project/tasks/{View}`. A
-Room belongs to at most one Project; one whose Project is later archived shows among the Team's
-own Rooms. PRs: #508, then #516.
+Rooms, Tasks and files that belong to no Project), narrows the **ROOMS**, **TASKS** and **LIBRARY** below to it. A
+Room belongs to at most one Project. PRs: #508, then #516.
 
 ## 8. Running a Team
 
@@ -563,7 +531,7 @@ start of every session, after the `AGENTS.md` levels, and an edit reaches a runn
 read-only **Huddle rules** part, the mechanics the code enforces, which is always sent. The default of each is a Prompt
 (`systemPrompt.managerPlaybook` and `systemPrompt.memberPlaybook`, edited under **Settings > Prompts > Playbooks**).
 **Customize for this Team** writes `Teams/<Team>/_manager-playbook.md` or `_member-playbook.md` from the default and
-opens it in the Library in **Split**; that file then replaces the default whole for the Team. An uncustomized Playbook is not a
+opens it in the Library; that file then replaces the default whole for the Team. An uncustomized Playbook is not a
 file, so an improved default reaches every such Team. When the default changes after a customization, the tab shows
 **Default updated** with **Show changes**, **Keep my version** and **Reset to default...**. A body over the limit
 shows a warning and Agents read only the first part. An Agent cannot edit a Playbook; a retro may propose a change.
@@ -601,20 +569,15 @@ waiting, and **Allow 10 more** or the Room's **Continue** delivers it. After a r
 Notification stays, with **Wake {Agent}** on its card. PRs: #79, then #672, #698.
 
 **9.3 Views, List and Board.** **All Tasks**, **My Tasks** and any saved View. A View can be a
-List or a Kanban Board. The toolbar has a **Filter** menu (Team, Project, Assignee, Sprint,
-Status, Priority, Blocked) whose set filters show as chips, a **Group by** chip, search and
-**Dense**. Every change is saved to the View as it is made; there is no Save button and no
-View editor panel. **Fields…** reorders columns, and List columns can be resized. Dates read
-naturally ("Today", "Fri") and overdue dates are bold with a warning icon. The **Tasks**
-sidebar lists **All Tasks**, **My Tasks** and the saved Views at its top, and a Team's, a
+List or a Kanban Board. It can be filtered (Team, Project, Assignee, Sprint,
+Status, Priority, Blocked), grouped and searched, and **Fields…** reorders its columns. Every change is saved to the View
+as it is made. The **Tasks** sidebar lists **All Tasks**, **My Tasks** and the saved Views, and a Team's, a
 Project's or **No project**'s Tasks open the same Views narrowed to it. PRs: #79, then
-#81, #94, #108, #177, #216, #522.
+#94, #177, #522.
 
 **9.4 Reading and editing a Task.** Clicking a row or card shows the Task, read-only, in the
-Right sidebar's **Task** panel. **Edit** opens the Task in its own tab ("Edit BUSI-0001")
-with sticky **Save** and **Cancel**, a dot for unsaved edits and a Markdown toolbar on the
-description. That edit page is the only Task editor: **New task** and **Make a copy** open
-it too. Closing the tab with unsaved edits asks first. The panel and the edit page of a saved
+Right sidebar's **Task** panel. **Edit** opens the Task in its own tab, with a Markdown toolbar on the
+description; **New task** and **Make a copy** use the same page. The panel and the edit page of a saved
 Task both end with the **Timeline** and an **Add a comment** box; a comment saves at once, up to
 4,000 characters, and nothing on the Timeline can be edited or deleted. PRs: #231, then #232,
 #264, #591.
@@ -630,8 +593,8 @@ sort by Sprint, with `@current` and `@none`. PRs: #132.
 first, that orders one Team's backlog. Ranked Tasks come before unranked ones, and ties fall back to
 priority, due date and id; this is the default order of every View and of `list_tasks`. Ranks are
 sparse: gaps and ties are fine and Huddle never renumbers, so one change writes one Task file. Set it
-in the Task window, or drag a card up or down inside its Board column. A View can sort by rank, and
-cards show "Rank N". Changing rank wakes no one. PRs: #693.
+in the Task window, or drag a card up or down inside its Board column. A View can sort by rank.
+Changing rank wakes no one. PRs: #693.
 
 **9.8 Which Task is next.** Huddle works out the order to work a Team's open Tasks from rank,
 priority and blockers, and writes nothing: an open blocker is listed just ahead of the Task it
@@ -704,9 +667,8 @@ PRs: #667.
 **12.1 Feed.** One stored history of what Agents and Huddle did: Tasks created, Rooms started,
 documents changed, asks raised and resolved. It never shows Message text, and the
 Human decides Tasks and spend caps on its cards. The **Notifications** bell in the Top Bar counts items that need the Human and
-opens the **Notifications** panel. The panel and the **Feed** tab have two categories, **All** and **Needs you**,
-and only **Needs you** shows a count. The **Feed** tab shows cards by day, with Team and Agent filters,
-expandable previews and a live "↑ n new items" pill. Items are kept 30 days;
+opens the **Notifications** panel. The panel and the **Feed** tab show **All** or only what **Needs you**. The
+**Feed** tab shows cards by day, with Team and Agent filters and expandable previews. Items are kept 30 days;
 an open ask is never deleted. PRs: #242, then #503, #778.
 
 **12.2 Helpers in the Feed.** A Helper's gate change appears as a Notification with its reason, and
@@ -725,9 +687,8 @@ Bin. Protected folders (roots, Teams, Projects, Agent folders) cannot be moved. 
 #335, #338.
 
 **13.2 Explorer and organising.** The tree is in the left sidebar under **Library**, with the
-search, **New note** and **New folder** above it; a file opens in a tab that shows only the
-document. A Team's or Project's page has a **Library** tab for its own folder. Drag-and-drop or **Move...** relocates files and rewrites every `[[link]]` pointing at them.
-The context menu opens on right-click. PRs: #85, then #164, #189.
+search, **New note** and **New folder**. A Team's or Project's page has a **Library** tab for its own folder.
+Drag-and-drop or **Move...** relocates files and rewrites every `[[link]]` pointing at them. PRs: #85, then #164.
 
 **13.3 Links, Backlinks and the Outline.** `[[Note]]`, `[[folder/Note]]`, `[[Note|text]]` and
 `[[Note#Heading]]` resolve within a root, Obsidian-style; a missing target offers to create
@@ -738,26 +699,23 @@ lists notes and also open Tasks that link to the note. PRs: #85, then #255, #258
 heading, code, lists, task list) with shortcuts, and suggests notes as you type `[[`. PRs:
 #217.
 
-**13.5 Reading styles and the document header.** Notes read at a comfortable measure with a
-document header: the note's tags, then its first heading, then the history byline. PRs: #192, #266.
-
-**13.6 Front matter properties.** A note's front matter is drawn as a typed **Properties** block:
+**13.5 Front matter properties.** A note's front matter is drawn as a typed **Properties** block:
 text, list, number, checkbox, date, date and time, aliases, tags, unsupported and mismatch.
 Types come from the root's `.obsidian/types.json`, then defaults, then inference. `[[links]]`
 and URLs in properties are links and count as backlinks. Aliases are searchable, JSON front
 matter is read too, and nothing is written back. PRs: #279.
 
-**13.7 Tags.** Tags are read like Obsidian: inline `#tag` plus front matter `tags`, merged,
+**13.6 Tags.** Tags are read like Obsidian: inline `#tag` plus front matter `tags`, merged,
 case-insensitive and nested on `/`. The **Tags** panel shows the note's tags and a tag tree
-with counts. Huddle only reads tags. PRs: #263, then #266.
+with counts. Huddle only reads tags. PRs: #263.
 
-**13.8 Document history.** Who created, edited, reviewed or objected to a Markdown document.
+**13.7 Document history.** Who created, edited, reviewed or objected to a Markdown document.
 Agents record entries with `log_change`, held to it by a Claude Code Stop hook on creates and
 edits; only an Agent whose role verifies is reminded about reads. The Human's saves, creates,
-renames and moves log themselves. It shows as a byline under the heading and a **History**
+renames and moves log themselves. It shows as a byline on the note and a **History**
 timeline in the Right sidebar. Renames carry the history with them. A file attached in a chat
 or to a Task logs as created when it is saved to the Library, and a review an Agent makes in
-goldfish mode reads "Goldfish review by" its name. PRs: #220, then #255, #261, #371, #447,
+goldfish mode reads "Goldfish review by" its name. PRs: #220, then #255, #371, #447,
 #670.
 
 ## 14. Skills and Skill Packs
@@ -873,19 +831,17 @@ next start. PRs: #654, then #655, #657.
 ## 17. Appearance and Settings
 
 **17.1 Themes.** Four built-in Theme sets, each in light and dark: **Lumen**,
-**Fluent**, **Nordic** and **Cobalt**, aligned with the HuddleUX mockups. Out of the box Huddle opens in
+**Fluent**, **Nordic** and **Cobalt**. Out of the box Huddle opens in
 Nordic Light, and its dark Theme is Cobalt Dark. A Theme is a
 JSON skin (palette, `--hu-*` tokens and structural traits), so adding one means editing data.
 The user picks one light and one dark Theme on **Settings > Appearance**, plus an accent
-colour, and the Top Bar button switches between them. PRs: #9 (dark mode), then #58, #64,
-#74, #81, #171, #212, #213, #284, #773.
+colour, and the Top Bar button switches between them. PRs: #9 (dark mode), then #58,
+#81, #171, #212, #213, #773.
 
 **17.2 Prompts.** Every piece of text sent to a model is configuration: defaults live in code,
 each override is one file in the **Prompts** root (deleting it restores the default), and
-**Settings > Prompts** edits them, picked up without a restart. The tab is a list on the left (a
-search box, an **All** or **Changed** filter and the prompts under group headings, each with a one-line
-description and a dot when changed) and one editor on the right, with the prompt's description, a
-table of its placeholders and **Reset**. Switching prompts loses nothing, and one **Save** writes every
+**Settings > Prompts** edits them, picked up without a restart. The prompts can be searched and filtered to
+those changed, and each has a description, a table of its placeholders and **Reset**. One **Save** writes every
 pending edit. The default Manager and Agent Playbooks (8.10) are in a **Playbooks** group.
 PRs: #6, then #69, #335, #678, #699.
 
@@ -893,9 +849,9 @@ PRs: #6, then #69, #335, #678, #699.
 per Team, the Chief of Staff, each Agent in no Team and the Helpers, then a **Total** that counts
 every Agent once. Currencies are never added together. It sets no budgets or limits. PRs: #367.
 
-**17.4 Settings layout.** Sections in a left menu: **Profile**, **Prompts**, **Helpers**, **Spending**,
+**17.4 Settings sections.** **Profile**, **Prompts**, **Helpers**, **Spending**,
 **Needs You level**, **Appearance**, **Skills**, **Team types**, **Library**,
-**Sessions** and **Remote access**. PRs: #70, #204, #292, #367, #601.
+**Sessions** and **Remote access**. PRs: #70, #292, #367, #601.
 
 ## 18. Remote access
 
@@ -912,10 +868,7 @@ with no sign-in.
 - a **Devices** list with Rotate, Revoke and Remove, and a **Security check**;
 - `huddle auth-token` and `huddle devices` commands for when you are locked out.
 
-Every 60 seconds a housekeeping worker deletes loopback- and bootstrap-paired devices unseen for
-30 days and clears spent rate-limit entries, expired sessions and expired pairing requests.
-
-PRs: #283, then #310.
+PRs: #283.
 
 ## 19. Developer tooling
 
@@ -940,15 +893,10 @@ Behaviour that an earlier PR description promises but that no longer exists:
 
 | Was | Now | Changed by |
 | --- | --- | --- |
-| The Visual Studio Code Theme catalog, "Soft Huddle" Themes and the Custom Accent theme pair | The four skin-based Theme sets above; old saved choices map to Lumen | #58, #74, #81 → #212, #213 |
+| The Visual Studio Code Theme catalog and the Custom Accent theme pair | The four skin-based Theme sets above; old saved choices map to Lumen | #58, #81 → #212, #213 |
 | Settings > Hooks | Settings > Prompts | #6 → #69 |
-| The docked Library pane | The Library is a tab like any other | #85 → #147 |
-| A breadcrumb bar above each tab | One Top Bar for the window | #150 → #162 |
 | The Task detail drawer (`T7`) and an in-drawer editor | The Right sidebar's **Task** panel, and the edit page in its own tab as the only editor | #231 → #232, #264 |
 | The View editor panel and its Save button | Filter chips, auto-saved Views, and Rename and Fields dialogs | #79, #94 → #177 |
-| The in-page "Linked from N notes" block and the History under a note | The **Backlinks** and **History** panels in the Right sidebar | #85, #220 → #255 |
-| Teams listed under a "Teams" group header, with chats and Projects mixed together | Teams as root rows with Rooms, Library and Tasks folders | #96 → #273, #276 |
-| Teams' Library folder listing the Projects, and Rooms and Task Views that were Team-wide only | A selectable list of the Team and its Projects, each with its open Task count, and the Rooms, Tasks and Library link of the selected one below it; a Room may belong to one Project (ADR-0082) | #508, ADR-0082 |
 | A Chief of Staff-only team build | **Build a team** wizard, with the Chief of Staff as one route | #71 → #185 |
 | "Teammate" and "Team member" as names for an Agent | "Agent" everywhere | #267 |
 | A Team's `Process.md` | Prose in `AGENTS.md`, settings in `_team.md`; an old file is no longer read and gets a start-up warning | #136 → #335 |
@@ -958,13 +906,12 @@ Behaviour that an earlier PR description promises but that no longer exists:
 | "Chats" as the name of a conversation in the UI (the Activity bar button, sidebar and archive tab) | "Rooms"; "chat" stays a verb | #531 |
 | Teams that could not be renamed | **Rename team...** and **Rename project...** | #523 |
 | A Team page's **Files** tab and a Library tree on its own page | A **Library** tab on the Team page, and the Library tree in the left sidebar under **Library** | #516, #522 |
-| The Tasks views grouped in the sidebar under a heading | **All Tasks**, **My Tasks** and the Views listed at the top, with a Team's, a Project's or **No project**'s Tasks at their own routes | #522 |
 | A **Remote access** button in the Activity bar | A **Remote access** tab in **Settings** | #283 (the move is in the shell; the PR was not identified) |
 | A Task's separate **Change log** and `## Evidence` section | One immutable **Timeline** of events, comments and Evidence | #79, #136 -> #591 |
 | The Review status, the Board's Review column and the wake "into Review" | A review is a child Task tagged `review` or `verify`, assigned to the reviewer and listed as a blocker of the work Task (ADR-0096) | #672 |
 | The Process tab's `accept-before-merge` switch and its start-up migration | The Needs You level, set in **Settings**, on a Team's **Process** tab or on a Project | #402 -> #601 |
 | A Job more than two minutes late is skipped | It runs once, marked "ran late" | #369 -> #665 |
-| The earlier bundled avatar pictures | 252 generated pixel-art avatars; a Project's icon becomes a square Project avatar | #137 -> #506, #520 |
+| The earlier bundled avatar pictures | 252 generated pixel-art avatars | #137 -> #506 |
 | An **Agents** page and its Activity bar button | A Team's **Agents** tab, with **Add an Agent** | #690 |
 | **Personas** in **Settings** | Where Agent definitions are stored, under **Settings > Library** | #70 |
 | The Feed's Tasks, Documents, Rooms, Gates and Helpers categories | **All** and **Needs you** | #242 -> #503 |

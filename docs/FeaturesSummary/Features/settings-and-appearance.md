@@ -51,34 +51,19 @@ in no Team and the Helpers, then a **Total**. Currencies are never added togethe
 ## Change what Huddle says to models
 
 Every piece of text sent to a model can be changed in **Settings > Prompts**, and changes apply without a
-restart. Pick a prompt from the list on the left and edit it on the right. Each change is one file in the **Prompts**
-root, and deleting the file restores the default.
+restart. Each change is one file in the **Prompts** root, and deleting the file restores the default.
 
 ## In more detail
 
 ### Your profile
 
 A Name or Alias an Agent already uses is refused. Renaming yourself moves your avatar and Tasks with you, and every
-Message you ever sent shows the new Name without rewriting the transcripts. A blank system opens on this page until you
-save a profile.
+Message you ever sent shows the new Name without rewriting the transcripts.
 
 ### Themes
 
-A Theme is a JSON skin of palette, tokens and structural traits, so adding one means editing data. The picker lists
-Light Themes and Dark Themes separately. Nordic Light and Cobalt Dark apply until you choose others, and your own
-choice always wins. Older saved Theme choices map to Lumen.
-
-### The Welcome page switch
-
-<details>
-<summary>Where the switch is saved</summary>
-
-**Settings > Appearance** ends with a **Welcome page** section: the **Show welcome page on startup** switch and an
-**Open Welcome page** button. The choice is saved in `welcome.json` beside the ticks you set on the Welcome page, which
-the switch keeps. A hand edit of that file is picked up while Huddle runs. A missing or unreadable file counts as on,
-with nothing ticked.
-
-</details>
+A Theme is a JSON skin of palette, tokens and structural traits, so adding one means editing data. Nordic Light and
+Cobalt Dark apply until you choose others.
 
 ### Spending in depth
 
@@ -89,18 +74,16 @@ with nothing ticked.
 
 ### Prompts in depth
 
-The list has a **Search prompts** box and an **All** or **Changed** filter. Prompts sit under group headings, each with a
-one-sentence description, and a dot marks one you changed and haven't saved. The editor shows the prompt's description, a
-table of its placeholders (what each is, and whether it is required), any warnings and **Reset**. You can switch between
-prompts without losing an edit, and one **Save** writes every pending edit. On a narrow window the list becomes a select
-above the editor.
+Search the list, or filter it to the prompts you **Changed**. Each prompt shows a description, a table of its placeholders
+(what each is, and whether it is required) and any warnings. **Reset** restores one, and one **Save** writes every pending
+edit.
 
 **Reset all to defaults**, beside **Save**, asks first and restores every prompt. A changed prompt is a file such as
 `Prompts/systemPrompt.chatRules.md`. Helper prompts are listed under **Helpers**, and an edit applies from the Helper's
 next call.
 
-The **Playbooks** group holds the default Manager and Agent Playbooks. A Team can customize its own copy on its
-**Playbooks** tab, see [Running a Team](running-a-team.md#give-a-team-its-playbooks).
+The **Playbooks** group holds the default Manager and Agent Playbooks. A Team can customize its own copy on its page, see
+[Running a Team](running-a-team.md#give-a-team-its-playbooks).
 
 To see which prompts reach an Agent, use **What this Agent reads** on
 [its card](agents.md#look-after-a-running-agent).
@@ -116,7 +99,7 @@ Tasks with an Action and connector calls wait for your Accept at both levels. Th
 ### Helpers
 
 Each Helper has a card with an on/off switch, the Adapter, Model and Effort it runs on, a daily cap, what it spent
-today and its last error. A Helper that cannot run, because Adapters are off, shows **Not running**. At its cap a Helper pauses until you allow more calls for the day. The **Memory Tidy** card
+today and its last error. At its cap a Helper pauses until you allow more calls for the day. The **Memory Tidy** card
 adds the next and last pass, **Tidy now** and **Open the last list**. See
 [Memory Tidy](second-brain-and-memory.md#memory-tidy).
 
@@ -145,32 +128,6 @@ This section sets how much a fresh session rereads of a Room: a limit in Message
 | **Team types** | `TeamTypes/…`. This section is a read-only list with **Reload** |
 | **Library** | `library-roots.json` |
 | **Sessions** | `session-settings.json` |
-
-</details>
-
-### Pinning a folder
-
-The add row in **Settings > Library** is one task: type a **Name** and a **Path**, then choose **Add**. Agent definitions
-(`Agents/…`) are files in the Library's **Agents** root, and this section says where they are stored.
-
-### Memory backups
-
-<details>
-<summary>Where Memory Tidy keeps its copies</summary>
-
-Memory Tidy keeps its copies in the **Memory backups** root of the [Library](library.md), under `MemoryBackups/`. It is
-a read-only root, and Search leaves it out. Pass folders are deleted after 90
-days, set by `Team:Memory:Tidy:KeepBackupDays`.
-
-</details>
-
-### The User guide root
-
-<details>
-<summary>What the User guide root is</summary>
-
-The **User guide** is a built-in, read-only root of the [Library](library.md). It ships with Huddle and is replaced
-when Huddle updates. Search leaves it out, and you can hide it in **Settings > Library** like the other built-in roots.
 
 </details>
 

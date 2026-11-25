@@ -47,10 +47,9 @@ Limits: 25 MiB per file and 10 files per Message. SVGs and programs are refused.
 | --- | --- |
 | 💬 **Replies stream** | They appear as they are written, and **Stop** cancels a Turn |
 | **Tool calls appear as rows** | Each row shows the file and line. An edit row opens an **Edit preview** |
-| **Pictures show in the Message** | A screenshot an Agent took shows right in the Room, shrunk to the Message's width. Several pictures together form a grid, and a click opens one larger |
-| **A failed Turn says so** | The failure is shown in the Room |
-| **Spend appears on the card** | It is shown per currency |
-| **Context fill appears in the Members panel** | As a percentage and a bar that turns amber at 75% and red at 90% |
+| **Pictures show in the Message** | A screenshot an Agent took shows right in the Room, and a click opens it larger |
+| **Spend appears on the card** | What the Agent has cost, per currency |
+| **Context fill appears in the Members panel** | How full each Agent's conversation is, so you know when to shrink it or start afresh |
 
 ## Answer an Agent's questions
 
@@ -78,16 +77,13 @@ with option buttons is still waiting if Huddle restarts.
 
 ## Work in Team Rooms
 
-Every Team has a **Team Room** holding you and all its members. It is created with the first member.
-A member's **Message** button opens that Team's own one-to-one Room, labelled with the Team's icon and name
-and listed under **All**.
+Every Team has a **Team Room** holding you and all its members. A member's **Message** button opens that Team's own
+one-to-one Room, separate from the Agent's one under **Rooms**.
 
 ## Good to know
 
 - **Archive** hides a Room, and it still works. **Delete** permanently removes the transcript, after
   a confirmation.
-- Half-written Messages are kept per Room.
-- Team Rooms can't be renamed.
 - The Chief of Staff can search every Room.
 
 ## In more detail
@@ -113,17 +109,13 @@ so they survive Huddle closing, crashing or the computer restarting.
 | Huddle starts again | Each Agent answers its waiting Messages once it is online. The Room says "Picked up after a restart." and lists what is waiting and for whom |
 | A Turn was cut off half way | It runs once more, and the Agent is told to check what it already did. A reply is never posted twice |
 | A Message is older than a day | It isn't picked up, and the Room says so. Team:TurnQueue:ResumeWithin changes the limit |
-| You had stopped a Turn | It stays stopped |
 | The Room's Budget is spent | Waiting Messages are answered when you press **Continue** or type in the Room |
-
-A Question an Agent asked with option buttons is still waiting after a restart.
 
 ### Quick Messages get one reply
 
 In an Agent's one-to-one Room, Messages you send while the Agent is still busy are answered together, in one
 reply, instead of one reply each. This also applies to Messages picked up after a restart. A Room with more
-Agents answers each Mention on its own. A command such as @nova /compact ends the group, so Messages before
-and after it are separate Turns.
+Agents answers each Mention on its own.
 
 ### Follow-ups
 
@@ -154,23 +146,11 @@ restart.
 ### Using the reference picker
 
 <details>
-<summary>Keys, what each pick inserts and the chips</summary>
+<summary>What each pick inserts, and what the chips mean</summary>
 
 <img src="../../images/components/reference-picker.png" alt="The @ list in the message box, showing Agents first: Grace, then Alan, Ben, Chief of Staff and Dana marked Not in this Room." width="480">
 
 *Typing `@` lists Agents first. An Agent outside the Room is marked Not in this Room.*
-
-The `@` list opens at the start of a line, after a space or after an opening bracket, so an email address
-doesn't trigger it. A bare `@` lists the Room's Members first.
-
-| Key | What it does |
-| --- | --- |
-| Up and Down | Move the highlight, wrapping at the ends |
-| Enter or Tab | Pick the highlighted row |
-| Esc | Close the list and keep your text |
-| Ctrl+Z, after a pick | Undo the pick and restore what you typed |
-
-Enter never sends while the list is open. The **Send** button always sends your text as typed.
 
 | You pick | The Message gets |
 | --- | --- |
@@ -179,7 +159,7 @@ Enter never sends while the list is open. The **Send** button always sends your 
 | A Room or a Team | A link |
 | A Library file | Its path, the same text an attached file produces |
 
-An Agent outside the Room is shown in grey and marked **Not in this Room**, so invite it first.
+An Agent outside the Room is marked **Not in this Room**, so invite it first.
 
 | Chip | Means |
 | --- | --- |
@@ -187,30 +167,13 @@ An Agent outside the Room is shown in grey and marked **Not in this Room**, so i
 | **(unavailable)** | The item is gone, such as a deleted Room or a moved file |
 | None | The item is unchanged. An archived Room still exists, so it shows no chip either |
 
-A Task id or path that names nothing when you send stays plain text. Agents are told what a reference is
-so they can read it. Set `Team:References:ExpandInPrompt` to false to stop that.
+Agents are told what a reference is so they can read it. Set `Team:References:ExpandInPrompt` to false to stop that.
 
 </details>
 
 ### Attaching files
 
-<details>
-<summary>Limits, errors and where files land</summary>
-
-| Case | What happens |
-| --- | --- |
-| A file over the limit, or one too many | An error notice appears and no chip is added |
-| An SVG or a program | The chip stays in the error colour with the reason. Huddle checks contents, not the name |
-| You remove a chip before sending | The saved file is deleted and nothing is posted |
-| You send while a file is uploading | Send waits, and your text stays in the box |
-| You reload with chips pending | The chips are lost. Files already saved stay in the Room's folder |
-
-- **Where files land.** A Team Room uses the Team's `raw/` folder. Other Rooms use the **Raw** root, one
-  folder per Room.
-- **Who is told.** The Message carrying the path is the only notice. File Changes doesn't report uploads.
-- **Without a Library.** The paperclip, paste and drop appear only when the Library is on.
-
-</details>
+A file attached in a Team Room lands in the Team's `raw/` folder. Other Rooms use the **Raw** root, one folder per Room.
 
 ### Images and PDFs
 
@@ -220,39 +183,21 @@ files, so for Claude a PDF stays a path and it opens the file itself.
 
 ### Pictures in a Message
 
-<details>
-<summary>How pictures show, and how to look at one larger</summary>
+A picture an Agent links, such as a screenshot of a web page, shows in the Room, and several sent together show as a
+grid. The file must be in the Library, and the Agent must give its full path.
 
-A picture an Agent links, such as a screenshot of a web page, shows in the Room, shrunk to fit the Message. Several
-pictures sent together show as a grid of equal tiles, cropped to fit. A picture shows only when its file is in the
-Library and the Agent gave its full path; a path with a space only works inside angle brackets. An Agent is told to put
-pictures on consecutive lines with the words after them, and that is a request, so a live Agent may still stack them.
-A Task's description or comments never show pictures this way.
+Click a picture to look at it larger, in a pane beside the Messages so you keep reading and typing, or in front as a
+window. **Show in front** and **Show beside the chat** switch between the two, and the arrow buttons step through the
+Message's pictures.
 
-- **Look at one larger.** Click it. When the chat is wide enough (about 860 pixels, not counting the Members panel),
-  the picture opens in a pane beside the Messages, so you keep reading and typing, and another click moves the pane to
-  that picture. In a narrower window it opens in front, as a window.
-- **Switch between the two.** **Show in front** on the pane and **Show beside the chat** on the window swap them on
-  the same picture, and Huddle remembers your choice in this browser. If the chat becomes too narrow, the pane closes
-  without popping anything up.
-- **Step through a Message's pictures** with the arrow buttons or the Left and Right keys. A line under the picture
-  says which one you are on, such as "3 of 4".
-- **Close it** with Escape or the close button, and for the window with a click outside the picture. You land back on
-  the picture you opened.
-
-A picture from the web (an address starting `https://`) still shows if an Agent links one, which tells that host
-your address.
-
-</details>
+> [!NOTE]
+> A picture from the web (an address starting `https://`) still shows if an Agent links one, which tells that host
+> your address.
 
 ### Reading the conversation
 
-- Your Messages sit on the right in a tinted bubble. An Agent's text sits beside its avatar with no card.
-- A separator marks each day, and consecutive Messages from one Agent share a name and avatar.
 - A Task change that wakes an Agent shows as one slim line. Select it to see the changes.
-
-Tool-call rows show the last six calls with **Waiting**, **Running**, **Failed** or done. They aren't saved,
-and disappear when the reply finishes or the app restarts.
+- Tool-call rows show the Agent's last six calls, each **Waiting**, **Running**, **Failed** or done.
 
 ### When an Agent says nothing
 
@@ -278,10 +223,8 @@ promise of later work needs a way back, such as a Task, a Job, a Follow-up or a 
 
 - **New Rooms.** Use **New room** in a Team's More (⋮) menu. Its members are listed first, and you can still
   select an Agent from another Team.
-- **The Team Room.** A later joiner is invited automatically. Leaving a Team doesn't remove an Agent from
-  the Room.
-- **Two one-to-ones.** A Team's one-to-one is separate from the one under **Rooms**, so they don't mix. It reads
-  like "Rhea · Development Team", with the Team's icon.
+- **The Team Room.** A later joiner is invited automatically.
+- **Two one-to-ones.** A Team's one-to-one is separate from the one under **Rooms**, so they don't mix.
 - **Digests and retros.** These post in the Team Room, or in the Agent's one-to-one if the Team Room is
   archived.
 - **When a Team goes away,** its Rooms are archived with their history.
