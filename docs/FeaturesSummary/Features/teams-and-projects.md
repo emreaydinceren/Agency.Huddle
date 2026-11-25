@@ -16,14 +16,12 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 Open **Teams**, then **Build a team**:
 
 1. **Team type.** Pick a template, or start blank.
-2. **Team details.** Name, purpose and Library folder. The folder starts as the Team's own folder.
+2. **Team details.** Name, purpose and Library folder.
 3. **Hire.** Each role's **Add** drafts an Agent you can re-roll, edit or remove, and **Add all suggested**
    drafts the type's suggested roles in one go. You can also write your own roles.
 4. **Approve & hire.** Huddle creates the Team and its process, and hires the drafts.
 
-The four steps stay pinned at the top of the page as you scroll.
-
-Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in your one-to-one Room,
+Hiring a typed Team starts a paid Turn. The manager proposes a starter Task in its one-to-one for that Team,
 and creates it only after you say yes.
 
 ## Start from a template
@@ -45,7 +43,7 @@ Finance Tracker. Every spend or signature waits for you. Only the Household Mana
 | --- | --- |
 | **Agents** | The roster, with **Add an Agent** first |
 | **Library** | The Library, scoped to this Team |
-| **Process** | The Team's rules, gates and Needs You level, on a Team with a `_team.md` file |
+| **Process** | The Team's Needs You level, gates and process document, on a Team with a `_team.md` file |
 | **Manager playbook** | The Playbook that tells the Team's manager how to work |
 | **Agent playbook** | The Playbook that tells the other Agents how to work |
 | **Details** | Type, name, purpose, Library folder and rename |
@@ -54,18 +52,16 @@ A Team's Tasks are in the sidebar's **TASKS** section, which lists the Team's Ta
 **Library** and **Tasks** tabs, and its own **Spent** total. Any ordinary sub-folder of a Team folder is a
 Project.
 
-In the **Teams** sidebar, the open Team's card has a selector to switch to another Team. Below it, the Team and its
-Projects are a selectable list, each Project with a square avatar and its number of open Tasks. Pick one to see its
-Rooms, Tasks and Library link below the list. A Room can belong to one Project, and **No project** shows what belongs
-to none.
+In the **Teams** sidebar, switch between Teams and pick a Project to see its Rooms, Tasks and files. A Room can belong to
+one Project, and **No project** shows what belongs to none.
 
 ## Other things you can do
 
 | You want to | How |
 | --- | --- |
-| **Duplicate** a Team | Copies the roster into a new Team, hiring each member afresh |
-| **Add a shortcut** | Each Team can have an avatar tile in the Activity bar, opening its Team and Project list with their Rooms, Tasks and Library. Tiles are on by default |
-| **Give a Team an avatar** | It is drawn as a rounded square so it never reads as a person |
+| **Duplicate** a Team | Copies the roster into a new Team, each member under a new name with its Model, Effort, Work mode and Adapter |
+| **Add a shortcut** | Each Team can have an avatar tile in the Activity bar, opening its Team and Project list with their Rooms, Tasks and Library |
+| **Give a Team an avatar** | It stands for the Team in the sidebar, the Feed, search and the Team Room |
 | **See the Team's spend** | A total per currency, and a Project's own spend on its page |
 | **Choose how much waits for you** | The Needs You level, on the Team's **Process** tab or a Project's **Needs You level...** action. See [Needs you and the Human gate](needs-you-and-human-gate.md) |
 | **Connect a workspace** | Such as a code repository, so members know where the real work lives |
@@ -74,7 +70,6 @@ to none.
 
 ## Good to know
 
-- Teams can't be deleted in the app. They can be archived.
 - By default, a Team holds up to 8 Agents and Huddle runs up to 16 live processes.
 - A role that needs a connector you haven't set up shows **Not connected yet**, which never blocks the hire.
 
@@ -86,23 +81,19 @@ A Team is a folder, `Teams/<Team>/`, plus each member's `teams:` line. Huddle cr
 `outputs/` inside it and writes `_team.md`. A Team made from a type also gets the type's process as
 `AGENTS.md`.
 
-Team names can't contain `,` `;` `[` `]` or start with `_` or `.`, and follow the Library's file-name rules.
-They are unique regardless of case.
-
 ### Each step of Build a team
 
 | Step | Details |
 | --- | --- |
-| **Team type** | Cards show what each type does, how many roles it has besides the manager, and **You have one** if you already run it. **Blank Team** has no roles or process |
-| **Team details** | **Library folder** starts as the Team's own folder under your Teams folder, follows the name as you type it, and is created when you approve. Type or pick another folder to use it as the Team's workspace, or clear the field for none. A type that needs a repository, such as **Development Team**, starts empty and asks for one before you can go on. Choose a **Process** if the type offers more than one |
-| **Hire** | Suggested roles come first, then your own, then the hiring pool. Role cards show their whole description and share one height, and the roster wraps so no Agent is cut off. **Add** again drafts a second Agent in that role. **Add all suggested** drafts only as many roles as fit, the manager first, and says how many it left out. A dashed avatar ring means not hired yet |
-| **Approve & hire** | Off until the details are complete and the roster has at least one Agent. A hint says which is missing |
+| **Team type** | Each card says what the type does and how many roles it has besides the manager. **Blank Team** has no roles or process |
+| **Team details** | The **Library folder** is the Team's own folder, or another you pick as its workspace. A type that needs a repository, such as **Development Team**, asks for one. Choose a **Process** if the type offers more than one |
+| **Hire** | Suggested roles come first, then your own, then the hiring pool. **Add** again drafts a second Agent in that role. **Add all suggested** drafts only as many roles as fit, the manager first |
+| **Approve & hire** | Creates the Team, writes its process and hires the drafts |
 
 - **Your own roles.** The **Add** (+) card takes a title, what it does, instructions and model strength. They
   are saved in `custom-roles.json` for next time.
-- **Skills.** Approving copies the Skills the roster needs. If one can't be copied, approval stops with
-  "Skills not ready: …" and nothing is created. **Edit** on a draft lets you untick a Skill that isn't on this
-  computer.
+- **Skills.** Approving copies the Skills the roster needs. **Edit** on a draft lets you untick a Skill that isn't on
+  this computer.
 - **Cost.** The manager takes a paid Turn on its onboarding steps once it's running, so set each draft's
   **Model** before you approve.
 
@@ -112,20 +103,13 @@ On the **Agents** tab, nothing changes until **Save changes**:
 
 | Control | What it does |
 | --- | --- |
-| **Add an Agent** | The first tile on the roster. **From roles catalog** puts a new draft for a Role on the roster, **From other teams** adds an existing Agent, and **From scratch** opens a blank **New agent** card |
+| **Add an Agent** | **From roles catalog** puts a new draft for a Role on the roster, **From other teams** adds an existing Agent, and **From scratch** opens a blank **New agent** card |
 | **Edit** on a member | Opens their Agent card, which saves at once |
-| A draft's name or avatar | In Build a team's **Hire** step, select the name to type a new one, or the avatar to pick another. It changes the draft in place, before you approve |
 | **Message** | On a member's roster card. Opens this Team's one-to-one, once the member has connected at least once |
 | **Remove** | **Remove from team** keeps the Agent. **Delete agent** deletes it, and Huddle asks first when saving |
 | **Manager** | Picks from members and drafts in a manager role |
 
-**From other teams** lists every Agent not on this Team, grouped by Team, with Agents in no Team under **No team**. The
-Agent joins this Team and stays in its others. Taking an Agent off a Team restarts it, and it loses its conversation
-memory. Files that didn't load are listed at the top of the tab, and a Team with no Agents shows **No Agents**.
-
-> [!CAUTION]
-> Close any open Agent Edit card before changing members. A card saves its whole text, so saving one that was
-> open during the change puts the old `teams:` line back.
+Taking an Agent off a Team restarts it, and it loses its conversation memory.
 
 ### Projects
 
@@ -135,16 +119,11 @@ Team folder. The names `memory`, `raw` and `outputs` are excluded, along with an
 The Team's manager and the Chief of Staff can create one too, for work too large for a few Tasks, and tell you when
 they do. Renaming and archiving a Project stay yours.
 
-To start a chat inside a Project, select the Project in the sidebar and press the "+" on its **ROOMS** section. The Room belongs to
-that Project from then on, is listed under ROOMS when that Project is selected, and can't be moved. A Room whose Project is later archived appears in
-the Team's own Rooms instead.
+To start a chat inside a Project, select the Project in the sidebar and press the "+" on its **ROOMS** section. The Room
+belongs to that Project from then on.
 
 A Project's **Spent** total adds up the Turns that ran in the Project's Rooms, whoever ran them, one amount per
-currency. A Turn in a Room outside the Project counts toward none, and deleting a Room keeps what it spent. The total is
-blank until something is spent there.
-
-**No project** in the sidebar narrows the Rooms, Tasks and Library link to what belongs to no Project. It appears once
-the Team has a Project.
+currency. A Turn in a Room outside the Project counts toward none, and deleting a Room keeps what it spent.
 
 ### Renaming a Team or a Project
 
@@ -210,15 +189,14 @@ Development Team.
 <summary>Show what a duplicate copies</summary>
 
 The dialog asks for a name and a workspace folder. The copy has the same type, and each member is hired
-afresh under a new name. No memory, files or Tasks are copied. Members whose role no longer exists are listed
+under a new name with the Model, Effort, Work mode and Adapter it had. No account connectors, memory, files or Tasks are copied. Members whose role no longer exists are listed
 as skipped.
 
 </details>
 
 ### Editing a Team
 
-On **Details**, you can change **What it's for** and the **Library folder**. The type and name are fixed.
-Changes to the Tasks tab's filters last for the current visit only, and stay inside the Team or Project.
+On **Details**, you can change **What it's for** and the **Library folder**.
 
 ### Hire limits
 
@@ -227,7 +205,7 @@ Changes to the Tasks tab's filters last for the current visit only, and stay ins
 | `Team:Acp:MaxAgentsPerTeam` | 8 | Agents in one Team |
 | `Team:Acp:MaxLiveProcesses` | 16 | Agent processes at once, across every Team |
 
-A hire past either limit is refused with a plain sentence, worded the same wherever you hire. In **Build a team**, the roster stops at the Team's limit: every **Add** is off with the reason beside it, and removing a draft makes room. A value of zero turns a limit off.
+A hire past either limit is refused. A value of zero turns a limit off.
 
 ### Household in depth
 
@@ -262,12 +240,10 @@ itself.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| **Approve & hire** is off | The details aren't complete or the roster is empty. The hint says which |
 | A hire says the Team is full | A [hire limit](#hire-limits) was reached |
 | The Chief of Staff says a role cannot be hired yet | A Skill or Pack the role needs isn't ready. Set it up, or ask for a role it lists as ready |
-| A Team still appears after you removed everyone | Removing members never deletes the folder. It shows **No Agents** |
-| An Agent isn't on the Team's roster | Use **Add an Agent** > **From other teams**. An Agent whose file didn't load is listed at the top of the tab |
-| A rename was refused | The name breaks the name rules, is taken, or is an old name that stays reserved. Pick another |
+| An Agent isn't on the Team's roster | Use **Add an Agent** > **From other teams**. An Agent whose file didn't load is listed on the tab |
+| A rename was refused | The name isn't a valid folder name, is taken, or is an old name that stays reserved. Pick another |
 | The Feed says a rename is stuck | A step could not finish, such as a file held open. Close what holds it, and the rename finishes at the next start |
 | Restore was refused | Something now has that name. Rename one of them, then restore |
 | A membership change was undone | An Edit card open during the change saved its old text. Add the member again |

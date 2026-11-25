@@ -25,10 +25,8 @@ Assign a Skill on an Agent's card. You can override a built-in Skill file by fil
 
 ### The Skills list on an Agent's card
 
-The card's **Skills** section is one list with a **Search Skills** box, in two groups. **On this computer** holds the
-Skills you can tick now, including ones Huddle copies in when you save. **Needs setup first** holds Skills your AI tool
-has not fetched yet. It stays folded until you open it or search, and each Skill in it has **Copy prompt**. A count of
-the ticked Skills sits under the list.
+The card's **Skills** section lists the Skills you can tick now and, under **Needs setup first**, the ones your AI tool
+has not fetched yet, each with **Copy prompt**.
 
 ## Write your own
 
@@ -73,18 +71,8 @@ its Skills with one chip.
 
 ## Good to know
 
-<details>
-<summary>For the technically minded: how a fetched Skill is checked</summary>
-
-Every entry in the shipped catalog but one holds a hash of its Skill's folder, so a fetched Skill whose
-folder differs from the pinned commit shows as altered. Line endings do not count, so a clone made by Git
-for Windows with its usual conversion still matches; a binary file is compared as it is. The exception is
-`garrytan/gstack/gstack`: it is the whole repository, which holds a symlink, so it has no hash and nothing
-is compared for it. An install that already split the catalog into its
-Sources keeps the entries it split then, which have no hash, so that comparison stays off there until
-those catalog files are split again.
-
-</details>
+Every entry in the shipped catalog but one holds a hash of its Skill's folder, so a fetched Skill that differs from the
+version Huddle pins shows as altered. The exception is `garrytan/gstack/gstack`, which is a whole repository.
 
 ## In more detail
 
@@ -116,8 +104,6 @@ The folder and file layout are in the example under [Write your own](#write-your
 | `name` | Lower-case words joined by `-`, equal to the folder name |
 | `description` | Required. Keep it under 300 characters, because over 500 is an error |
 | Files | Only `.md` files directly in the folder count, up to 64 KB each. Sub-folders are ignored |
-
-Huddle picks up a new or changed Skill within a second, as the tip under [Write your own](#write-your-own) says.
 
 ### Changing a built-in Skill
 

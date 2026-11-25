@@ -246,10 +246,10 @@ or `daily`, and Huddle reads it at start-up. If Huddle was closed at the time, t
 <summary>How a proposed fact gets filed</summary>
 
 A member proposes a fact, the **Team Memory** Helper decides whether to file it and where, and Huddle writes it.
-The file's **History** shows who proposed it and why. A proposal it doesn't file appears in the Feed's **Helpers**
-filter with the reason. The Helper reads only what a member proposed, never your Rooms or Tasks.
+The file's **History** shows who proposed it and why. A proposal it doesn't file appears in the Feed with the
+reason. The Helper reads only what a member proposed, never your Rooms or Tasks.
 
-To add a fact yourself, open the Team's **Files** tab, select `memory`, then **New note**. To stop proposals, turn
+To add a fact yourself, open the Team's **Library** tab, select `memory`, then **New note**. To stop proposals, turn
 the Helper off, and members will keep the fact in their own Memory or tell the manager.
 
 </details>

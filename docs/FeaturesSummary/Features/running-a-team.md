@@ -19,7 +19,8 @@ A Team's process has two parts:
   timing.
 
 **Build a team** writes them from the team type, or you can start from the manager's card. The
-**Process** tab shows the rules, the Team's Needs You level and a switch per gate that's on.
+**Process** tab holds the Team's Needs You level, **One Task at a time in each Project**, a switch per gate that's
+on, and the Team's `AGENTS.md`.
 
 ## Give a Team its Playbooks
 
@@ -32,7 +33,7 @@ Turn. The Team page has a **Manager playbook** tab and an **Agent playbook** tab
 
 - **Use the default.** Huddle ships one of each. Change it for every Team on the default in **Settings > Prompts**.
 - **Customize for one Team.** **Customize for this Team** copies the default into a file for that Team and opens it
-  in the Library in **Split**, the editor beside its preview. It replaces the default whole for that Team.
+  in the Library. It replaces the default whole for that Team.
 - **Follow the default.** If the default changes after you customized, the tab says so and offers **Show changes**,
   **Keep my version** and **Reset to default...**.
 - **Give a Project a goal.** Put a Task in the Project, assign it to the manager and say it is the goal. The manager
@@ -83,7 +84,7 @@ it in a headless browser (see [Checking a web page](#checking-a-web-page)).
 ## Improve with retrospectives
 
 A Retro agent reads the Team's own records and proposes up to three exact-text changes to its rules, or to a customized Playbook. You
-accept or decline each from a card in the Room. Accepted changes go into `Retro register.md`, and the next
+accept or decline each from a card in the Team Room. Accepted changes go into `Retro register.md`, and the next
 retro checks whether they worked.
 
 ## Work across Teams
@@ -105,7 +106,8 @@ A locked **Huddle rules** panel sits above each Playbook. The Manager Playbook t
 backlog and the Agent Playbook tells Agents to take their next Task from `next_task`. It holds the mechanics Huddle enforces, such as what counts
 as Evidence and how a review works, and it is always sent and can't be edited. A Playbook is long text that every
 Agent reads every session, so keep a customized one short: the tab warns when it is over the limit, and Agents read
-only the first part. Agents can't edit a Playbook; they propose a change in a retro, or ask you.
+only the first part.
+Agents can't edit a Playbook; they propose a change in a retro, or ask you.
 
 **The mission.** The manager writes the goal, what done looks like and where the work stands to `mission.md` in the
 Project's Team Memory, and reads it when it wakes, so the goal survives a restart. Change the mission by telling the
@@ -131,9 +133,7 @@ what it started and why, and creates the mission Task itself.
 type's prose and settings. Neither overwrites an existing `AGENTS.md`, and a setting already in `_team.md` is
 kept.
 
-The **Process** tab lists only gates that are on, so edit `_team.md` to turn one on. Turning one off asks first,
-naming the risk. Above the gates it shows the Team's [Needs You level](#needs-you-levels). `accept-before-merge` has no
-switch there, because the level replaces it.
+The **Process** tab lists only gates that are on, so edit `_team.md` to turn one on.
 
 </details>
 
@@ -142,7 +142,7 @@ switch there, because the level replaces it.
 | Where | What you see |
 | --- | --- |
 | The Task panel | A warning naming the gate, with **Move anyway**. Confirming writes `gate overridden by Human: <gate>` to the Timeline |
-| The Board | The card snaps back and a message gives the reason. There is no override here, so use the Task panel |
+| The Board | The card stays where it was, with the reason. Override it from the Task panel |
 | Creating a Task in a gated status | The same warning and **Move anyway** |
 | An Agent's Task change | The refusal comes back to the Agent, which can't override |
 | A hand edit of the file | Huddle puts the status back, keeps the rest and logs `outside edit refused by gate: <reason>` |
@@ -160,9 +160,6 @@ checks stays clean, and drives the page with the Edge installed on Windows or Ch
 command, its exit code and the browser, and lists the steps it drove. When no QA Engineer is hired, the manager does the
 same. The Skill says to open `localhost` only, but Huddle doesn't enforce that.
 
-A QA Engineer hired earlier keeps its copied role text and Skills. Add `browser-check` on its card, and tell it in its
-role text to drive a page named in the acceptance and to record the steps as Evidence, or to say the verify is partial.
-
 </details>
 
 ### Evidence and the tool-call log
@@ -172,8 +169,7 @@ role text to drive a page named in the acceptance and to record the steps as Evi
 
 A Task's Timeline holds Evidence as entries with the time, author, command, and optionally an exit code and a
 pointer to the log. A plain line of text is a note. A command with no exit code is refused, and lines are only
-ever added. Each entry is a list item (older plain lines still count), and a file path in it shows in full in the
-Task view. There is no separate Evidence view, so read it on the Task's Timeline.
+ever added. Read it on the Task's Timeline.
 
 Every tool call is written to `logs/tool-calls/<Agent>/<date>.jsonl` in your data folder. An Evidence line can
 point to one line of it, such as `logs/tool-calls/Joe/2026-10-08.jsonl#L12`.
@@ -237,21 +233,15 @@ Huddle does so when the Task's Proof is complete. In any other Team the Agent mu
 </details>
 
 The gate is an early warning, not enforcement. For a guarantee, protect the branch on your git server (branch
-protection). The Settings, Process tab and project dialog show this as a "What this cannot catch" caption under the
-level control.
+protection).
 
 **Which Adapters.** On Claude, a generated hook makes the Adapter ask before any `git merge` or `git push`, even in
 its auto mode. A Codex Adapter has no such hook, so the gate works there only in modes where Codex asks.
-
-A refused Agent is told only that the request was denied, and the reason goes to the log.
 
 ### When digests and retros run
 
 <details>
 <summary>Show when digests and retros run</summary>
-
-Huddle checks each Team once a minute. The first time it sees a Team it only starts the count, so nothing fires at
-once, and the last run is remembered across restarts.
 
 | Event | Trigger | Goes to |
 | --- | --- | --- |

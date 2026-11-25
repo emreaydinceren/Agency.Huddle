@@ -35,15 +35,13 @@ Open **All Tasks**, **My Tasks** or any View you've saved, then shape it:
 | **Filter** | Narrows by Team, Project, Assignee, Sprint, Status, Priority or Blocked |
 | **Group by** | Splits the view into groups |
 | **Fields…** | Reorders columns |
-| **Dense** | Fits more on the screen |
 
-Changes save to the View as you make them, so there is no Save button. Dates read naturally, such as
-"Today" or "Fri", and overdue dates stand out with a warning icon.
+Changes save to the View as you make them.
 
 ## Put the work in order
 
 Give a Task a **rank** to say what your Team handles first. Rank 1 is first, a Task with no rank comes after the
-ranked ones, and cards show `Rank N`. Set it in the Task window, or drag a card up or down within its Board column.
+ranked ones. Set it in the Task window, or drag a card up or down within its Board column.
 A View can sort by it. Rank orders one Team's backlog.
 
 The **Task order** panel in the Right sidebar turns rank, priority and blockers into a working order for the Team's
@@ -94,14 +92,13 @@ Link a Library file to a Task, or upload one to the Task's own folder.
 
 ## Good to know
 
-- Task IDs, such as `BUSI-0001`, are never reused.
 - A Task asked for in a Room that belongs to a Project is filed in that Project.
 - Some Tasks need your acceptance before they can be Done. See
   [Needs you and the Human gate](needs-you-and-human-gate.md). A Team or Project set to **Run inside the Team**
   lets a Task's local merge into main go ahead without your Accept.
 
 > [!NOTE]
-> There is no delete. **Closing** a Task moves its file to `_closed/`.
+> **Closing** a Task moves its file to `_closed/`, so nothing is deleted.
 
 ## In more detail
 
@@ -201,23 +198,18 @@ Past the 10 wake-ups, changes still save, and nobody wakes until you select **Al
 make resets the count, and so does a restart. A waiting hand-off stays in the Feed, with **Wake {Agent}** on
 its card after a restart.
 
-A review Task is assigned to the reviewer, so the ordinary assignee wake reaches them; there is no separate wake
-for a Task entering a review state.
+A review Task is assigned to the reviewer, so the ordinary assignee wake reaches them.
 
 ### The Timeline in depth
 
 | Entry | What it shows |
 | --- | --- |
 | Comment | Markdown from you or an Agent, 1 to 4,000 characters. A closed Task can be commented on |
-| Evidence | An **Evidence** chip, the command, its exit code (green for 0, red otherwise), where the tool call was logged, and any note. A remark with no command shows just the note |
+| Evidence | An **Evidence** chip, the command, its exit code, where the tool call was logged, and any note |
 | Event | A change Huddle logged, such as `created` or `status: To Do → In Progress` |
 
-- **Comments save at once.** A comment doesn't save or discard edits you have pending on the edit page. It wakes only
-  the Agents it mentions with `@Name`, the assignee included.
 - **Nothing is edited or deleted**, by you or an Agent. Only an edit to the file in another program can change a
   Timeline line.
-- **Where it shows.** The read-only panel and the edit page of a saved Task both end with the Timeline and the
-  comment box. A new Task has none yet.
 - **Fresh-eyes work.** A comment or change made by an Agent in goldfish mode is marked with its name and
   "goldfish", so you can tell it from the Agent's own.
 
@@ -246,24 +238,19 @@ is not caught. See [Needs you and the Human gate](needs-you-and-human-gate.md).
 | Filters | Team, Project, Assignee, Sprint, Status, Priority, and Blocked, Unblocked or All |
 | **Group by** | None, Team, Project, Assignee, Sprint, or Status in a List |
 | **Fields…** | Drag to reorder, switch a field off, or remove it and add it back |
-| Column widths | Drag the right edge of a List column header |
-| **Dense** | Compact or roomier List rows, on by default |
 
-- **New view** creates the View at once. Rename it from its More (⋮) menu, using 1 to 60 characters.
-- **Reset filters** clears the filter and search. The search text isn't saved to the View.
+- **New view** creates a View. Rename it from its More (⋮) menu.
+- **Reset filters** clears the filter and search.
 - **Delete view** leaves Tasks untouched.
-- **Saved in `views.json`.** With a syntax error there, Huddle shows the line and column and makes Views
-  read-only until you fix it.
 
 </details>
 
 ### Editing in depth
 
 <details>
-<summary>Shortcuts, layout and the read-only panel</summary>
+<summary>Shortcuts and the read-only panel</summary>
 
 - **Shortcuts.** The description editor has `Ctrl+B`, `Ctrl+I` and `Ctrl+E`.
-- **Layout.** The edit page has two columns at about 1024 pixels wide, and one when sidebars take its room.
 - **The panel.** The read-only panel can still **Accept**, **Request changes** or **Decline** a gated Task, ask
   for Proof, copy the id or link, make a copy, and close or reopen.
 - **Actions.** A Task's More (⋮) menu has **Copy id** and **Copy link**.
@@ -277,7 +264,7 @@ is not caught. See [Needs you and the Human gate](needs-you-and-human-gate.md).
 
 | When | What happens |
 | --- | --- |
-| While Huddle runs | It notices within half a second, logs `edited outside Huddle: <what changed>` and wakes the assignee |
+| While Huddle runs | It logs `edited outside Huddle: <what changed>` and wakes the assignee |
 | While Huddle is stopped | It notices at the next start, logs the same line and wakes no one |
 | You delete the file | The Task disappears with no log entry |
 | A gate refuses a status change | Huddle puts the status back, keeps the rest and logs `outside edit refused by gate` |
@@ -308,6 +295,5 @@ An uploaded file goes under `raw/Tasks/`. A Task that links to a file also appea
 | A Task wouldn't move, naming a gate | Add the Evidence it asks for, finish the blocker or the person's other In Progress Task, or use **Move anyway** in the Task panel |
 | A hand-edited status went back | A gate refused it, and the Timeline says so |
 | An Agent's Task landed in a Project nobody named | It was asked for in that Project's Room. Change the Project on the Task |
-| A comment won't save | It's empty or over 4,000 characters |
 
 </details>

@@ -120,7 +120,6 @@ missed.
 | A repeating Job missed a run, and the next one is within an hour | The missed run is skipped, and the next one runs on time |
 | A one-off Job is more than 24 hours late | It doesn't run. Huddle removes it and the Feed says it didn't run |
 | A run fails | Huddle tries again each minute, up to three times. Then a repeating Job moves on to its next run, and a one-off is removed with a line in the Feed |
-| A Job is paused | Its next run moves forward, so resuming never finds a run waiting. A paused one-off whose time has passed is judged when you resume it |
 
 Two settings control this. `Team:Jobs:RunOverdue` set to false skips every late run, and `Team:Jobs:OverdueOneOffWithin`
 sets how late a one-off may still run (a day by default). With `Team:TurnQueue:Enabled` off, only your own Jobs run late.

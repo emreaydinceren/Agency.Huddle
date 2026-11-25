@@ -8,9 +8,8 @@ linked notebook. For step-by-step help, see the
 
 ## Browse your files
 
-Select the **Library** icon (an open book) in the Activity bar and the folders and files of every root appear in the left sidebar, with a
-search box, **New note** and **New folder** above them. Select a file and its page opens in a tab, showing only
-the document, so the page keeps all its room for reading and writing.
+Select **Library** in the Activity bar to list the folders and files of every root, with a search box, **New note** and
+**New folder**. Select a file to open it in a tab.
 
 ![The Teams root in the Library tree, with the Platform Team expanded to its folders and notes.](../../images/components/library-tree.png)
 
@@ -82,9 +81,6 @@ on `/`. Huddle reads these and writes nothing back.
 ## Good to know
 
 - Delete sends a file to the Recycle Bin.
-- Roots, Teams, Projects and Agent folders are protected from moving.
-- A reference to a Library file in a Message keeps working if you move or copy your data folder. Files outside it keep
-  their full path.
 
 > [!WARNING]
 > A `memory/` folder isn't protected the way Team and Project folders are. If you rename or delete it, Agents
@@ -99,12 +95,8 @@ on `/`. Huddle reads these and writes nothing back.
 
 - **Pin a folder** in **Settings > Library**, which can also hide the built-in roots. Give the folder a **Name** and
   a **Path**, then choose **Add**.
-- **Where it's saved.** Pinned folders are in `library-roots.json`, created the first time you add, remove or
-  hide a root. Hand edits to it are read only at startup.
+- **Where it's saved.** Pinned folders are in `library-roots.json`.
 - **Start over.** **Reset pinned folders** deletes the file and returns to the configured list.
-- **Hidden folders.** Task folders (`_tasks`) don't show in the **Teams** root.
-- **The User guide root.** It appears only when the bundled guide is present. Huddle replaces it when it updates, so
-  it can't be edited, and Library search skips it.
 
 </details>
 
@@ -130,14 +122,11 @@ Open the More (⋮) menu on any item, or right-click it.
 | --- | --- |
 | **New note** | Creates an empty file, adding `.md` if you give no extension |
 | **New folder** | Creates the folder. Inside a Team folder, this is a new Project |
-| **Rename** or **Move…** | Moves the item and rewrites `[[links]]` across the root. The dialog says how many will change and lists any notes it couldn't update. Moves stay within one root |
+| **Rename** or **Move…** | Moves the item and rewrites `[[links]]` across the root. The dialog says how many will change and lists any notes it couldn't update |
 | **Copy path** | Copies the full path, which you can paste into chat |
 | **Delete** | Asks first, then sends the item to the Recycle Bin |
 
-File names can't contain `/ \ : < > " | ? *`, end in a dot or space, or use a device name such as `CON` or
-`NUL`. Folders that hold Tasks can't be moved.
-
-The Library's search box matches file names only, with at most 200 results. To search inside files, use
+The Library's search box matches file names. To search inside files, use
 [Global Search](finding-your-way.md#search-everything).
 
 ### Properties and tags
@@ -166,8 +155,7 @@ A note's history shows as a byline under its heading and a **History** timeline 
 | Agents | They record entries with a tool, and are reminded when they create or edit without one |
 | Reviewers | Only an Agent whose role verifies is reminded about reads |
 
-An edit made in another editor leaves no history entry. If you remove an attachment before sending it, its
-history goes too, so a later file of the same name starts clean. A review an Agent makes in goldfish mode reads
+An edit made in another editor leaves no history entry. A review an Agent makes in goldfish mode reads
 "Goldfish review by" its name.
 
 </details>

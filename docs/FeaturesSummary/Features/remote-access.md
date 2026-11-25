@@ -40,8 +40,6 @@ The `huddle auth-token` and `huddle devices` commands work from the computer run
 ## Good to know
 
 - Avoid the local network option on shared office or café Wi-Fi, because its traffic is unencrypted.
-- While remote access is on, **Open** actions and the Library's **Open** and **Reveal** are hidden.
-- Huddle automatically deletes loopback- and bootstrap-paired devices unseen for 30 days.
 
 ## In more detail
 
@@ -93,7 +91,7 @@ browser on this computer asks for the token.
 
 ### Reading the Security check
 
-It sits at the bottom of **Remote access**, and the goal is an empty list. A **lan** bind is flagged as unencrypted, and
+The check is in **Remote access**, and the goal is an empty list. A **lan** bind is flagged as unencrypted, and
 **Funnel** as critical.
 
 ### Lock-out commands
@@ -108,8 +106,3 @@ Run these on the computer running Huddle, in a plain PowerShell window.
 | List devices and waiting requests | `huddle devices list` |
 | Approve or reject a request | `huddle devices approve <request id>` or `huddle devices reject <request id>` |
 | Revoke a device | `huddle devices revoke --device <device id>` |
-
-### Housekeeping
-
-Every 60 seconds, Huddle deletes the unseen devices noted above and clears spent rate-limit entries, expired sessions and
-expired pairing requests.
