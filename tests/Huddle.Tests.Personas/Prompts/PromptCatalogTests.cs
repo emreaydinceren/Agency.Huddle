@@ -44,12 +44,13 @@ public sealed partial class PromptCatalogTests
     /// Count was 197: <c>helper.memoryTidy.system</c> and <c>helper.memoryTidy.folder</c> (Memory Tidy spec §6.9), after 195:
     /// <c>systemPrompt.memoryReportedDescription</c> and <c>systemPrompt.memoryReportedOneLine</c> (Memory Tidy spec §6.3), and
     /// <c>systemPrompt.memoryAgentFolderRefusal</c>, <c>systemPrompt.memoryReportedNone</c> and <c>systemPrompt.memoryReportedNoManager</c> (§6.4).
-    /// Count now 244: plus <c>turn.selfRenamed</c>, <c>turn.memberRenamed</c> and <c>turn.alias</c> for the Name change notice.
+    /// Count was 244: plus <c>turn.selfRenamed</c>, <c>turn.memberRenamed</c> and <c>turn.alias</c> for the Name change notice.
+    /// Count now 245: plus <c>tool.createProject.description</c> (ADR-0106).
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(244, PromptCatalog.All.Count);
+        Assert.Equal(245, PromptCatalog.All.Count);
     }
 
     /// <summary>
@@ -655,6 +656,7 @@ public sealed partial class PromptCatalogTests
     [InlineData("tool.fileRequest.description", "Files a Request in another Team's backlog. Give the Team, the kind (bug, feature, feedback or question), a title and a body whose '## ' headings cover what the kind needs. Optionally name one of your own Tasks that waits on the answer.")]
     [InlineData("tool.confirmRequest.description", "Confirms that a Done Request you filed was delivered as asked, and closes it. Only your Team's verifier may call it, and only once the Request is in Done. Optionally add a note.")]
     [InlineData("tool.triageRequest.description", "Triages a Request filed with your Team. Decision 'accept' moves it to To Do (optionally name the assignee); 'decline' rejects it and needs a reason; 'needs_info' keeps it in Backlog and needs a reason saying what is missing.")]
+    [InlineData("tool.createProject.description", "Creates a Project in a Team, for work too large for a few Tasks. Give the Team and the Project's name. Only the Team's manager or the Chief of Staff can create one. Archiving and renaming a Project stay the Human's.")]
     [InlineData("tool.proposeSprint.description", "Proposes a Sprint to the Human: a name and the Tasks to put in it. Nothing is created until the Human approves, unless every Task runs inside the Team: then Huddle approves it at once and says so. Only the manager of the Team can propose, and every Task must belong to that Team and not be Done.")]
     [InlineData("tool.markRetroRow.description", "Marks a Done or Partial row of the Team's Retro register as Verified, Partial or Changed after checking it against later evidence. Verified needs evidence that links a Task id, a logs/... line (logs/...#L12) or a _retros/ file.")]
     [InlineData("tool.proposeRetroChanges.description", "Proposes up to 3 changes to the Human after a retro. Each change names a targetFile (AGENTS.md, _team.md, _member-playbook.md, _manager-playbook.md or an Agent's Name.md), the exact text to find (it must occur once in that file) and the text to replace it with. Huddle shows each as a diff; nothing is edited until the Human accepts it, and then Huddle makes the edit, not you.")]

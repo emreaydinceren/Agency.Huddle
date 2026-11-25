@@ -75,6 +75,10 @@ reserved, and so are names starting with `_` or `.`.
 Any folder you create directly inside a Team folder, from the Library or your
 file manager, becomes a Project too. There is no separate Project record.
 
+The Team's manager, and the Chief of Staff in any Team, can also create a Project, for
+work too large for a few Tasks. They don't ask you first, but they tell you what they
+started and why. Renaming and archiving a Project stay yours.
+
 ## Renaming, archiving and deleting Teams and Projects
 
 Huddle renames and archives Teams and Projects; it does not delete them.

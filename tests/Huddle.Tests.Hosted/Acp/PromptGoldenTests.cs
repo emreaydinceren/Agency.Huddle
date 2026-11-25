@@ -185,7 +185,7 @@ public sealed class PromptGoldenTests
     /// <returns>The composed system prompt.</returns>
     private static string ComposeWithPlaybooks(string agent, string prefix, string helpToolName)
     {
-        string[] playbookTools = ["add_comment", "add_evidence", "log_change", "triage_request"];
+        string[] playbookTools = ["add_comment", "add_evidence", "log_change", "triage_request", "create_project"];
         IReadOnlyList<string> toolNames =
         [
             .. (prefix.Length == 0 ? UnprefixedToolNames : ToolNames),

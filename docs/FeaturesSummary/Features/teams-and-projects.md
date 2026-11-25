@@ -132,6 +132,8 @@ memory. Files that didn't load are listed at the top of the tab, and a Team with
 Use **New project** in a Team's More (⋮) menu or its **Library** tab, or create a folder directly inside the
 Team folder. The names `memory`, `raw` and `outputs` are excluded, along with any name starting with `_` or
 `.`. A Project has no members of its own, so the Team works it, and there is no separate record.
+The Team's manager and the Chief of Staff can create one too, for work too large for a few Tasks, and tell you when
+they do. Renaming and archiving a Project stay yours.
 
 To start a chat inside a Project, select the Project in the sidebar and press the "+" on its **ROOMS** section. The Room belongs to
 that Project from then on, is listed under ROOMS when that Project is selected, and can't be moved. A Room whose Project is later archived appears in

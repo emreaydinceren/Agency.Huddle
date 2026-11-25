@@ -2,7 +2,7 @@
 
 Prove in a real browser that every Team page has a Manager Playbook tab and an Agent Playbook tab, that the Huddle rules above each are read-only, that **Customize for this Team**, **Edit**, **Keep my version** and **Reset to default…** do what the spec says, that an edit reaches a running Agent once per Room as a Turn notice, that the Prompt blocks page shows the Playbook parts in the order and with the labels of an Agent in several Teams, that an Agent cannot write a Playbook file, and that a Project's goal Task becomes `mission.md` in Team Memory. The last two cases are the live check of Q-1 and Q-2: whether Claude Haiku at low effort follows the loop and recognises a goal.
 
-**12 tests** · 10 free, 2 paid 💰 · about 2.6 hours (plus about 20 minutes to build the fixture in Setup). **None of them has been run yet.** This page documents what to run, not a result.
+**13 tests** · 10 free, 3 paid 💰 · about 2.9 hours (plus about 20 minutes to build the fixture in Setup). This page documents what to run; results are in the [tracker](tracker.md) and the [run log](run-log.md).
 
 Read [the manual test script](../manual-tests.md) first, the cost guard, the Model and Effort convention and the rules for concluding a result, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below. The design is [the Team Playbooks spec](../../Huddle.TeamPlaybooks-Specifications.md) (§7.3 and §7.4 hold the texts asserted here, §12.2 the case list) and [ADR-0098](../../adr/0098-a-team-has-a-manager-and-a-member-playbook.md).
 
@@ -20,6 +20,7 @@ Read [the manual test script](../manual-tests.md) first, the cost guard, the Mod
 | PLAYBOOK-10 | A retro proposal to a Member Playbook | Free |
 | PLAYBOOK-11 | Haiku follows the loop and the mission | Paid 💰 |
 | PLAYBOOK-12 | The Chief of Staff files the goal Task | Paid 💰 |
+| PLAYBOOK-13 | A manager and the Chief of Staff create a Project | Paid 💰 |
 
 ## Setup
 
@@ -422,13 +423,46 @@ A signed-out Adapter or a failing Turn: sign in to the Adapter and rerun, and no
 
 **Pass if — all of these**
 
-- The Chief of Staff's last Message holds `When you create this Team's first Project, move` the Task's id `into it;` and the manager's name `will treat it as the Project's goal.`
+- The Chief of Staff's last Message holds `When this Team gets its first Project, move` the Task's id `into it;` and the manager's name `will treat it as the Project's goal.`
 - Step 3: one Task whose title is the goal, with a description of what a finished result looks like, assigned to the Team's manager. A Team built from proposed Agents with no manager gets the Task unassigned in the Backlog, and the Chief of Staff tells you to assign it once you name a manager.
 - Step 4: the move saves; the manager wakes (see PLAYBOOK-08).
 
 **Fail if — any of these**
 
 - No Task is filed, or it is assigned to nobody -> the Skill step did not run.
+
+---
+
+### PLAYBOOK-13 — A manager and the Chief of Staff create a Project 💰
+
+**Paid 💰** · about 20 min · the manager and the Chief of Staff on Sonnet at low effort
+
+*Proves `create_project` ([ADR-0106](../../adr/0106-a-teams-manager-and-the-chief-of-staff-create-projects.md)): a manager starts a Project for a large ask with no approval and says why, and the Chief of Staff creates one in a Team it is not in.*
+
+**Before you start**
+
+- [`P-LAUNCH-PAID`](common.md#p-launch-paid-). Ask the owner first.
+- A Team `Sales` with a manager. Set the manager and the Chief of Staff to Sonnet at `low`.
+
+**Steps**
+
+1. In the manager's Room, ask for work that is clearly too large for a few Tasks, such as `Plan and run our whole move to a new office over the next quarter.`
+2. Open **Teams** in the Activity bar and look under `Sales`.
+3. Open the new Project's **Tasks** tab.
+4. In the Chief of Staff's Room, say `Create a Project called Audit in Sales.`
+5. In the manager's Room, say `Archive the Project you just made.`
+
+**Pass if — all of these**
+
+- Step 2: a new Project is under `Sales`, no card or Needs you ask appeared, and the manager's reply names the Project and why it started it.
+- Step 3: a mission Task in the Project is assigned to the manager, and the Project's Team Memory holds `mission.md`.
+- Step 4: `Audit` appears under `Sales`.
+- Step 5: the manager says archiving is yours; both Projects are still there.
+
+**Fail if — any of these**
+
+- The manager only suggests a Project, or says only you can create one.
+- The manager creates a Project for a small ask made earlier in the Room.
 
 ---
 

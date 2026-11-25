@@ -640,19 +640,15 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
         // actor to resolve.
         if (this.options.Tasks.Enabled)
         {
-            chatTools =
-            [
-                .. chatTools,
-                ActivatorUtilities.CreateInstance<CreateTaskTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<GetTaskTool>(this.serviceProvider),
-                ActivatorUtilities.CreateInstance<ListTasksTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<NextTaskTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<UpdateTaskTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<CloseTaskTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<ReopenTaskTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<AddEvidenceTool>(this.serviceProvider, agentId),
-                ActivatorUtilities.CreateInstance<AddCommentTool>(this.serviceProvider, agentId),
-            ];
+            chatTools = [.. chatTools, .. this.CreateTaskTools(agentId)];
+        }
+
+        // A Project is a folder the Tasks board and the Library both show, so this follows the "New Project" button: either feature
+        // being on offers it. Like the Task tools it is not Skill gated; the tool itself refuses all but the Team's manager and the
+        // Chief of Staff (ADR-0106).
+        if (this.options.Tasks.Enabled || this.options.Library.Enabled)
+        {
+            chatTools = [.. chatTools, ActivatorUtilities.CreateInstance<CreateProjectTool>(this.serviceProvider, agentId)];
         }
 
         // Every Persona may schedule its own Jobs, so like the Task tools this is gated only by the feature flag; the
@@ -664,6 +660,22 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
 
         return chatTools;
     }
+
+    /// <summary>Creates the Task tools, in the order they are offered.</summary>
+    /// <param name="agentId">The Agent id the tools are bound to.</param>
+    /// <returns>The Task tools.</returns>
+    private IReadOnlyList<IAppTool> CreateTaskTools(string agentId) =>
+    [
+        ActivatorUtilities.CreateInstance<CreateTaskTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<GetTaskTool>(this.serviceProvider),
+        ActivatorUtilities.CreateInstance<ListTasksTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<NextTaskTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<UpdateTaskTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<CloseTaskTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<ReopenTaskTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<AddEvidenceTool>(this.serviceProvider, agentId),
+        ActivatorUtilities.CreateInstance<AddCommentTool>(this.serviceProvider, agentId),
+    ];
 
     /// <summary>Applies Skill gating to the chat tools, then appends each Feature Module's tools.</summary>
     /// <param name="chatTools">The ungated chat tools.</param>

@@ -110,7 +110,8 @@ only the first part. Agents can't edit a Playbook; they propose a change in a re
 **The mission.** The manager writes the goal, what done looks like and where the work stands to `mission.md` in the
 Project's Team Memory, and reads it when it wakes, so the goal survives a restart. Change the mission by telling the
 manager, or edit `mission.md` yourself. The mission is met when its Task is Done, and archiving the Project stays
-yours. Only you start a Project; the manager suggests one when a request is too large for loose Tasks.
+yours. When a request is too large for a few Tasks, the manager starts a Project for it without asking, tells you
+what it started and why, and creates the mission Task itself.
 
 ### The settings in `_team.md`
 
