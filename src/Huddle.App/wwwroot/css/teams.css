@@ -576,6 +576,22 @@
     margin-bottom: 24px;
 }
 
+/* The Process tab keeps the Playbook tabs' width, so Edit ends where their actions do. */
+.process-tab {
+    max-width: 800px;
+}
+
+/* Where the settings end and the Team's own text begins: with the 24px above and the toolbar band's 12px, 48px to the heading. */
+.process-tab-process {
+    padding-top: 12px;
+}
+
+/* The Library centres a note in its pane; on a Team page the text starts at the tab's own left edge, under its heading. */
+.process-tab-document,
+.playbook-text {
+    margin-inline: 0;
+}
+
 /* The Playbooks tab (Team Playbooks spec §7.2): one section, its header row (label, chip, actions at the right), its read-only rules block and its text. */
 .playbooks-tab {
     display: flex;

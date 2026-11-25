@@ -23,6 +23,10 @@ internal static class ProcessTabCopy
         "Huddle refuses a change that breaks one of these rules. You can still move a Task with Move anyway in its Task panel, unless the Task requires your acceptance. Agents can't do that. "
         + "If you switch a rule off, it leaves this page. To bring it back, add it to the gates line of the Team's _team.md file.";
 
+    /// <summary>The lead above the Team's <c>AGENTS.md</c>: what the text is, who reads it, and that the switches leave it alone.</summary>
+    public const string DocumentLead =
+        "This is the Team's AGENTS.md. Every Agent in the Team reads it at the start of each session. The switches above don't change it.";
+
     /// <summary>What a gate does, in words for someone who has never read the process.</summary>
     /// <param name="gate">A gate the tab draws a switch for.</param>
     /// <returns>The sentences, or <see langword="null"/> for a gate with no switch.</returns>

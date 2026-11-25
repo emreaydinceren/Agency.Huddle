@@ -165,7 +165,8 @@ read as one band and the content as another. The band has 12px above and below i
 controls; the line runs the full width of the pane, not just the toolbar's content, and the
 content starts 24px below it. It is the same line as the top bar's and the tab strip's, so a
 toolbar reads as chrome, never as a card. A toolbar under a page title takes `.toolbar-hairline`
-(the Agents toolbar, the Tasks toolbar's last row); a toolbar that heads a pane, like the
+(the Agents toolbar, the Tasks toolbar's last row), and so does the header row of a document inside
+a tab (the Process tab's "Process document" with its Edit); a toolbar that heads a pane, like the
 Library document toolbar (`.library-document-toolbar`), runs its line the pane's full width. A
 stack of toolbar rows has one line, under the last row.
 

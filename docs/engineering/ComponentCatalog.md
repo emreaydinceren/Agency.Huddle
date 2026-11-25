@@ -866,8 +866,8 @@ One section per Playbook, the Manager's first and then the Member's, each in its
 Customize, Edit and Reset) is built by hand here and, in different shapes, in
 `Settings/Helpers/HelperCard` (a `StatusChip` for On, Off or Paused, and a "Reset to defaults" button) and
 `Shared/AgentProfileCard` (the Chief of Staff's "Reset to default", behind an `InlineConfirm`). The
-sibling `Teams/ProcessTab` shows a Team's `AGENTS.md` with Edit and Add a process, and has no default
-or reset. That is two or three sites with different shapes, so no primitive is built (the rule is no
+sibling `Teams/ProcessTab` shows a Team's `AGENTS.md` with Edit, or Add a process (which writes the blank
+outline) when there is none, and has no default or reset. That is two or three sites with different shapes, so no primitive is built (the rule is no
 primitive without a real user); if a fourth site gets a state chip with Customize, Edit and Reset,
 extract the shape then.
 
