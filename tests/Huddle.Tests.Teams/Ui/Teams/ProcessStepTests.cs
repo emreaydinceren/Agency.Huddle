@@ -276,7 +276,102 @@ public sealed class ProcessStepTests
         Assert.Empty(cut.FindAll("div.process-tab-gate"));
     }
 
-    /// <summary>Edit opens <c>AGENTS.md</c> in the Library page.</summary>
+    /// <summary>The document is a section of its own, named by its heading, with Edit in the header row and the lead before the text.</summary>
+    [Fact]
+    public async Task Tab_WithProcess_NamesTheDocumentAndPutsEditInItsHeader()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        ArrangeTwoGates(ctx, dir);
+
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        IElement section = cut.Find("section.process-tab-process");
+        IElement heading = Assert.Single(section.QuerySelectorAll(".toolbar-hairline h2"));
+        Assert.Equal("Process document", heading.TextContent.Trim());
+        Assert.Equal(heading.Id, section.GetAttribute("aria-labelledby"));
+        Assert.Equal("Edit process document", Assert.Single(section.QuerySelectorAll(".toolbar-hairline button.process-tab-edit")).GetAttribute("aria-label"));
+        Assert.Equal(
+            "This is the Team's AGENTS.md. Every Agent in the Team reads it at the start of each session. The switches above don't change it.",
+            section.QuerySelector(".process-tab-document-lead")?.TextContent.Trim());
+        Assert.NotNull(section.QuerySelector(".process-tab-document"));
+        Assert.Single(cut.FindAll("button.process-tab-edit"));
+    }
+
+    /// <summary>A Team with rules and no document keeps its switches; the document's section offers Add a process and no Edit, which would open a file that isn't there.</summary>
+    [Fact]
+    public async Task Tab_RulesWithoutAgentsMd_OffersAddAndNoEdit()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        ArrangeTwoGates(ctx, dir);
+        File.Delete(Path.Combine(dir.Path, TeamPaths.AgentsMdFileName));
+
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        Assert.Equal(2, cut.FindAll("div.process-tab-gate").Count);
+        IElement section = cut.Find("section.process-tab-process");
+        Assert.Equal("Process document", section.QuerySelector("h2")?.TextContent.Trim());
+        Assert.Equal("No process yet", section.QuerySelector(".empty-state-title")?.TextContent.Trim());
+        Assert.NotNull(section.QuerySelector("button.process-tab-add"));
+        Assert.Empty(cut.FindAll(".process-tab-edit, .process-tab-document, .process-tab-document-lead"));
+    }
+
+    /// <summary>Add a process writes the blank outline, so there is a file to open, then opens it in the Library in Split.</summary>
+    [Fact]
+    public async Task Tab_AddAProcess_CreatesTheFileAndOpensItInSplit()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        await cut.InvokeAsync(() => cut.Find("button.process-tab-add").ClickAsync());
+
+        Assert.True(ProcessDocument.TryParse(File.ReadAllText(Path.Combine(dir.Path, TeamPaths.AgentsMdFileName)), out ProcessDocument? document));
+        Assert.NotNull(document);
+        Assert.Empty(document.MissingSections);
+        NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
+        Assert.Equal("library?root=teams&path=Web%20Team%2FAGENTS.md&mode=split", nav.ToBaseRelativePath(nav.Uri));
+    }
+
+    /// <summary>A file that appeared after the tab was drawn is kept as it is and opened.</summary>
+    [Fact]
+    public async Task Tab_AddAProcess_FileAppearedMeanwhile_KeepsAndOpensIt()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+        File.WriteAllText(Path.Combine(dir.Path, TeamPaths.AgentsMdFileName), "custom");
+
+        await cut.InvokeAsync(() => cut.Find("button.process-tab-add").ClickAsync());
+
+        Assert.Equal("custom", File.ReadAllText(Path.Combine(dir.Path, TeamPaths.AgentsMdFileName)));
+        NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
+        Assert.Equal("library?root=teams&path=Web%20Team%2FAGENTS.md&mode=split", nav.ToBaseRelativePath(nav.Uri));
+    }
+
+    /// <summary>When the file cannot be created, the tab says so and stays.</summary>
+    [Fact]
+    public async Task Tab_AddAProcess_CannotCreate_SaysSoAndStays()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out DiskTeamFolders folders);
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+        folders.File = null;
+
+        await cut.InvokeAsync(() => cut.Find("button.process-tab-add").ClickAsync());
+
+        Assert.Equal("AGENTS.md could not be created.", cut.Find(".process-tab-process .process-tab-error").TextContent.Trim());
+        NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
+        Assert.Equal(string.Empty, nav.ToBaseRelativePath(nav.Uri));
+    }
+
+    /// <summary>Edit opens <c>AGENTS.md</c> in the Library page in Split, as the Playbook tabs do.</summary>
     [Fact]
     public async Task Tab_Edit_NavigatesToTheLibraryFile()
     {
@@ -289,7 +384,7 @@ public sealed class ProcessStepTests
         await cut.InvokeAsync(() => cut.Find("button.process-tab-edit").ClickAsync());
 
         NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
-        Assert.Equal("library?root=teams&path=Web%20Team%2FAGENTS.md", nav.ToBaseRelativePath(nav.Uri));
+        Assert.Equal("library?root=teams&path=Web%20Team%2FAGENTS.md&mode=split", nav.ToBaseRelativePath(nav.Uri));
     }
 
     /// <summary>Turning a gate off asks first, with the gate named and its risk; Cancel leaves the file alone.</summary>

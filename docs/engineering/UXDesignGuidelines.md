@@ -387,7 +387,7 @@ feature's name. A new rule goes in the file of the feature it styles, after the 
 
 | Class | Does |
 | --- | --- |
-| `.toolbar-hairline` | On a `MudToolBar` under a page title: a band 12px above and below its controls, closed by the chrome hairline, with 24px to the content. On the last row only when toolbars stack |
+| `.toolbar-hairline` | On a `MudToolBar` under a page title, or one that heads a document inside a tab: a band 12px above and below its controls, closed by the chrome hairline, with 24px to the content. On the last row only when toolbars stack |
 | `.empty-state`, `.empty-state-centered` | An empty state's centred column (icon, title, sentence, action) with 32px above and below; `-centered` fills a pane and rests a third of the way down. The sentence is capped at 45ch |
 | `.flex-1-truncate` | A flex child that ellipsises on one line |
 | `.truncate` | Single-line truncation with an ellipsis, anywhere |

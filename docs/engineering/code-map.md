@@ -419,7 +419,7 @@ order decides per Token, independently.
 | `HiringPool/HiringPoolFile.cs` | The records `hiringpool.json` reads into: `PoolTeamType`, `PoolJob`, `HiringPoolFile`. |
 | `HiringPool/HiringPoolCatalog.cs` | Loads the embedded pool and the user pool (merged by id), serves jobs, team type names and personas; never throws for bad content. |
 | `Components/Teams/ProcessStep.razor` | The Process step on a manager's Agent card: Use this process, or Start blank. |
-| `Components/Teams/ProcessTab.razor` | The Process tab of a Team page: the Team's `AGENTS.md` process prose and `_team.md` settings, with Edit. |
+| `Components/Teams/ProcessTab.razor` | The Process tab of a Team page: the `_team.md` settings, then the Team's `AGENTS.md` in a section of its own with Edit, or Add a process when there is none. |
 | `Components/Teams/ProcessTabCopy.cs` | The plain words under each switch of the Process tab: what the rule does, and what On and Off mean. |
 | `Components/Teams/ProjectProcessTab.razor` | The Process tab of a Project page: the Project's one-Task-at-a-time setting (`OneInProgressControl` with the Project) and a note on its three choices. |
 | `Components/Teams/PlaybooksTab.razor` | A Playbook tab of a Team page (the Manager Playbook tab or the Agent Playbook tab, by its `Manager` parameter): the state chip, the read-only Huddle rules, the Default updated notice, Customize, Edit (opens the Library), Keep my version and Reset (Team Playbooks spec §7). |
