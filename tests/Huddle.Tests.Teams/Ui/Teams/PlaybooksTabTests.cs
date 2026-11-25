@@ -73,6 +73,27 @@ public sealed class PlaybooksTabTests : IDisposable
         Assert.Equal(["manager", "member"], sections.Select(static section => section.GetAttribute("data-kind")).ToList());
     }
 
+    /// <summary>The actions sit in the header row, after the label and the chip, in every state; nothing follows the text.</summary>
+    /// <param name="customized">Whether the Team has its own file.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Actions_AreTheLastThingInTheHeaderRow(bool customized)
+    {
+        await using MudBunitContext ctx = this.NewContext();
+        if (customized)
+        {
+            this.WriteFile(manager: true, "sha256:" + PlaybookBaseStore.Hash(ManagerDefault), OwnBody);
+        }
+
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        IElement section = SectionOf(cut, manager: true);
+        IElement actions = Assert.Single(section.QuerySelectorAll(".playbook-actions"));
+        Assert.Same(Required(section, ".playbook-header").LastElementChild, actions);
+        Assert.Contains("playbook-text", Assert.IsAssignableFrom<IElement>(section.LastElementChild).ClassList);
+    }
+
     /// <summary>With no file a section is Default: the chip, the buttons and the rendered effective default of its kind.</summary>
     /// <param name="manager">Whether the Manager section is read.</param>
     [Theory]
@@ -334,7 +355,7 @@ public sealed class PlaybooksTabTests : IDisposable
         string fileName = PlaybookFile.FileName(manager);
         Assert.Equal(Default(manager), PlaybookFile.Parse(await File.ReadAllTextAsync(Path.Combine(this.teamsRoot, Team, fileName), Xunit.TestContext.Current.CancellationToken)).Body);
         NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
-        Assert.Equal($"library?root=teams&path=Sales%2F{fileName}", nav.ToBaseRelativePath(nav.Uri));
+        Assert.Equal($"library?root=teams&path=Sales%2F{fileName}&mode=split", nav.ToBaseRelativePath(nav.Uri));
         cut.WaitForAssertion(() => Assert.Equal("Customized for this Team", ChipText(SectionOf(cut, manager))));
         Assert.Equal(["Edit", "Reset to default…"], ActionTexts(SectionOf(cut, manager)));
     }
@@ -353,15 +374,15 @@ public sealed class PlaybooksTabTests : IDisposable
 
         Assert.Equal(before, await File.ReadAllTextAsync(path, Xunit.TestContext.Current.CancellationToken));
         NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
-        Assert.Equal("library?root=teams&path=Sales%2F_member-playbook.md", nav.ToBaseRelativePath(nav.Uri));
+        Assert.Equal("library?root=teams&path=Sales%2F_member-playbook.md&mode=split", nav.ToBaseRelativePath(nav.Uri));
     }
 
-    /// <summary>Edit opens the Team's Playbook file of that kind in the Library editor.</summary>
+    /// <summary>Edit opens the Team's Playbook file of that kind in the Library, in Split: the editor beside its preview.</summary>
     /// <param name="manager">Whether the Manager Playbook is edited.</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Edit_NavigatesToTheLibraryFile(bool manager)
+    public async Task Edit_NavigatesToTheLibraryFileInSplit(bool manager)
     {
         await using MudBunitContext ctx = this.NewContext();
         this.WriteFile(manager, "sha256:" + PlaybookBaseStore.Hash(Default(manager)), OwnBody);
@@ -370,7 +391,7 @@ public sealed class PlaybooksTabTests : IDisposable
         await cut.InvokeAsync(() => ButtonIn(SectionOf(cut, manager), "Edit").ClickAsync());
 
         NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
-        Assert.Equal($"library?root=teams&path=Sales%2F{PlaybookFile.FileName(manager)}", nav.ToBaseRelativePath(nav.Uri));
+        Assert.Equal($"library?root=teams&path=Sales%2F{PlaybookFile.FileName(manager)}&mode=split", nav.ToBaseRelativePath(nav.Uri));
     }
 
     /// <summary>Edit the default goes to Settings › Prompts with that kind's Prompt highlighted, the address the Helpers page links to.</summary>

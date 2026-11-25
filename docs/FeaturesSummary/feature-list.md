@@ -575,7 +575,7 @@ start of every session, after the `AGENTS.md` levels, and an edit reaches a runn
 read-only **Huddle rules** part, the mechanics the code enforces, which is always sent. The default of each is a Prompt
 (`systemPrompt.managerPlaybook` and `systemPrompt.memberPlaybook`, edited under **Settings > Prompts > Playbooks**).
 **Customize for this Team** writes `Teams/<Team>/_manager-playbook.md` or `_member-playbook.md` from the default and
-opens it in the Library; that file then replaces the default whole for the Team. An uncustomized Playbook is not a
+opens it in the Library in **Split**; that file then replaces the default whole for the Team. An uncustomized Playbook is not a
 file, so an improved default reaches every such Team. When the default changes after a customization, the tab shows
 **Default updated** with **Show changes**, **Keep my version** and **Reset to default...**. A body over the limit
 shows a warning and Agents read only the first part. An Agent cannot edit a Playbook; a retro may propose a change.

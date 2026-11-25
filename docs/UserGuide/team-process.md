@@ -58,15 +58,16 @@ every session. Your Team's [Process](#the-process-tab) holds only what is specia
 that kind of work.
 
 A Team page has two tabs after **Process**, **Manager playbook** and **Agent
-playbook**, one for each Playbook. Each tab shows one section with a chip, the text
-and its buttons.
+playbook**, one for each Playbook. Each tab shows one section: a chip, its buttons at
+the top right, and the text. **Edit** opens the Team's own Playbook in the Library in
+**Split**, so you type beside the preview.
 
 - **Huddle default.** The Team reads the default that ships with Huddle. You can
   change it for every Team on the default under **Settings > Prompts**, in the
   **Playbooks** group, where the Agent Playbook is the field named **Member Playbook**.
   Running Agents hear of the edit at their next Turn.
 - **Customize for this Team.** Writes the Team's own copy, starting from the default,
-  and opens it in the Library editor. The chip reads "Customized for this Team", and
+  and opens it in the Library, also in **Split**. The chip reads "Customized for this Team", and
   from the next Turn the Team's Agents read your file instead of the default. It needs
   the Library on.
 - **Default updated.** If Huddle's default changes after you customized, a notice says

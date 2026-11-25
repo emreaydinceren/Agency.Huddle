@@ -32,7 +32,7 @@ Turn. The Team page has a **Manager playbook** tab and an **Agent playbook** tab
 
 - **Use the default.** Huddle ships one of each. Change it for every Team on the default in **Settings > Prompts**.
 - **Customize for one Team.** **Customize for this Team** copies the default into a file for that Team and opens it
-  in the Library editor. It replaces the default whole for that Team.
+  in the Library in **Split**, the editor beside its preview. It replaces the default whole for that Team.
 - **Follow the default.** If the default changes after you customized, the tab says so and offers **Show changes**,
   **Keep my version** and **Reset to default...**.
 - **Give a Project a goal.** Put a Task in the Project, assign it to the manager and say it is the goal. The manager

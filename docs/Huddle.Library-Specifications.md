@@ -463,7 +463,9 @@ As ADR-0029 decided:
   `MudIconButton`s, each with a `MudTooltip`.
 - **Pop out** opens `/library?root=…&path=…`: the same `LibraryExplorer` at full width with
   `Layout="SideBySide"`, the tree on the left. When the pane was showing a scoped explorer, the
-  pop-out keeps that scope.
+  pop-out keeps that scope. An optional `mode=split` or `mode=edit` opens that file in Split or Edit
+  instead of Read (a Playbook's **Edit** uses `split`). On a file already open it only lifts it out of
+  Read, so it never takes an open editor away.
 - The sidebar gains a *Library* link beside Agents and Tasks, which toggles the pane.
   **Superseded (2026-10):** the sidebar's Library group is now one link to `/library` (shown while
   `Library:Enabled`). It lists no root rows and has no *+ Add folder*; Add folder is in Settings ›

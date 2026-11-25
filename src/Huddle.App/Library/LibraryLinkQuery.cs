@@ -1,3 +1,5 @@
+using Agency.Huddle.App.Components.Library;
+
 namespace Agency.Huddle.App.Library;
 
 /// <summary>
@@ -27,6 +29,33 @@ internal static class LibraryLinkQuery
         return string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
             $"/library?root={Uri.EscapeDataString(rootId)}&path={Uri.EscapeDataString(relativePath)}");
+    }
+
+    /// <summary>The <c>/library</c> page address for a file, opened in <paramref name="mode"/>: <c>&amp;mode=</c> is added for any mode but Read, which is how a file opens without one.</summary>
+    /// <param name="rootId">The root's id.</param>
+    /// <param name="relativePath">The file's path under the root.</param>
+    /// <param name="mode">The mode to open the file in.</param>
+    public static string BuildPageUri(string rootId, string relativePath, LibraryMode mode)
+    {
+        string page = LibraryLinkQuery.BuildPageUri(rootId, relativePath);
+        return mode switch
+        {
+            LibraryMode.Edit => page + "&mode=edit",
+            LibraryMode.Split => page + "&mode=split",
+            _ => page,
+        };
+    }
+
+    /// <summary>The mode a <c>mode=</c> value of the <c>/library</c> page address means, ignoring case; Read for a missing or unknown one.</summary>
+    /// <param name="value">The value, or <see langword="null"/> when the address has none.</param>
+    public static LibraryMode ParseMode(string? value)
+    {
+        return value?.ToUpperInvariant() switch
+        {
+            "EDIT" => LibraryMode.Edit,
+            "SPLIT" => LibraryMode.Split,
+            _ => LibraryMode.Read,
+        };
     }
 
     /// <summary>The raw (still percent-encoded) value of a <c>library=</c> query parameter in <paramref name="location"/>, or <see langword="null"/> when there is none.</summary>

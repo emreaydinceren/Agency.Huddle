@@ -13,6 +13,7 @@ using Agency.Huddle.Tests.Library;
 using Agency.Huddle.Tests.Tasks;
 using Agency.Huddle.Tests.Teams;
 using LibraryPage = Agency.Huddle.App.Components.Pages.Library;
+using static Agency.Huddle.Tests.Ui.Library.LibraryDocumentTestSupport;
 
 namespace Agency.Huddle.Tests.Ui.Library;
 
@@ -71,6 +72,28 @@ public sealed class LibraryPageTests : IDisposable
             ctx, root: filePath.Root.Id, path: filePath.RelativePath, scopeRoot: null, scopePath: null);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".library-rendered")));
+    }
+
+    /// <summary><c>?mode=split</c> opens the file in Split, the editor beside its preview; without it the file opens in Read.</summary>
+    /// <param name="mode">The mode in the address.</param>
+    /// <param name="editors">How many editors show.</param>
+    [Theory]
+    [InlineData("split", 1)]
+    [InlineData(null, 0)]
+    public async Task Page_ModeQuery_OpensTheFileInThatMode(string? mode, int editors)
+    {
+        string root = this.fixture.LibraryFixture.CreatePinnedRoot("Notes");
+        File.WriteAllText(Path.Combine(root, "Test.md"), "test body");
+        LibraryPath filePath = this.fixture.LibraryFixture.Resolve(root, "Test.md");
+
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        SetupEditorModule(ctx, "test body");
+        IRenderedComponent<ContainerFragment> cut = RenderPage(
+            ctx, root: filePath.Root.Id, path: filePath.RelativePath, scopeRoot: null, scopePath: null, mode: mode);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".library-rendered")));
+        Assert.Equal(editors, cut.FindComponents<LibraryEditor>().Count);
+        Assert.Equal(editors, cut.FindAll(".library-document-split").Count);
     }
 
     /// <summary>The Pop out URL built by <see cref="LibraryLinkQuery"/>, parsed back into query parameters and fed
@@ -184,7 +207,8 @@ public sealed class LibraryPageTests : IDisposable
         string? root,
         string? path,
         string? scopeRoot,
-        string? scopePath)
+        string? scopePath,
+        string? mode = null)
     {
         return ctx.RenderWithPopovers(builder =>
         {
@@ -193,6 +217,7 @@ public sealed class LibraryPageTests : IDisposable
             builder.AddAttribute(2, nameof(LibraryPage.Path), path);
             builder.AddAttribute(3, nameof(LibraryPage.ScopeRoot), scopeRoot);
             builder.AddAttribute(4, nameof(LibraryPage.ScopePath), scopePath);
+            builder.AddAttribute(5, nameof(LibraryPage.Mode), mode);
             builder.CloseComponent();
         });
     }

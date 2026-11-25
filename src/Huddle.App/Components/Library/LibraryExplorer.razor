@@ -129,7 +129,7 @@
         RenderFragment documentPanel = @<text>
                 @if (this.currentPath is not null)
                 {
-                    <LibraryDocument @ref="this.document" Path="@this.currentPath" Scope="@this.SingleScope()" OnOpenInLibrary="@this.OnOpenInLibrary" OnNavigate="@this.OnOpenFileAsync" />
+                    <LibraryDocument @ref="this.document" Path="@this.currentPath" InitialMode="@this.ModeFor(this.currentPath)" Scope="@this.SingleScope()" OnOpenInLibrary="@this.OnOpenInLibrary" OnNavigate="@this.OnOpenFileAsync" />
                 }
                 else if (this.resultTerm is null)
                 {
@@ -188,6 +188,7 @@
     private MudSplitPanel? splitPanel;
     private LibraryBrowserBridge? bridge;
     private string? appliedInitial;
+    private LibraryPath? initialPath;
 
     /// <summary>The Library's two halves meet here when mounted apart; a standalone explorer keeps its own, so it needs no registration.</summary>
     private LibraryBrowserBridge Bridge => this.bridge ??= this.Services.GetService(typeof(LibraryBrowserBridge)) as LibraryBrowserBridge ?? new LibraryBrowserBridge();
@@ -257,6 +258,10 @@
     /// <summary>The id of the Root <see cref="InitialFile"/> lies in, or <see langword="null"/> to try every scope in turn. Names the Root when the same relative path exists in more than one.</summary>
     [Parameter]
     public string? InitialRoot { get; set; }
+
+    /// <summary>The mode <see cref="InitialFile"/> opens in. It applies to that file only: any other file opens in Read.</summary>
+    [Parameter]
+    public LibraryMode InitialMode { get; set; }
 
     /// <summary>Keys the remembered expanded folders, open file and divider position in
     /// <c>storage.js</c> (Task 12.7b).</summary>
@@ -348,12 +353,18 @@
         }
 
         this.appliedInitial = key;
-        if (this.ResolveInitialFile() is { } resolved
+        this.initialPath = this.ResolveInitialFile();
+        if (this.initialPath is { } resolved
             && (this.currentPath is null || !LibraryPathComparer.Instance.Equals(resolved, this.currentPath)))
         {
             await this.OnOpenFileAsync(resolved);
         }
     }
+
+    /// <summary>The mode <paramref name="path"/> opens in: <see cref="InitialMode"/> for the file <see cref="InitialFile"/> names, Read for any other.</summary>
+    /// <param name="path">The file to show.</param>
+    private LibraryMode ModeFor(LibraryPath path) =>
+        LibraryPathComparer.Instance.Equals(this.initialPath, path) ? this.InitialMode : LibraryMode.Read;
 
     /// <summary>Searches only when the normalised <see cref="Filter"/> differs from the last one searched:
     /// this runs on the first mount and on every parent render, and most of those carry the same term.</summary>
@@ -795,6 +806,7 @@
             return Task.CompletedTask;
         }
 
+        this.initialPath = resolved;
         this.currentPath = resolved;
         return this.InvokeAsync(this.StateHasChanged);
     }

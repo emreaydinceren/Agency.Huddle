@@ -574,7 +574,7 @@
     margin-bottom: 24px;
 }
 
-/* The Playbooks tab (Team Playbooks spec §7.2): two stacked sections, each with its read-only rules block, text and action row. */
+/* The Playbooks tab (Team Playbooks spec §7.2): one section, its header row (label, chip, actions at the right), its read-only rules block and its text. */
 .playbooks-tab {
     display: flex;
     flex-direction: column;
@@ -590,8 +590,15 @@
 
 .playbook-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+/* Pushed to the right edge; on a narrow pane the header row wraps and the actions take their own line, still at the right. */
+.playbook-actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
 }
 
 .playbook-rules {
