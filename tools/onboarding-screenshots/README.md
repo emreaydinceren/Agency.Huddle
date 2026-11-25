@@ -28,5 +28,7 @@ committing it.
    default `outDir` is `onboarding/screens/`.
 
 The script switches the Theme by writing each lane's `appearance.json`, waits until the page
-renders it, and puts the file back when it is done. It finds Chromium the same way as
-`tools/tour-screenshots/capture.js`.
+renders it, and puts the file back when it is done. It also turns **Show welcome page on startup**
+off in each lane's `welcome.json` and puts that file back, because the Welcome Tab would otherwise
+take the place of the first-run Profile page and add a Tab to the others. It finds Chromium the same
+way as `tools/tour-screenshots/capture.js`.

@@ -194,8 +194,8 @@ a Room header's avatar, the popover also offers **Start afresh**. PRs: #187, the
 
 **3.7 The Human's profile.** **Settings > Profile** holds the Human's Name, Alias (a second name
 that @mentions them), Title, description and avatar, drawn as the same card an Agent gets. A
-blank system opens on this page until a profile is saved. Renaming yourself moves your
-avatar and Tasks with you. PRs: #200.
+blank system opens on the Welcome page and sends every other page here until a profile is saved.
+Renaming yourself moves your avatar and Tasks with you. PRs: #200.
 
 **3.8 The Chief of Staff.** A built-in Agent that helps assemble a Team: it proposes Agents and
 nothing is created until the Human approves. Its card has **Reset to default** instead of
