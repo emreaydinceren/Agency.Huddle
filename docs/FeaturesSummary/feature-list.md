@@ -58,9 +58,9 @@ PRs: #67, then #335, #510.
 **1.3 Set up with your own AI assistant.** The release archive carries an `onboarding/` folder and
 the setup script beside the app's binaries. The Human pastes a short prompt into an AI assistant that
 can run commands (Claude Code, Claude Cowork, Codex or GitHub Copilot). The assistant reads
-`onboarding/START.md`, asks a few questions, opens Huddle in a browser the Human can watch, fills in
-the screens with the answers, shows the Human around and introduces the first Team's manager. The
-Human presses the buttons that save or spend, and the assistant never types passwords. The Welcome
+`onboarding/START.md`, asks a few questions, opens Huddle in a browser the Human can watch, says what
+goes where, shows the Human around and introduces the first Team's manager. The Human types their own
+words and presses the buttons that save or spend, and the assistant never types passwords. The Welcome
 page (2.8) offers the same prompt with a Copy button. On a new install the Chief of Staff starts on
 Sonnet at medium effort, tier defaults are set, Huddle itself (not an Agent) posts the onboarding
 steps, and Build a team's hire step has **Add all suggested**. PRs: #759, #789, #790, #792.
