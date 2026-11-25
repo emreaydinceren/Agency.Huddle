@@ -1,15 +1,19 @@
 @using Agency.Huddle.App.Acp
+@using Agency.Huddle.App.Components.Library
 @using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Library
 @inject ITeamFolders Folders
+@inject ProcessProvisioner Provisioner
 @inject IDialogService Dialogs
 @inject NavigationManager Navigation
 
 @*
-    Task 57 (PR-2, PR-8, NF-5): the Process tab of a Team page. The Needs You level, AGENTS.md rendered as Markdown, Edit
-    (opens the file in the Library page), and one switch per enabled hard gate except accept-before-merge, which the level replaced. Turning a gate off asks
+    Task 57 (PR-2, PR-8, NF-5): the Process tab of a Team page. The settings come first: the Needs You level, one Task at a time, and one switch
+    per enabled hard gate except accept-before-merge, which the level replaced. Turning a gate off asks
     first, naming the gate and its risk; only Turn off rewrites the gates line of _team.md
     (TeamFile.WithGates keeps every other line). Cancel leaves the file alone and the switch on.
+    Then, in a section of its own, AGENTS.md rendered as Markdown with Edit (opens the file in the Library in Split, as the Playbook tabs do).
+    A Team with no AGENTS.md gets Add a process there, which writes the blank outline and opens it.
 *@
 
 <div class="process-tab">
@@ -26,25 +30,16 @@
     <section class="process-tab-one-in-progress" aria-label="Tasks in a Project">
         <OneInProgressControl Team="@this.Team" />
     </section>
-    @if (this.text is null && this.gates.Count == 0)
+    @if (this.error is not null)
     {
-        <EmptyState Icon="@Icons.Material.Outlined.AccountTree" Title="No process yet"
-                    Text="A process lists the steps the Team follows to deliver work. Add one in the Team's AGENTS.md.">
-            <Action>
-                <ActionButton Role="ButtonRole.Secondary" OnClick="this.Edit" Class="process-tab-add">Add a process</ActionButton>
-            </Action>
-        </EmptyState>
+        <Notice Severity="NoticeLevel.Error" Class="process-tab-error">@this.error</Notice>
     }
-    else
+    @if (this.gates.Any(static gate => gate != GateId.AcceptBeforeMerge))
     {
-        <ActionButton Role="ButtonRole.Secondary" OnClick="this.Edit" Class="process-tab-edit">Edit</ActionButton>
-        @if (this.error is not null)
-        {
-            <Notice Severity="NoticeLevel.Error" Class="process-tab-error">@this.error</Notice>
-        }
-        @if (this.gates.Any(static gate => gate != GateId.AcceptBeforeMerge))
-        {
-            <MudStack Spacing="1" Class="my-2">
+        <section class="process-tab-gates" aria-label="Rules Huddle enforces">
+            <div class="group-label">Rules Huddle enforces</div>
+            <MudText Typo="Typo.caption" Class="d-block process-tab-gate-note process-tab-gates-lead">@ProcessTabCopy.GatesLead</MudText>
+            <MudStack Spacing="4" Class="my-2">
                 @foreach (GateId gate in this.gates.Where(static gate => gate != GateId.AcceptBeforeMerge))
                 {
                     GateId current = gate;
@@ -52,26 +47,52 @@
                     string name = ProcessDocument.DisplayName(current);
                     <div class="process-tab-gate" data-gate="@id">
                         <SettingSwitch @key="@($"{id}:{this.version}")" Value="true" Label="@name" ValueChanged="@(on => this.OnGateChanged(current, on))"
-                                       Helper="@(current == GateId.ChecksBeforeMerge ? ChecksBeforeMergeNote : null)" LineHookClass="process-tab-gate-note" />
+                                       Helper="@ProcessTabCopy.What(current)" WhenOn="@ProcessTabCopy.WhenOn(current)" WhenOff="@ProcessTabCopy.WhenOff(current)"
+                                       LineHookClass="process-tab-gate-note" />
                     </div>
                 }
             </MudStack>
+        </section>
+    }
+    @* Everything above is a setting; from this header row on it is the Team's own text, which Edit opens. *@
+    <section class="process-tab-process" aria-labelledby="process-document-heading">
+        <MudToolBar Dense="true" Gutters="false" WrapContent="true" Class="toolbar-hairline">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h2" id="process-document-heading">Process document</MudText>
+            <MudSpacer />
+            @if (this.text is not null)
+            {
+                <ActionButton Role="ButtonRole.Secondary" OnClick="this.OpenInLibrary" Class="process-tab-edit" aria-label="Edit process document">Edit</ActionButton>
+            }
+        </MudToolBar>
+        @if (this.documentError is not null)
+        {
+            <Notice Severity="NoticeLevel.Error" Class="process-tab-error">@this.documentError</Notice>
         }
         @if (this.text is not null)
         {
+            <MudText Typo="Typo.caption" Class="d-block mud-text-secondary process-tab-gate-note process-tab-document-lead mb-6">@ProcessTabCopy.DocumentLead</MudText>
             <MarkdownView Class="process-tab-document" LibraryStyle="true" Markdown="@PersonaFrontmatter.Parse(this.text).Body" />
         }
-    }
+        else
+        {
+            <EmptyState Icon="@Icons.Material.Outlined.AccountTree" Title="No process yet"
+                        Text="A process lists the steps the Team follows to deliver work. Add one in the Team's AGENTS.md.">
+                <Action>
+                    <ActionButton Role="ButtonRole.Secondary" OnClick="this.Add" Class="process-tab-add">Add a process</ActionButton>
+                </Action>
+            </EmptyState>
+        }
+    </section>
 </div>
 
 @code {
     private const string SaveFailed = "Team settings could not be saved.";
-
-    private const string ChecksBeforeMergeNote = "Checks before merge only works in work modes where the adapter asks before running shell commands.";
+    private const string CreateFailed = "AGENTS.md could not be created.";
 
     private string? text;
     private IReadOnlyList<GateId> gates = [];
     private string? error;
+    private string? documentError;
     private int version;
 
     /// <summary>The Team whose <c>AGENTS.md</c> prose and <c>_team.md</c> gates are shown.</summary>
@@ -93,12 +114,27 @@
         this.gates = TeamProcessFile.Settings(this.Folders, this.Team)?.Gates ?? [];
     }
 
-    private void Edit()
+    private void OpenInLibrary()
     {
         if (this.Folder is { } folder)
         {
             string relative = $"{folder.RelativePath}/{TeamPaths.AgentsMdFileName}";
-            this.Navigation.NavigateTo($"/library?root={Uri.EscapeDataString(folder.Root.Id)}&path={Uri.EscapeDataString(relative)}");
+            this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri(folder.Root.Id, relative, LibraryMode.Split));
+        }
+    }
+
+    /// <summary>Writes the blank outline so the Library has a file to open; a file that appeared meanwhile is kept and opened.</summary>
+    private void Add()
+    {
+        if (this.Provisioner.Blank(this.Team) is ProvisionResult.Created or ProvisionResult.AlreadyExists)
+        {
+            this.documentError = null;
+            this.Load();
+            this.OpenInLibrary();
+        }
+        else
+        {
+            this.documentError = CreateFailed;
         }
     }
 

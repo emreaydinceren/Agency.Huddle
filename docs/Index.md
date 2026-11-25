@@ -152,7 +152,7 @@ that exercise it. All are **chat** unless stated.
 | [traps.md](engineering/traps.md) | **Binding.** What silently fails in `Huddle.Acp`, `Huddle.Contracts` and the wire | chat | ~2.6k |
 | [language.md](engineering/language.md) | The defined terms, and the words that are wrong here | chat | ~3.1k |
 | [CONTEXT.md](engineering/CONTEXT.md) | The vocabulary used in dialogue, not defined | chat | ~0.6k |
-| [code-map.md](engineering/code-map.md) | Which file does a thing | chat | ~2.8k |
+| [code-map.md](engineering/code-map.md) | Which file does a thing | chat | ~40k |
 | [architecture.md](engineering/architecture.md) | How a Message travels at run time | chat | ~1.1k |
 | [testing.md](engineering/testing.md) | How to add a test, and what no test can prove | chat | ~2.3k |
 | [known-limits.md](engineering/known-limits.md) | What is deliberately absent, before you "fix" it | chat | ~1.9k |

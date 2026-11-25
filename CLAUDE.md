@@ -18,6 +18,9 @@ binding — `docs/engineering/rules.md` before editing `src/Huddle.App`, and
 `docs/engineering/traps.md` before touching `Huddle.Acp`, `Huddle.Contracts` or the
 wire protocol.
 
+To find your way in `src/`, search `docs/engineering/code-map.md` before exploring, and
+again when you move to a new area.
+
 When you add, rename or delete a page under `docs/`, change `docs/Index.md` in the
 same commit. `agents/scripts/Check-DocIndex.ps1` (run by `Check-All.ps1`) fails
 otherwise.

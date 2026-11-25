@@ -165,7 +165,8 @@ read as one band and the content as another. The band has 12px above and below i
 controls; the line runs the full width of the pane, not just the toolbar's content, and the
 content starts 24px below it. It is the same line as the top bar's and the tab strip's, so a
 toolbar reads as chrome, never as a card. A toolbar under a page title takes `.toolbar-hairline`
-(the Agents toolbar, the Tasks toolbar's last row); a toolbar that heads a pane, like the
+(the Agents toolbar, the Tasks toolbar's last row), and so does the header row of a document inside
+a tab (the Process tab's "Process document" with its Edit); a toolbar that heads a pane, like the
 Library document toolbar (`.library-document-toolbar`), runs its line the pane's full width. A
 stack of toolbar rows has one line, under the last row.
 
@@ -1077,7 +1078,7 @@ Start from the pattern in the file the table names; the full list is in
 | Search field | `SearchField`: a `TextField` with a `Filled.Search` start icon, `Clearable`, `Immediate`, one debounce constant, a placeholder ("Search members") and an `aria-label` (UX-055) |
 | Label and value | `PropertyList` of `PropertyRow`s: a fixed 120 px label column, a 32 px row with a 13 px label (`Compact`: 28 px, 12 px, for a card or preview), a hairline between rows only past six rows (`Divided`), `Editing` when the values are inputs. A raw `<dt>` fails CV23 |
 | Choice | `SelectField` (Outlined and Dense, the `MudSelectItem`s as its content, `Compact` in a toolbar, `MultiSelection` for a filter; a raw `MudSelect` fails CV18), `MudAutocomplete` (Outlined, Dense), `MudRadioGroup`; for a two- to five-way mode switch, `SegmentedControl`; for an Adapter, Model and Effort choice, `AdapterModelEffortPicker`, whose probed selects are `ProbedSelect` (Disabled and busy, with a progress bar, while the list is read) |
-| On or off | A `SettingSwitch` for a setting that takes effect the moment it is flipped: always Small (44 × 24 px) and Primary, a label that names the setting and never "On" or "Off", and one caption line under it for its helper or, while disabled, the reason (a raw `MudSwitch` fails CV19). A `MudCheckBox` with `Color.Primary` and `Dense` for picking items from a list, or an option that only counts once a form is saved (Save, Create, Apply); a checkbox without `Color.Primary` fails CV20. Never a switch inside a form that waits for Save, and never a checkbox for an immediate setting. A ticked control is never grey |
+| On or off | A `SettingSwitch` for a setting that takes effect the moment it is flipped: always Small (44 × 24 px) and Primary, a label that names the setting and never "On" or "Off", and one caption line under it for its helper or, while disabled, the reason, then an "On:" and an "Off:" line (`WhenOn`, `WhenOff`) when its consequences need saying (a raw `MudSwitch` fails CV19). A `MudCheckBox` with `Color.Primary` and `Dense` for picking items from a list, or an option that only counts once a form is saved (Save, Create, Apply); a checkbox without `Color.Primary` fails CV20. Never a switch inside a form that waits for Save, and never a checkbox for an immediate setting. A ticked control is never grey |
 | One of a few, as chips | `ChipRadioGroup`: Filter chips in a `radiogroup`, 4 px apart and 8 px in from its edge, one tab stop, plain arrows move the choice and wrap. A single-select `MudChipSet` fails CV25 |
 | Busy | In a button, `ActionButton`'s `Busy` and the "…ing" word ("Reloading…"); for work no button owns, `BusyLabel`, a 24 px spinner named by its `Label` as a `role="status"`, or hidden decoration when its container names the state. A raw `MudProgressCircular` fails CV24 |
 | Container | `MudPaper Outlined="true" Elevation="0"` for a panel or card; `MudStack` for layout |

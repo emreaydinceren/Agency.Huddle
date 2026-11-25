@@ -487,7 +487,7 @@ so its owner must pass the question text as `AriaLabel` there. `AgentProfileCard
 
 | Component | Path | Sites | Key parameters |
 | --- | --- | --- | --- |
-| `SettingSwitch` | `Components/Shared/SettingSwitch.razor` | 7 tags in 7 files; no raw `MudSwitch` left | `Value`, `ValueChanged` (or `@bind-Value`), `Label` (required), `Helper`, `Disabled`, `DisabledReason`, `Class`, `LineHookClass`, any other attribute (`id`) |
+| `SettingSwitch` | `Components/Shared/SettingSwitch.razor` | 7 tags in 7 files; no raw `MudSwitch` left | `Value`, `ValueChanged` (or `@bind-Value`), `Label` (required), `Helper`, `WhenOn`, `WhenOff`, `Disabled`, `DisabledReason`, `Class`, `LineHookClass`, any other attribute (`id`) |
 | `MudCheckBox` (raw, by design) | wherever a checkbox is | 13 tags in 12 files | `Color="Color.Primary"` and `Dense="true"` on every one |
 
 **The rule (B6, ruled 2026-11-18).** A switch acts at once; a checkbox waits for Save, Create or
@@ -495,8 +495,10 @@ Apply, or picks items. `SettingSwitch` is always Small (44 × 24 px, `Q-A7-1`) a
 caller writes `Size` or `Color`, and the Library's "Hide" is no longer grey when on. Its label
 names the setting, never "On" (`Q-A7-2`). One caption line in TextSecondary follows it: the
 `DisabledReason` while it is disabled, announced as a status, otherwise the `Helper`.
-`LineHookClass` keeps a site's own class on that line for its tests. The component draws no
-wrapper element, so the switch and its line stay children of the caller's layout. Built in wave 4
+A setting whose consequences need saying, as on a Team's Process tab, passes `WhenOn` and `WhenOff`:
+one more caption line each, after a bold "On:" and "Off:", hidden with the helper.
+`LineHookClass` keeps a site's own class on the first line for its tests. The component draws no
+wrapper element, so the switch and its lines stay children of the caller's layout. Built in wave 4
 (A7 and B6, 2026-11-18); convention rule CV19 counts a raw `MudSwitch` outside the component.
 
 A checkbox needs nothing but its label, so it stays the raw MudBlazor tag rather than gaining a
@@ -512,7 +514,7 @@ How the 20 controls were classified (by reading what each change does, not its l
 | --- | --- | --- | --- |
 | `AgentBrowserRow` Browser | Switch | `SettingSwitch`, `DisabledReason` | Acts at once (restarts the Agent); the Work Mode note is now its caption reason |
 | `AgentConnectorsRow` Account connectors | Switch | `SettingSwitch` | Acts at once after an inline confirm; its state lines stay outside the component, because they branch on the confirm |
-| `ProcessTab` gates | Switch | `SettingSwitch`, `Helper` | Turning a gate off writes `_team.md` after a confirm; the Checks before merge note is its helper |
+| `ProcessTab` gates | Switch | `SettingSwitch`, `Helper`, `WhenOn`, `WhenOff` | Turning a gate off writes `_team.md` after a confirm; every gate's words are in `ProcessTabCopy` |
 | `LibraryPanel` Hide (7 rows) | Switch, no colour | `SettingSwitch` | Hides the root at once; now Primary |
 | `PackBar` Show hidden | Switch, Small | `SettingSwitch` | A view filter, at once |
 | `SkillsTab` Show hidden | Switch, Small | `SettingSwitch` | A view filter, at once |
@@ -864,8 +866,8 @@ One section per Playbook, the Manager's first and then the Member's, each in its
 Customize, Edit and Reset) is built by hand here and, in different shapes, in
 `Settings/Helpers/HelperCard` (a `StatusChip` for On, Off or Paused, and a "Reset to defaults" button) and
 `Shared/AgentProfileCard` (the Chief of Staff's "Reset to default", behind an `InlineConfirm`). The
-sibling `Teams/ProcessTab` shows a Team's `AGENTS.md` with Edit and Add a process, and has no default
-or reset. That is two or three sites with different shapes, so no primitive is built (the rule is no
+sibling `Teams/ProcessTab` shows a Team's `AGENTS.md` with Edit, or Add a process (which writes the blank
+outline) when there is none, and has no default or reset. That is two or three sites with different shapes, so no primitive is built (the rule is no
 primitive without a real user); if a fourth site gets a state chip with Customize, Edit and Reset,
 extract the shape then.
 

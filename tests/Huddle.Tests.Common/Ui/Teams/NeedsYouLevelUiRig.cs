@@ -55,6 +55,7 @@ internal sealed class NeedsYouLevelUiRig : IDisposable
         ctx.Services.AddSingleton(this.Ids);
         ctx.Services.AddSingleton(this.Caps);
         ctx.Services.AddSingleton(this.Levels);
+        ctx.Services.AddSingleton(services => ProcessProvisionerFixtures.Build(this.dir, services.GetRequiredService<ITeamFolders>()));
     }
 
     /// <summary>
@@ -75,6 +76,7 @@ internal sealed class NeedsYouLevelUiRig : IDisposable
         ctx.Services.AddSingleton(ids);
         ctx.Services.AddSingleton(caps);
         ctx.Services.AddSingleton(new NeedsYouLevels(catalog, store, ids, new TaskScopeStore(options), options, caps: caps));
+        ctx.Services.AddSingleton(services => ProcessProvisionerFixtures.Build(dir, services.GetRequiredService<ITeamFolders>()));
     }
 
     /// <summary>The Team catalog.</summary>
