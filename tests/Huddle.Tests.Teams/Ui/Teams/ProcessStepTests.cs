@@ -386,6 +386,25 @@ public sealed class ProcessStepTests
         Assert.Equal("library?root=teams&path=Web%20Team%2FAGENTS.md&mode=split", nav.ToBaseRelativePath(nav.Uri));
     }
 
+    /// <summary>Edit opens <c>AGENTS.md</c> in a Tab of its own and keeps the Team page's Tab, so the Process tab is still open beside it.</summary>
+    [Fact]
+    public async Task Tab_Edit_OpensTheFileInItsOwnTab_AndKeepsTheTeamPage()
+    {
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = new();
+        Register(ctx, dir, out _);
+        ArrangeTwoGates(ctx, dir);
+        Agency.Huddle.App.Tabs.TabService tabs = ctx.Services.GetRequiredService<Agency.Huddle.App.Tabs.TabService>();
+        Agency.Huddle.App.Tabs.Tab team = tabs.Open("/teams/Web%20Team");
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        await cut.InvokeAsync(() => cut.Find("button.process-tab-edit").ClickAsync());
+
+        Assert.Equal(2, tabs.Tabs.Count);
+        Assert.Contains(tabs.Tabs, tab => tab.Id == team.Id && !tab.IsPreview);
+        Assert.Contains(tabs.Tabs, tab => tab.Url.Contains("AGENTS.md", StringComparison.Ordinal) && !tab.IsPreview);
+    }
+
     /// <summary>Turning a gate off asks first, with the gate named and its risk; Cancel leaves the file alone.</summary>
     [Fact]
     public async Task GateSwitchOff_Cancel_LeavesTheFileUnchanged()
@@ -484,6 +503,7 @@ public sealed class ProcessStepTests
     {
         folders = new DiskTeamFolders(dir.Path);
         ctx.Services.AddSingleton<ITeamFolders>(folders);
+        ctx.Services.AddSingleton<Agency.Huddle.App.Tabs.TabService>();
         NeedsYouLevelUiRig.AddTo(ctx, dir);
         ctx.Services.AddSingleton(ProcessProvisionerFixtures.Types(dir));
         ctx.Services.AddSingleton(ProcessProvisionerFixtures.Build(dir, folders));

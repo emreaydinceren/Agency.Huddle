@@ -521,6 +521,7 @@ The Library — the explorer, viewer and editor, Spec §6. Paths are relative to
 | `Library/LayoutGuard.cs` | Validates that `Teams:Dir` and `Acp:AgentsDir` do not overlap. |
 | `Library/LibraryLocation.cs` | The public record a host passes to say which folder the explorer starts from. |
 | `Library/LibraryLinkQuery.cs` | Pure text handling for a `?library=` link and the `/library` page address it opens. |
+| `Components/Library/LibraryTabs.cs` | Opens a Library file from another page in a permanent Tab of its own, after keeping the page's Tab, so the page stays open: the Process and Playbook tabs' Edit. |
 | `Components/Library/LibraryExplorer.razor` | The reusable control: tree + document, scoped by its `Scopes` parameter. `Part` mounts one half apart: `TreeOnly` in the Sidebar, `DocumentOnly` on the Library page; they talk through `Library/LibraryBrowserBridge.cs`. |
 | `Components/Library/LibraryTree.razor`, `LibraryDocument.razor`, `LibraryEditor.razor`, `BacklinksPanel.razor`, `LibraryFileOps.razor` | The explorer's parts; file operations open `RenameDialog`, `MoveDialog` and `NamePromptDialog`. |
 | `Components/Library/LibrarySidebarTree.razor` | The Sidebar's Library view: the explorer's tree half. |

@@ -38,6 +38,7 @@ public sealed class AgentsMdUntouchedProcessTabTests
         string prosePath = Path.Combine(Path.GetDirectoryName(created.Path) ?? string.Empty, TeamPaths.AgentsMdFileName);
         await File.WriteAllTextAsync(prosePath, Prose, Xunit.TestContext.Current.CancellationToken);
         ctx.Services.AddSingleton<ITeamFolders>(folders);
+        ctx.Services.AddSingleton<Agency.Huddle.App.Tabs.TabService>();
         NeedsYouLevelUiRig.AddTo(ctx, dir);
         IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(builder =>
         {

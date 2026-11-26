@@ -394,6 +394,30 @@ public sealed class PlaybooksTabTests : IDisposable
         Assert.Equal($"library?root=teams&path=Sales%2F{PlaybookFile.FileName(manager)}&mode=split", nav.ToBaseRelativePath(nav.Uri));
     }
 
+    /// <summary>
+    /// Edit opens the Playbook in a Tab of its own: the Team page's preview Tab is kept, not replaced, and the file's Tab is
+    /// permanent, so the Team page is still open beside the editor.
+    /// </summary>
+    /// <param name="manager">Whether the Manager Playbook is edited.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Edit_OpensTheFileInItsOwnTab_AndKeepsTheTeamPage(bool manager)
+    {
+        await using MudBunitContext ctx = this.NewContext();
+        this.WriteFile(manager, "sha256:" + PlaybookBaseStore.Hash(Default(manager)), OwnBody);
+        Agency.Huddle.App.Tabs.TabService tabs = ctx.Services.GetRequiredService<Agency.Huddle.App.Tabs.TabService>();
+        Agency.Huddle.App.Tabs.Tab team = tabs.Open("/teams/Sales");
+        IRenderedComponent<ContainerFragment> cut = RenderTab(ctx);
+
+        await cut.InvokeAsync(() => ButtonIn(SectionOf(cut, manager), "Edit").ClickAsync());
+
+        Assert.Equal(2, tabs.Tabs.Count);
+        Assert.Contains(tabs.Tabs, tab => tab.Id == team.Id && !tab.IsPreview);
+        Assert.Contains(tabs.Tabs, tab => tab.Url.Contains(PlaybookFile.FileName(manager), StringComparison.Ordinal) && !tab.IsPreview);
+        Assert.NotEqual(team.Id, tabs.Active?.Id);
+    }
+
     /// <summary>Edit the default goes to Settings › Prompts with that kind's Prompt highlighted, the address the Helpers page links to.</summary>
     /// <param name="manager">Whether the Manager default is edited.</param>
     /// <param name="key">The Prompt key of that kind.</param>
@@ -567,7 +591,7 @@ public sealed class PlaybooksTabTests : IDisposable
         {
             _ = services.AddSingleton<ITeamFolders>(new DiskTeamFolders(this.teamsRoot));
             _ = services.AddSingleton(this.store);
-        }).WithTeamOptions(options =>
+        }).WithTabs().WithTeamOptions(options =>
         {
             options.Library.Enabled = libraryEnabled;
             options.Playbooks = this.playbookOptions;
