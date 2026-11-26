@@ -26,7 +26,7 @@ oracles `O-LOG` / `O-ADAPTERS` / `O-TRANSCRIPT` / `O-DB` / `O-WIRE`, the four re
 `P-NEW-PERSONA`, `P-ECHO-BOT` and the standing conventions. This area adds:
 
 1. Start from `E-STOPPED`, and take the [§0.4](../manual-tests.md#04-rollback) backup before anything else — tests in this area delete Persona files and rows from `team.db`, and that copy is the only undo.
-2. Run `P-RESET-TEAMS`, which deletes every folder under `<data>\Agents`. Do NOT delete `team.db`. The area still never starts from an empty library: the built-in **Chief of Staff** (alias `cos`, no Team) is re-seeded at every start, whatever `Acp:Enabled` is, so "empty" below means "holds only the Chief of Staff".3. Lane is `P-LAUNCH-FREE`, or equivalently `dotnet run --project src/Huddle.App -- --Team:Acp:Enabled=false`. Every Agent then reads Offline and nothing is spawned for it. Part of this page (AGENTPROFILECARD-43 onward) leaves that lane and names `P-LAUNCH-UAT` in its own steps.
+2. Run `P-RESET-TEAMS`, which deletes every folder under `<data>\Agents`. Do NOT delete `team.db`. The area still never starts from an empty library: the built-in **Chief of Staff** (alias `chief`, no Team) is re-seeded at every start, whatever `Acp:Enabled` is, so "empty" below means "holds only the Chief of Staff".3. Lane is `P-LAUNCH-FREE`, or equivalently `dotnet run --project src/Huddle.App -- --Team:Acp:Enabled=false`. Every Agent then reads Offline and nothing is spawned for it. Part of this page (AGENTPROFILECARD-43 onward) leaves that lane and names `P-LAUNCH-UAT` in its own steps.
 4. `O-DB` is REQUIRED from AGENTPROFILECARD-35 onward, not optional: install `sqlite3` and confirm `sqlite3 -version` in a fresh `T-B`. (DB Browser for SQLite is an acceptable substitute.)
 5. Confirm `node --version` prints a version. AGENTPROFILECARD-37 onward need a node process spawn to be observable.
 6. There is no Agents page. Open a Team's **Agents** tab (`Test`: see `P-NEW-PERSONA`); a new Agent is created from it, and an existing one is opened with `P-OPEN-AGENT`. Where a step below says *tile* or *list*, it means the Agent's roster card on that tab. Keep a File Explorer window on `<data>\Agents` and a text editor able to show line endings (VS Code, Notepad++). A Persona lives at `<data>\Agents\<Name>\<Name>.md`; a `.md` directly under `Agents` is rejected.
@@ -1226,7 +1226,7 @@ If no node process ever appears, the adapter is missing or unauthenticated — t
 - Clicking `Reset to default` replaces it with the prompt `Reset to default?`, `Reset` and `Cancel`, and shows the sentence `Restore the Chief of Staff's instructions, Title, Teams, Skills, Model and Effort to their defaults? Its Name, Alias, Rooms and history are kept.` (`AgentProfileCard.razor:229-232`).
 - `Cancel` brings back the single `Reset to default` button and changes nothing.
 - `Reset` does NOT close the card: it stays in View mode, and the Title is back to the value noted in step 1, not `Edited title` (`AgentProfileCard.razor:1963-1994`).
-- Afterwards `name:` still reads the Chief of Staff's Name and `alias:` reads `cos`; the card's `Model` reads `Agent default`, `Effort` reads `Model default` and `Work mode` reads `Agent default`.
+- Afterwards `name:` still reads the Chief of Staff's Name and `alias:` reads `chief`; the card's `Model` reads `Agent default`, `Effort` reads `Model default` and `Work mode` reads `Agent default`.
 
 **Fail if — any of these**
 

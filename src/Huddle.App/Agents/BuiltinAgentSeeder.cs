@@ -39,15 +39,15 @@ internal sealed class BuiltinAgentSeeder(
     private const string DefaultName = "Chief of Staff";
 
     /// <summary>The default Chief of Staff Alias the free-name search starts from (Spec §8.6).</summary>
-    private const string DefaultAlias = "cos";
+    private const string DefaultAlias = "chief";
 
     /// <summary>
     /// The model a newly created Chief of Staff starts on, in the id the Model picker stores for the
     /// Claude Adapter. The owner decided (2026-11-14, issue 560) that the Chief of Staff, the Human's
-    /// front door, runs at medium effort, first on Opus and, from 2026-11-20, on Sonnet, so the
-    /// first-launch greeting is billed on Sonnet. The Human can change or clear it afterwards.
+    /// front door, runs at medium effort: first on Opus, from 2026-11-20 on Sonnet, and from 2026-11-26
+    /// on Opus again (owner's decision). The Human can change or clear it afterwards.
     /// </summary>
-    private const string DefaultModel = "sonnet";
+    private const string DefaultModel = "opus";
 
     /// <summary>The effort a newly created Chief of Staff starts on, in the id the Effort picker stores (issue 560).</summary>
     private const string DefaultEffort = "medium";
@@ -187,7 +187,7 @@ internal sealed class BuiltinAgentSeeder(
                 _ = personas.Update(name, persona.Text, DefaultModel, DefaultEffort, persona.WorkMode);
                 if (logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Moved the Chief of Staff '{Name}' from the old default model to Sonnet at medium effort.", name);
+                    logger.LogInformation("Moved the Chief of Staff '{Name}' from the old default model to Opus at medium effort.", name);
                 }
             }
 

@@ -70,7 +70,7 @@ name. A draft's alias is its name in lower case, so Hana is `@hana`.
 
 | Team | Agent | Role card | Model | Effort |
 | --- | --- | --- | --- | --- |
-| No team | Chief of Staff (`@cos`) | Built in | Sonnet | low |
+| No team | Chief of Staff (`@chief`) | Built in | Sonnet | low |
 | Family | **Hana** | Household Manager | Sonnet | low |
 | Family | **Milo** | Meal Planner | Sonnet | low |
 | Family | **Fern** | Finance Tracker | Sonnet | low |

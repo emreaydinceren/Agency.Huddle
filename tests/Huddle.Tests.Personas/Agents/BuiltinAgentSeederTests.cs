@@ -35,7 +35,7 @@ public sealed class BuiltinAgentSeederTests
 
         PersonaEntry? entry = personas.Entries.SingleOrDefault(e => string.Equals(e.Name, "Chief of Staff", StringComparison.Ordinal));
         Assert.NotNull(entry);
-        Assert.Equal("cos", entry.Alias);
+        Assert.Equal("chief", entry.Alias);
         Assert.Equal("chief-of-staff", entry.Builtin);
         Assert.Equal(["team-building", "team-rollup", "ingest", "wrap-up", "brain-check", "huddle-guide"], entry.Skills);
     }
@@ -67,11 +67,11 @@ public sealed class BuiltinAgentSeederTests
     /// <summary>
     /// Spec §12 F-14: a Persona already occupies the default Name "Chief of Staff" but carries no
     /// marker, so it does not satisfy the seeder's check. <c>StartAsync</c> must fall back to the
-    /// next free (Name, Alias) pair from Spec §8.6's search and write "Chief of Staff 2" / "cos2"
+    /// next free (Name, Alias) pair from Spec §8.6's search and write "Chief of Staff 2" / "chief2"
     /// there, carrying the marker, rather than colliding with the file already on disk.
     /// </summary>
     [Fact]
-    public async Task Start_NameTaken_WritesChiefOfStaff2WithAliasCos2()
+    public async Task Start_NameTaken_WritesChiefOfStaff2WithAliasChief2()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TempDataDir dataDir = new();
@@ -86,16 +86,16 @@ public sealed class BuiltinAgentSeederTests
 
         PersonaEntry? entry = personas.Entries.SingleOrDefault(e => string.Equals(e.Name, "Chief of Staff 2", StringComparison.Ordinal));
         Assert.NotNull(entry);
-        Assert.Equal("cos2", entry.Alias);
+        Assert.Equal("chief2", entry.Alias);
         Assert.Equal("chief-of-staff", entry.Builtin);
     }
 
     /// <summary>
-    /// Issue 560: a blank install's Chief of Staff is created on Sonnet at medium effort, both stored
+    /// Issue 560: a blank install's Chief of Staff is created on Opus at medium effort, both stored
     /// before any turn runs.
     /// </summary>
     [Fact]
-    public async Task Start_EmptyLibrary_StoresSonnetAtMediumBeforeAnyTurn()
+    public async Task Start_EmptyLibrary_StoresOpusAtMediumBeforeAnyTurn()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TempDataDir dataDir = new();
@@ -105,16 +105,16 @@ public sealed class BuiltinAgentSeederTests
         await seeder.StartAsync(ct);
 
         Persona? chief = personas.Get("Chief of Staff");
-        Assert.Equal("sonnet", chief?.Model);
+        Assert.Equal("opus", chief?.Model);
         Assert.Equal("medium", chief?.Effort);
     }
 
     /// <summary>
     /// Issue 560: a Chief of Staff still on the old seeded default (haiku, no effort) is moved to
-    /// sonnet at medium on start-up, and its Work Mode and file text are preserved.
+    /// opus at medium on start-up, and its Work Mode and file text are preserved.
     /// </summary>
     [Fact]
-    public async Task Start_ChiefOnOldDefault_MovesToSonnetAtMedium()
+    public async Task Start_ChiefOnOldDefault_MovesToOpusAtMedium()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using TempDataDir dataDir = new();
@@ -128,7 +128,7 @@ public sealed class BuiltinAgentSeederTests
         await seeder.StartAsync(ct);
 
         Persona? chief = personas.Get("Chief of Staff");
-        Assert.Equal("sonnet", chief?.Model);
+        Assert.Equal("opus", chief?.Model);
         Assert.Equal("medium", chief?.Effort);
         Assert.Equal("plan", chief?.WorkMode);
         Assert.Equal(before, File.ReadAllText(personas.PathFor("Chief of Staff")));
@@ -173,7 +173,7 @@ public sealed class BuiltinAgentSeederTests
                 "You are the Chief.", model: "haiku");
             await new BuiltinAgentSeeder(first, NullLogger<BuiltinAgentSeeder>.Instance).StartAsync(ct);
             Persona moved = first.Get("Chief of Staff") ?? throw new InvalidOperationException("Chief missing.");
-            Assert.Equal("sonnet", moved.Model);
+            Assert.Equal("opus", moved.Model);
             _ = first.Update("Chief of Staff", moved.Text, "haiku", null, moved.WorkMode);
         }
 
@@ -282,7 +282,7 @@ public sealed class BuiltinAgentSeederTests
 
     /// <summary>
     /// Issue 351: a Human named "Chief of Staff" owns the default Name, so the seeder moves on to
-    /// the next free pair ("Chief of Staff 2" / "cos2") instead of failing and leaving no Chief of Staff.
+    /// the next free pair ("Chief of Staff 2" / "chief2") instead of failing and leaving no Chief of Staff.
     /// </summary>
     [Fact]
     public async Task Start_HumanIsNamedChiefOfStaff_WritesTheNextPair()
@@ -298,7 +298,7 @@ public sealed class BuiltinAgentSeederTests
 
         PersonaEntry entry = Assert.Single(personas.Entries);
         Assert.Equal("Chief of Staff 2", entry.Name);
-        Assert.Equal("cos2", entry.Alias);
+        Assert.Equal("chief2", entry.Alias);
         Assert.Equal("chief-of-staff", entry.Builtin);
     }
 
@@ -408,7 +408,7 @@ public sealed class BuiltinAgentSeederTests
     /// <c>Agents/Chief of Staff/Chief of Staff.md</c> that no loaded <see cref="PersonaEntry"/>
     /// knows about (never scanned - written straight to disk after the store already started)
     /// still makes the default (Name, Alias) pair taken, so <c>StartAsync</c> falls back to
-    /// "Chief of Staff 2" / "cos2".
+    /// "Chief of Staff 2" / "chief2".
     /// </summary>
     [Fact]
     public async Task Seed_NameTaken_ChecksAgentFolder()
@@ -426,7 +426,7 @@ public sealed class BuiltinAgentSeederTests
 
         PersonaEntry? entry = personas.Entries.SingleOrDefault(e => string.Equals(e.Name, "Chief of Staff 2", StringComparison.Ordinal));
         Assert.NotNull(entry);
-        Assert.Equal("cos2", entry.Alias);
+        Assert.Equal("chief2", entry.Alias);
     }
 
     /// <summary>
@@ -451,6 +451,6 @@ public sealed class BuiltinAgentSeederTests
 
         PersonaEntry? entry = personas.Entries.SingleOrDefault(e => string.Equals(e.Name, "Chief of Staff 2", StringComparison.Ordinal));
         Assert.NotNull(entry);
-        Assert.Equal("cos2", entry.Alias);
+        Assert.Equal("chief2", entry.Alias);
     }
 }

@@ -851,7 +851,7 @@ Out: a Persona file; nothing else.
 ```text
  StartAsync (IHostedService, registered after DataInitializer, before PersonaSupervisor):
    if personas.Entries.Any(e => e.Builtin == "chief-of-staff") → return
-   (name, alias) = first free of ("Chief of Staff","cos"), ("Chief of Staff 2","cos2"), …
+   (name, alias) = first free of ("Chief of Staff","chief"), ("Chief of Staff 2","chief2"), …
    personas.Add(identity(name, title, alias, teams: [], skills: ["team-building"],
                          builtin: "chief-of-staff"), defaultBody)
  ResetAsync(currentName):
@@ -1141,7 +1141,7 @@ Both are scalars, so the collection-initialiser rule (`rules.md` row 26) does no
 ### 8.6 Seeding
 
 §6.12. `first free (name, alias)`: `n = 1, 2, 3, …`; Name `Chief of Staff` then
-`Chief of Staff n`; Alias `cos` then `cos n`… stripped of the space (`cos2`). Free means not a
+`Chief of Staff n`; Alias `chief` then `chief n`… stripped of the space (`chief2`). Installs before 2026-11-26 got `cos`, and keep it. Free means not a
 Name or Alias of any loaded Persona and no `{Name}.md` on disk.
 
 ### 8.7 Error handling
