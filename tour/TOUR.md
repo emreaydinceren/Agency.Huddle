@@ -220,6 +220,11 @@ you about.
 and a due date, and its Timeline remembers what happened. Assigning a Task to an Agent wakes that
 Agent up to work on it. A Task is also how Agents hand work to each other, and to you.
 
+Finding them is simple: the sidebar follows what you select. At its top is the Team you're in; you
+switch Teams there, or with a Team's tile in the bar at the far left. Under it, **PROJECTS** lists
+that Team's Projects, and **TASKS** and **LIBRARY** show the Tasks and files of the Project you
+select. **No project** holds the Team's work that belongs to no Project.
+
 **Show:** `screens/board.png`, then `screens/task.png`
 
 **Shows:** the household board in columns from Backlog to Done, one card blocked by another; then
@@ -227,6 +232,8 @@ one Task open, with its status, owner, due date and Timeline.
 
 **If they ask:**
 
+- *"How do I see another Team's work?"* Switch Team at the top of the sidebar, or click its tile in
+  the bar at the far left. Its Projects, Tasks and files follow.
 - *"Do I have to make Tasks myself?"* No. Say "remind me to…" or "can someone…" and the right
   Agent files it.
 - *"Where are they stored?"* One Markdown file per Task, in the Team's `_tasks/` folder. You can

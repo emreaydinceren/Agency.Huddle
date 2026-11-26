@@ -125,6 +125,7 @@ main() {
     # The script a person's own AI assistant follows comes with the binaries (Huddle.App.csproj copies
     # onboarding/ into the publish folder); the installers print a prompt that points at it.
     [ -f "$stage/app/onboarding/START.md" ] || die "the publish folder has no onboarding/START.md"
+    [ -f "$stage/app/agent-pointer/pointer.js" ] || die "the publish folder has no agent-pointer/pointer.js"
     printf '{"schema":"1","version":"%s","rid":"%s","nodeVersion":"%s"}\n' \
         "$version" "$rid" "$node_version" > "$stage/release-info.json"
 

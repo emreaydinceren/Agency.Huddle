@@ -34,7 +34,8 @@ Related: the Welcome page's item and its prompt
 | The assistant makes and tidies up the example Project and Tasks by itself | They are there to look at, and nothing in them is the Human's | 2026-11-23 |
 | It never types a password, code or key. The Human signs in, and the assistant carries on after | Secrets stay out of the chat | 2026-11-20 |
 | The prompt holds no secret. The assistant fetches its own one-time link from the running app | The prompt goes through the clipboard into another app | 2026-11-20 |
-| One Tab, shared, in a browser the Human can watch: the assistant's own, else Playwright, else they click from pictures | It can't see what they do in another one. Anything to install is asked about first | 2026-11-20 |
+| **The assistant points before it asks.** Whenever the Human is to type, click, pick or drag, a green on-screen pointer (`tools/agent-pointer/`, shipped as `agent-pointer/` beside `onboarding/`) marks the part first. It never presses. Guided mode keeps the pictures | A description of where to click makes the Human hunt; the pointer shows the very box or button, and reports whether they clicked it | 2026-11-26 |
+| One Tab, shared, in a browser the Human can watch: **their own browser first** (driven by an extension or computer use), else Playwright, else a browser pane inside the assistant's app, else they click from pictures | It can't see what they do in another one. A pane inside the assistant's app doesn't open by itself and was missed in a run. Anything to install is asked about first | 2026-11-20, own browser first 2026-11-26 |
 | It runs only the commands START.md gives, deletes nothing, and never edits Huddle's files by hand | It has a shell on the Human's computer | 2026-11-23 |
 
 ## How it talks
@@ -46,7 +47,7 @@ Related: the Welcome page's item and its prompt
 | **Read back after acting**, and click for real, never by script | A page can shift under a click: one landed on the next Theme. A scripted click doesn't leave the field, so what was typed last isn't saved | 2026-11-21, real clicks 2026-11-23 |
 | **Page first, and in front.** Open the page before explaining it, and check that its Tab is the selected one | In a run the Human had **Welcome** in front of them when the message said Profile was open | 2026-11-21, in front 2026-11-25 |
 | **The step's message is the last thing in a turn** | Some apps hide text written before a tool call, so in one run the hello never arrived | 2026-11-24 |
-| **Check quietly, then hello, then start Huddle** on the Human's answer | The first start makes the Chief of Staff speak by itself, so it has to come after they said yes | 2026-11-24 |
+| **Open Huddle in their own browser first** (step 0): check quietly, start Huddle if needed and open it, then hello | Owner's decision: Huddle is in front of them from the start. The Chief of Staff may greet before the hello, which the hello then leaves out | 2026-11-26 |
 | **It says nothing about its own work:** files, tools, commands, steps, this script | Lines like "landed on Profile as expected" mean nothing to the Human | 2026-11-24 |
 | **Explain, announce, wait, create.** Before it makes an example, it says what the thing is and that it's about to create one. It creates it on the Human's answer, then explains the rest | Otherwise things appear before they mean anything. It takes two messages, because a message ends the turn | 2026-11-25 |
 | **"Ready to move on" always names the next step**, the one really coming | The Human can decide whether to go on, skip or stop | 2026-11-25 |
@@ -54,6 +55,7 @@ Related: the Welcome page's item and its prompt
 | Warm and inviting, never bossy; optional extras are offered as optional | It's the first thing they meet | 2026-11-21 |
 | **No developer words for a home.** The rows about merging, pushing and backlogs are for Development Teams | A Human with a Household asked what "merge into main" means | 2026-11-24 |
 | What leaves the computer gets a plain answer | Asked in a run, and the script had none | 2026-11-24 |
+| **No durations.** Never say how long the walk or a step takes | Owner's decision: the timings weren't accurate | 2026-11-26 |
 | **Leave cost out.** No prices, estimates or budgets, unless they ask | Owner's decision | 2026-11-24 |
 | **Already there isn't already decided.** Data from before the session is shown and asked about | The assistant can't know who made it or why | 2026-11-24 |
 | A skip is one stop, a section, or the whole tour; if unclear, ask | "Skip the rest of these tabs" once ended the whole walk | 2026-11-24 |
@@ -66,6 +68,9 @@ Related: the Welcome page's item and its prompt
 | The **Theme** step stays as it is | Works really well in the owner's runs | 2026-11-23, confirmed 2026-11-25 |
 | Profile texts don't say that Agents read the **Title** or **Description** | They get the Name and the Alias | 2026-11-24 |
 | The Chief of Staff step is an introduction only; it doesn't build the Team in the walk | One guide at a time | 2026-11-21 |
+| **The Chief of Staff is made theirs in the walk:** the assistant walks them through its name, then its picture, then **Save**, instead of only offering it | Owner's decision. A change restarts it with a fresh memory, so the start is the best time | 2026-11-26 |
+| **The Draft roster message is never skipped:** it says each Agent's name and picture can change before hiring | In a run the reminder didn't come before the Team was hired | 2026-11-26 |
+| **Renaming the Team isn't suggested** on the Details tab | Owner's decision | 2026-11-26 |
 | First Team: one question with two suggestions, **Household** or **Development Team**, and any other card will do | No reason recorded | 2026-11-20 |
 | The **Team's avatar** comes right after hiring, before anything with the manager | Any conversation with the manager belongs at the end | 2026-11-21 |
 | The Team's page is shown **tab by tab**, and the **Library** folder by folder | Asked for after the second run | 2026-11-23 |
@@ -90,16 +95,21 @@ Read this before you bring one of these back.
 | Send "skip" straight to the end | Three kinds of skip | It ended the whole walk | 2026-11-24 |
 | Close the example Tasks, then archive the Project | Archive only | The manager was woken, and asked a question nobody saw | 2026-11-24 |
 | Make the examples, then explain them | Explain, announce, wait, create | Things appeared before they meant anything | 2026-11-25 |
+| Check quietly, then hello, then start Huddle on the Human's answer | Open Huddle in their own browser first (step 0), then hello | Owner's decision: Huddle in front of them from the start | 2026-11-26 |
+| Offer the browser pane inside the assistant's app first | Their own browser first | The pane doesn't open by itself and was missed | 2026-11-26 |
+| Say the walk takes about half an hour | No durations | Not accurate | 2026-11-26 |
+| Ask "Want to make it your own?" about the Chief of Staff | Walk them through its name and picture | Owner's decision | 2026-11-26 |
 | Link to the User Guide on GitHub | The copy in the install | It can describe another version than the one installed | 2026-11-24 |
 
 ## Known limits
 
 - Creating an example Task wakes the Team's manager, by design in Huddle. START.md words the
   Task so that it asks for nothing.
-- Only the packaging is tested (`OnboardingBundleTests`: the files ship unchanged). Nothing checks
+- Only the packaging is tested (`OnboardingBundleTests`: the files and the pointer ship unchanged). Nothing checks
   what START.md says, and no manual test case covers the walk.
 - No recorded run on macOS, in the Playwright browser, in guided mode, or with Claude not signed in.
 - No recorded run started an installed Huddle (steps 3 and 5).
+- No recorded run used the pointer yet.
 
 ## Trying a change
 

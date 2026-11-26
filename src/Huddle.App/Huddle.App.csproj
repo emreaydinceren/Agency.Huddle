@@ -79,6 +79,8 @@
        Huddle always finds it at AppContext.BaseDirectory/onboarding. The root onboarding/ folder is the one source. -->
   <ItemGroup>
     <Content Include="..\..\onboarding\**" Link="onboarding\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The on-screen pointer START.md uses to show the Human where to click, at agent-pointer/ beside onboarding/. tools/agent-pointer/ is the one source. -->
+    <Content Include="..\..\tools\agent-pointer\pointer.js;..\..\tools\agent-pointer\instructions.md" Link="agent-pointer\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
