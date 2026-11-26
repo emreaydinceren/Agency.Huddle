@@ -390,7 +390,7 @@ from the roles catalog, from other Teams or from scratch), **Library** (the
 Library scoped to the Team; a Team's Tasks are Views in the sidebar's Tasks section, not a tab),
 **Process** (for a Team with a `_team.md`), **Manager playbook**, **Agent playbook** and **Details** (type, name, purpose, Library
 folder, rename), with **Show shortcut** / **Hide shortcut**, **Edit avatar...**, **Duplicate** and **Archive**. A Project
-page has Library and Tasks. PRs: #96, then #185, #335, #516, #690.
+page has **Process**; the Project's files and Tasks open from the sidebar. PRs: #96, then #185, #335, #516, #690.
 
 **7.5 Build a team.** A four-step wizard at `/teams/build`: **Team type**, **Team details**
 (name, purpose and Library folder),
@@ -683,7 +683,7 @@ Bin. Protected folders (roots, Teams, Projects, Agent folders) cannot be moved. 
 #335, #338.
 
 **13.2 Explorer and organising.** The tree is in the left sidebar under **Library**, with the
-search, **New note** and **New folder**. A Team's or Project's page has a **Library** tab for its own folder.
+search, **New note** and **New folder**. A Team's page has a **Library** tab for its own folder, and the sidebar opens a Project's.
 Drag-and-drop or **Move...** relocates files and rewrites every `[[link]]` pointing at them. PRs: #85, then #164.
 
 **13.3 Links, Backlinks and the Outline.** `[[Note]]`, `[[folder/Note]]`, `[[Note|text]]` and

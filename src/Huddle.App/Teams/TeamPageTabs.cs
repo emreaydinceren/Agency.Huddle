@@ -5,7 +5,7 @@ internal static class TeamPageTabs
 {
     /// <summary>Returns the tabs available for a Team or Project based on enabled features.</summary>
     /// <param name="isProject">True for Project tabs, false for Team tabs.</param>
-    /// <param name="features">The enabled features (Library and Tasks).</param>
+    /// <param name="features">The enabled features (Library and Process).</param>
     /// <returns>The list of available tabs in order.</returns>
     public static IReadOnlyList<TeamPageTab> Available(bool isProject, TeamPageFeatures features)
     {
@@ -13,24 +13,9 @@ internal static class TeamPageTabs
 
         if (isProject)
         {
-            List<TeamPageTab> projectTabs = [];
-            if (features.Library)
-            {
-                projectTabs.Add(TeamPageTab.Files);
-            }
-
-            if (features.Tasks)
-            {
-                projectTabs.Add(TeamPageTab.Tasks);
-            }
-
-            // A Project's Process tab holds its one-Task-at-a-time setting (ADR-0103); like the Team's it needs the Team's _team.md.
-            if (features.Process)
-            {
-                projectTabs.Add(TeamPageTab.Process);
-            }
-
-            return projectTabs;
+            // A Project has no Library or Tasks tab: the sidebar's LIBRARY and TASKS sections lead to both. Its Process tab holds
+            // the one-Task-at-a-time setting (ADR-0103); like the Team's it needs the Team's _team.md.
+            return features.Process ? [TeamPageTab.Process] : [];
         }
         else
         {
@@ -61,25 +46,13 @@ internal static class TeamPageTabs
     /// <summary>Resolves a URL segment to a tab, falling back to the first available tab if not found.</summary>
     /// <param name="isProject">True for Project tab resolution, false for Team tab resolution.</param>
     /// <param name="tab">The URL segment to resolve (case-insensitive), or null/empty.</param>
-    /// <param name="features">The enabled features (Library and Tasks).</param>
-    /// <returns>The resolved tab, or the first available tab if not found.</returns>
+    /// <param name="features">The enabled features (Library and Process).</param>
+    /// <returns>The resolved tab, or the first available tab if not found. Only a Project can have no tab at all; it then gets <see cref="TeamPageTab.Process"/>.</returns>
     public static TeamPageTab Resolve(bool isProject, string? tab, TeamPageFeatures features)
     {
         ArgumentNullException.ThrowIfNull(features);
 
         IReadOnlyList<TeamPageTab> available = Available(isProject, features);
-
-        // Empty or null tab: return first available or default
-        if (string.IsNullOrEmpty(tab))
-        {
-            if (available.Count > 0)
-            {
-                return available[0];
-            }
-
-            // No available tabs; return Files for projects, should not happen for teams
-            return TeamPageTab.Files;
-        }
 
         // Try to match against the segment of each available tab
         foreach (TeamPageTab tabOption in available)
@@ -91,23 +64,16 @@ internal static class TeamPageTabs
         }
 
         // No match found: return first available
-        if (available.Count > 0)
-        {
-            return available[0];
-        }
-
-        // No available tabs; return Files as default
-        return TeamPageTab.Files;
+        return available.Count > 0 ? available[0] : TeamPageTab.Process;
     }
 
     /// <summary>Returns the label a tab shows: the Files tab reads "Library", as the sidebar's section does; the others their own name.</summary>
     /// <param name="tab">The tab to label.</param>
-    /// <returns>"Agents", "Library", "Tasks", "Process", "Manager playbook", "Agent playbook" or "Details".</returns>
+    /// <returns>"Agents", "Library", "Process", "Manager playbook", "Agent playbook" or "Details".</returns>
     public static string Label(TeamPageTab tab) => tab switch
     {
         TeamPageTab.Members => "Agents",
         TeamPageTab.Files => "Library",
-        TeamPageTab.Tasks => "Tasks",
         TeamPageTab.Process => "Process",
         TeamPageTab.ManagerPlaybook => "Manager playbook",
         TeamPageTab.AgentPlaybook => "Agent playbook",
@@ -116,12 +82,11 @@ internal static class TeamPageTabs
 
     /// <summary>Returns the URL segment for a tab.</summary>
     /// <param name="tab">The tab to convert to a segment.</param>
-    /// <returns>"members", "files", "tasks", "process", "manager-playbook", "agent-playbook" or "details".</returns>
+    /// <returns>"members", "files", "process", "manager-playbook", "agent-playbook" or "details".</returns>
     public static string Segment(TeamPageTab tab) => tab switch
     {
         TeamPageTab.Members => "members",
         TeamPageTab.Files => "files",
-        TeamPageTab.Tasks => "tasks",
         TeamPageTab.Process => "process",
         TeamPageTab.ManagerPlaybook => "manager-playbook",
         TeamPageTab.AgentPlaybook => "agent-playbook",

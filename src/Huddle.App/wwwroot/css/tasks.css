@@ -301,7 +301,7 @@
    the lanes scroll. On the Tasks page the board takes exactly what the toolbar leaves of the pane, so .tab-body never
    scrolls as well and the board's horizontal scrollbar sits at the pane's bottom edge. A viewport-unit cap guessed the
    toolbar's height; when the toolbar was taller, the pane scrolled too and hid that scrollbar below its fold. Elsewhere
-   (the Team page's Tasks tab) the cap still bounds the board. */
+   the cap still bounds the board. */
 .task-board {
     overflow: auto;
     /* A scroll along the columns settles on a column's left edge, so no header is left cut in the middle of its name. */
@@ -1147,8 +1147,7 @@
 @media (max-width: 600px) {
     .team-page-wide .team-roster,
     .team-page-wide .team-details,
-    .team-page-wide .team-details-rename-row,
-    .team-page-wide .team-tasks-tab {
+    .team-page-wide .team-details-rename-row {
         padding-inline: 8px;
     }
 }

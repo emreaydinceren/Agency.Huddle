@@ -110,7 +110,7 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
   it groups and filters the Agents page and the invite dialog, and nothing
   more. It is never a permission: every Agent still sees every other Agent
   through `mcp__team__list_agents`, and any Agent can be invited to any Room.
-  A Team has a page at `/teams/<Team>` with Members, Files and Tasks tabs, and a
+  A Team has a page at `/teams/<Team>` with Members and Files tabs, and a
   Process tab once it has a **Process**. A Team set up from a **Team type** also
   has a **Team card** (`_team.md`) that names its type, manager and workspace.
 : A Persona's Team is **not a folder**: its Team membership is its frontmatter

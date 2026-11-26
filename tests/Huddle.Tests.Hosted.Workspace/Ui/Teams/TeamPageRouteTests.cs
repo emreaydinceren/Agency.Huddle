@@ -21,12 +21,25 @@ public sealed class TeamPageRouteTests
 
     private const string ActiveTabSelector = ".team-page-tabs .mud-tab-active";
 
-    /// <summary>Each of the four routes answers 200 with its own prerendered title and opens its default (or named) tab.</summary>
+    /// <summary>A Project's files route answers 200 with the Project's title and its files, and no tab rail.</summary>
+    [Fact]
+    public async Task ProjectFilesRoute_Returns200_WithTheFilesAndNoTabRail()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using TeamWebApplicationFactory factory = new();
+        using HttpClient client = await StartAsync(factory, ct);
+
+        IHtmlDocument page = await GetPageAsync(client, "/teams/Business/projects/Marketing%20Project/files", ct);
+
+        Assert.Equal("Marketing Project", TitleOf(page));
+        Assert.Single(page.QuerySelectorAll(".team-files-tab"));
+        Assert.Empty(page.QuerySelectorAll(".team-page-tabs"));
+    }
+
+    /// <summary>Each Team route answers 200 with its own prerendered title and opens its default (or named) tab.</summary>
     [Theory]
     [InlineData("/teams/Business", "Business", "Agents", ".team-roster")]
     [InlineData("/teams/Business/files", "Business", "Library", ".team-files-tab")]
-    [InlineData("/teams/Business/projects/Marketing%20Project", "Marketing Project", "Library", ".team-files-tab")]
-    [InlineData("/teams/Business/projects/Marketing%20Project/tasks", "Marketing Project", "Tasks", ".team-tasks-tab")]
     public async Task Route_Returns200_WithTheTitleAndTheActiveTab(string path, string expectedTitle, string expectedTab, string expectedPanel)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;

@@ -181,7 +181,7 @@ Every page has its own address, so you can bookmark it:
 | Address | Page |
 | --- | --- |
 | `/rooms/{roomId}` | A Room |
-| `/teams/{Team}`, `/teams/{Team}/files`, `/teams/{Team}/tasks` | A Team page and its tabs |
+| `/teams/{Team}`, `/teams/{Team}/files` | A Team page and its tabs |
 | `/teams/{Team}/projects/{Project}` | A Project page |
 | `/tasks/{viewId}` | A saved Task View |
 | `/tasks/item/{TaskId}` | One Task, opened over your last View, for example `/tasks/item/BUSI-0001` |

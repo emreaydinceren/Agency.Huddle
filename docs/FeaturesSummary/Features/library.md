@@ -28,8 +28,8 @@ The built-in roots are:
 | **Memory backups** | What each Memory Tidy pass changed, read-only |
 | **User guide** | The user guide that ships with Huddle, read-only and left out of search |
 
-Pin any other folder in **Settings > Library**. A Team's or Project's page has a **Library** tab that shows just its
-own folder.
+Pin any other folder in **Settings > Library**. A Team's page has a **Library** tab that shows just its
+own folder, and the sidebar's **Files** link shows just a Project's.
 
 ## Write and read notes
 

@@ -47,11 +47,11 @@ public sealed class TeamRecordsTests
         Assert.Null(result.Problem);
     }
 
-    /// <summary>TeamPageTab enum members are Members, Files, Tasks, Process, ManagerPlaybook, AgentPlaybook and Details.</summary>
+    /// <summary>TeamPageTab enum members are Members, Files, Process, ManagerPlaybook, AgentPlaybook and Details.</summary>
     [Fact]
-    public void TeamPageTab_Members_AreMembersFilesTasksProcessManagerAgentPlaybooksDetails()
+    public void TeamPageTab_Members_AreMembersFilesProcessManagerAgentPlaybooksDetails()
     {
-        string[] expected = ["Members", "Files", "Tasks", "Process", "ManagerPlaybook", "AgentPlaybook", "Details"];
+        string[] expected = ["Members", "Files", "Process","ManagerPlaybook", "AgentPlaybook", "Details"];
         string[] actual = Enum.GetNames<TeamPageTab>();
 
         Assert.Equal(expected, actual);
@@ -61,9 +61,9 @@ public sealed class TeamRecordsTests
     [Fact]
     public void TeamPageFeatures_Equality_IsByValue()
     {
-        TeamPageFeatures features1 = new(Library: true, Tasks: false);
-        TeamPageFeatures features2 = new(Library: true, Tasks: false);
-        TeamPageFeatures features3 = new(Library: false, Tasks: true);
+        TeamPageFeatures features1 = new(Library: true, Process: false);
+        TeamPageFeatures features2 = new(Library: true, Process: false);
+        TeamPageFeatures features3 = new(Library: false, Process: true);
 
         Assert.Equal(features1, features2);
         Assert.NotEqual(features1, features3);

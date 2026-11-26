@@ -1,7 +1,7 @@
-# Teams: Sidebar, Members, Files, Tasks and Shared Memory
+# Teams: Sidebar, Members, Files, Task Views and Shared Memory
 
 Prove the Teams feature end to end in a real browser: that the sidebar lists Teams and Projects
-with the right actions, that Members, Files and Tasks tabs navigate and function correctly, that
+with the right actions, that the Team page's tabs and the sidebar's Files link and Task Views work correctly, that
 creating Teams and Projects works with the right validation, and — the one case this page exists
 to answer — whether a file in a Team's shared Memory surfaces in another member's next Turn.
 
@@ -35,9 +35,10 @@ removes Ada, and later tests rely on both.
 2. Open Business → **Members**, point at **Add an Agent**, click **From other teams**, click **Ada**
    and click **Save changes**. Ada's Title stays `Test Agent`. Leave Bo with no Team.
 3. In the sidebar Teams group hover `Business`, click its `Team actions` button (⋯), then `New project`, type `Marketing Project` and click `Create`.
-4. On the Marketing Project page open **Tasks** → `New task`, set Title `Seed task` (Team
-   `Business` and Project `Marketing Project` are pre-filled) and save it. Then go to
-   Business → **Tasks** → `New task`, set Title `Loose task`, clear **Project** and save it.
+4. Select `Marketing Project` in the sidebar, open a Task View under **TASKS** → `New task`, set
+   Title `Seed task` (Team `Business` and Project `Marketing Project` are pre-filled) and save it.
+   Then select the `Business` row, open a Task View under **TASKS** → `New task`, set Title
+   `Loose task`, leave **Project** empty and save it.
 5. On Business → **Files** click `New note` and name it `brief-notes`.
 
 Confirm the sidebar **Teams** group sits between the Rooms list and the main menu, is labelled
@@ -205,22 +206,20 @@ folders, each with its folder path, and clearing the search restores the tree.*
 
 **Free** · about 1 min
 
-*Proves clicking a Project in the sidebar navigates to the Project's page with the URL scoped to
-the Project, showing the Files tab scoped to the Project's folder, with no Agents tab.*
+*Proves clicking a Project in the sidebar navigates to the Project's page, which has no Agents,
+Library or Tasks tab, and that the sidebar's Files link shows the Project's folder alone.*
 
 **Steps**
 
 1. In the sidebar Teams group, expand Business (click the chevron `Expand Business` if collapsed).
    The scope list shows the Business row selected, then one row per Project led by its small sharp-cornered square avatar (the Project's initials, or the label set on its page). Each row ends in its number of open Tasks ("—" when none). Under it sit the **ROOMS**, **TASKS** and **LIBRARY** sections for Business.
-2. Click the `Marketing Project` row in the scope list.
+2. Click the `Marketing Project` row in the scope list, look at the page, then click **Files** under **LIBRARY**.
 
 **Pass if**
 
-- The URL is `/teams/Business/projects/Marketing%20Project`.
-- The Files tab is shown by default.
+- The URL is `/teams/Business/projects/Marketing%20Project` after the first click. The page shows the Project's header and no tab strip (the fixture's Team has no `_team.md`; with one, the only tab is **Process**).
+- After **Files**, the URL ends in `/files` and a file tree appears under the same header, still with no tab strip.
 - The file tree is scoped to `<data>\Teams\Business\Marketing Project\` (the `brief-notes` and `team-note.md` files from Business are not shown).
-- The Agents tab is not present.
-- The Files and Tasks tabs are present.
 - In the sidebar, the `Marketing Project` row is selected and the Business row is not; the row has no chevron and no `⋮` menu. The sections below the list now belong to the Project: **ROOMS** (empty until it has a Room), **TASKS** and **LIBRARY**.
 - Press the "+" on **ROOMS**: the panel reads "New room in Business / Marketing Project". Start a chat; the Room is listed under **ROOMS** while `Marketing Project` is selected, and not under Business's own **ROOMS** once you select the Business row.
 - The **LIBRARY** link opens `/teams/Business/projects/Marketing%20Project/files`. A Task View under **TASKS** opens `/teams/Business/projects/Marketing%20Project/tasks/{View}` and lists only that Project's Tasks, with the Tab titled "{View} · Business / Marketing Project"; `Marketing Project` stays selected.
@@ -229,60 +228,55 @@ the Project, showing the Files tab scoped to the Project's folder, with no Agent
 **Fail if**
 
 - The URL is incorrect or the page does not load.
-- The Files tab shows files outside the Project folder.
-- The Agents tab is visible.
+- The file tree shows files outside the Project folder.
+- The page has an Agents, Library or Tasks tab.
 
-### TP-T7 — Open Tasks tab on Team and create new task
-
-**Free** · about 2 min
-
-*Proves the Tasks tab shows a Board with swimlanes by Project, including Tasks with no Project,
-and the New task button opens the Task dialog with Team defaulted.*
-
-**Steps**
-
-1. On Business page, click the `Tasks` tab (switch to the Board if it opens as a List).
-2. Verify the Board displays one swimlane per Project: `Business / Marketing Project` and `No project`.
-3. Click the `New task` button.
-4. In the Task dialog, verify the **Team** field defaults to `Business` and note the dialog structure.
-5. Cancel the dialog.
-
-**Pass if**
-
-- The Tasks tab shows a Board with swimlanes grouped by Project, labelled `Business / Marketing Project` (holding `Seed task`) and `No project` (holding `Loose task`) (`TaskQuery.cs:228-237`).
-- All Tasks in Business (including those in Projects) are visible across swimlanes.
-- The New task dialog opens with Team pre-filled as `Business`.
-
-**Fail if**
-
-- The Tasks tab does not load or the Board is empty.
-- The Team field is not pre-filled or shows a different Team.
-- The New task button fails.
-
-### TP-T8 — Open Tasks tab on Project and create new task
+### TP-T7 — Open a Team's Task View and create a task
 
 **Free** · about 2 min
 
-*Proves the Tasks tab on a Project page shows only that Project's Tasks, and the New task button
-defaults the Team and Project correctly.*
+*Proves a Task View opened from a Team's row lists the Team's Tasks that have no Project, and New
+task opens with the Team filled in.*
 
 **Steps**
 
-1. On Business › Marketing Project page, click the `Tasks` tab (if not already active).
-2. Verify the Board shows only Marketing Project Tasks (`Seed task`, not `Loose task`).
-3. Click the `New task` button.
-4. In the Task dialog, verify both Team and Project fields: Team = `Business`, Project = `Marketing Project`.
-5. Cancel the dialog.
+1. Select the `Business` row in the sidebar and open a Task View under **TASKS**.
+2. Click `New task`.
+3. Read the **Team / Project** field, then close the new Tab without saving.
 
 **Pass if**
 
-- The Board shows only Marketing Project Tasks (no `No project` swimlane and no `Loose task`).
-- The New task dialog has Team = `Business` and Project = `Marketing Project`.
+- The URL is `/teams/Business/tasks/{View}`.
+- The View lists `Loose task` and not `Seed task`.
+- The new Task has Team `Business` and no Project.
 
 **Fail if**
 
-- The Board shows Tasks from other Projects or is empty.
-- The Team or Project field is not pre-filled or is incorrect.
+- The View lists a Task that belongs to a Project.
+- The Team is not filled in, or is a different Team.
+
+### TP-T8 — Open a Project's Task View and create a task
+
+**Free** · about 2 min
+
+*Proves a Task View opened from a Project lists only that Project's Tasks, and New task fills in
+the Team and Project.*
+
+**Steps**
+
+1. Select `Marketing Project` in the sidebar and open a Task View under **TASKS**.
+2. Click `New task`.
+3. Read the **Team / Project** field, then close the new Tab without saving.
+
+**Pass if**
+
+- The View lists `Seed task` and not `Loose task`.
+- The new Task has Team `Business` and Project `Marketing Project`.
+
+**Fail if**
+
+- The View lists Tasks from outside the Project, or is empty.
+- The Team or Project is not filled in or is wrong.
 
 ### TP-T10 — Create new Project from Team actions menu
 

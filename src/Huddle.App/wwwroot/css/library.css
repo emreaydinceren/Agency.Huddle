@@ -128,7 +128,7 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     margin: 16px 16px 0;
 }
 
-/* The Team/Project Files tab: the explorer fills the page's height and width, flush left. Every wrapper from
+/* The Team/Project files view: the explorer fills the page's height and width, flush left. Every wrapper from
    the main column down to the split panel becomes a flex column that may shrink, so the tree runs the whole
    height and the document pane takes all the room to its right; the document's own text is a centred column. */
 .team-page-wide.mud-container {
@@ -141,7 +141,6 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
 .team-page-wide .team-page-tabs,
 .team-page-wide .mud-tabs-panels,
 .team-page-wide .team-files-tab,
-.team-page-wide .team-tasks-tab,
 .team-page-wide .library-explorer {
     flex: 1 1 auto;
     min-height: 0;
@@ -149,16 +148,10 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     flex-direction: column;
 }
 
-.team-page-wide .team-tasks-tab,
 .team-page-wide .team-roster,
 .team-page-wide .team-details,
 .team-page-wide .team-details-rename-row {
     padding: 0 16px 16px;
-}
-
-.team-page-wide .team-tasks-tab > .task-board {
-    flex: 1 1 auto;
-    min-height: 0;
 }
 
 .team-page-wide .library-explorer-split {

@@ -5473,16 +5473,16 @@ File: [`docs/engineering/manual-tests/team-pages.md`](team-pages.md#tp-t6--open-
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### TP-T7 — Open Tasks tab on Team and create new task
+### TP-T7 — Open a Team's Task View and create a task
 
-File: [`docs/engineering/manual-tests/team-pages.md`](team-pages.md#tp-t7--open-tasks-tab-on-team-and-create-new-task)
+File: [`docs/engineering/manual-tests/team-pages.md`](team-pages.md#tp-t7--open-a-teams-task-view-and-create-a-task)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### TP-T8 — Open Tasks tab on Project and create new task
+### TP-T8 — Open a Project's Task View and create a task
 
-File: [`docs/engineering/manual-tests/team-pages.md`](team-pages.md#tp-t8--open-tasks-tab-on-project-and-create-new-task)
+File: [`docs/engineering/manual-tests/team-pages.md`](team-pages.md#tp-t8--open-a-projects-task-view-and-create-a-task)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

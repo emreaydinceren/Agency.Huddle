@@ -103,22 +103,24 @@ Select **Teams** in the Activity bar, then a Team or Project in the sidebar.
 | Tab | On a Team page | On a Project page |
 | --- | --- | --- |
 | **Agents** | The role cards and the roster of members, with status, Edit, Message and Remove, and **Save changes**. See [Adding and removing members](#adding-and-removing-members). | Not shown. Projects are worked by the Team. |
-| **Library** | The Library, scoped to `Teams/<Team>/`, with **New note** and a file-name search. | Scoped to `Teams/<Team>/<Project>/`. |
-| **Tasks** | Not shown. The Team's Tasks are in your Task Views, under **Tasks** in the Activity bar. | The Project's Tasks as a List or a Board, with the same toolbar as the Tasks page. **New task** fills in the Team and Project. |
+| **Library** | The Library, scoped to `Teams/<Team>/`, with **New note** and a file-name search. | Not shown. See below. |
 | **Process** | The Team's `AGENTS.md` with an **Edit** button and a switch for each gate. | The Project's **One Task at a time** setting. |
 | **Manager playbook**, **Agent playbook** | One tab for each Playbook. See [Playbooks](team-process.md#playbooks). | Not shown. |
 | **Details** | Last. The Team's type, name, **What it's for** and **Library folder**, and **Save changes**. See [Editing a team](#editing-a-team). | Not shown. |
 
-Changes you make with the Tasks tab toolbar (filter, group, sort, search) last for
-the current visit only, and always stay inside the Project.
+A Project's files and Tasks are in the sidebar. With the Project selected, choose
+**Files** under **LIBRARY** to see `Teams/<Team>/<Project>/` under the Project's
+header, or a Task View under **TASKS** to see the Project's Tasks. A Team's Tasks
+are in its Task Views too.
 
 **One Task at a time.** To have only one Task In Progress at a time in each Project, switch on **One Task at a time in each Project** on the Team's **Process** tab. A Project can differ: open the Project's page and its **Process** tab, where **One Task at a time** offers **Inherit** (follow the Team), **One at a time** or **Parallel** (several at once, whatever the Team sets). A line under the choice shows what **Inherit** means today, and a Project that has never been changed keeps no file.
 
 The Library tab is hidden when the Library is turned off (`Team:Library:Enabled`).
-The Tasks tab is hidden when Tasks are turned off (`Team:Tasks:Enabled`).
 
 Only a Team with a `_team.md` has a **Process** tab, on its own page and on its Projects'
-pages. See [Process and gates](team-process.md#process-and-gates).
+pages. It is the only tab a Project page has, so a Project of a Team without
+`_team.md` shows its header and what it has spent. See
+[Process and gates](team-process.md#process-and-gates).
 
 Under a Team's title (not a Project's), the header has two more things:
 

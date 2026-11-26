@@ -33,9 +33,8 @@
     bool isProject = !string.IsNullOrWhiteSpace(this.Project);
     string? project = summary is not null && isProject ? this.FindProject(summary) : null;
     // Every tab uses the whole page, so the container drops the width cap whenever the Team (and Project) exist;
-    // the not-found and "turned off" notices keep the capped container. Both keep the page's 16px padding.
-    bool wideActive = summary is not null && (!isProject || project is not null)
-        && TeamPageTabs.Available(isProject, this.Features()).Count > 0;
+    // the not-found notices keep the capped container. Both keep the page's 16px padding.
+    bool wideActive = summary is not null && (!isProject || project is not null);
 }
 
 <MudContainer MaxWidth="@(wideActive ? MaxWidth.False : MaxWidth.Large)" Class="@(wideActive ? "team-page-wide pa-4" : "page-reading pa-4")">
@@ -158,13 +157,13 @@
             <ProjectSpend Team="@projectTeam" Project="@projectName" />
         }
 
-        @if (available.Count == 0)
+        @if (isProject && this.ProjectFilesRoute)
         {
-            <Notice Severity="NoticeLevel.Info" Class="team-page-notice">
-                <span class="team-page-notice-text">Files and Tasks are turned off in this installation.</span>
-            </Notice>
+            @* The sidebar's LIBRARY link for a Project: its files under its header, with no tab strip. *@
+            <TeamFilesTab @key="@($"{summary.Name}/{project}")" Team="@summary.Name" Project="@project"
+                          Search="@this.SearchFor(TeamPageTab.Files)" SearchChanged="@(text => this.SetSearch(TeamPageTab.Files, text))" />
         }
-        else
+        else if (available.Count > 0)
         {
             @* Keyed by Team and Project: a Project page and its Team page both have index 0 active, so MudTabs
                sees no index change and would keep showing the previous page's panel against the new route. *@
@@ -182,11 +181,7 @@
                                 <TeamRoster Team="@summary.Name" />
                                 break;
                             case TeamPageTab.Files:
-                                <TeamFilesTab Team="@summary.Name" Project="@project" Search="@this.SearchFor(current)"
-                                              SearchChanged="@(text => this.SetSearch(current, text))" />
-                                break;
-                            case TeamPageTab.Tasks:
-                                <TeamTasksTab Team="@summary.Name" Project="@project" Search="@this.SearchFor(current)"
+                                <TeamFilesTab Team="@summary.Name" Search="@this.SearchFor(current)"
                                               SearchChanged="@(text => this.SetSearch(current, text))" />
                                 break;
                             case TeamPageTab.Process:
@@ -242,6 +237,10 @@
     /// <summary>The tab segment named by the route; anything unknown or disabled falls back to the page's default tab.</summary>
     [Parameter]
     public string? Tab { get; set; }
+
+    /// <summary>Whether a Project's route names its files while the Library is on. A Project has no Library tab, so this is its own view.</summary>
+    private bool ProjectFilesRoute => this.TeamConfig.Value.Library.Enabled
+        && string.Equals(this.Tab, TeamPageTabs.Segment(TeamPageTab.Files), StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
     protected override void OnInitialized() => this.Catalog.Changed += this.OnCatalogChanged;
@@ -321,7 +320,7 @@
     /// <summary>Unsubscribes from <see cref="ITeamCatalog.Changed"/>.</summary>
     public void Dispose() => this.Catalog.Changed -= this.OnCatalogChanged;
 
-    /// <summary>A tab's icon: the entity icons of TabIcons for Members, Files and Tasks; Process has no entity of its own.</summary>
+    /// <summary>A tab's icon: the entity icons of TabIcons for Members and Files; the others have no entity of their own.</summary>
     private static string TabIcon(TeamPageTab tab) => tab switch
     {
         TeamPageTab.Members => TabIcons.For("agents"),
@@ -329,8 +328,7 @@
         TeamPageTab.Process => Icons.Material.Outlined.AccountTree,
         TeamPageTab.ManagerPlaybook => Icons.Material.Outlined.MenuBook,
         TeamPageTab.AgentPlaybook =>Icons.Material.Outlined.AutoStories,
-        TeamPageTab.Details => Icons.Material.Outlined.Info,
-        _ => TabIcons.For("tasks"),
+        _ => Icons.Material.Outlined.Info,
     };
 
     /// <summary>Opens <see cref="DuplicateTeamDialog"/> for <paramref name="team"/> (HR-12).</summary>
@@ -482,7 +480,6 @@
     /// <summary>The installation's features plus whether this Team has a process (it has a readable <c>_team.md</c>), which adds the Process tab.</summary>
     private TeamPageFeatures Features() => new(
         this.TeamConfig.Value.Library.Enabled,
-        this.TeamConfig.Value.Tasks.Enabled,
         this.Services.GetService<ITeamFolders>()?.ReadTeamFile(this.Team) is not null);
 
     /// <summary>The catalog's own spelling of the route's Project, or <see langword="null"/> when the Team has no such Project.</summary>
@@ -502,28 +499,23 @@
     /// </summary>
     private Task OnTabInteraction(TabInteractionEventArgs args)
     {
+        // A Project has at most one tab, so there is nowhere for a click on its rail to go.
         TeamSummary? summary = this.Catalog.Find(this.Team);
-        if (summary is null)
+        if (summary is null || !string.IsNullOrWhiteSpace(this.Project))
         {
             return Task.CompletedTask;
         }
 
-        bool isProject = !string.IsNullOrWhiteSpace(this.Project);
-        string? project = isProject ? this.FindProject(summary) : null;
         TeamPageFeatures features = this.Features();
-        IReadOnlyList<TeamPageTab> available = TeamPageTabs.Available(isProject, features);
+        IReadOnlyList<TeamPageTab> available = TeamPageTabs.Available(isProject: false, features);
         int index = args.PanelIndex;
-        if ((isProject && project is null) || index < 0 || index >= available.Count
-            || available[index] == TeamPageTabs.Resolve(isProject, this.Tab, features))
+        if (index < 0 || index >= available.Count || available[index] == TeamPageTabs.Resolve(isProject: false, this.Tab, features))
         {
             return Task.CompletedTask;
         }
 
         args.Cancel = true;
-        string path = project is null
-            ? TeamHref(summary.Name)
-            : $"{TeamHref(summary.Name)}/projects/{Uri.EscapeDataString(project)}";
-        this.Navigation.NavigateTo($"{path}/{TeamPageTabs.Segment(available[index])}");
+        this.Navigation.NavigateTo($"{TeamHref(summary.Name)}/{TeamPageTabs.Segment(available[index])}");
         return Task.CompletedTask;
     }
 
