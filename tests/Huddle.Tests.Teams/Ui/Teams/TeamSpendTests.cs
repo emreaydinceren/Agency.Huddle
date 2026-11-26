@@ -46,7 +46,6 @@ public sealed class TeamSpendTests
         ctx.Services.AddSingleton(TestOptions.Create());
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
-        ctx.ComponentFactories.AddStub<TeamTasksTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();
         ctx.ComponentFactories.AddStub<ProjectSpend>();
 
@@ -66,7 +65,6 @@ public sealed class TeamSpendTests
         ctx.Services.AddSingleton(TestOptions.Create());
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
-        ctx.ComponentFactories.AddStub<TeamTasksTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();
         ctx.ComponentFactories.AddStub<ProjectSpend>();
 

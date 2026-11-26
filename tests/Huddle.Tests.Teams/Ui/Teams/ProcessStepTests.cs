@@ -124,7 +124,6 @@ public sealed class ProcessStepTests
         ArrangeTwoGates(ctx, dir);
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
-        ctx.ComponentFactories.AddStub<TeamTasksTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();
         ctx.ComponentFactories.AddStub<ProjectSpend>();
 

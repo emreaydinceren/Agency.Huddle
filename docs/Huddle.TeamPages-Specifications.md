@@ -663,6 +663,12 @@ because membership alone is useful. *New project* needs Team folders, so it is h
 
 ### 6.6 Team page and Project page
 
+> **Superseded (2026-11-26).** A Project page has no Library or Tasks tab: the sidebar's LIBRARY and
+> TASKS sections lead to both, and `TeamTasksTab` is deleted. Its only tab is **Process**, for a Team
+> with a `_team.md`. `/teams/<Team>/projects/<Project>/files` shows the Project's files under its
+> header with no tab strip. The *Files and Tasks are turned off* alert is gone. Where this section,
+> §6.9, §12 (E-12, E-13) and the use cases say otherwise, they record the original design.
+
 **Routes.** There is one component, `Components/Pages/TeamPage.razor`:
 
 ```razor
@@ -873,6 +879,8 @@ internal Task<LibrarySearchResult> FindAsync(LibraryPath scope, string term, int
 keeps working. The button exists so the most common action doesn't need a right-click.
 
 ### 6.9 Tasks tab
+
+> **Superseded (2026-11-26).** Neither the Team page nor the Project page has this tab; see §6.6.
 
 **Purpose.** The Team's or Project's Tasks, on the Board, without saving a View.
 

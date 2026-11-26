@@ -125,7 +125,7 @@ There is no delete.
 
 ## Creating and editing Tasks
 
-Select **New task** on the Tasks page or a Project page's Tasks tab. A new Tab,
+Select **New task** on the Tasks page. A new Tab,
 "New task", opens with the same editor you get from **Edit**: Title, Status,
 Priority, Assignee, Team / Project, Parent, blockers, Tags, Start and Due date,
 and a description with **Edit** and **Preview**. Select **Save** at the top

@@ -49,7 +49,7 @@ Finance Tracker. Every spend or signature waits for you. Only the Household Mana
 | **Details** | Type, name, purpose, Library folder and rename |
 
 A Team's Tasks are in the sidebar's **TASKS** section, which lists the Team's Task Views. A Project's page has
-**Library** and **Tasks** tabs, and its own **Spent** total. Any ordinary sub-folder of a Team folder is a
+its own **Spent** total. Any ordinary sub-folder of a Team folder is a
 Project.
 
 In the **Teams** sidebar, switch between Teams and pick a Project to see its Rooms, Tasks and files. A Room can belong to

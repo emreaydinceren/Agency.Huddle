@@ -17,7 +17,7 @@
     Project; Team scope lists every Room of the Team, No project the Rooms with no Project or whose Project is gone, a
     Project its own), TASKS (the "+" creates a New view and opens it in the scope's own route; the same Views as TaskViewNav.razor, each linking to
     /teams/{Team}/tasks/{ViewId}, /teams/{Team}/no-project/tasks/{ViewId} or /teams/{Team}/projects/{Project}/tasks/{ViewId};
-    Rename and Delete stay on the Tasks view's own rows) and LIBRARY (one Files link to the Library tab of the scope; No
+    Rename and Delete stay on the Tasks view's own rows) and LIBRARY (one Files link to the scope's files; No
     project links to /teams/{Team}/no-project/files, the Team's folder without its Project folders).
 
     Copies TaskViewNav.razor's shape: subscribe to ITeamCatalog.Changed, marshal with

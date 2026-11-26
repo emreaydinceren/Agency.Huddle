@@ -20,8 +20,8 @@ namespace Agency.Huddle.Tests.Ui.Teams;
 
 /// <summary>
 /// Pins Spec §6.6 and §8.3 for <c>TeamPage</c> with the three tab components replaced by bUnit stubs
-/// that capture their parameters: the four route templates, the tabs each page offers under the two
-/// feature flags and their defaults, the unknown-tab fallback, the route-driven tab navigation with
+/// that capture their parameters: the four route templates, the tabs each page offers under the
+/// Library flag and their defaults, a Project's files view, the unknown-tab fallback, the route-driven tab navigation with
 /// escaped segments, the unknown Team and Project alerts, the breadcrumbs, the display spelling handed
 /// to the tabs, the per-tab search text and its reset, and the page's <see cref="ITeamCatalog.Changed"/>
 /// subscription. The over-HTTP rows (routes, escaping, the page title) belong to Task 7.13b.
@@ -31,8 +31,6 @@ public sealed class TeamPageTests
     private const string TabHeaderSelector = ".team-page-tabs .mud-tab";
 
     private const string AlertSelector = ".team-page-notice[role='alert']";
-
-    private const string StatusSelector = ".team-page-notice[role='status']";
 
     /// <summary>The page declares exactly the four route templates of Spec §6.6, with <c>projects</c> a literal segment, plus the No project Library.</summary>
     [Fact]
@@ -68,91 +66,80 @@ public sealed class TeamPageTests
         Assert.Empty(cut.FindAll(AlertSelector));
     }
 
-    /// <summary>Each feature-flag combination offers exactly the tabs of Spec §6.6, in order, and renders only the default tab's component.</summary>
+    /// <summary>A Team page offers exactly the tabs of Spec §6.6 for the Library flag, in order, and renders only the default tab's component.</summary>
     /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
-    /// <param name="tasksEnabled"><c>Tasks:Enabled</c>.</param>
-    /// <param name="project">The Project, or <see langword="null"/> for a Team page.</param>
     /// <param name="expectedHeaders">The tab headers, comma-joined.</param>
-    /// <param name="expectedStub">The one tab component that renders.</param>
     [Theory]
-    [InlineData(true, true, null, "Agents,Library,Manager playbook,Agent playbook,Details", nameof(TeamRoster))]
-    [InlineData(true, true, "Marketing Project", "Library,Tasks", nameof(TeamFilesTab))]
-    [InlineData(false, true, null, "Agents,Manager playbook,Agent playbook,Details", nameof(TeamRoster))]
-    [InlineData(false, true, "Marketing Project", "Tasks", nameof(TeamTasksTab))]
-    [InlineData(true, false, null, "Agents,Library,Manager playbook,Agent playbook,Details", nameof(TeamRoster))]
-    [InlineData(true, false, "Marketing Project", "Library", nameof(TeamFilesTab))]
-    [InlineData(false, false, null, "Agents,Manager playbook,Agent playbook,Details", nameof(TeamRoster))]
-    public async Task Tabs_FollowTheFlags_AndOnlyTheDefaultTabRenders(
-        bool libraryEnabled,
-        bool tasksEnabled,
-        string? project,
-        string expectedHeaders,
-        string expectedStub)
-    {
-        await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled, tasksEnabled);
-
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", project);
-
-        Assert.Equal(expectedHeaders, string.Join(',', TabHeaders(cut)));
-        Assert.Equal([expectedStub], RenderedTabs(cut));
-    }
-
-    /// <summary>A Project page with both features off shows the Info alert and no tabs and no tab component.</summary>
-    [Fact]
-    public async Task ProjectPage_BothFlagsOff_ShowsTheTurnedOffAlert()
-    {
-        await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled: false, tasksEnabled: false);
-
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", "Marketing Project");
-
-        Assert.Equal("Files and Tasks are turned off in this installation.", cut.Find($"{StatusSelector} .team-page-notice-text").TextContent.Trim());
-        Assert.Equal(Severity.Info, cut.FindComponent<MudAlert>().Instance.Severity);
-        Assert.Empty(TabHeaders(cut));
-        Assert.Empty(RenderedTabs(cut));
-    }
-
-    /// <summary>A missing, unknown or disabled <c>Tab</c> falls back to the page's default tab without throwing; a known one is matched ignoring case.</summary>
-    /// <param name="project">The Project, or <see langword="null"/> for a Team page.</param>
-    /// <param name="tab">The <c>Tab</c> route value.</param>
-    /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
-    /// <param name="expectedStub">The one tab component that renders.</param>
-    [Theory]
-    [InlineData(null, "nonsense", true, nameof(TeamRoster))]
-    [InlineData(null, "tasks", true, nameof(TeamRoster))]
-    [InlineData("Marketing Project", "nonsense", true, nameof(TeamFilesTab))]
-    [InlineData(null, "FILES", true, nameof(TeamFilesTab))]
-    [InlineData(null, "files", false, nameof(TeamRoster))]
-    [InlineData("Marketing Project", "files", false, nameof(TeamTasksTab))]
-    [InlineData("Marketing Project", "members", true, nameof(TeamFilesTab))]
-    public async Task Tab_UnknownOrDisabled_FallsBackToTheDefault(string? project, string tab, bool libraryEnabled, string expectedStub)
+    [InlineData(true, "Agents,Library,Manager playbook,Agent playbook,Details")]
+    [InlineData(false, "Agents,Manager playbook,Agent playbook,Details")]
+    public async Task Tabs_FollowTheLibraryFlag_AndOnlyTheDefaultTabRenders(bool libraryEnabled, string expectedHeaders)
     {
         await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled);
 
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", project, tab);
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
 
-        Assert.Equal([expectedStub], RenderedTabs(cut));
+        Assert.Equal(expectedHeaders, string.Join(',', TabHeaders(cut)));
+        Assert.Equal([nameof(TeamRoster)], RenderedTabs(cut));
     }
 
-    /// <summary>The route's <c>Tab</c> picks the tab component, and Files and Tasks receive the Team and Project (spelt as the catalog spells them).</summary>
+    /// <summary>A Project page of a Team with no process has no tab rail and no notice, only its header, whatever the route's old segment says.</summary>
     /// <param name="tab">The <c>Tab</c> route value.</param>
-    /// <param name="project">The Project, or <see langword="null"/> for a Team page.</param>
+    /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
     [Theory]
-    [InlineData("files", null)]
-    [InlineData("files", "Marketing Project")]
-    [InlineData("tasks", "Marketing Project")]
-    public async Task Tab_FilesOrTasks_ReceivesTheTeamAndProject(string tab, string? project)
+    [InlineData(null, true)]
+    [InlineData("tasks", true)]
+    [InlineData("nonsense", true)]
+    [InlineData("files", false)]
+    public async Task ProjectPage_WithoutProcess_HasOnlyItsHeader(string? tab, bool libraryEnabled)
+    {
+        await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled);
+
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", "Marketing Project", tab);
+
+        Assert.Equal("Marketing Project", cut.Find("h1").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".team-page-tabs"));
+        Assert.Empty(cut.FindAll(".team-page-notice"));
+        Assert.Empty(RenderedTabs(cut));
+    }
+
+    /// <summary>
+    /// A Project's <c>/files</c> address, where the sidebar's LIBRARY link leads, shows the Project's files under its header with no
+    /// tab rail, also when the Team has a process and the Project page itself therefore has a Process tab.
+    /// </summary>
+    /// <param name="tab">The <c>Tab</c> route value.</param>
+    [Theory]
+    [InlineData("files")]
+    [InlineData("FILES")]
+    public async Task ProjectFilesRoute_ShowsTheProjectsFiles_WithNoTabRail(string tab)
     {
         await using MudBunitContext ctx = NewContext(Catalog());
+        ctx.Services.AddSingleton<ITeamFolders>(new FakeTeamFolders { ReadResult = NewTeamFile(Avatar.None) });
 
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", project, tab);
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", "Marketing Project", tab);
 
-        string expectedStub = string.Equals(tab, "files", StringComparison.Ordinal) ? nameof(TeamFilesTab) : nameof(TeamTasksTab);
+        Assert.Equal("Marketing Project", cut.Find("h1").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".team-page-tabs"));
+        Assert.Equal([nameof(TeamFilesTab)], RenderedTabs(cut));
+        Assert.Equal("Business", FilesParameters(cut).Get(p => p.Team));
+        Assert.Equal("Marketing Project", FilesParameters(cut).Get(p => p.Project));
+    }
+
+    /// <summary>A missing, unknown or disabled <c>Tab</c> falls back to the Team page's default tab without throwing; a known one is matched ignoring case.</summary>
+    /// <param name="tab">The <c>Tab</c> route value.</param>
+    /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
+    /// <param name="expectedStub">The one tab component that renders.</param>
+    [Theory]
+    [InlineData("nonsense", true, nameof(TeamRoster))]
+    [InlineData("tasks", true, nameof(TeamRoster))]
+    [InlineData("FILES", true, nameof(TeamFilesTab))]
+    [InlineData("files", false, nameof(TeamRoster))]
+    public async Task Tab_UnknownOrDisabled_FallsBackToTheDefault(string tab, bool libraryEnabled, string expectedStub)
+    {
+        await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled);
+
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", tab: tab);
+
         Assert.Equal([expectedStub], RenderedTabs(cut));
-        (string? team, string? actualProject) = string.Equals(tab, "files", StringComparison.Ordinal)
-            ? (FilesParameters(cut).Get(p => p.Team), FilesParameters(cut).Get(p => p.Project))
-            : (TasksParameters(cut).Get(p => p.Team), TasksParameters(cut).Get(p => p.Project));
-        Assert.Equal("Business", team);
-        Assert.Equal(project, actualProject);
     }
 
     /// <summary>
@@ -186,10 +173,6 @@ public sealed class TeamPageTests
         IRenderedComponent<TeamPage> files = RenderPage(ctx, "business", "marketing PROJECT", "files");
         Assert.Equal("Business", FilesParameters(files).Get(p => p.Team));
         Assert.Equal("Marketing Project", FilesParameters(files).Get(p => p.Project));
-
-        IRenderedComponent<TeamPage> tasks = RenderPage(ctx, "BUSINESS", "marketing project", "tasks");
-        Assert.Equal("Business", TasksParameters(tasks).Get(p => p.Team));
-        Assert.Equal("Marketing Project", TasksParameters(tasks).Get(p => p.Project));
     }
 
     /// <summary>The Team page and the Project page draw no breadcrumbs of their own: the shell's bar above every Tab page owns the trail.</summary>
@@ -207,36 +190,31 @@ public sealed class TeamPageTests
 
     /// <summary>Clicking a tab header navigates to the tab's route with escaped segments and never changes the page's own <c>Tab</c> parameter.</summary>
     /// <param name="team">The Team route value.</param>
-    /// <param name="project">The Project route value, or <see langword="null"/>.</param>
     /// <param name="startTab">The <c>Tab</c> route value the page starts on, or <see langword="null"/>.</param>
     /// <param name="headerIndex">The header clicked.</param>
     /// <param name="expectedPath">The path navigated to.</param>
     [Theory]
-    [InlineData("Business", null, null, 1, "/teams/Business/files")]
-    [InlineData("Business", null, null, 2, "/teams/Business/manager-playbook")]
-    [InlineData("Business", null, null, 3, "/teams/Business/agent-playbook")]
-    [InlineData("Business", null, null, 4, "/teams/Business/details")]
-    [InlineData("Business", null, "files", 0, "/teams/Business/members")]
-    [InlineData("Business", "Marketing Project", null, 1, "/teams/Business/projects/Marketing%20Project/tasks")]
-    [InlineData("Sales & Ops", "Q4 #1", "tasks", 0, "/teams/Sales%20%26%20Ops/projects/Q4%20%231/files")]
-    [InlineData("Sales & Ops", null, null, 1, "/teams/Sales%20%26%20Ops/files")]
+    [InlineData("Business", null, 1, "/teams/Business/files")]
+    [InlineData("Business", null, 2, "/teams/Business/manager-playbook")]
+    [InlineData("Business", null, 3, "/teams/Business/agent-playbook")]
+    [InlineData("Business", null, 4, "/teams/Business/details")]
+    [InlineData("Business", "files", 0, "/teams/Business/members")]
+    [InlineData("Sales & Ops", null, 1, "/teams/Sales%20%26%20Ops/files")]
     public async Task TabClick_NavigatesToTheEscapedTabRoute_AndTheRouteStaysTheDriver(
         string team,
-        string? project,
         string? startTab,
         int headerIndex,
         string expectedPath)
     {
         await using MudBunitContext ctx = NewContext(Catalog());
         NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, team, project, startTab);
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, team, tab: startTab);
 
         await cut.InvokeAsync(() => cut.FindAll(TabHeaderSelector)[headerIndex].ClickAsync());
 
         Assert.Equal($"http://localhost{expectedPath}", nav.Uri);
         Assert.Equal(startTab, cut.Instance.Tab);
         Assert.Equal(team, cut.Instance.Team);
-        Assert.Equal(project, cut.Instance.Project);
     }
 
     /// <summary>A Tab parameter arriving from the route switches the rendered tab component.</summary>
@@ -419,27 +397,20 @@ public sealed class TeamPageTests
         Assert.Empty(cut.FindAll(AlertSelector));
     }
 
-    /// <summary>Each tab keeps its own search text while the route switches tabs on the same Project, and the text is not carried across tabs.</summary>
+    /// <summary>The files search text survives a switch to another tab and back on the same Team.</summary>
     [Fact]
-    public async Task Search_IsKeptPerTab_WhileSwitchingTabs()
+    public async Task Search_IsKept_WhileSwitchingTabs()
     {
         await using MudBunitContext ctx = NewContext(Catalog());
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", "Marketing Project");
-
-        cut.Render(p => p.Add(x => x.Tab, "files"));
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", tab: "files");
         Assert.Null(FilesParameters(cut).Get(p => p.Search));
         await cut.InvokeAsync(() => FilesParameters(cut).Get(p => p.SearchChanged).InvokeAsync("brief"));
         Assert.Equal("brief", FilesParameters(cut).Get(p => p.Search));
 
-        cut.Render(p => p.Add(x => x.Tab, "tasks"));
-        Assert.Null(TasksParameters(cut).Get(p => p.Search));
-        await cut.InvokeAsync(() => TasksParameters(cut).Get(p => p.SearchChanged).InvokeAsync("todo"));
-
-        cut.Render(p => p.Add(x => x.Tab, (string?)null));
+        cut.Render(p => p.Add(x => x.Tab, "members"));
         cut.Render(p => p.Add(x => x.Tab, "files"));
+
         Assert.Equal("brief", FilesParameters(cut).Get(p => p.Search));
-        cut.Render(p => p.Add(x => x.Tab, "tasks"));
-        Assert.Equal("todo", TasksParameters(cut).Get(p => p.Search));
     }
 
     /// <summary>The search text is reset when the Team parameter changes, and not restored when it changes back.</summary>
@@ -573,46 +544,26 @@ public sealed class TeamPageTests
         Assert.Contains("pa-4", cut.Find(".mud-container").ClassList);
     }
 
-    /// <summary>The tab rail takes its icons from <c>TabIcons</c>, the entity table of design-system.md (UX-008): Agents for Members, Library for Library, Tasks for a Project's Tasks; Details, which has no entity, takes the Info icon.</summary>
+    /// <summary>The tab rail takes its icons from <c>TabIcons</c>, the entity table of design-system.md (UX-008): Agents for Members, Library for Library; Details, which has no entity, takes the Info icon.</summary>
     [Fact]
     public async Task TabRail_IconsComeFromTabIcons()
     {
         await using MudBunitContext ctx = NewContext(Catalog());
 
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
-        IRenderedComponent<TeamPage> project = RenderPage(ctx, "Business", "Marketing Project");
 
         string?[] icons = [.. cut.FindComponents<MudTabPanel>().Select(panel => panel.Instance.Icon)];
         Assert.Equal([TabIcons.For("agents"), TabIcons.For("library"), Icons.Material.Outlined.MenuBook, Icons.Material.Outlined.AutoStories, Icons.Material.Outlined.Info], icons);
-        string?[] projectIcons = [.. project.FindComponents<MudTabPanel>().Select(panel => panel.Instance.Icon)];
-        Assert.Equal([TabIcons.For("library"), TabIcons.For("tasks")], projectIcons);
     }
 
-    /// <summary>The "turned off" notice is a status, not an alert: it says nothing went wrong (UX-V13 family, U19 carry-over).</summary>
-    [Fact]
-    public async Task FeaturesOffNotice_IsAStatus()
-    {
-        await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled: false, tasksEnabled: false);
-
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", "Marketing Project");
-
-        Assert.Single(cut.FindAll(StatusSelector));
-        Assert.Empty(cut.FindAll(AlertSelector));
-    }
-
-    /// <summary>The test context: the fake catalog, both feature flags, and the three tab components replaced by parameter-capturing stubs.</summary>
-    private static MudBunitContext NewContext(FakeTeamCatalog catalog, bool libraryEnabled = true, bool tasksEnabled = true)
+    /// <summary>The test context: the fake catalog, the Library flag, and the tab components replaced by parameter-capturing stubs.</summary>
+    private static MudBunitContext NewContext(FakeTeamCatalog catalog, bool libraryEnabled = true)
     {
         MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton<ITeamCatalog>(catalog))
-            .WithTeamOptions(options =>
-            {
-                options.Library.Enabled = libraryEnabled;
-                options.Tasks.Enabled = tasksEnabled;
-            });
+            .WithTeamOptions(options => options.Library.Enabled = libraryEnabled);
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamDetails>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
-        ctx.ComponentFactories.AddStub<TeamTasksTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();
         ctx.ComponentFactories.AddStub<ProjectSpend>();
         return ctx;
@@ -652,11 +603,6 @@ public sealed class TeamPageTests
             names.Add(nameof(TeamFilesTab));
         }
 
-        if (cut.FindComponents<Stub<TeamTasksTab>>().Count > 0)
-        {
-            names.Add(nameof(TeamTasksTab));
-        }
-
         if (cut.FindComponents<Stub<TeamDetails>>().Count > 0)
         {
             names.Add(nameof(TeamDetails));
@@ -668,10 +614,6 @@ public sealed class TeamPageTests
     /// <summary>The parameters the Files stub last received.</summary>
     private static CapturedParameterView<TeamFilesTab> FilesParameters(IRenderedComponent<TeamPage> cut) =>
         cut.FindComponent<Stub<TeamFilesTab>>().Instance.Parameters;
-
-    /// <summary>The parameters the Tasks stub last received.</summary>
-    private static CapturedParameterView<TeamTasksTab> TasksParameters(IRenderedComponent<TeamPage> cut) =>
-        cut.FindComponent<Stub<TeamTasksTab>>().Instance.Parameters;
 
     /// <summary>
     /// The header avatar opens the Team's editor: rounded-square previews, no library card even though a library is configured, and a
@@ -891,7 +833,7 @@ public sealed class TeamPageTests
     }
 
     /// <summary>
-    /// A Project page of a Team with a process has a Process tab after Library and Tasks, at <c>/process</c>, holding the one-Task-at-a-time
+    /// A Project page of a Team with a process has a Process tab alone, at <c>/process</c>, holding the one-Task-at-a-time
     /// control under its heading and helper sentence, with no header button for it; choosing Parallel writes the Project's file at once.
     /// </summary>
     [Fact]
@@ -909,7 +851,7 @@ public sealed class TeamPageTests
             builder.CloseComponent();
         });
 
-        Assert.Equal(["Library", "Tasks", "Process"], cut.FindAll(TabHeaderSelector).Select(static header => header.TextContent.Trim()));
+        Assert.Equal(["Process"], cut.FindAll(TabHeaderSelector).Select(static header => header.TextContent.Trim()));
         Assert.Empty(cut.FindAll(".team-project-one-in-progress"));
         Assert.Equal("One Task at a time", cut.Find(".project-process-tab .group-label").TextContent.Trim());
         Assert.Equal(
