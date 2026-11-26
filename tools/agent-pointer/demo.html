@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>agent-pointer demo</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; max-width: 880px; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .toolbar { display: flex; gap: 8px; }
+  .overlay { position: fixed; right: 16px; top: 16px; z-index: 99999; background: #ffe9a8;
+    padding: 10px 14px; border: 1px solid #c9a400; border-radius: 6px; }
+  .tall { height: 1400px; background: linear-gradient(#fafafa, #e9eef7); }
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 24px; background: #20232a; color: #fff; }
+  .bottom-bar button { margin-left: 8px; }
+</style>
+</head>
+<body>
+<h1>agent-pointer demo</h1>
+<p>Each section is one case <code>pointer.js</code> has to get right. Clicks counted: <b id="clicks">0</b></p>
+
+<section id="s-text">
+  <h2>1. Text inside a nested button</h2>
+  <div class="toolbar">
+    <button id="new-room" data-count><svg width="12" height="12"></svg><span>New <b>Room</b></span></button>
+    <button data-count>New Team</button>
+  </div>
+</section>
+
+<section id="s-exact">
+  <h2>2. Exact name wins over a longer one</h2>
+  <div class="toolbar">
+    <button id="save-as" data-count>Save as…</button>
+    <button id="save" data-count>Save</button>
+  </div>
+</section>
+
+<section id="s-label">
+  <h2>3. A text box found by its label</h2>
+  <label for="email">Email address</label> <input id="email" type="email" placeholder="you@example.test">
+  <span role="button" tabindex="0" aria-label="Clear the email" data-count>✕</span>
+</section>
+
+<section id="s-rerender">
+  <h2>4. A node the page replaces every second</h2>
+  <div id="rerender-host"></div>
+</section>
+
+<section id="s-dialog">
+  <h2>5. A native modal dialog opened after the pointer</h2>
+  <button id="open-dialog">Open dialog</button>
+  <dialog id="dlg"><p>A modal dialog in the top layer.</p><button id="dlg-ok" data-count>OK</button>
+    <button onclick="this.closest('dialog').close()">Close</button></dialog>
+</section>
+
+<div class="overlay" id="z-overlay">z-index 99999 banner <button id="z-btn" data-count>Dismiss</button></div>
+
+<div class="tall"><p style="padding:12px">Scroll space</p></div>
+
+<section id="s-far">
+  <h2>6. Far down the page</h2>
+  <a id="far-link" href="#s-far" data-count>Open the far link</a>
+</section>
+<div style="height:80px"></div>
+
+<div class="bottom-bar">Bottom bar <button id="bottom-btn" data-count>Send</button></div>
+
+<script>
+  let clicks = 0;
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-count]')) {
+      clicks++;
+      document.getElementById('clicks').textContent = String(clicks);
+    }
+  });
+  document.getElementById('open-dialog').addEventListener('click', () => document.getElementById('dlg').showModal());
+  const host = document.getElementById('rerender-host');
+  let n = 0;
+  function render() {
+    n++;
+    host.innerHTML = `<button class="volatile" data-count>Volatile button</button> <small>render ${n}</small>`;
+  }
+  render();
+  setInterval(render, 1000);
+</script>
+</body>
+</html>
