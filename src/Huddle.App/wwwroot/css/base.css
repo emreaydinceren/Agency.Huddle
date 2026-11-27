@@ -935,8 +935,10 @@ a.team-ref,
     color: var(--hu-text-subtle);
 }
 
-:root:has([data-hu-surface="paper"]) .mud-input.mud-input-outlined > input.mud-input-root-outlined.mud-input-root-margin-dense,
-:root:has([data-hu-surface="paper"]) .mud-input.mud-input-outlined > div.mud-input-slot.mud-input-root-outlined.mud-input-root-margin-dense {
+/* Not in the 28px compact box: 8px above and below would leave 12px for the line, and a select's text and avatar would sit
+   low. :where keeps the rule's specificity as it was. */
+:root:has([data-hu-surface="paper"]) .mud-input.mud-input-outlined > input.mud-input-root-outlined.mud-input-root-margin-dense:not(:where(.toolbar-compact *)),
+:root:has([data-hu-surface="paper"]) .mud-input.mud-input-outlined > div.mud-input-slot.mud-input-root-outlined.mud-input-root-margin-dense:not(:where(.toolbar-compact *)) {
     padding-top: 8px;
     padding-bottom: 8px;
 }

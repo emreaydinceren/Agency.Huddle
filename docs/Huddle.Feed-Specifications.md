@@ -608,7 +608,7 @@ A new source type must be added to exactly one of the five type segments in the 
 items the store still holds (the retention window, §6.11) under the current Agent and Team
 filters, and are re-read on `FeedEvents.ItemsAdded` and on a resolve.
 
-**Team select** is a `MudSelect<string?>` (Dense, Outlined, at its natural width, about 160px):
+**Team select** is a `MudSelect<string?>` (Dense, Outlined, at its natural width, from 160px to 280px):
 "All teams" first, then each Team Name in `TeamCatalog` order, each with the
 `Icons.Material.Outlined.Groups` icon (Teams have no colour of their own, so the wireframe's colour
 tile becomes the Teams icon). Choosing one navigates to `?team=<Team>`; "All teams" removes it.

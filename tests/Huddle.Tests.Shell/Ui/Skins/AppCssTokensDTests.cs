@@ -95,6 +95,26 @@ public sealed class AppCssTokensDTests
         Assert.DoesNotMatch(@"--hu-(chip|control)-set-", css + feedPage);
     }
 
+    /// <summary>
+    /// Nordic paints every outlined field by a rule more specific than the Feed's, so the set Team select points the field
+    /// background at the Selected tint; the text slot stays unpainted, or the tint stops short of the arrow. The select grows
+    /// from 160px with the chosen Team's name rather than cutting it.
+    /// </summary>
+    [Fact]
+    public void FeedTeamSelect_TintsTheWholeField_AndGrowsWithTheName()
+    {
+        string feedPage = CssText.Read(CssSource.RepoPath("src", "Huddle.App", "Components", "Pages", "FeedPage.razor.css"));
+
+        string set = CssText.RuleBody(feedPage, "::deep .feed-team-select-set");
+        Assert.Contains("--hu-field-background: var(--hu-selected-background);", set, StringComparison.Ordinal); // contains-ok: one rule of the stylesheet source
+        Assert.DoesNotContain("background", CssText.RuleBody(feedPage, "::deep .feed-team-select-set .mud-input-slot"), StringComparison.Ordinal); // contains-ok: one rule of the stylesheet source
+
+        string select = CssText.RuleBody(feedPage, "::deep .feed-team-select");
+        Assert.Contains("width: auto;", select, StringComparison.Ordinal); // contains-ok: one rule of the stylesheet source
+        Assert.Contains("min-width: 160px;", select, StringComparison.Ordinal); // contains-ok: one rule of the stylesheet source
+        Assert.Contains("max-width: 280px;", select, StringComparison.Ordinal); // contains-ok: one rule of the stylesheet source
+    }
+
     /// <summary>The accent used as text reads <c>--hu-accent-ink</c>.</summary>
     [Theory]
     [InlineData(".build-team-section-number")]
