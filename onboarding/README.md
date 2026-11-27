@@ -14,8 +14,8 @@ On Windows that is %LOCALAPPDATA%\Programs\Agency.Huddle\app\onboarding\START.md
 ~/Library/Application Support/Agency.Huddle/install/app/onboarding/START.md.
 ```
 
-Any assistant works. We recommend Claude Sonnet at medium effort: quick and careful. It takes about
-half an hour with the full look around, less if you skip some.
+Any assistant works. We recommend Claude Sonnet at medium effort: quick and careful. You can skip any
+step, and the look around at the end is yours to take or leave.
 
 ## What's here
 
