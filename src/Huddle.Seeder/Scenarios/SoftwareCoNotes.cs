@@ -14,6 +14,9 @@ internal static class SoftwareCoNotes
     [
         // ---- Platform ----
         new("Teams/Platform/Release-Calendar.md", """
+            ---
+            feed: true
+            ---
             # Release calendar
 
             Releases go out on Tuesdays and Thursdays before 15:00 UTC. Nothing ships on a Friday, see
@@ -28,6 +31,9 @@ internal static class SoftwareCoNotes
             A train that misses its slot waits for the next one; it is never squeezed in late.
             """),
         new("Teams/Platform/API v2/Rate-Limiting.md", """
+            ---
+            feed: true
+            ---
             # Rate limiting
 
             Every API key gets a token bucket: 100 requests a second, refilled continuously, with a burst

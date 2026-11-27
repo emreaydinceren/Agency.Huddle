@@ -57,5 +57,18 @@ internal static class SoftwareCoFeed
         new(FeedSourceType.TaskCreated, "Marcus", FeedActorKind.Agent, "PLAT-0005", 300),
         new(FeedSourceType.TaskCreated, "Marcus", FeedActorKind.Agent, "PLAT-0002", 310),
         new(FeedSourceType.RequestAwaitsYou, "Dana", FeedActorKind.Agent, "PLAT-0018", 340, Notify: true, ResolvedMinutesAgo: 330, Extra: "Support"),
+
+        // Worth knowing: changes to the three followed Tasks and two followed notes. All are older than the newest eight, so the seen mark leaves the unseen eight as they were.
+        new(FeedSourceType.TaskChanged, "Grace", FeedActorKind.Agent, "PLAT-0004", 41, Detail: "priority: Medium → High"),
+        new(FeedSourceType.TaskCommented, "Marcus", FeedActorKind.Agent, "PLAT-0004", 58, Detail: "Added a test for the ten-minute grace period on a rotated key."),
+        new(FeedSourceType.NoteChanged, "Marcus", FeedActorKind.Agent, "Platform/API v2/Rate-Limiting.md", 66, Detail: "Documented the burst size and the key rotation window", Extra: "edited", Sources:
+            [
+                new("Token bucket algorithm", "https://example.com/docs/token-bucket"),
+                new("Engineering handbook", "/library?root=teams&path=Platform%2FEngineering-Handbook.md"),
+            ]),
+        new(FeedSourceType.TaskChanged, "Sofia", FeedActorKind.Agent, "GROW-0002", 105, Detail: "tags: +onboarding"),
+        new(FeedSourceType.TaskCommented, "Owen", FeedActorKind.Agent, "GROW-0002", 130, Detail: "Can the progress bar start filled by one step, so nobody sees an empty bar?"),
+        new(FeedSourceType.TaskChanged, "Grace", FeedActorKind.Agent, "PLAT-0013", 175, Detail: "description edited"),
+        new(FeedSourceType.NoteChanged, "Grace", FeedActorKind.Agent, "Platform/Release-Calendar.md", 230, Detail: "Moved the .NET 10 upgrade to the train in two weeks", Extra: "edited"),
     ];
 }

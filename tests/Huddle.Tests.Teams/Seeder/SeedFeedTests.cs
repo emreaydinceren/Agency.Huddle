@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Data;
+using Agency.Huddle.App.DocHistory;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Tasks.Views;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.Seeder.Model;
 
 namespace Agency.Huddle.Tests.Seeder;
@@ -30,6 +32,176 @@ public sealed class SeedFeedTests
         Assert.Contains(all, static item => item.Actor.Kind == FeedActorKind.Helper);
         Assert.Equal(5, all.Count(static item => item.SourceType == FeedSourceType.TaskCreated && item.Actor.Name == "Owen"));
     }
+
+    /// <summary>A Team's Feed is not empty: it reads the Team's own key and each of its Projects' keys, and every item it returns carries one of them.</summary>
+    [Fact]
+    public async Task TeamFeed_OfPlatform_HoldsItsOwnAndItsProjectsItems()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        FeedScopes scopes = new(new ScopeIdStore(seed.Options()));
+        FeedStore store = new(seed.Options());
+        IReadOnlyList<string> keys = scopes.ForTeam("Platform");
+
+        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, Scopes: keys));
+
+        Assert.NotEmpty(items);
+        Assert.All(items, item => Assert.Contains(item.Scope, keys));
+        Assert.Contains(ExpectedKey(scopes, "Platform", null), items.Select(static item => item.Scope));
+        Assert.Contains(ExpectedKey(scopes, "Platform", "API v2"), items.Select(static item => item.Scope));
+    }
+
+    /// <summary>A Project's Feed is not empty, and holds only items stored under that Project's key.</summary>
+    [Fact]
+    public async Task ProjectFeed_OfGrowthOnboarding_IsNotEmptyAndHoldsOnlyItsKey()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        FeedScopes scopes = new(new ScopeIdStore(seed.Options()));
+        FeedStore store = new(seed.Options());
+        string key = ExpectedKey(scopes, "Growth", "Onboarding Revamp");
+
+        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, Scopes: scopes.ForProject("Growth", "Onboarding Revamp")));
+
+        Assert.NotEmpty(items);
+        Assert.All(items, item => Assert.Equal(key, item.Scope));
+    }
+
+    /// <summary>Worth knowing holds exactly the seven seeded items: three task-changed, two task-commented and two note-changed.</summary>
+    [Fact]
+    public async Task WorthKnowing_HoldsTheSeededFollowedItems()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        FeedStore store = new(seed.Options());
+
+        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, FeedCategory.WorthKnowing));
+
+        Assert.Equal(7, items.Count);
+        Assert.All(items, static item => Assert.Equal(FeedActorKind.Agent, item.Actor.Kind));
+        Assert.Equal(3, items.Count(static item => item.SourceType == FeedSourceType.TaskChanged));
+        Assert.Equal(2, items.Count(static item => item.SourceType == FeedSourceType.TaskCommented));
+        Assert.Equal(2, items.Count(static item => item.SourceType == FeedSourceType.NoteChanged));
+    }
+
+    /// <summary>The Tasks the Worth knowing items are about are followed in their Task files, and the notes they are about say <c>feed: true</c>.</summary>
+    [Fact]
+    public async Task FollowedTasksAndNotes_AreMarkedInTheirFiles()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        var options = seed.Options();
+        using PersonaStore personas = new(new AgentPaths(options), new PersonaModelStore(options), new PersonaEffortStore(options), new PersonaWorkModeStore(options), NullLogger<PersonaStore>.Instance);
+        using TaskStore tasks = new(options, personas, TimeProvider.System, NullLogger<TaskStore>.Instance);
+        FeedStore store = new(options);
+
+        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, FeedCategory.WorthKnowing));
+
+        Assert.Equal(["GROW-0002", "PLAT-0004", "PLAT-0013"], tasks.All.Where(static task => task.Feed).Select(static task => task.Id.ToString()).Order(StringComparer.Ordinal));
+        foreach (FeedItem item in items.Where(static item => item.SourceType != FeedSourceType.NoteChanged))
+        {
+            Assert.True(TaskId.TryParse(item.TargetKey, out TaskId id));
+            Assert.True(tasks.Get(id)?.Feed);
+        }
+
+        foreach (FeedItem item in items.Where(static item => item.SourceType == FeedSourceType.NoteChanged))
+        {
+            Assert.Equal(["---", "feed: true", "---"], File.ReadLines(item.TargetKey).Take(3));
+        }
+    }
+
+    /// <summary>At least one note-changed item carries sources: a web address on example.com and a Library page.</summary>
+    [Fact]
+    public async Task NoteChanged_CarriesSources()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        FeedStore store = new(seed.Options());
+
+        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, FeedCategory.WorthKnowing));
+
+        DocHistorySource[] sources = [.. items.Select(static item => item.Payload).OfType<NoteChangedPayload>().SelectMany(static payload => payload.Sources)];
+        Assert.Equal(
+            ["https://example.com/docs/token-bucket", "/library?root=teams&path=Platform%2FEngineering-Handbook.md"],
+            sources.Select(static source => source.Url));
+    }
+
+    /// <summary>Every stored item is under the exact key its Team or Project gives: a Task's Project else its Team, a Room's Project else its Team else global, a document's Team folder or Project subfolder, anything else global.</summary>
+    [Fact]
+    public async Task EveryItem_IsStoredUnderTheKeyOfWhatItBelongsTo()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        SeedPlan plan = seed.Summary.Plan;
+        FeedScopes scopes = new(new ScopeIdStore(seed.Options()));
+        IReadOnlyList<FeedItem> all = new FeedStore(seed.Options()).Page(new FeedQuery(null, 1000, null, null));
+
+        foreach (FeedItem item in all)
+        {
+            (string? team, string? project) = Belongs(plan, item);
+            string expected = team is null ? NeedsYouCaps.GlobalKey : ExpectedKey(scopes, team, project);
+            Assert.Equal(expected, item.Scope);
+        }
+
+        Assert.Contains(ExpectedKey(scopes, "Platform", "API v2"), all.Select(static item => item.Scope));
+        Assert.Contains(ExpectedKey(scopes, "Platform", null), all.Select(static item => item.Scope));
+        Assert.Contains(all, static item => item.Scope == NeedsYouCaps.GlobalKey);
+    }
+
+    /// <summary>A Team's own Feed view is marked seen under its scope key, so it shows an unseen bar that differs from the global one.</summary>
+    [Fact]
+    public async Task TeamView_HasItsOwnSeenMark()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        FeedScopes scopes = new(new ScopeIdStore(seed.Options()));
+        FeedStore store = new(seed.Options());
+        string key = ExpectedKey(scopes, "Platform", null);
+
+        long teamMark = store.TabSeenUpTo(key);
+
+        long[] ids = [.. store.Page(new FeedQuery(null, 1000, null, null, Scopes: scopes.ForTeam("Platform"))).Select(static item => item.Id).Order()];
+        Assert.Equal(ids[^3], teamMark);
+        Assert.Equal(2, ids.Count(id => id > teamMark));
+        Assert.NotEqual(store.TabSeenUpTo(null), teamMark);
+    }
+
+    private static string ExpectedKey(FeedScopes scopes, string team, string? project) =>
+        (project is null ? scopes.TeamKeyOf(team) : scopes.ProjectKeyOf(team, project))
+        ?? throw new InvalidOperationException($"No scope id was minted for {team}/{project}.");
+
+    private static (string? Team, string? Project) Belongs(SeedPlan plan, FeedItem item)
+    {
+        switch (item.Payload)
+        {
+            case DocumentChangedPayload document:
+                return Document(document.RelativePath);
+            case NoteChangedPayload note:
+                return Document(note.RelativePath);
+            case RoomCreatedPayload created:
+                return RoomOf(plan, created.RoomName, created.Team);
+            case RoomJoinedPayload joined:
+                return RoomOf(plan, joined.RoomName, joined.Team);
+            case RoomArchivedPayload archived:
+                return RoomOf(plan, archived.RoomName, archived.Team);
+            case RoomWaitPayload wait:
+                return RoomOf(plan, wait.RoomName ?? string.Empty, wait.Team);
+            case HelperPausedPayload or HelperFailingPayload:
+                return (null, null);
+            default:
+                SeedTask task = plan.Tasks.Single(t => string.Equals(t.Id, item.TargetKey, StringComparison.Ordinal));
+                return (task.Location.Team, task.Location.Project);
+        }
+    }
+
+    private static (string? Team, string? Project) RoomOf(SeedPlan plan, string name, string? team)
+    {
+        SeedRoom room = plan.Rooms.First(r => string.Equals(r.Name, name, StringComparison.Ordinal) && string.Equals(r.Team, team, StringComparison.Ordinal));
+        return (room.Team, room.Project);
+    }
+
+    /// <summary>The pinned owner of each seeded document: a file in the Platform folder belongs to the Team, one in <c>API v2</c> to that Project.</summary>
+    private static (string? Team, string? Project) Document(string relativePath) => relativePath switch
+    {
+        "Platform/API v2/Pagination.md" or "Platform/API v2/Rate-Limiting.md" => ("Platform", "API v2"),
+        "Platform/Engineering-Handbook.md" or "Platform/Release-Calendar.md" => ("Platform", null),
+        "Home and Family/Home Maintenance/Maintenance-Calendar.md" => ("Home and Family", "Home Maintenance"),
+        "Storefront/Checkout/Checkout-Design.md" => ("Storefront", "Checkout"),
+        _ => throw new InvalidOperationException($"No pinned owner for {relativePath}."),
+    };
 
     /// <summary>SEED-INV-13: The Helper's stored state says it is at its cap and failing, so its Feed items still hold when Huddle starts.</summary>
     [Fact]

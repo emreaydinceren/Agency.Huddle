@@ -3,6 +3,7 @@ using Agency.Huddle.App;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.Seeder.Model;
 using Agency.Huddle.Seeder.Scenarios;
 using Microsoft.Data.Sqlite;
@@ -60,9 +61,10 @@ internal static class FeedSeeder
     {
         // Chronological, so a Notification resolved before a newer one of the same type and target was posted resolves only the older.
         List<(DateTimeOffset At, FeedCommand Command)> commands = [];
+        FeedScopes scopes = new(new ScopeIdStore(options));
         foreach (SeedFeedItem item in plan.Feed)
         {
-            FeedMessage message = Message(plan, item, dataDir, ids);
+            FeedMessage message = Message(plan, item, dataDir, ids, scopes);
             commands.Add((seedTime.AddMinutes(-item.MinutesAgo), new PostCommand(message, seedTime.AddMinutes(-item.MinutesAgo))));
             if (item.ResolvedMinutesAgo is { } resolved)
             {
@@ -80,9 +82,66 @@ internal static class FeedSeeder
         {
             _ = store.Apply([new MarkTabSeenCommand(added[^9].Id, seedTime)]);
         }
+
+        MarkFirstTeamViewSeen(plan, scopes, store, added, seedTime);
     }
 
-    private static FeedMessage Message(SeedPlan plan, SeedFeedItem item, string dataDir, DatabaseResult ids)
+    /// <summary>
+    /// Marks the first Team's own Feed view seen up to its third-newest item, so that view shows an unseen bar of two items that differs from
+    /// the global one. A Team with fewer than three items in its view is skipped.
+    /// </summary>
+    private static void MarkFirstTeamViewSeen(SeedPlan plan, FeedScopes scopes, FeedStore store, IReadOnlyList<FeedItem> added, DateTimeOffset seedTime)
+    {
+        foreach (SeedTeam team in plan.Teams)
+        {
+            IReadOnlyList<string> keys = scopes.ForTeam(team.Name);
+            FeedItem[] inView = [.. added.Where(item => keys.Contains(item.Scope, StringComparer.Ordinal))];
+            if (inView.Length >= 3 && scopes.TeamKeyOf(team.Name) is { } teamKey)
+            {
+                _ = store.Apply([new MarkTabSeenCommand(inView[^3].Id, seedTime, teamKey)]);
+                return;
+            }
+        }
+    }
+
+    /// <summary>The Team and Project a seeded item belongs to, as its real producer would scope it; both <see langword="null"/> for a global one.</summary>
+    private static (string? Team, string? Project) Belongs(SeedPlan plan, string dataDir, SeedFeedItem item)
+    {
+        switch (item.Type)
+        {
+            case FeedSourceType.DocumentChanged or FeedSourceType.NoteChanged:
+                return DocumentBelongs(plan, dataDir, item.Target);
+            case FeedSourceType.HelperPaused or FeedSourceType.HelperFailing:
+                return (null, null);
+            case FeedSourceType.RoomMention or FeedSourceType.RoomQuestion or FeedSourceType.RoomForm or FeedSourceType.RoomBudget or FeedSourceType.RoomJob
+                or FeedSourceType.RoomCreated or FeedSourceType.RoomJoined or FeedSourceType.RoomArchived:
+                SeedRoom room = plan.Rooms.First(r => string.Equals(r.Key, item.Target, StringComparison.Ordinal));
+                return (room.Team, room.Project);
+            default:
+                SeedTask task = plan.Tasks.First(t => string.Equals(t.Id, item.Target, StringComparison.Ordinal));
+                return (task.Location.Team, task.Location.Project);
+        }
+    }
+
+    /// <summary>The document rule of <c>DocHistoryStore</c>: a file below a Team's folder belongs to its Project when it sits in one of the Team's Project folders, else to the Team; a file at the top of <c>Teams/</c> is global.</summary>
+    private static (string? Team, string? Project) DocumentBelongs(SeedPlan plan, string dataDir, string relativePath)
+    {
+        string teamsRoot = TeamFolderPath.ResolveRoot(new TeamOptions { DataDir = dataDir });
+        string fullPath = Path.GetFullPath(Path.Combine(teamsRoot, relativePath));
+        if (TeamFolderPath.SegmentsBelowRoot(fullPath, teamsRoot).Length < 2
+            || TeamFolderPath.Locate(fullPath, teamsRoot, (team, project) => ProjectExists(plan, team, project)) is not { } located
+            || !plan.Teams.Any(team => string.Equals(team.Name, located.Team, StringComparison.OrdinalIgnoreCase)))
+        {
+            return (null, null);
+        }
+
+        return (located.Team, located.Project);
+    }
+
+    private static bool ProjectExists(SeedPlan plan, string team, string project) =>
+        plan.Teams.Any(t => string.Equals(t.Name, team, StringComparison.OrdinalIgnoreCase) && t.Projects.Contains(project, StringComparer.OrdinalIgnoreCase));
+
+    private static FeedMessage Message(SeedPlan plan, SeedFeedItem item, string dataDir, DatabaseResult ids, FeedScopes scopes)
     {
         FeedActor actor = new(item.ActorKind, item.Actor);
         (string target, FeedPayload payload) = item.Type switch
@@ -96,7 +155,8 @@ internal static class FeedSeeder
             _ => TaskPayload(plan, item),
         };
 
-        return new FeedMessage(item.Type, target, actor, item.Notify, payload);
+        (string? team, string? project) = Belongs(plan, dataDir, item);
+        return new FeedMessage(item.Type, target, actor, item.Notify, payload, scopes.KeyOf(team, project));
     }
 
     private static string HelperTarget(SeedFeedItem item) => HelperFeed.TargetOf(new HelperId(item.Target));
@@ -110,7 +170,7 @@ internal static class FeedSeeder
     private static (string Target, FeedPayload Payload) Note(SeedFeedItem item, string dataDir)
     {
         string path = Path.GetFullPath(Path.Combine(dataDir, "Teams", item.Target));
-        return (path, new NoteChangedPayload(path, "Teams", item.Target, item.Extra ?? "edited", item.Detail ?? string.Empty, []));
+        return (path, new NoteChangedPayload(path, "Teams", item.Target, item.Extra ?? "edited", item.Detail ?? string.Empty, item.Sources ?? []));
     }
 
     private static (string Target, FeedPayload Payload) Room(SeedPlan plan, SeedFeedItem item, DatabaseResult ids)

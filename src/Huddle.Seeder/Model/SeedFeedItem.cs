@@ -1,3 +1,4 @@
+using Agency.Huddle.App.DocHistory;
 using Agency.Huddle.App.Feed;
 
 namespace Agency.Huddle.Seeder.Model;
@@ -12,6 +13,7 @@ namespace Agency.Huddle.Seeder.Model;
 /// <param name="ResolvedMinutesAgo">When a Notification was resolved, or <see langword="null"/> while it waits.</param>
 /// <param name="Detail">The type's one free field: a Helper's reason or last error, a document's summary, a gate's message, an Action.</param>
 /// <param name="Extra">The type's second field: a document's kind, a Request's kind, a gate's id, a Task's previous assignee.</param>
+/// <param name="Sources">The sources a note-changed item cites, or <see langword="null"/> for none.</param>
 internal sealed record SeedFeedItem(
     FeedSourceType Type,
     string Actor,
@@ -21,4 +23,5 @@ internal sealed record SeedFeedItem(
     bool Notify = false,
     int? ResolvedMinutesAgo = null,
     string? Detail = null,
-    string? Extra = null);
+    string? Extra = null,
+    IReadOnlyList<DocHistorySource>? Sources = null);
