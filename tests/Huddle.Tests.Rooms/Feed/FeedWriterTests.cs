@@ -88,6 +88,22 @@ public sealed class FeedWriterTests
         Assert.Equal(12, harness.Store.TabSeenUpTo());
     }
 
+    /// <summary>A scoped mark queued through the queue is written under that scope and leaves the global mark alone.</summary>
+    [Fact]
+    public async Task MarkTabSeen_ScopeThroughTheWriter_WritesThatScopeOnly()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using FeedHarness harness = new();
+        harness.Queue.MarkTabSeen(12, "team:alpha");
+
+        await harness.Writer.StartAsync(ct);
+        await harness.DrainAsync(ct);
+        await harness.Writer.StopAsync(ct);
+
+        Assert.Equal(12, harness.Store.TabSeenUpTo("team:alpha"));
+        Assert.Equal(0, harness.Store.TabSeenUpTo());
+    }
+
     /// <summary>ItemsAdded is raised only after the commit, so a subscriber reading the store already sees the rows; ItemsChanged follows a touching update.</summary>
     [Fact]
     public async Task Events_AreRaisedAfterCommit()

@@ -1,4 +1,5 @@
 using Agency.Huddle.App.Feed;
+using Microsoft.Data.Sqlite;
 
 namespace Agency.Huddle.Tests.Feed;
 
@@ -217,6 +218,94 @@ public sealed class FeedStoreTests
 
         Assert.Equal(9, afterLower);
         Assert.Equal(12, store.TabSeenUpTo());
+    }
+
+    /// <summary>A Team's seen mark is written under its own scope key, so the global Feed's mark stays where it was.</summary>
+    [Fact]
+    public void MarkTabSeen_TeamScope_LeavesGlobalMarkAlone()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+        _ = store.Apply([new MarkTabSeenCommand(5, T0)]);
+
+        _ = store.Apply([new MarkTabSeenCommand(9, T0, "team:alpha")]);
+
+        Assert.Equal(5, store.TabSeenUpTo());
+        Assert.Equal(9, store.TabSeenUpTo("team:alpha"));
+        Assert.Equal(0, store.TabSeenUpTo("team:beta"));
+    }
+
+    /// <summary>With no scope, or the global scope, the mark is the one the global Feed has always kept.</summary>
+    [Fact]
+    public void TabSeenUpTo_NoScope_ReadsExistingMark()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+        _ = store.Apply([new MarkTabSeenCommand(7, T0)]);
+
+        Assert.Equal(7, store.TabSeenUpTo());
+        Assert.Equal(7, store.TabSeenUpTo("global"));
+    }
+
+    /// <summary>A Team's seen mark only ever moves forward, the same as the global one.</summary>
+    [Fact]
+    public void MarkTabSeen_Scope_NeverMovesBack()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+
+        _ = store.Apply([new MarkTabSeenCommand(9, T0, "team:alpha")]);
+        _ = store.Apply([new MarkTabSeenCommand(4, T0, "team:alpha")]);
+        long afterLower = store.TabSeenUpTo("team:alpha");
+        _ = store.Apply([new MarkTabSeenCommand(12, T0, "team:alpha")]);
+
+        Assert.Equal(9, afterLower);
+        Assert.Equal(12, store.TabSeenUpTo("team:alpha"));
+    }
+
+    /// <summary>A row already stored under the literal global key (as before scopes existed) is what the global Feed reads.</summary>
+    [Fact]
+    public void TabSeenUpTo_ExistingLiteralGlobalRow_IsReadAsTheGlobalMark()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+        WriteStateRow(dir.Path, "tab_seen_up_to", "6");
+
+        Assert.Equal(6, store.TabSeenUpTo());
+    }
+
+    /// <summary>A scoped mark is stored under the literal key the scope name builds: tab_seen_up_to: followed by the scope key.</summary>
+    [Fact]
+    public void MarkTabSeen_TeamScope_WritesTheLiteralScopedKey()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+
+        _ = store.Apply([new MarkTabSeenCommand(5, T0, "team:t1")]);
+
+        Assert.Equal("5", ReadStateRow(dir.Path, "tab_seen_up_to:team:t1"));
+        Assert.Null(ReadStateRow(dir.Path, "tab_seen_up_to"));
+    }
+
+    private static void WriteStateRow(string dataDir, string key, string value)
+    {
+        using SqliteConnection connection = new($"Data Source={Path.Combine(dataDir, "team.db")}");
+        connection.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO feed_state(key, value) VALUES($key, $value);";
+        _ = command.Parameters.AddWithValue("$key", key);
+        _ = command.Parameters.AddWithValue("$value", value);
+        _ = command.ExecuteNonQuery();
+    }
+
+    private static string? ReadStateRow(string dataDir, string key)
+    {
+        using SqliteConnection connection = new($"Data Source={Path.Combine(dataDir, "team.db")}");
+        connection.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT value FROM feed_state WHERE key = $key;";
+        _ = command.Parameters.AddWithValue("$key", key);
+        return command.ExecuteScalar() as string;
     }
 
     /// <summary>Every Category count equals the length of that Category's unpaged list, with and without filters, and an unknown row counts only in All.</summary>

@@ -144,14 +144,15 @@ internal sealed class FeedStore
         return ReadItems(command);
     }
 
-    /// <summary>The Feed Tab's seen mark (<c>feed_state</c>), or 0 before the first view.</summary>
-    /// <returns>The highest Feed item id the Tab has shown.</returns>
-    public long TabSeenUpTo()
+    /// <summary>The seen mark of one Feed view (<c>feed_state</c>), or 0 before the first view.</summary>
+    /// <param name="scope">The view's scope key, or <see langword="null"/> for the global Feed.</param>
+    /// <returns>The highest Feed item id that view has shown.</returns>
+    public long TabSeenUpTo(string? scope = null)
     {
         using SqliteConnection connection = SqliteTable.Connect(this.connectionString);
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "SELECT value FROM feed_state WHERE key = $key;";
-        _ = command.Parameters.AddWithValue("$key", TabSeenKey);
+        _ = command.Parameters.AddWithValue("$key", TabTableKey(scope));
         return command.ExecuteScalar() is string text && long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ? id : 0;
     }
 
@@ -299,12 +300,18 @@ internal sealed class FeedStore
             ON CONFLICT(key) DO UPDATE SET value = excluded.value
             WHERE CAST(excluded.value AS INTEGER) > CAST(feed_state.value AS INTEGER);
             """,
-            ("$key", TabSeenKey),
+            ("$key", TabTableKey(tab.Scope)),
             ("$value", Text(tab.UpToId)));
 
         // The Tab's own mark is not a change to any item, so it raises no ItemsChanged.
         return 0;
     }
+
+    /// <summary>The <c>feed_state</c> key of a view's seen mark: the old global key for no scope or <c>global</c>, otherwise the key with the scope appended.</summary>
+    /// <param name="scope">The view's scope key, or <see langword="null"/> for the global Feed.</param>
+    /// <returns>The key the mark is stored under.</returns>
+    private static string TabTableKey(string? scope) =>
+        scope is null || string.Equals(scope, NeedsYouCaps.GlobalKey, StringComparison.OrdinalIgnoreCase) ? TabSeenKey : TabSeenKey + ":" + scope;
 
     private static int Run(SqliteConnection connection, SqliteTransaction transaction, string sql, params (string Name, object Value)[] parameters)
     {
