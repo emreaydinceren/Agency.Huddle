@@ -62,6 +62,22 @@ public sealed class FeedCardTests
         Assert.Empty(seen.FindAll(".feed-card-age-unseen"));
     }
 
+    /// <summary>A followed Task's change and comment cards show their summary line.</summary>
+    [Fact]
+    public async Task Card_FollowedTaskItems_ShowTheirSummaryLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem changed = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "due → Mon Nov 23"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+        FeedItem commented = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now, id: 2) with { TargetKey = "GRO-1" };
+
+        string changedText = Words(Render(ctx, changed).Find(".feed-card-summary").TextContent);
+        string commentedText = Words(Render(ctx, commented).Find(".feed-card-summary").TextContent);
+
+        Assert.Equal("Nova GRO-1 Pay the invoice: due → Mon Nov 23", changedText);
+        Assert.Equal("Nova commented on GRO-1 Pay the invoice: Invoice of Nov 20", commentedText);
+    }
+
     /// <summary>Each kind of item wears its own badge on the avatar.</summary>
     [Theory]
     [InlineData(FeedSourceType.TaskNeedsYou, "check")]
@@ -80,6 +96,8 @@ public sealed class FeedCardTests
     [InlineData(FeedSourceType.RequestAwaitsYou, "request")]
     [InlineData(FeedSourceType.HelperPaused, "gauge")]
     [InlineData(FeedSourceType.HelperFailing, "alert")]
+    [InlineData(FeedSourceType.TaskChanged, "task")]
+    [InlineData(FeedSourceType.TaskCommented, "comment")]
     public async Task Card_KindBadge_NamesTheKind(FeedSourceType type, string badge)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
@@ -105,6 +123,8 @@ public sealed class FeedCardTests
         FeedSourceType.DocumentChanged => new DocumentChangedPayload("C:/none/plan.md", "Notes", "plan.md", "edited", "Tightened"),
         FeedSourceType.HelperPaused => new HelperPausedPayload("NeedsHuman", "Needs Human", 50, 0),
         FeedSourceType.HelperFailing => new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"),
+        FeedSourceType.TaskChanged => new TaskChangedPayload("GRO-1", "T", "Growth", "due → Mon Nov 23"),
+        FeedSourceType.TaskCommented => new TaskCommentedPayload("GRO-1", "T", "Growth", "Invoice of Nov 20"),
         _ => new RoomWaitPayload("room-1", "Backend", "Growth"),
     };
 

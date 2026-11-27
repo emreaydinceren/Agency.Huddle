@@ -67,6 +67,8 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.MemoryTidied, "memory-tidied"),
             (FeedSourceType.JobGaveUp, "job-gave-up"),
             (FeedSourceType.JobFollowUpSet, "job-follow-up-set"),
+            (FeedSourceType.TaskChanged, "task-changed"),
+            (FeedSourceType.TaskCommented, "task-commented"),
         ];
 
         Assert.Equal(AllTypes.Length, expected.Length);
@@ -109,6 +111,20 @@ public sealed class FeedPayloadsTests
             Assert.NotNull(read.Payload);
             Assert.Equal(json, FeedPayloads.Serialize(FeedActorKind.OutsideHuddle, read.Payload));
         }
+    }
+
+    /// <summary>The two followed-Task payloads keep every field through the envelope, and a row with no Team still reads.</summary>
+    [Fact]
+    public void Envelope_FollowedTaskPayloads_RoundTripEveryField()
+    {
+        TaskChangedPayload changed = new("GRO-41", "Pay the invoice", "School", "due → Mon Nov 23");
+        TaskCommentedPayload commented = new("GRO-41", "Pay the invoice", null, "Invoice of Nov 20");
+
+        FeedEnvelope readChanged = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, changed), FeedSourceType.TaskChanged);
+        FeedEnvelope readCommented = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, commented), FeedSourceType.TaskCommented);
+
+        Assert.Equal(changed, readChanged.Payload);
+        Assert.Equal(commented, readCommented.Payload);
     }
 
     /// <summary>The AGENTS.md skip payload keeps its Helper id, name, path and reason through the envelope.</summary>
@@ -276,6 +292,8 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.MemoryTidied, FeedCategory.Helpers),
             (FeedSourceType.JobGaveUp, FeedCategory.Rooms),
             (FeedSourceType.JobFollowUpSet, FeedCategory.Rooms),
+            (FeedSourceType.TaskChanged, FeedCategory.WorthKnowing),
+            (FeedSourceType.TaskCommented, FeedCategory.WorthKnowing),
         ];
 
         Assert.All(expected, row => Assert.Equal(row.Category, FeedCategories.Of(row.Type)));

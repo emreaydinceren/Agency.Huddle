@@ -8,6 +8,9 @@ namespace Agency.Huddle.App.Tasks;
 /// <summary>What one Task change means for the Feed (Feed spec §6.5.1). Pure: no I/O, no clock, no queue.</summary>
 internal static class TaskFeedRules
 {
+    /// <summary>The longest a comment's first line runs in a Worth knowing item before it is cut.</summary>
+    private const int CommentLineLimit = 200;
+
     /// <summary>The items to post and the Notifications to resolve for <paramref name="change"/>.</summary>
     /// <param name="change">The change that was just written.</param>
     /// <param name="scope">The scope key every post carries: the Task's Project, or its Team when it has none.</param>
@@ -38,7 +41,7 @@ internal static class TaskFeedRules
         }
 
         AddRelease(change, scope, actor, posts);
-
+        AddFollowed(change, scope, actor, posts);
         bool waits = Waits(after);
         bool waited = before is not null && Waits(before);
         if (after.IsGated && before?.IsGated != true && !byHuman)
@@ -90,6 +93,61 @@ internal static class TaskFeedRules
             string id = change.After.Id.ToString();
             posts.Add(new(FeedSourceType.TaskProceeded, id, actor, false, new TaskProceededPayload(id, change.After.Title, change.After.Location.Team, scopeWord), scope));
         }
+    }
+
+    /// <summary>
+    /// Adds the Worth knowing item for a change to a Task the Human follows. Only an Agent or a Helper posts: Huddle cannot tell an
+    /// outside edit from the Human's own, so neither is told. A save that changes only the <c>feed</c> switch posts nothing.
+    /// </summary>
+    /// <param name="change">The change.</param>
+    /// <param name="scope">The scope key the item carries.</param>
+    /// <param name="actor">Who made the change.</param>
+    /// <param name="posts">Receives the item.</param>
+    private static void AddFollowed(TaskChange change, string scope, FeedActor actor, List<FeedMessage> posts)
+    {
+        TaskItem after = change.After;
+        if (!after.Feed || change.Actor.Kind is not (TaskActorKind.Agent or TaskActorKind.Helper) || change.Actor == TaskActors.Huddle)
+        {
+            return;
+        }
+
+        string id = after.Id.ToString();
+        string team = after.Location.Team;
+        if (change.Kind == TaskChangeKind.Comment)
+        {
+            if (FirstLineOf(change.Comment) is { Length: > 0 } firstLine)
+            {
+                posts.Add(new(FeedSourceType.TaskCommented, id, actor, false, new TaskCommentedPayload(id, after.Title, team, firstLine), scope));
+            }
+        }
+        else if (change.Kind == TaskChangeKind.Edit && change.Before is not null && change.Changes.Any(static field => field.Field != TaskField.Feed))
+        {
+            posts.Add(new(FeedSourceType.TaskChanged, id, actor, false, new TaskChangedPayload(id, after.Title, team, SummaryWithoutFeed(change)), scope));
+        }
+    }
+
+    /// <summary>The timeline line of a change without its "Show in Feed turned on/off" part, which the Feed card has no use for.</summary>
+    /// <param name="change">The change.</param>
+    private static string SummaryWithoutFeed(TaskChange change)
+    {
+        FieldChange? feed = change.Changes.FirstOrDefault(static field => field.Field == TaskField.Feed);
+        if (feed is null)
+        {
+            return change.Entry.Summary;
+        }
+
+        string feedPart = TaskDiff.Summarise([feed]);
+        return string.Join("; ", change.Entry.Summary.Split("; ").Where(part => !string.Equals(part, feedPart, StringComparison.Ordinal)));
+    }
+
+    /// <summary>The first line of a comment, trimmed and cut at <see cref="CommentLineLimit"/> characters with an ellipsis added when it was cut.</summary>
+    /// <param name="comment">The comment text, or <see langword="null"/>.</param>
+    private static string FirstLineOf(string? comment)
+    {
+        string text = (comment ?? string.Empty).Trim();
+        int lineEnd = text.IndexOfAny(['\r', '\n']);
+        string line = lineEnd < 0 ? text : text[..lineEnd].TrimEnd();
+        return line.Length > CommentLineLimit ? line[..CommentLineLimit] + "…" : line;
     }
 
     /// <summary>

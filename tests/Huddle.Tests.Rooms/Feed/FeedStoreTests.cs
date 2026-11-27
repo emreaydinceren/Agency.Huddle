@@ -337,17 +337,18 @@ public sealed class FeedStoreTests
             Assert.Equal(Length(store, FeedCategory.Helpers, agent, team), counts.Helpers);
             Assert.Equal(Length(store, FeedCategory.Devices, agent, team), counts.Devices);
             Assert.Equal(Length(store, FeedCategory.SecondBrain, agent, team), counts.SecondBrain);
+            Assert.Equal(Length(store, FeedCategory.WorthKnowing, agent, team), counts.WorthKnowing);
         }
 
         FeedCounts unfiltered = store.Counts(null, null);
         Assert.Equal(Enum.GetValues<FeedSourceType>().Length + 1, unfiltered.All);
-        Assert.Equal(unfiltered.All - 1, unfiltered.Tasks + unfiltered.Documents + unfiltered.Rooms + unfiltered.Gates + unfiltered.Helpers + unfiltered.Devices + unfiltered.SecondBrain);
+        Assert.Equal(unfiltered.All - 1, unfiltered.Tasks + unfiltered.Documents + unfiltered.Rooms + unfiltered.Gates + unfiltered.Helpers + unfiltered.Devices + unfiltered.SecondBrain + unfiltered.WorthKnowing);
         Assert.True(unfiltered.NeedsYou > 0);
     }
 
-    /// <summary>Worth knowing lists no types yet, so a page of it is empty and not a SQL error from an empty IN list.</summary>
+    /// <summary>A page of Worth knowing leaves out an item of another Category, which still shows in All.</summary>
     [Fact]
-    public void Page_WorthKnowingWithNoTypes_ReturnsEmpty()
+    public void Page_WorthKnowing_ExcludesOtherCategories()
     {
         using TempDataDir dir = new();
         FeedStore store = new(dir.Options());
@@ -357,9 +358,9 @@ public sealed class FeedStoreTests
         Assert.Single(store.Page(new FeedQuery(null, 10, null, null)));
     }
 
-    /// <summary>The Worth knowing count is zero while no source type maps to it, whatever else is stored.</summary>
+    /// <summary>The Worth knowing count leaves out items of other Categories, whatever else is stored.</summary>
     [Fact]
-    public void Counts_WorthKnowing_IsZeroWithNoTypes()
+    public void Counts_WorthKnowing_ExcludesOtherCategories()
     {
         using TempDataDir dir = new();
         FeedStore store = new(dir.Options());

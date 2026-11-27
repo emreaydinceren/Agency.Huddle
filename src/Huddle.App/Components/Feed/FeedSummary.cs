@@ -23,6 +23,8 @@ internal static class FeedSummary
         return item.Payload switch
         {
             TaskCreatedPayload p => new([Text("created "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
+            TaskChangedPayload p => new([TaskChip(p.Id, p.Title), Text(": " + p.Summary)], InTeam(p.Team)),
+            TaskCommentedPayload p => new([Text("commented on "), TaskChip(p.Id, p.Title), Text(": " + p.FirstLine)], InTeam(p.Team)),
             TaskGatePayload p => TaskGate(p),
             TaskProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: "), TaskChip(p.Id, p.Title), Text(" merges into main without an Accept")], InTeam(p.Team)),
             SprintProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: Sprint "), Strong(p.Name), Text(" approved without the Human")], InTeam(p.Team)),
@@ -124,6 +126,8 @@ internal static class FeedSummary
     public static string? TeamOf(FeedPayload? payload) => payload switch
     {
         TaskCreatedPayload p => p.Team,
+        TaskChangedPayload p => p.Team,
+        TaskCommentedPayload p => p.Team,
         TaskGatePayload p => p.Team,
         TaskProceededPayload p => p.Team,
         SprintProceededPayload p => p.Team,
@@ -156,7 +160,8 @@ internal static class FeedSummary
     private static (string One, string Many) NounOf(FeedSourceType? type) => type switch
     {
         FeedSourceType.TaskCreated or FeedSourceType.TaskGateOn or FeedSourceType.TaskNeedsYou
-            or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.GateDecisionDue or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded => ("Task", "Tasks"),
+            or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.GateDecisionDue or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded
+            or FeedSourceType.TaskChanged or FeedSourceType.TaskCommented => ("Task", "Tasks"),
         FeedSourceType.DocumentChanged => ("document", "documents"),
         FeedSourceType.HelperPaused or FeedSourceType.HelperFailing => ("Helper", "Helpers"),
         FeedSourceType.TeamMemoryNotFiled => ("proposal", "proposals"),

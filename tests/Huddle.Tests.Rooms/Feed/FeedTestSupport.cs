@@ -79,6 +79,8 @@ internal static class FeedTestSupport
         FeedSourceType.MemoryTidied => new MemoryTidiedPayload("MemoryTidy", "Memory Tidy", "C:/data/MemoryBackups/2026-11-22/changes.md", 4, 2, 3, false, false),
         FeedSourceType.JobGaveUp => new JobGaveUpPayload("job-1", "Digest", "its Room is gone", "room-1"),
         FeedSourceType.JobFollowUpSet => new JobFollowUpSetPayload("job-1", "Nova", "Check the build", "room-1", "Ops", "Mon 2 Nov 2026 at 08:30"),
+        FeedSourceType.TaskChanged => new TaskChangedPayload("GRO-1", "Title", team, "due → Mon Nov 23"),
+        FeedSourceType.TaskCommented => new TaskCommentedPayload("GRO-1", "Title", team, "Invoice of Nov 20"),
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
     };
 

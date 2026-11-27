@@ -270,6 +270,8 @@ pins the pairing and is unit-tested for every value.
 | `TaskProceeded` | `task-proceeded` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskProceededPayload(Id, Title, Team, Scope)` |
 | `SprintProceeded` | `sprint-proceeded` | `SprintApprover` | No | Sprint id | `SprintProceededPayload(Name, Team, Scope, TaskCount)` |
 | `SpendCapReached` | `spend-cap-reached` | `NeedsYouCaps` | Yes | The scope key | `SpendCapReachedPayload(Scope, Team?, Cap, Message)` |
+| `TaskChanged` | `task-changed` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskChangedPayload(Id, Title, Team?, Summary)` |
+| `TaskCommented` | `task-commented` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskCommentedPayload(Id, Title, Team?, FirstLine)` |
 
 `task-proceeded` and `sprint-proceeded` record a step that went ahead under the level Run inside the Team (a local merge into main, a Sprint
 approved without the Human), so the Human can see what Huddle did on their behalf ([ADR-0088](adr/0088-a-needs-you-level-per-scope-lets-a-teams-local-work-run-without-an-accept.md)).
@@ -602,6 +604,7 @@ Category, and in Needs you only while it is an unresolved Notification:
 | Rooms | `Rooms` | `rooms` | `room-mention`, `room-question`, `room-form`, `room-budget`, `room-created`, `room-joined`, `room-archived` |
 | Gates | `Gates` | `gates` | `task-gate-on`, `task-needs-you`, `gate-decision-due` |
 | Helpers | `Helpers` | `helpers` | `helper-paused`, `helper-failing`, `memory-tidied` |
+| Worth knowing | `WorthKnowing` | `worth-knowing` | `task-changed`, `task-commented` |
 
 A new source type must be added to exactly one of the five type segments in the same change
 (a unit test walks `FeedSourceType` and fails on an unassigned value). The counts cover the
@@ -824,6 +827,8 @@ opens from the expanded card's Open button and from each chip.
 | Source type | Summary (chips in braces) | Status line (Notifications only) |
 | --- | --- | --- |
 | `task-created` | `created {Task}` · `in <Team>` | — |
+| `task-changed` | `{Task}: <summary>` · `in <Team>` | — |
+| `task-commented` | `commented on {Task}: <first line>` · `in <Team>` | — |
 | `task-gate-on` | `turned on Requires your acceptance for {Task}`; with an Action, `set the Action "<action>" on {Task}`; by a Helper, followed by `· <reason>` | by a Helper: `Asked <hh:mm> · you can turn it off on the Task`, or with an Action (which locks the gate on, #452) `Asked <hh:mm> · accept or decline it on the Task`; otherwise — |
 | `task-needs-you` | `stopped to wait for your approval on {Task}` · `in <Team>` | `Asked <hh:mm> · proof <m>/<n> · waiting for you` |
 | `task-assigned-to-you` | `assigned you {Task}` | `Asked <hh:mm> · waiting for you` |

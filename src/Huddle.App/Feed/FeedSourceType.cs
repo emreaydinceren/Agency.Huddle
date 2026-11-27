@@ -116,4 +116,10 @@ public enum FeedSourceType
 
     /// <summary>An Agent set a Follow-up in a Room: an Activity item.</summary>
     JobFollowUpSet,
+
+    /// <summary>An Agent or Helper changed a Task the Human follows: an Activity item under Worth knowing.</summary>
+    TaskChanged,
+
+    /// <summary>An Agent or Helper commented on a Task the Human follows: an Activity item under Worth knowing.</summary>
+    TaskCommented,
 }

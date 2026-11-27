@@ -226,6 +226,30 @@ public sealed partial class NotificationsPanelTests
         Assert.Equal("Worth knowing", ChipLabels(cut)[2]);
     }
 
+    /// <summary>
+    /// With a followed Task's change drawn under Worth knowing and a Notification not yet marked, no seen mark is queued: it could cover a
+    /// Notification never drawn. The drawn item is posted as a Notification on purpose: no producer does that today, and only such an item
+    /// gives a seen mark something to cover, so the guard is what holds it back.
+    /// </summary>
+    [Fact]
+    public async Task WorthKnowing_WithTaskChangedDrawn_AndUnmarkedNotification_QueuesNoMarkSeen()
+    {
+        using FeedPanelHost host = new();
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        await using MudBunitContext ctx = NewContext(host, library);
+        IRenderedComponent<NotificationsPanel> cut = Render(ctx);
+        _ = host.ApplyQueued();
+        _ = host.PostTaskChanged(1, notify: true);
+        _ = host.PostNeedsYou(2);
+
+        await Choose(cut, "Worth knowing");
+        await cut.InvokeAsync(host.Events.RaiseItemsChanged);
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".feed-row")));
+        Assert.Empty(host.ApplyQueued());
+        Assert.Equal(2, host.Store.UnseenCount());
+    }
+
     /// <summary>The last row opens the Feed Tab on the panel's Category.</summary>
     [Fact]
     public async Task SeeAllActivity_NamesThePanelsCategory()

@@ -85,6 +85,17 @@ internal sealed class FeedPanelHost : IDisposable
         return this.Store.Apply([new PostCommand(message, FeedTestData.Now.AddMinutes(-minutesAgo))]).Added.Single();
     }
 
+    /// <summary>Posts an Activity item that belongs under Worth knowing: an Agent changed a followed Task.</summary>
+    /// <param name="minutesAgo">How long before the fixed now it happened.</param>
+    /// <param name="notify">Whether to store it as a Notification, which no producer does; only a test of a guard needs it.</param>
+    /// <returns>The stored item.</returns>
+    public FeedItem PostTaskChanged(int minutesAgo = 0, bool notify = false)
+    {
+        string id = this.NextId();
+        FeedMessage message = new(FeedSourceType.TaskChanged, id, new FeedActor(FeedActorKind.Agent, "Kai"), notify, new TaskChangedPayload(id, "Draft " + id, "Growth", "due → Mon Nov 23"));
+        return this.Store.Apply([new PostCommand(message, FeedTestData.Now.AddMinutes(-minutesAgo))]).Added.Single();
+    }
+
     /// <summary>Resolves the Notification an item stands for, as the Task leaving the Needs you state does.</summary>
     /// <param name="item">A Task-needs-you item from <see cref="PostNeedsYou"/>.</param>
     public void Resolve(FeedItem item)

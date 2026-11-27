@@ -46,6 +46,8 @@ public sealed class FeedNoticeTests
         FeedSourceType.AgentBrowserChanged,
         FeedSourceType.MemoryTidied,
         FeedSourceType.JobFollowUpSet,
+        FeedSourceType.TaskChanged,
+        FeedSourceType.TaskCommented,
     ];
 
     private static readonly FeedSourceType[] Notices =

@@ -64,6 +64,8 @@ internal static class FeedCardText
         FeedSourceType.RoomForm => new("form", Icons.Material.Filled.ListAlt, "Form"),
         FeedSourceType.RoomJob or FeedSourceType.JobGaveUp or FeedSourceType.JobFollowUpSet => new("schedule", Icons.Material.Filled.Schedule, "Scheduled job"),
         FeedSourceType.TaskCreated or FeedSourceType.RoomCreated => new("plus", Icons.Material.Filled.Add, "Created"),
+        FeedSourceType.TaskChanged => new("task", Icons.Material.Filled.Task, "Task changed"),
+        FeedSourceType.TaskCommented => new("comment", Icons.Material.Filled.AlternateEmail, "Comment"),
         FeedSourceType.RoomJoined => new("joined", Icons.Material.Filled.GroupAdd, "Joined"),
         FeedSourceType.RoomArchived => new("archived", Icons.Material.Filled.Archive, "Archived"),
         FeedSourceType.RequestAwaitsYou => new("request", Icons.Material.Filled.Inbox, "Request"),

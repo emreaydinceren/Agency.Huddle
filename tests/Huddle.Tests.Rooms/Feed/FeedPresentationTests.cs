@@ -77,6 +77,23 @@ public sealed class FeedPresentationTests
         Assert.False(helper.OmitActor);
     }
 
+    /// <summary>A followed Task's change reads as its title and the saved summary; a comment reads as its first line; both open the Task and name their Team.</summary>
+    [Fact]
+    public void Of_FollowedTaskItems_ReadAsTheChangeAndTheComment()
+    {
+        FeedItem changed = Item(FeedSourceType.TaskChanged, new TaskChangedPayload("SCH-14", "Pay the invoice", "School", "due → Mon Nov 23"));
+        FeedItem commented = Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("SCH-14", "Pay the invoice", null, "Invoice of Nov 20"));
+
+        Assert.Equal("Pay the invoice: due → Mon Nov 23", Flatten(FeedSummary.Of(changed)));
+        Assert.Equal("in School", FeedSummary.Of(changed).Context);
+        Assert.Equal("commented on Pay the invoice: Invoice of Nov 20", Flatten(FeedSummary.Of(commented)));
+        Assert.Null(FeedSummary.Of(commented).Context);
+        Assert.Equal(new FeedTarget(FeedTargetKind.Task, "SCH-14"), FeedTarget.Of(changed));
+        Assert.Equal(new FeedTarget(FeedTargetKind.Task, "SCH-14"), FeedTarget.Of(commented));
+        Assert.Equal("School", FeedSummary.TeamOf(changed.Payload));
+        Assert.Null(FeedSummary.TeamOf(commented.Payload));
+    }
+
     /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>
     [Fact]
     public void Of_EachSourceType_ReadsAsTheSpecSentence()

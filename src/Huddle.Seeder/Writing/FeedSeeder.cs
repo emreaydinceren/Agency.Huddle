@@ -134,6 +134,8 @@ internal static class FeedSeeder
             FeedSourceType.TaskNeedsYou => NeedsYou(task, team, item.Extra),
             FeedSourceType.RequestAwaitsYou => new RequestAwaitsPayload(task.Id, task.Title, team, item.Extra ?? team, "bug"),
             FeedSourceType.GateDecisionDue => new GateDecisionPayload(task.Id, task.Title, team, item.Extra ?? "gate", item.Detail ?? string.Empty, "In Progress", "Done"),
+            FeedSourceType.TaskChanged => new TaskChangedPayload(task.Id, task.Title, team, item.Detail ?? "edited"),
+            FeedSourceType.TaskCommented => new TaskCommentedPayload(task.Id, task.Title, team, item.Detail ?? "commented"),
             _ => new TaskCreatedPayload(task.Id, task.Title, team, task.Assignee),
         };
 

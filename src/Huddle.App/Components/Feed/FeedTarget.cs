@@ -18,6 +18,8 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
         return item.Payload switch
         {
             TaskCreatedPayload p => new(FeedTargetKind.Task, p.Id),
+            TaskChangedPayload p => new(FeedTargetKind.Task, p.Id),
+            TaskCommentedPayload p => new(FeedTargetKind.Task, p.Id),
             TaskGatePayload p => new(FeedTargetKind.Task, p.Id),
             TaskProceededPayload p => new(FeedTargetKind.Task, p.Id),
             TaskNeedsYouPayload p => new(FeedTargetKind.Task, p.Id),
