@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" role="img" aria-labelledby="t d">
+  <title id="t">A multi-agent pipeline with the human only at each end</title>
+  <desc id="d">The user request goes to a Planner, which splits into Research A and Research B. Both feed Analysis, then Critic, then Writer, which produces the final output. The human appears only at the request and the output; every agent step happens where the human is not.</desc>
+  <style>
+    .frame { fill: #FBFAF6; stroke: #D9D4C7; }
+    .zone { fill: #EFECE3; stroke: #9AA1A3; stroke-dasharray: 6 5; }
+    .box { fill: #FFFFFF; stroke: #9AA1A3; }
+    .you { fill: #DCEBE2; stroke: #3B6B4C; stroke-width: 2; }
+    .line { fill: none; stroke: #666D70; stroke-width: 1.5; }
+    .head { fill: #666D70; }
+    .ink { fill: #1F2A2E; }
+    .muted { fill: #565D60; }
+    text { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px; text-anchor: middle; }
+    .bold { font-weight: 700; }
+    .meta { font-size: 14px; }
+    @media (prefers-color-scheme: dark) {
+      .frame { fill: #111A2E; stroke: #2A3654; }
+      .zone { fill: #0B1222; stroke: #5A6684; }
+      .box { fill: #1B2742; stroke: #5A6684; }
+      .you { fill: #16352A; stroke: #6FBF92; }
+      .line { stroke: #94A0B8; }
+      .head { fill: #94A0B8; }
+      .ink { fill: #E6EAF2; }
+      .muted { fill: #A7B2C8; }
+    }
+  </style>
+  <rect class="frame" x="1" y="1" width="518" height="518" rx="10"/>
+
+  <rect class="you" x="160" y="18" width="200" height="40" rx="8"/>
+  <text class="ink bold" x="260" y="43">You: the request</text>
+
+  <rect class="zone" x="24" y="80" width="472" height="354" rx="10"/>
+  <text class="muted meta bold" x="102" y="104">You are not here</text>
+
+  <path class="line" d="M260 58V96"/><path class="head" d="M260 104l-5-9h10z"/>
+  <rect class="box" x="190" y="104" width="140" height="36" rx="6"/>
+  <text class="ink" x="260" y="127">Planner</text>
+
+  <path class="line" d="M260 140V154M150 154H370M150 154V164M370 154V164"/>
+  <path class="head" d="M150 172l-5-9h10zM370 172l-5-9h10z"/>
+  <rect class="box" x="80" y="172" width="140" height="36" rx="6"/>
+  <text class="ink" x="150" y="195">Research A</text>
+  <rect class="box" x="300" y="172" width="140" height="36" rx="6"/>
+  <text class="ink" x="370" y="195">Research B</text>
+
+  <path class="line" d="M150 208V222H370V208M260 222V232"/><path class="head" d="M260 240l-5-9h10z"/>
+  <rect class="box" x="190" y="240" width="140" height="36" rx="6"/>
+  <text class="ink" x="260" y="263">Analysis</text>
+
+  <path class="line" d="M260 276V300"/><path class="head" d="M260 308l-5-9h10z"/>
+  <rect class="box" x="190" y="308" width="140" height="36" rx="6"/>
+  <text class="ink" x="260" y="331">Critic</text>
+
+  <path class="line" d="M260 344V368"/><path class="head" d="M260 376l-5-9h10z"/>
+  <rect class="box" x="190" y="376" width="140" height="36" rx="6"/>
+  <text class="ink" x="260" y="399">Writer</text>
+
+  <path class="line" d="M260 412V454"/><path class="head" d="M260 462l-5-9h10z"/>
+  <rect class="you" x="160" y="462" width="200" height="40" rx="8"/>
+  <text class="ink bold" x="260" y="487">You: the final output</text>
+</svg>
