@@ -89,7 +89,9 @@
       a.setAttribute('href', file.split('?')[0] + (path === 'dev' ? '?for=dev' : '') + (hash ? '#' + hash : ''));
     });
     if (!here) { onScroll(); return; }
-    const other = here.dataset.for && here.dataset.pair ? document.querySelector(`.scene[data-for="${path}"][data-pair="${here.dataset.pair}"]`) : here;
+    let other = here.dataset.for && here.dataset.pair ? document.querySelector(`.scene[data-for="${path}"][data-pair="${here.dataset.pair}"]`) : here;
+    // No partner: go on to the next section this story shows.
+    if (!other) { other = here.nextElementSibling; while (other && !other.offsetParent) other = other.nextElementSibling; other ??= here; }
     // A paired scene starts at its first step; a shared section keeps its exact place.
     const y = other.getBoundingClientRect().top + scrollY - (other === here ? top : 0);
     scrollTo({ top: y, behavior: 'instant' });
