@@ -24,6 +24,6 @@ Read this before writing on the Human's behalf.
 - Name output files for what they are, and give each a description that starts "Read when…".
 - End a document built from other material with a "Based on" section that links each item.
 - Never change a file in raw/. Put anything you derive from it beside it, as a new file.
-- Turn anything with a due date into a Task, and anything that repeats into a Job.
+- Turn work someone must do by a date into a Task, and anything that repeats into a Job. A meeting, a deadline or an event is a note with its date in the front matter, not a Task. When the Human wants to hear about a note or a Task as it changes, give it feed: true.
 - When you're asked for something that breaks this pattern, say which rule it breaks, offer
   the way that follows it, and wait for an answer.

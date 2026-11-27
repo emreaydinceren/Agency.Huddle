@@ -755,6 +755,26 @@ internal static class SystemPromptComposer
                     new Dictionary<string, string> { ["{{logChangeTool}}"] = logChangeToolName })));
         }
 
+        // Following items (Feed scopes): the same reason again, since the tool descriptions may never reach the model.
+        // Sent when either tool that changes a followed item is offered; a tool that is not offered reads as unavailable.
+        string? updateTaskToolName = toolNames.FirstOrDefault(static name => AppToolNames.Matches(name, "update_task"));
+        if (logChangeToolName is not null || updateTaskToolName is not null)
+        {
+            parts.Add(PromptOf(
+                prompts,
+                "Tool paragraphs",
+                "systemPrompt.worthKnowing",
+                prompts.Render(
+                    "systemPrompt.worthKnowing",
+                    new Dictionary<string, string>
+                    {
+                        ["{{createTaskTool}}"] = FindCreateTaskTool(toolNames) ?? ToolUnavailable,
+                        ["{{updateTaskTool}}"] = updateTaskToolName ?? ToolUnavailable,
+                        ["{{logChangeTool}}"] = logChangeToolName ?? ToolUnavailable,
+                        ["{{addCommentTool}}"] = toolNames.FirstOrDefault(static name => AppToolNames.Matches(name, "add_comment")) ?? ToolUnavailable,
+                    })));
+        }
+
         // The browser rules are in the system prompt, not a Skill: an Agent may never load a Skill, and the
         // rules about credentials and page text must be in context on every Turn. Sent only when the
         // session passes the browser server, so a session without one reads what it read before.
