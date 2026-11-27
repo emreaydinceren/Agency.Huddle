@@ -671,6 +671,16 @@ html .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
     margin: 0;
 }
 
+/* The links an Agent cited for a change, one wrapped row under the summary. */
+.doc-history-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: 2px;
+    font-size: var(--mud-typography-body2-size);
+    overflow-wrap: anywhere;
+}
+
 /* The Backlinks panel in the Right sidebar: an icon, the note's name and the line that links, the [[wikilink]] in accent ink. */
 .backlink-item {
     display: flex;

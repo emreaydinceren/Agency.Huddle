@@ -34,6 +34,59 @@ public sealed class DocHistoryStoreTests
         Assert.Equal([first, second], store.Read(file));
     }
 
+    /// <summary>An entry with sources reads back with the same labels and urls in order, and its line carries a <c>sources</c> array.</summary>
+    [Fact]
+    public void Append_WithSources_RoundTrips()
+    {
+        using TempDataDir dataDir = new();
+        DocHistoryStore store = new(dataDir.Options(), NullLogger<DocHistoryStore>.Instance);
+        LibraryPath file = Document("findings.md");
+        DocHistoryEntry entry = At(9, 0, "Ruth", DocChangeKind.Edited, "Cited") with
+        {
+            Sources = [new DocHistorySource("Survey", "https://example.com/s"), new DocHistorySource("Notes", "/library?root=a&path=b.md")],
+        };
+
+        store.Append(file, entry);
+
+        DocHistoryEntry read = Assert.Single(store.Read(file));
+        Assert.Equal(entry.Sources, read.Sources);
+        Assert.Equal(
+            """{"v":1,"at":"2026-10-18T09:00:00+00:00","actor":"Ruth","actorKind":"agent","kind":"edited","summary":"Cited","sources":[{"label":"Survey","url":"https://example.com/s"},{"label":"Notes","url":"/library?root=a&path=b.md"}]}""",
+            File.ReadAllLines(store.FileFor(file))[0]);
+    }
+
+    /// <summary>A hand-edited <c>sources</c> never drops the entry: a null element, a source with no url or a blank label is skipped, and a value that is not a list reads as no sources.</summary>
+    [Fact]
+    public void TryParseLine_DamagedSources_KeepsEntryAndSkipsBrokenSources()
+    {
+        const string Head = """{"v":1,"at":"2026-10-18T10:00:00+00:00","actor":"Ruth","actorKind":"agent","kind":"edited","summary":"x","sources":""";
+
+        Assert.True(DocHistoryStore.TryParseLine(Head + "[null]}", out DocHistoryEntry? nullElement));
+        Assert.True(DocHistoryStore.TryParseLine(Head + """[{"label":"x"},{"label":" ","url":"https://example.com"},{"label":"Ok","url":"https://example.com/ok"}]}""", out DocHistoryEntry? mixed));
+        Assert.True(DocHistoryStore.TryParseLine(Head + "\"x\"}", out DocHistoryEntry? wrongType));
+        Assert.True(DocHistoryStore.TryParseLine(Head + "{\"a\":1}}", out DocHistoryEntry? wrongObject));
+
+        Assert.Null(nullElement.Sources);
+        Assert.Equal([new DocHistorySource("Ok", "https://example.com/ok")], mixed.Sources);
+        Assert.Null(wrongType.Sources);
+        Assert.Null(wrongObject.Sources);
+    }
+
+    /// <summary>A line written before sources existed reads with <see langword="null"/> sources, and an entry with none writes no property.</summary>
+    [Fact]
+    public void HistoryLine_WithoutSources_ReadsNull()
+    {
+        using TempDataDir dataDir = new();
+        DocHistoryStore store = new(dataDir.Options(), NullLogger<DocHistoryStore>.Instance);
+        LibraryPath file = Document("findings.md");
+
+        Assert.True(DocHistoryStore.TryParseLine("""{"v":1,"at":"2026-10-18T10:00:00+00:00","actor":"Ruth","actorKind":"agent","kind":"edited","summary":"x"}""", out DocHistoryEntry? entry));
+        store.Append(file, At(9, 0, "Ruth", DocChangeKind.Edited, "x"));
+
+        Assert.Null(entry.Sources);
+        Assert.DoesNotContain("sources", File.ReadAllText(store.FileFor(file)), StringComparison.Ordinal);
+    }
+
     /// <summary>The history file mirrors the Library tree under <c>doc-history/{rootId}</c> with a <c>.jsonl</c> extension.</summary>
     [Fact]
     public void Append_WritesMirroredJsonLinesFile()

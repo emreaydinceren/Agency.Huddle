@@ -125,6 +125,28 @@ internal static class DocHistoryView
             : local.ToString("d MMM", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// The sources of an entry that are safe to render as links: a web address or a <c>/library</c> page address. A hand-edited
+    /// history file may hold any text, so anything else (<c>javascript:</c>, <c>data:</c>) is dropped here.
+    /// </summary>
+    /// <param name="entry">An entry.</param>
+    /// <returns>The linkable sources, empty when the entry has none.</returns>
+    internal static IReadOnlyList<DocHistorySource> LinkableSources(DocHistoryEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.Sources is null
+            ? []
+            : [.. entry.Sources.Where(static source => source is { Label: { } label, Url: { } url }
+                && !string.IsNullOrWhiteSpace(label)
+                && (IsWebUrl(url) || url.StartsWith("/library?root=", StringComparison.Ordinal)))];
+    }
+
+    /// <summary>Whether <paramref name="url"/> is an absolute <c>http</c> or <c>https</c> address.</summary>
+    /// <param name="url">The stored url.</param>
+    /// <returns><see langword="true"/> for a web address.</returns>
+    internal static bool IsWebUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
     /// <summary>The label of an entry's kind in the History: Created, Edited, Reviewed, Objected, or Saved for a bare Human save.</summary>
     /// <param name="entry">An entry.</param>
     /// <returns>The label.</returns>

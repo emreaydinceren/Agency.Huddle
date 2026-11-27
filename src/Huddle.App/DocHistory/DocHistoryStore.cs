@@ -239,7 +239,7 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
             return false;
         }
 
-        entry = new DocHistoryEntry(parsed.At, actor, actorKind, kind, parsed.Summary ?? string.Empty, parsed.Goldfish is true);
+        entry = new DocHistoryEntry(parsed.At, actor, actorKind, kind, parsed.Summary ?? string.Empty, parsed.Goldfish is true, ReadSources(parsed.Sources));
         return true;
     }
 
@@ -247,7 +247,7 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
     /// <param name="entry">The entry.</param>
     /// <returns>The JSON line, without a line break.</returns>
     internal static string Serialize(DocHistoryEntry entry) =>
-        JsonSerializer.Serialize(new HistoryLine(FormatVersion, entry.At, entry.Actor, entry.ActorKind, entry.Kind, entry.Summary, entry.Goldfish ? true : null), LineOptions);
+        JsonSerializer.Serialize(new HistoryLine(FormatVersion, entry.At, entry.Actor, entry.ActorKind, entry.Kind, entry.Summary, entry.Goldfish ? true : null, entry.Sources is { Count: > 0 } ? JsonSerializer.SerializeToElement(entry.Sources, LineOptions) : null), LineOptions);
 
     /// <summary>Whether a history file ends in a partial line: it has content and its last byte is not a line feed, as after a crash mid-append or a hand edit.</summary>
     /// <param name="path">The history file, which may not exist yet.</param>
@@ -382,5 +382,31 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
     /// <param name="Kind">What the author did.</param>
     /// <param name="Summary">The author's words.</param>
     /// <param name="Goldfish"><see langword="true"/> for a goldfish's entry; omitted from the line otherwise.</param>
-    private sealed record HistoryLine(int V, DateTimeOffset At, string? Actor, DocActorKind? ActorKind, DocChangeKind? Kind, string? Summary, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Goldfish = null);
+    /// <param name="Sources">What the Agent cited; omitted from the line when there are none.</param>
+    private sealed record HistoryLine(int V, DateTimeOffset At, string? Actor, DocActorKind? ActorKind, DocChangeKind? Kind, string? Summary, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Goldfish = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? Sources = null);
+
+    /// <summary>Reads the <c>sources</c> value of a line, skipping anything that is not a source with a label and a url, so a hand-edited line never drops the entry.</summary>
+    /// <param name="element">The value, or <see langword="null"/> when the line has none.</param>
+    /// <returns>The valid sources, or <see langword="null"/> when there are none.</returns>
+    private static List<DocHistorySource>? ReadSources(JsonElement? element)
+    {
+        if (element is not { ValueKind: JsonValueKind.Array } array)
+        {
+            return null;
+        }
+
+        List<DocHistorySource> sources = [];
+        foreach (JsonElement item in array.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Object
+                && item.TryGetProperty("label", out JsonElement label) && label.ValueKind == JsonValueKind.String
+                && item.TryGetProperty("url", out JsonElement url) && url.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(label.GetString()) && !string.IsNullOrWhiteSpace(url.GetString()))
+            {
+                sources.Add(new DocHistorySource(label.GetString() ?? string.Empty, url.GetString() ?? string.Empty));
+            }
+        }
+
+        return sources.Count == 0 ? null : sources;
+    }
 }
