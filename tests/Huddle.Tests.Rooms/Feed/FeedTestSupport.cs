@@ -58,6 +58,7 @@ internal static class FeedTestSupport
         FeedSourceType.RoomJoined => new RoomJoinedPayload("room-1", "Plan", team, "Sage"),
         FeedSourceType.RoomArchived => new RoomArchivedPayload("room-1", "Plan", team),
         FeedSourceType.DocumentChanged => new DocumentChangedPayload("C:/lib/a.md", "lib", "a.md", "edit", "Fixed a typo"),
+        FeedSourceType.NoteChanged => new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", "edited", "Time confirmed", [new Agency.Huddle.App.DocHistory.DocHistorySource("teacher's email", "https://example.com/mail/1")]),
         FeedSourceType.HelperPaused => new HelperPausedPayload("NeedsHuman", "Needs Human", 50, 0),
         FeedSourceType.HelperFailing => new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"),
         FeedSourceType.TeamMemoryNotFiled => new TeamMemoryNotFiledPayload("TeamMemory", "Team Memory", team, "Leo", "I prefer short summaries.", "A personal preference"),

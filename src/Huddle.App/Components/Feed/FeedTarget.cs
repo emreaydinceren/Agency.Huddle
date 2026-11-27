@@ -35,6 +35,7 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
             JobGaveUpPayload { RoomId: { } roomId } => new(FeedTargetKind.Room, roomId),
             JobFollowUpSetPayload p => new(FeedTargetKind.Room, p.RoomId),
             DocumentChangedPayload p => new(FeedTargetKind.Document, p.Path),
+            NoteChangedPayload p => new(FeedTargetKind.Document, p.Path),
             MemoryTidiedPayload p => new(FeedTargetKind.Document, p.Path),
             HelperPausedPayload p => new(FeedTargetKind.Helper, p.HelperId),
             HelperFailingPayload p => new(FeedTargetKind.Helper, p.HelperId),

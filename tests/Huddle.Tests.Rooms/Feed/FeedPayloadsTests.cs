@@ -69,6 +69,7 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.JobFollowUpSet, "job-follow-up-set"),
             (FeedSourceType.TaskChanged, "task-changed"),
             (FeedSourceType.TaskCommented, "task-commented"),
+            (FeedSourceType.NoteChanged, "note-changed"),
         ];
 
         Assert.Equal(AllTypes.Length, expected.Length);
@@ -125,6 +126,18 @@ public sealed class FeedPayloadsTests
 
         Assert.Equal(changed, readChanged.Payload);
         Assert.Equal(commented, readCommented.Payload);
+    }
+
+    /// <summary>The followed-note payload keeps its summary and every source through the envelope.</summary>
+    [Fact]
+    public void Envelope_NoteChanged_RoundTripsSources()
+    {
+        NoteChangedPayload payload = new("C:/lib/a.md", "lib", "a.md", "edited", "Time confirmed", [new Agency.Huddle.App.DocHistory.DocHistorySource("mail", "https://example.com/1")]);
+
+        FeedEnvelope read = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, payload), FeedSourceType.NoteChanged);
+
+        NoteChangedPayload back = Assert.IsType<NoteChangedPayload>(read.Payload);
+        Assert.Equal(("Time confirmed", "mail", "https://example.com/1"), (back.Summary, back.Sources[0].Label, back.Sources[0].Url));
     }
 
     /// <summary>The AGENTS.md skip payload keeps its Helper id, name, path and reason through the envelope.</summary>
@@ -294,6 +307,7 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.JobFollowUpSet, FeedCategory.Rooms),
             (FeedSourceType.TaskChanged, FeedCategory.WorthKnowing),
             (FeedSourceType.TaskCommented, FeedCategory.WorthKnowing),
+            (FeedSourceType.NoteChanged, FeedCategory.WorthKnowing),
         ];
 
         Assert.All(expected, row => Assert.Equal(row.Category, FeedCategories.Of(row.Type)));

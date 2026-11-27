@@ -78,6 +78,50 @@ public sealed class FeedCardTests
         Assert.Equal("Nova commented on GRO-1 Pay the invoice: Invoice of Nov 20", commentedText);
     }
 
+    /// <summary>A followed note's card shows each source as a link chip in the summary, and its expanded card lists them as links too.</summary>
+    [Fact]
+    public async Task NoteChanged_ShowsSourcesAsLinks()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem item = FeedTestData.Item(FeedSourceType.NoteChanged, PayloadFor(FeedSourceType.NoteChanged));
+
+        IRenderedComponent<FeedCard> collapsed = Render(ctx, item);
+        IRenderedComponent<FeedCard> expanded = Render(ctx, item, expanded: true);
+
+        Assert.Equal("Nova plan.md : Time confirmed", Words(collapsed.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Library • teacher's email", Words(collapsed.Find(".feed-card-meta").TextContent));
+        IElement chip = Assert.Single(collapsed.FindAll(".feed-card-meta .src a"));
+        Assert.Equal("https://example.com/mail/1", chip.GetAttribute("href"));
+        Assert.Equal("_blank", chip.GetAttribute("target"));
+        IElement link = Assert.Single(expanded.FindAll(".feed-card-sources a"));
+        Assert.Equal("https://example.com/mail/1", link.GetAttribute("href"));
+        Assert.Equal("teacher's email", link.TextContent.Trim());
+    }
+
+    /// <summary>A source that points into the Library opens as a Huddle Tab link with no new-browser-tab target, and one with an unsafe address renders no link at all.</summary>
+    [Fact]
+    public async Task NoteChanged_LibrarySourceIsATabLink_UnsafeSourceIsDropped()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        NoteChangedPayload payload = new(
+            "C:/none/plan.md",
+            "Notes",
+            "plan.md",
+            "edited",
+            "Time confirmed",
+            [new DocHistorySource("the plan", "/library?root=vault&path=a.md"), new DocHistorySource("evil", "javascript:alert(1)")]);
+
+        IRenderedComponent<FeedCard> card = Render(ctx, FeedTestData.Item(FeedSourceType.NoteChanged, payload), expanded: true);
+
+        IElement link = Assert.Single(card.FindAll(".feed-card-sources a"));
+        Assert.Equal("/library?root=vault&path=a.md", link.GetAttribute("href"));
+        Assert.Null(link.GetAttribute("target"));
+        Assert.Equal("Library • the plan", Words(card.Find(".feed-card-meta").TextContent));
+        Assert.Empty(card.FindAll("a[href^='javascript']"));
+    }
+
     /// <summary>Each kind of item wears its own badge on the avatar.</summary>
     [Theory]
     [InlineData(FeedSourceType.TaskNeedsYou, "check")]
@@ -98,6 +142,7 @@ public sealed class FeedCardTests
     [InlineData(FeedSourceType.HelperFailing, "alert")]
     [InlineData(FeedSourceType.TaskChanged, "task")]
     [InlineData(FeedSourceType.TaskCommented, "comment")]
+    [InlineData(FeedSourceType.NoteChanged, "document")]
     public async Task Card_KindBadge_NamesTheKind(FeedSourceType type, string badge)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
@@ -125,6 +170,7 @@ public sealed class FeedCardTests
         FeedSourceType.HelperFailing => new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"),
         FeedSourceType.TaskChanged => new TaskChangedPayload("GRO-1", "T", "Growth", "due → Mon Nov 23"),
         FeedSourceType.TaskCommented => new TaskCommentedPayload("GRO-1", "T", "Growth", "Invoice of Nov 20"),
+        FeedSourceType.NoteChanged => new NoteChangedPayload("C:/none/plan.md", "Notes", "plan.md", "edited", "Time confirmed", [new DocHistorySource("teacher's email", "https://example.com/mail/1")]),
         _ => new RoomWaitPayload("room-1", "Backend", "Growth"),
     };
 

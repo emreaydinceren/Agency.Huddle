@@ -69,7 +69,7 @@ internal static class FeedCategories
         FeedSourceType.HelperPaused or FeedSourceType.HelperFailing or FeedSourceType.TeamMemoryNotFiled or FeedSourceType.AgentsMdChangeSkipped or FeedSourceType.MemoryTidied => FeedCategory.Helpers,
         FeedSourceType.PairingRequested or FeedSourceType.AdminRequested or FeedSourceType.DevicePaired or FeedSourceType.DeviceRevoked => FeedCategory.Devices,
         FeedSourceType.SecondBrainOverCap or FeedSourceType.SpendCapReached or FeedSourceType.TeamArchived or FeedSourceType.TeamRenameStuck or FeedSourceType.BuiltinAgentUpdateAvailable or FeedSourceType.AgentConnectorsChanged or FeedSourceType.AgentBrowserChanged => FeedCategory.SecondBrain,
-        FeedSourceType.TaskChanged or FeedSourceType.TaskCommented => FeedCategory.WorthKnowing,
+        FeedSourceType.TaskChanged or FeedSourceType.TaskCommented or FeedSourceType.NoteChanged => FeedCategory.WorthKnowing,
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

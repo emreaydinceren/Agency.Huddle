@@ -48,6 +48,7 @@ public sealed class FeedNoticeTests
         FeedSourceType.JobFollowUpSet,
         FeedSourceType.TaskChanged,
         FeedSourceType.TaskCommented,
+        FeedSourceType.NoteChanged,
     ];
 
     private static readonly FeedSourceType[] Notices =

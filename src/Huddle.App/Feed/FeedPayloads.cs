@@ -53,6 +53,7 @@ internal static class FeedPayloads
         FeedSourceType.JobFollowUpSet => typeof(JobFollowUpSetPayload),
         FeedSourceType.TaskChanged => typeof(TaskChangedPayload),
         FeedSourceType.TaskCommented => typeof(TaskCommentedPayload),
+        FeedSourceType.NoteChanged => typeof(NoteChangedPayload),
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

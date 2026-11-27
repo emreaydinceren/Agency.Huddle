@@ -105,6 +105,118 @@ public sealed class DocHistoryStoreFeedTests
         Assert.Equal(NeedsYouCaps.GlobalKey, actual);
     }
 
+    private const string Followed = "---\nfeed: true\n---\nBody\n";
+
+    /// <summary>Writes <paramref name="text"/> to <paramref name="relativeToData"/> (when not null), appends <paramref name="entry"/> and returns what was posted.</summary>
+    private static (IReadOnlyList<FeedMessage> Posts, string ProjectScope) AppendTo(string relativeToData, string? text, DocHistoryEntry entry)
+    {
+        using TempDataDir dataDir = new();
+        IOptions<TeamOptions> options = dataDir.Options();
+        FeedScopes scopes = new(new ScopeIdStore(options));
+        FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Alpha", ["Launch"], [], true)] };
+        RecordingFeedPublisher feed = new();
+        DocHistoryStore store = new(options, NullLogger<DocHistoryStore>.Instance, feed, scopes, catalog);
+        string full = Path.Combine(dataDir.Path, relativeToData.Replace('/', Path.DirectorySeparatorChar));
+        if (text is not null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(full) ?? dataDir.Path);
+            File.WriteAllText(full, text);
+        }
+
+        store.Append(new App.Library.LibraryPath(Vault, relativeToData, full, App.Library.LibraryNodeRole.File), entry);
+
+        return ([.. feed.Posts], scopes.KeyOf("Alpha", "Launch"));
+    }
+
+    /// <summary>An Agent's change to a note whose front matter says feed: true posts note-changed, in the note's Project scope, and no document-changed.</summary>
+    [Fact]
+    public void Append_FollowedNote_PostsNoteChangedNotDocumentChanged()
+    {
+        (IReadOnlyList<FeedMessage> posts, string projectScope) = AppendTo("Teams/Alpha/Launch/plan.md", Followed, At(9, 12, "Nova", DocChangeKind.Edited, "Time confirmed"));
+
+        FeedMessage post = Assert.Single(posts);
+        Assert.Equal(FeedSourceType.NoteChanged, post.SourceType);
+        Assert.False(post.Notify);
+        Assert.Equal(new FeedActor(FeedActorKind.Agent, "Nova"), post.Actor);
+        Assert.NotEqual(NeedsYouCaps.GlobalKey, post.Scope);
+        Assert.Equal(projectScope, post.Scope);
+        NoteChangedPayload payload = Assert.IsType<NoteChangedPayload>(post.Payload);
+        Assert.Equal(("edited", "Time confirmed", "Teams/Alpha/Launch/plan.md"), (payload.Kind, payload.Summary, payload.RelativePath));
+    }
+
+    /// <summary>The Human's change to a followed note posts nothing.</summary>
+    [Fact]
+    public void Append_FollowedNoteByHuman_PostsNothing()
+    {
+        (IReadOnlyList<FeedMessage> posts, _) = AppendTo("plan.md", Followed, At(9, 12, "Emre", DocChangeKind.Edited, actorKind: DocActorKind.Human));
+
+        Assert.Empty(posts);
+    }
+
+    /// <summary>A Helper's write to a followed note posts as Huddle under the Helper's name, like a document change.</summary>
+    [Fact]
+    public void Append_FollowedNoteByHelper_PostsAsHuddle()
+    {
+        (IReadOnlyList<FeedMessage> posts, _) = AppendTo("plan.md", Followed, At(9, 12, "Team Memory", DocChangeKind.Edited, actorKind: DocActorKind.Helper));
+
+        FeedMessage post = Assert.Single(posts);
+        Assert.Equal(FeedSourceType.NoteChanged, post.SourceType);
+        Assert.Equal(new FeedActor(FeedActorKind.Huddle, "Team Memory"), post.Actor);
+    }
+
+    /// <summary>A note with feed: false is an ordinary document change.</summary>
+    [Fact]
+    public void Append_FeedFalse_PostsDocumentChanged()
+    {
+        (IReadOnlyList<FeedMessage> posts, _) = AppendTo("plan.md", "---\nfeed: false\n---\nBody\n", At(9, 12, "Nova", DocChangeKind.Edited, "x"));
+
+        Assert.Equal(FeedSourceType.DocumentChanged, Assert.Single(posts).SourceType);
+    }
+
+    /// <summary>A note with no front matter, or no file at all, is an ordinary document change.</summary>
+    [Theory]
+    [InlineData("Just text\n")]
+    [InlineData(null)]
+    public void Append_NoFrontMatter_PostsDocumentChanged(string? text)
+    {
+        (IReadOnlyList<FeedMessage> posts, _) = AppendTo("plan.md", text, At(9, 12, "Nova", DocChangeKind.Edited, "x"));
+
+        Assert.Equal(FeedSourceType.DocumentChanged, Assert.Single(posts).SourceType);
+    }
+
+    /// <summary>A followed note that is not Markdown stays a document change.</summary>
+    [Fact]
+    public void Append_FollowedNonMarkdown_PostsDocumentChanged()
+    {
+        (IReadOnlyList<FeedMessage> posts, _) = AppendTo("plan.txt", Followed, At(9, 12, "Nova", DocChangeKind.Edited, "x"));
+
+        Assert.Equal(FeedSourceType.DocumentChanged, Assert.Single(posts).SourceType);
+    }
+
+    /// <summary>The entry's sources go on the item, at most five, and only the ones safe to link.</summary>
+    [Fact]
+    public void Append_FollowedNote_CarriesSources()
+    {
+        DocHistoryEntry entry = At(9, 12, "Nova", DocChangeKind.Edited, "Time confirmed") with
+        {
+            Sources =
+            [
+                new DocHistorySource("teacher's email", "https://example.com/mail/1"),
+                new DocHistorySource("bad", "javascript:alert(1)"),
+                new DocHistorySource("two", "https://example.com/2"),
+                new DocHistorySource("three", "https://example.com/3"),
+                new DocHistorySource("four", "https://example.com/4"),
+                new DocHistorySource("five", "https://example.com/5"),
+                new DocHistorySource("six", "https://example.com/6"),
+            ],
+        };
+
+        (IReadOnlyList<FeedMessage> posts, _) = AppendTo("plan.md", Followed, entry);
+
+        NoteChangedPayload payload = Assert.IsType<NoteChangedPayload>(Assert.Single(posts).Payload);
+        Assert.Equal(["teacher's email", "two", "three", "four", "five"], payload.Sources.Select(source => source.Label));
+    }
+
     /// <summary>The Human's own entries are not posted: one editing session would be dozens of items.</summary>
     [Fact]
     public void Append_HumanEntry_PostsNothing()

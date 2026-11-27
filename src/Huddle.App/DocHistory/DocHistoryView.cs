@@ -134,12 +134,22 @@ internal static class DocHistoryView
     internal static IReadOnlyList<DocHistorySource> LinkableSources(DocHistoryEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return entry.Sources is null
-            ? []
-            : [.. entry.Sources.Where(static source => source is { Label: { } label, Url: { } url }
-                && !string.IsNullOrWhiteSpace(label)
-                && (IsWebUrl(url) || url.StartsWith("/library?root=", StringComparison.Ordinal)))];
+        return LinkableSources(entry.Sources);
     }
+
+    /// <summary>The sources of <paramref name="sources"/> that are safe to render as links; see <see cref="LinkableSources(DocHistoryEntry)"/>.</summary>
+    /// <param name="sources">Stored sources, or <see langword="null"/>.</param>
+    /// <returns>The linkable sources, empty when there are none.</returns>
+    internal static IReadOnlyList<DocHistorySource> LinkableSources(IReadOnlyList<DocHistorySource>? sources) =>
+        sources is null
+            ? []
+            : [.. sources.Where(static source => source is { Label: { } label, Url: { } url } && !string.IsNullOrWhiteSpace(label) && IsLinkable(url))];
+
+    /// <summary>Whether <paramref name="url"/> is safe to render as a link: a web address or a <c>/library</c> page address.</summary>
+    /// <param name="url">The stored url.</param>
+    /// <returns><see langword="true"/> when it may be linked.</returns>
+    internal static bool IsLinkable(string url) =>
+        IsWebUrl(url) || url.StartsWith("/library?root=", StringComparison.Ordinal);
 
     /// <summary>Whether <paramref name="url"/> is an absolute <c>http</c> or <c>https</c> address.</summary>
     /// <param name="url">The stored url.</param>

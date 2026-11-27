@@ -23,6 +23,7 @@ internal static class FeedSummary
         return item.Payload switch
         {
             TaskCreatedPayload p => new([Text("created "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
+            NoteChangedPayload p => new([new(FeedSegmentKind.Document, p.RelativePath, p.Path), Text(": " + p.Summary)], null),
             TaskChangedPayload p => new([TaskChip(p.Id, p.Title), Text(": " + p.Summary)], InTeam(p.Team)),
             TaskCommentedPayload p => new([Text("commented on "), TaskChip(p.Id, p.Title), Text(": " + p.FirstLine)], InTeam(p.Team)),
             TaskGatePayload p => TaskGate(p),
@@ -162,7 +163,7 @@ internal static class FeedSummary
         FeedSourceType.TaskCreated or FeedSourceType.TaskGateOn or FeedSourceType.TaskNeedsYou
             or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.GateDecisionDue or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded
             or FeedSourceType.TaskChanged or FeedSourceType.TaskCommented => ("Task", "Tasks"),
-        FeedSourceType.DocumentChanged => ("document", "documents"),
+        FeedSourceType.DocumentChanged or FeedSourceType.NoteChanged => ("document", "documents"),
         FeedSourceType.HelperPaused or FeedSourceType.HelperFailing => ("Helper", "Helpers"),
         FeedSourceType.TeamMemoryNotFiled => ("proposal", "proposals"),
         FeedSourceType.AgentsMdChangeSkipped => ("AGENTS.md file", "AGENTS.md files"),

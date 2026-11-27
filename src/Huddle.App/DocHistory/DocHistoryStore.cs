@@ -26,6 +26,12 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
     /// <summary>The extension added to a document's relative path to name its history file.</summary>
     private const string Extension = ".jsonl";
 
+    /// <summary>The most sources a followed note's Feed item carries.</summary>
+    private const int MaxFeedSources = 5;
+
+    /// <summary>How much of a note's head is read to find its front matter.</summary>
+    private const int MaxScannedCharacters = 16 * 1024;
+
     /// <summary>
     /// One line per entry, so not indented; camelCase names and enum values; relaxed escaping keeps a
     /// summary with an em dash or an arrow readable in the file.
@@ -147,13 +153,62 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
             DocChangeKind.Reviewed => "reviewed",
             _ => "objected",
         };
+        FeedActor actor = new(entry.ActorKind == DocActorKind.Helper ? FeedActorKind.Huddle : FeedActorKind.Agent, entry.Actor);
+        string scope = this.ScopeOf(file);
+        if (IsFollowed(file))
+        {
+            IReadOnlyList<DocHistorySource> sources = [.. DocHistoryView.LinkableSources(entry).Take(MaxFeedSources)];
+            feed.Post(new FeedMessage(
+                FeedSourceType.NoteChanged,
+                file.FullPath,
+                actor,
+                false,
+                new NoteChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary, sources),
+                scope));
+            return;
+        }
+
         feed.Post(new FeedMessage(
             FeedSourceType.DocumentChanged,
             file.FullPath,
-            new FeedActor(entry.ActorKind == DocActorKind.Helper ? FeedActorKind.Huddle : FeedActorKind.Agent, entry.Actor),
+            actor,
             false,
             new DocumentChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary),
-            this.ScopeOf(file)));
+            scope));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="file"/> is a Markdown note whose front matter says <c>feed: true</c>. The head of the file is read, as
+    /// the Outputs index does; a file that is not Markdown, cannot be read or says anything else is not followed.
+    /// </summary>
+    /// <param name="file">The document.</param>
+    /// <returns><see langword="true"/> for a followed note.</returns>
+    private static bool IsFollowed(LibraryPath file)
+    {
+        if (!file.FullPath.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string text;
+        try
+        {
+            using StreamReader reader = new(file.FullPath, Utf8NoBom, detectEncodingFromByteOrderMarks: true);
+            char[] buffer = new char[MaxScannedCharacters];
+            int read = reader.ReadBlock(buffer, 0, buffer.Length);
+            text = new string(buffer, 0, read);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A note that cannot be read for a moment is reported as an ordinary document change.
+            return false;
+        }
+
+        return NoteProperties.Read(NoteFrontmatter.Locate(text)).Any(static property =>
+            string.Equals(property.Key, "feed", StringComparison.OrdinalIgnoreCase)
+            && property.Shape == NotePropertyShape.Scalar
+            && NotePropertyValues.TryParseBoolean(property.Value.Trim(), out bool follows)
+            && follows);
     }
 
     /// <summary>

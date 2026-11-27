@@ -122,4 +122,7 @@ public enum FeedSourceType
 
     /// <summary>An Agent or Helper commented on a Task the Human follows: an Activity item under Worth knowing.</summary>
     TaskCommented,
+
+    /// <summary>An Agent or Helper changed a note whose front matter says <c>feed: true</c>: an Activity item under Worth knowing, in place of <see cref="DocumentChanged"/>.</summary>
+    NoteChanged,
 }

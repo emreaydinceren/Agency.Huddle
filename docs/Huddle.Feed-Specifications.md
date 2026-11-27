@@ -272,6 +272,7 @@ pins the pairing and is unit-tested for every value.
 | `SpendCapReached` | `spend-cap-reached` | `NeedsYouCaps` | Yes | The scope key | `SpendCapReachedPayload(Scope, Team?, Cap, Message)` |
 | `TaskChanged` | `task-changed` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskChangedPayload(Id, Title, Team?, Summary)` |
 | `TaskCommented` | `task-commented` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskCommentedPayload(Id, Title, Team?, FirstLine)` |
+| `NoteChanged` | `note-changed` | `DocHistoryStore` (a Markdown note whose front matter says `feed: true`; replaces `document-changed`) | No | Library absolute path | `NoteChangedPayload(Path, RootName, RelativePath, Kind, Summary, Sources)` |
 
 `task-proceeded` and `sprint-proceeded` record a step that went ahead under the level Run inside the Team (a local merge into main, a Sprint
 approved without the Human), so the Human can see what Huddle did on their behalf ([ADR-0088](adr/0088-a-needs-you-level-per-scope-lets-a-teams-local-work-run-without-an-accept.md)).
@@ -426,9 +427,12 @@ directly, not `ChatService`, so it posts its own `RoomCreated` (actor Huddle) af
 
 `DocHistoryStore` gains `IFeedPublisher? feed = null` (it is a primary-constructor class; the
 parameter joins the list). After `Append` writes the line and raises `Changed`, it posts
-`DocumentChanged` when `entry.ActorKind` is `DocActorKind.Agent`, with the entry's `Kind` and
-`Summary`, the file's `FullPath` as the target key, and its `Root` name and `RelativePath`. Human
-entries are not posted (§9 D-10). `Move` posts nothing.
+`DocumentChanged` when `entry.ActorKind` is `DocActorKind.Agent` or `DocActorKind.Helper` (a Helper's
+write is posted as actor Huddle, under the Helper's name), with the entry's `Kind` and
+`Summary`, the file's `FullPath` as the target key, and its `Root` name and `RelativePath`. A
+Markdown note whose front matter says `feed: true` posts `NoteChanged` instead, in place of
+`DocumentChanged`, with the entry's linkable sources (at most five); both carry the scope of the
+folder the note sits in. Human entries are not posted (§9 D-10). `Move` posts nothing.
 
 ### 6.6 The writer
 
@@ -604,7 +608,7 @@ Category, and in Needs you only while it is an unresolved Notification:
 | Rooms | `Rooms` | `rooms` | `room-mention`, `room-question`, `room-form`, `room-budget`, `room-created`, `room-joined`, `room-archived` |
 | Gates | `Gates` | `gates` | `task-gate-on`, `task-needs-you`, `gate-decision-due` |
 | Helpers | `Helpers` | `helpers` | `helper-paused`, `helper-failing`, `memory-tidied` |
-| Worth knowing | `WorthKnowing` | `worth-knowing` | `task-changed`, `task-commented` |
+| Worth knowing | `WorthKnowing` | `worth-knowing` | `task-changed`, `task-commented`, `note-changed` |
 
 A new source type must be added to exactly one of the five type segments in the same change
 (a unit test walks `FeedSourceType` and fails on an unassigned value). The counts cover the
@@ -842,6 +846,7 @@ opens from the expanded card's Open button and from each chip.
 | `room-joined` | `<member> joined {Room}` | — |
 | `room-archived` | `archived {Room}` | — |
 | `document-changed` | `created`, `edited`, `reviewed` or `objected to` `{Document}` · `<summary>` when there is one | — |
+| `note-changed` | `{Document}: <summary>`; the meta line then lists the sources as links (at most five), and the expanded card lists them again | — |
 | `helper-paused` | `paused {Helper}: its daily cap of <n> calls is reached` · `Agents' Tasks are not judged until you continue or the day ends` (actor: Huddle) | `Paused <hh:mm> · Continue is on the Helper's card` |
 | `helper-failing` | `{Helper} failed <n> times in a row` · `<last error>` (actor: Huddle) | `Since <hh:mm> · Tasks are not being judged` |
 | `memory-tidied` | `{Memory Tidy} tidied 4 topic files and dropped 2 in 3 Memory folders` (actor: Huddle; the counts are `MemoryTidyCounts.Sentence`) | `open the list to see what changed`; when the pass stopped early, `It stopped before it had looked at every folder.`; on the first pass that changed anything, `It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers.` A click opens the pass's `changes.md` in the Library ([Memory Tidy](Huddle.MemoryTidy-Specifications.md) §6.13, [ADR-0095](adr/0095-a-helper-tidies-memory-weekly-and-huddle-keeps-a-copy.md)) |

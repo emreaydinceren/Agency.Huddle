@@ -10,6 +10,7 @@
 @implements IDisposable
 @using Agency.Huddle.App.Avatars
 @using Agency.Huddle.App.Components.Tasks
+@using Agency.Huddle.App.DocHistory
 @using Agency.Huddle.App.Feed
 @using Agency.Huddle.App.Goldfish
 @using Agency.Huddle.App.Library
@@ -92,6 +93,16 @@
 
                     <span class="feed-team-chip"><TeamAvatar Team="@team" Avatar="this.Catalog.Find(team)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-avatar" /> <span class="feed-team-name">@team</span></span>
                 }
+
+                @if (this.LinkedSources is { Count: > 0 } metaSources)
+                {
+                    <span class="feed-meta-sep" aria-hidden="true"> • </span>
+                    @foreach (DocHistorySource source in metaSources)
+                    {
+                        <span class="src" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@this.SourceLink(source)</span>
+                        @(" ")
+                    }
+                }
             </div>
             @if (this.Pill is { } pill)
             {
@@ -154,6 +165,19 @@
                 case FeedTargetKind.Helper:
                     <FeedHelperPreview HelperId="@this.target.Id" />
                     break;
+            }
+
+            @if (this.LinkedSources is { Count: > 0 } linked)
+            {
+                <div class="feed-card-sources">
+                    <div class="group-label">Sources</div>
+                    <ul>
+                        @foreach (DocHistorySource source in linked)
+                        {
+                            <li>@this.SourceLink(source)</li>
+                        }
+                    </ul>
+                </div>
             }
 
             @if (this.WakeName is { } noteName && this.Group.Lead.Payload is TaskWakesPausedPayload noted && !string.Equals(noteName, noted.Waiting, StringComparison.OrdinalIgnoreCase))
@@ -576,6 +600,15 @@
         RoomArchivedPayload p => p.RoomName,
         _ => null,
     };
+
+    /// <summary>The sources of a followed note that are safe to link; empty for any other item.</summary>
+    private IReadOnlyList<DocHistorySource>? LinkedSources =>
+        this.Group.Lead.Payload is NoteChangedPayload note ? DocHistoryView.LinkableSources(note.Sources) : null;
+
+    /// <summary>A source as a link: a web address opens in a new browser tab, a Library page as a Huddle Tab.</summary>
+    private RenderFragment SourceLink(DocHistorySource source) => DocHistoryView.IsWebUrl(source.Url)
+        ? @<MudLink Class="feed-source" Href="@source.Url" Target="_blank" rel="noopener noreferrer">@source.Label</MudLink>
+        : @<NavTabLink Href="@source.Url" TabTitle="@source.Label" Match="NavLinkMatch.All" Class="feed-source">@source.Label</NavTabLink>;
 
     private string ContextWord => FeedCardText.ContextWord(this.target.Kind);
 

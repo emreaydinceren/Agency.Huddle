@@ -94,6 +94,20 @@ public sealed class FeedPresentationTests
         Assert.Null(FeedSummary.TeamOf(commented.Payload));
     }
 
+    /// <summary>A followed note reads as its summary then one chip per source, and opens the note.</summary>
+    [Fact]
+    public void Of_NoteChanged_ReadsAsSummaryThenSourceChips()
+    {
+        FeedItem item = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", "edited", "Time confirmed", [new Agency.Huddle.App.DocHistory.DocHistorySource("mail", "https://example.com/1")]));
+
+        FeedSummaryLine line = FeedSummary.Of(item);
+
+        Assert.Equal("a.md: Time confirmed", Flatten(line));
+        Assert.Equal(FeedSegmentKind.Document, line.Segments[0].Kind);
+        Assert.Equal("C:/lib/a.md", line.Segments[0].TargetId);
+        Assert.Equal(new FeedTarget(FeedTargetKind.Document, "C:/lib/a.md"), FeedTarget.Of(item));
+    }
+
     /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>
     [Fact]
     public void Of_EachSourceType_ReadsAsTheSpecSentence()

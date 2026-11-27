@@ -88,6 +88,7 @@ internal static class FeedSeeder
         (string target, FeedPayload payload) = item.Type switch
         {
             FeedSourceType.DocumentChanged => Document(item, dataDir),
+            FeedSourceType.NoteChanged => Note(item, dataDir),
             FeedSourceType.HelperPaused => (HelperTarget(item), new HelperPausedPayload(item.Target, "Needs Human", HelperCap, 0)),
             FeedSourceType.HelperFailing => (HelperTarget(item), new HelperFailingPayload(item.Target, "Needs Human", 3, item.Detail ?? string.Empty)),
             FeedSourceType.RoomMention or FeedSourceType.RoomQuestion or FeedSourceType.RoomForm or FeedSourceType.RoomBudget or FeedSourceType.RoomJob
@@ -104,6 +105,12 @@ internal static class FeedSeeder
     {
         string path = Path.GetFullPath(Path.Combine(dataDir, "Teams", item.Target));
         return (path, new DocumentChangedPayload(path, "Teams", item.Target, item.Extra ?? "edited", item.Detail ?? string.Empty));
+    }
+
+    private static (string Target, FeedPayload Payload) Note(SeedFeedItem item, string dataDir)
+    {
+        string path = Path.GetFullPath(Path.Combine(dataDir, "Teams", item.Target));
+        return (path, new NoteChangedPayload(path, "Teams", item.Target, item.Extra ?? "edited", item.Detail ?? string.Empty, []));
     }
 
     private static (string Target, FeedPayload Payload) Room(SeedPlan plan, SeedFeedItem item, DatabaseResult ids)
