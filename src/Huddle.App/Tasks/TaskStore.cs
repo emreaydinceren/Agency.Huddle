@@ -399,8 +399,10 @@ internal sealed partial class TaskStore : IDisposable, ITaskReferenceResolver
     }
 
     /// <summary>
-    /// Throws when the Team is one the store has indexed but its folder is gone, so a Task write cannot re-create a Team
-    /// folder an archive move took away. A Team the store has never seen is not refused: its first Task creates the folder.
+    /// Throws when the Team's folder is gone and the Team is archived or indexed, so a Task write cannot re-create a Team
+    /// folder an archive move took away. The archive is read from disk, because the watcher's rescan drops a moved Team
+    /// from the index at any time. The index covers a folder deleted with no archived copy, until that rescan. A Team the
+    /// store has never seen and that has no archived folder is not refused: its first Task creates the folder.
     /// </summary>
     /// <param name="team">The Team a write is for.</param>
     /// <param name="project">
@@ -409,21 +411,39 @@ internal sealed partial class TaskStore : IDisposable, ITaskReferenceResolver
     /// </param>
     private void RefuseIfTeamFolderMissing(string team, string? project)
     {
+        string? archivedTeam = FindFolderIgnoringCase(this.archiveRoot, team);
         if (project is { Length: > 0 }
             && !Directory.Exists(Path.Combine(this.RootDirectory, team, project))
-            && Directory.Exists(Path.Combine(this.archiveRoot, team, project)))
+            && archivedTeam is not null
+            && FindFolderIgnoringCase(archivedTeam, project) is not null)
         {
             throw new InvalidOperationException(
                 string.Create(CultureInfo.InvariantCulture, $"Tasks of {team}/{project} can't be written: the Project is archived. Unarchive it to add Tasks."));
         }
 
-        bool known = this.Teams.Any(folder => string.Equals(folder.Name, team, StringComparison.OrdinalIgnoreCase));
-        if (known && !Directory.Exists(Path.Combine(this.RootDirectory, team)))
+        if (Directory.Exists(Path.Combine(this.RootDirectory, team)))
+        {
+            return;
+        }
+
+        if (archivedTeam is not null || this.Teams.Any(folder => string.Equals(folder.Name, team, StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException(
                 string.Create(CultureInfo.InvariantCulture, $"Tasks of {team} can't be written: the Team has no folder."));
         }
     }
+
+    /// <summary>
+    /// The folder under <paramref name="parent"/> named <paramref name="name"/> ignoring case, or <see langword="null"/>.
+    /// Lists the parent, because an exists-check follows the file system's casing and a refusal must not (ADR-0025).
+    /// </summary>
+    /// <param name="parent">The folder to look in; it may not exist.</param>
+    /// <param name="name">The child folder's name in any casing.</param>
+    /// <returns>The child's full path, or <see langword="null"/>.</returns>
+    private static string? FindFolderIgnoringCase(string parent, string name) =>
+        Directory.Exists(parent)
+            ? Directory.EnumerateDirectories(parent).FirstOrDefault(path => string.Equals(Path.GetFileName(path), name, StringComparison.OrdinalIgnoreCase))
+            : null;
 
     /// <summary>Lifts one <see cref="PauseWrites"/> pause when disposed.</summary>
     /// <param name="store">The store that was paused.</param>

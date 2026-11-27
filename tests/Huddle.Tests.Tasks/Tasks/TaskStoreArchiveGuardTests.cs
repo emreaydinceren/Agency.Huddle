@@ -1,3 +1,4 @@
+using System.Reflection;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Tests.Factories;
@@ -23,6 +24,7 @@ public sealed class TaskStoreArchiveGuardTests
         TestTaskStore.WriteTask(root, Path.Combine("Home", "_tasks", "HOME-0001.md"), TestTasks.Make(id: "HOME-0001", location: new("Home", null, false)));
         using PersonaStore personas = dir.CreatePersonaStore();
         using TaskStore store = TestTaskStore.CreateTaskStore(dir, personas);
+        StopWatching(store);
         Directory.Delete(Path.Combine(root, "Home"), recursive: true);
         TaskItem candidate = TestTasks.Make(id: "HOME-0002", location: new("Home", null, false), path: "");
 
@@ -177,6 +179,7 @@ public sealed class TaskStoreArchiveGuardTests
         _ = TaskId.TryParse("HOME-0001", out TaskId id);
         TaskItem current = Assert.IsType<TaskItem>(store.Get(id));
         string version = TaskFileFormat.Compose(current);
+        StopWatching(store);
         Directory.Delete(Path.Combine(root, "Home"), recursive: true);
 
         _ = Assert.Throws<InvalidOperationException>(() => store.WriteMany([(current, version, version.Replace("v0", "v1", StringComparison.Ordinal))]));
@@ -233,6 +236,107 @@ public sealed class TaskStoreArchiveGuardTests
 
         Assert.Empty(edits);
         Assert.NotNull(store.Get(new TaskId("HOME", 1)));
+    }
+
+    /// <summary>
+    /// A stale Create for a Team that was archived, arriving after the store has rescanned and dropped the Team, is refused
+    /// and does not re-create <c>Teams/Home</c> beside <c>Archive/Home</c>. The archive is matched ignoring case on every OS.
+    /// </summary>
+    /// <param name="team">The Team the stale write names.</param>
+    [Theory]
+    [InlineData("Home")]
+    [InlineData("home")]
+    public void Create_ArchivedTeamAfterRescan_RefusedAndNoFolderCreated(string team)
+    {
+        using TempDataDir dir = new();
+        string root = TestTaskStore.Root(dir);
+        TestTaskStore.WriteTask(root, Path.Combine("Home", "_tasks", "HOME-0001.md"), TestTasks.Make(id: "HOME-0001", location: new("Home", null, false)));
+        using PersonaStore personas = dir.CreatePersonaStore();
+        using TaskStore store = TestTaskStore.CreateTaskStore(dir, personas);
+        ArchiveAndRescan(dir, store);
+        TaskItem candidate = TestTasks.Make(id: "HOME-0002", location: new(team, null, false), path: "");
+
+        InvalidOperationException refusal = Assert.Throws<InvalidOperationException>(() => store.Create(candidate, TaskFileFormat.Compose(candidate)));
+
+        Assert.Equal($"Tasks of {team} can't be written: the Team has no folder.", refusal.Message);
+        Assert.Empty(Directory.GetDirectories(root));
+    }
+
+    /// <summary>A stale batch write for a Team that was archived is refused as a whole after the store has dropped the Team.</summary>
+    [Fact]
+    public void WriteMany_ArchivedTeamAfterRescan_Refused()
+    {
+        using TempDataDir dir = new();
+        string root = TestTaskStore.Root(dir);
+        TestTaskStore.WriteTask(root, Path.Combine("Home", "_tasks", "HOME-0001.md"), TestTasks.Make(id: "HOME-0001", title: "v0", location: new("Home", null, false)));
+        using PersonaStore personas = dir.CreatePersonaStore();
+        using TaskStore store = TestTaskStore.CreateTaskStore(dir, personas);
+        TaskItem current = Assert.IsType<TaskItem>(store.Get(new TaskId("HOME", 1)));
+        string version = TaskFileFormat.Compose(current);
+        ArchiveAndRescan(dir, store);
+
+        _ = Assert.Throws<InvalidOperationException>(() => store.WriteMany([(current, version, version.Replace("v0", "v1", StringComparison.Ordinal))]));
+
+        Assert.False(Directory.Exists(Path.Combine(root, "Home")));
+    }
+
+    /// <summary>A Move into a Team that was archived is refused after the store has dropped it: the Task stays and no <c>Teams/Home</c> appears.</summary>
+    [Fact]
+    public void Move_IntoArchivedTeamAfterRescan_RefusedAndTaskStays()
+    {
+        using TempDataDir dir = new();
+        string root = TestTaskStore.Root(dir);
+        Directory.CreateDirectory(Path.Combine(root, "Home"));
+        TestTaskStore.WriteTask(root, Path.Combine("Other", "_tasks", "OTHR-0001.md"), TestTasks.Make(id: "OTHR-0001", location: new("Other", null, false)));
+        using PersonaStore personas = dir.CreatePersonaStore();
+        using TaskStore store = TestTaskStore.CreateTaskStore(dir, personas);
+        TaskItem current = Assert.IsType<TaskItem>(store.Get(new TaskId("OTHR", 1)));
+        string version = TaskFileFormat.Compose(current);
+        ArchiveAndRescan(dir, store);
+
+        _ = Assert.Throws<InvalidOperationException>(() => store.Move(current, version, new("Home", null, false), version));
+
+        Assert.True(File.Exists(current.Path));
+        Assert.False(Directory.Exists(Path.Combine(root, "Home")));
+    }
+
+    /// <summary>A Team that is live in <c>Teams/Home</c> and also has a folder in the Archive (an archived Project) stays writable.</summary>
+    [Fact]
+    public void Create_TeamLiveAndArchiveFolderExists_Succeeds()
+    {
+        using TempDataDir dir = new();
+        string root = TestTaskStore.Root(dir);
+        Directory.CreateDirectory(Path.Combine(root, "Home"));
+        Directory.CreateDirectory(Path.Combine(dir.Path, "Archive", "Home", "Alpha"));
+        using PersonaStore personas = dir.CreatePersonaStore();
+        using TaskStore store = TestTaskStore.CreateTaskStore(dir, personas);
+        TaskItem candidate = TestTasks.Make(id: "HOME-0001", location: new("Home", null, false), path: "");
+
+        TaskItem? written = store.Create(candidate, TaskFileFormat.Compose(candidate));
+
+        Assert.NotNull(written);
+    }
+
+    /// <summary>Moves <c>Teams/Home</c> to <c>Archive/Home</c> and rescans, so the store's index no longer lists the Team.</summary>
+    /// <param name="dir">The data directory holding both roots.</param>
+    /// <param name="store">The Task store.</param>
+    private static void ArchiveAndRescan(TempDataDir dir, TaskStore store)
+    {
+        Directory.CreateDirectory(Path.Combine(dir.Path, "Archive"));
+        Directory.Move(Path.Combine(TestTaskStore.Root(dir), "Home"), Path.Combine(dir.Path, "Archive", "Home"));
+        store.RebuildFromWatcher();
+        Assert.DoesNotContain(store.Teams, folder => string.Equals(folder.Name, "Home", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Stops the store's file watcher, so its index keeps listing a Team the test is about to delete. A Team deleted with
+    /// no archive copy is refused only until the rescan drops it, and a debounced rescan on a loaded machine would race.
+    /// </summary>
+    /// <param name="store">The Task store.</param>
+    private static void StopWatching(TaskStore store)
+    {
+        FieldInfo field = Assert.IsAssignableFrom<FieldInfo>(typeof(TaskStore).GetField("watcher", BindingFlags.Instance | BindingFlags.NonPublic));
+        Assert.IsType<FileSystemWatcher>(field.GetValue(store)).EnableRaisingEvents = false;
     }
 
     /// <summary>Moves a Team folder the way an archive move does: under the Team's write pause.</summary>
