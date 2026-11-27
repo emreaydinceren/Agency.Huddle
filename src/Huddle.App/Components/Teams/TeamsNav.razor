@@ -49,6 +49,7 @@
 @using System.Globalization
 @using System.Text.Json
 @using Agency.Huddle.App.Components.Shared.Dialogs
+@using Agency.Huddle.App.Feed
 @using Agency.Huddle.App.Library
 @using Agency.Huddle.App.NeedsYou
 @using Agency.Huddle.App.SecondBrain
@@ -73,6 +74,9 @@
 @inject IJSRuntime JS
 @inject NeedsYouTracker Tracker
 @inject TeamTypeCatalog TeamTypes
+@inject FeedStore FeedItems
+@inject FeedScopes FeedScopeKeys
+@inject FeedEvents FeedSignals
 
 <div class="teams-nav-host">
     <MudNavMenu Class="teams-nav">
@@ -130,6 +134,7 @@
                                 @SectionHeader("Projects", this.StartProjectButton(team.Name))
                             </div>
                         }
+                        @this.FeedRow(team.Name, null, noProject: false)
                         @this.RoomsSection(team, null, allRooms, noProject: false)
                         @this.LibrarySection(team.Name, null)
                     </div>
@@ -138,6 +143,7 @@
                 {
                     <div class="teams-nav-scope-block" data-team="@team.Name">
                         @this.ScopeList(team, scope, noProject)
+                        @this.FeedRow(team.Name, scope, noProject)
                         @this.RoomsSection(team, scope, allRooms, noProject)
                         @if (this.ShowsTasksFolder)
                         {
@@ -647,6 +653,59 @@
         </div>;
     }
 
+    /// <summary>Needs you counts by scope, read once per Feed change: the Team's key is the Team's name, a Project's is the Team and the Project joined by a control character.</summary>
+    private readonly Dictionary<string, int> feedCounts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The Feed row: one link to the scope's Feed, first among the scope's sections, trailing the scope's Needs you count while it is above 0. No project has no Feed, so it draws none.</summary>
+    /// <param name="team">The Team.</param>
+    /// <param name="project">The Project, or <see langword="null"/> for the Team's own Feed.</param>
+    /// <param name="noProject">Whether No project is the selected scope.</param>
+    private RenderFragment FeedRow(string team, string? project, bool noProject)
+    {
+        if (noProject)
+        {
+            return static _ => { };
+        }
+
+        string href = ScopeHref(team, project) + "/feed";
+        int needsYou = this.FeedNeedsYou(team, project);
+        return @<div class="teams-nav-section teams-nav-section-feed" data-section="feed">
+            <NavTabLink Href="@href" TabTitle="@($"{project ?? team} Feed")" Icon="@Icons.Material.Outlined.Feed"
+                        Class="teams-nav-feed-link"><span class="sidebar-row-label">Feed</span>
+                @if (needsYou > 0)
+                {
+                    <span class="sidebar-row-meta teams-nav-scope-count" title="@Plural.Of(needsYou, "item needs you", "items need you")">@needsYou.ToString(CultureInfo.InvariantCulture)</span>
+                }
+            </NavTabLink>
+        </div>;
+    }
+
+    /// <summary>The scope's Needs you count, from the store on the first ask after a Feed change. A scope nothing has keyed reads 0 and mints nothing.</summary>
+    private int FeedNeedsYou(string team, string? project)
+    {
+        string key = project is null ? team : team + "\u0001" + project;
+        if (!this.feedCounts.TryGetValue(key, out int count))
+        {
+            IReadOnlyList<string> scopes = project is null ? this.FeedScopeKeys.ForTeam(team) : this.FeedScopeKeys.ForProject(team, project);
+            count = this.FeedItems.Counts(null, null, scopes).NeedsYou;
+            this.feedCounts[key] = count;
+        }
+
+        return count;
+    }
+
+    /// <summary>An item was added to the Feed: reads the counts again.</summary>
+    /// <param name="added">The items added; the counts are read afresh whatever they are.</param>
+    private void OnFeedItemsAdded(IReadOnlyList<FeedItem> added) => this.OnFeedChanged();
+
+    /// <summary>Forgets the counts read and draws again, on the renderer's thread.</summary>
+    private void OnFeedChanged() => _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
+    {
+        this.feedCounts.Clear();
+        this.StateHasChanged();
+        return Task.CompletedTask;
+    });
+
     /// <summary>The LIBRARY section: one Files link to the Library of the Team, of its Project, or of No project (the Team's files outside every Project folder); nothing while the Library is off.</summary>
     /// <param name="team">The Team.</param>
     /// <param name="project">The Project, or <see langword="null"/> for the Team's own Library or No project's.</param>
@@ -708,6 +767,8 @@
         this.Events.RoomsChanged += this.OnRoomsChanged;
         this.Views.ViewsChanged += this.OnViewsChanged;
         this.Tracker.Changed += this.OnTrackerChanged;
+        this.FeedSignals.ItemsAdded += this.OnFeedItemsAdded;
+        this.FeedSignals.ItemsChanged += this.OnFeedChanged;
         this.TaskSignals.TaskChanged += this.OnTaskChanged;
         this.TaskSignals.TasksReloaded += this.OnTasksReloaded;
         this.locationChanged = (_, _) => _ = RendererDispatch.RunAsync(this.InvokeAsync, async () =>
@@ -802,6 +863,8 @@
         this.Events.RoomsChanged -= this.OnRoomsChanged;
         this.Views.ViewsChanged -= this.OnViewsChanged;
         this.Tracker.Changed -= this.OnTrackerChanged;
+        this.FeedSignals.ItemsAdded -= this.OnFeedItemsAdded;
+        this.FeedSignals.ItemsChanged -= this.OnFeedChanged;
         this.TaskSignals.TaskChanged -= this.OnTaskChanged;
         this.TaskSignals.TasksReloaded -= this.OnTasksReloaded;
         if (this.locationChanged is not null)
@@ -1087,7 +1150,8 @@
         }
 
         return string.Equals(segments[2], "tasks", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(segments[2], "files", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(segments[2], "files", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(segments[2], "feed", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The Project the Team's catalog lists <paramref name="room"/> under, or <see langword="null"/> for the Team scope (no Project, or one that is gone).</summary>

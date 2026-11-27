@@ -229,6 +229,7 @@ public sealed class RoomCopyLinkTests
         ctx.Services.AddPersonaStore();
         ctx.Services.AddTaskStore();
         ctx.Services.AddTeamTypes();
+        ctx.Services.AddFeedNavServices();
         ctx.Services.AddSingleton(TestOptions.Create());
         ctx.Services.AddSingleton<TabService>();
         return ctx;

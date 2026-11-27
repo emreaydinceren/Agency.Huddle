@@ -466,6 +466,7 @@ public sealed class ArchiveTeamUiTests
         ctx.Services.AddPersonaStore();
         ctx.Services.AddTaskStore();
         ctx.Services.AddTeamTypes();
+        ctx.Services.AddFeedNavServices();
         ctx.Services.AddSingleton<ITeamCatalog>(catalog);
         ctx.Services.AddSingleton<ITeamFolders>(new FakeTeamFolders());
         ctx.Services.AddSingleton(sp => new Agency.Huddle.App.Tasks.Views.ViewStore(sp.GetRequiredService<TempDataDir>().Options(), NullLogger<Agency.Huddle.App.Tasks.Views.ViewStore>.Instance));
