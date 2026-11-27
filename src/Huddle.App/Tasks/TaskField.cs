@@ -45,6 +45,9 @@ public enum TaskField
     /// <summary>Whether the Task waits for the Human (<c>human_gate</c>).</summary>
     HumanGate,
 
+    /// <summary>Whether the Task is shown in the Feed (<c>feed</c>).</summary>
+    Feed,
+
     /// <summary>The one-line outward action the Task will take (<c>action</c>).</summary>
     Action,
 

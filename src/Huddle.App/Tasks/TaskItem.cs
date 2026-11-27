@@ -51,6 +51,9 @@ public sealed record TaskItem
     /// <summary>Whether the Task waits for the Human before it can be Done (<c>human_gate: true</c>). <see langword="false"/> is the absent key.</summary>
     public bool HumanGate { get; init; }
 
+    /// <summary>Whether the Task is shown in the Feed (<c>feed: true</c>). <see langword="false"/> is the absent key.</summary>
+    public bool Feed { get; init; }
+
     /// <summary>The one-line outward action the Task will take once the Human accepts (at most 200 characters), or null for none.</summary>
     public string? Action { get; init; }
 

@@ -1784,6 +1784,7 @@ else if (this.loaded is { } task)
         TaskField.DueDate => patch with { DueDate = default },
         TaskField.Description => patch with { Description = null },
         TaskField.HumanGate => patch with { HumanGate = default },
+        TaskField.Feed => patch with { Feed = default },
         TaskField.Action => patch with { Action = default },
         TaskField.Location => patch with { Team = null, Project = default },
         TaskField.Status => patch with { Status = null, Reason = null, DuplicateOf = default },
