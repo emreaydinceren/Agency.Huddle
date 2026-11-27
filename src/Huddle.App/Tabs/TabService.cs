@@ -22,6 +22,7 @@ internal sealed class TabService
     private readonly List<GroupState> groups = [];
     private readonly Dictionary<string, IReadOnlyList<TrailCrumb>> trails = new(StringComparer.Ordinal);
     private readonly HashSet<string> dirtyKeys = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> returnTabs = new(StringComparer.Ordinal);
     private readonly ILogger<TabService> logger;
     private IReadOnlyList<TabGroup> groupSnapshot = [];
     private IReadOnlyList<Tab> tabSnapshot = [];
@@ -285,6 +286,27 @@ internal sealed class TabService
     public bool IsDirty(string key) => this.dirtyKeys.Contains(key);
 
     /// <summary>
+    /// Records the Tab that the Tab with <paramref name="id"/> was opened from, so a page that closes itself can go back there rather
+    /// than to its neighbour. Held by Tab id, so it outlives a <see cref="Navigate(string, string)"/> of the Tab, and not stored with the
+    /// layout. It changes no Tab and raises no event.
+    /// </summary>
+    /// <param name="id">The Tab that was opened.</param>
+    /// <param name="returnId">The Tab it was opened from.</param>
+    public void SetReturnTo(string id, string returnId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(returnId);
+        this.returnTabs[id] = returnId;
+    }
+
+    /// <summary>
+    /// The id of the Tab that the Tab with <paramref name="id"/> was opened from, or <see langword="null"/>.
+    /// See <see cref="SetReturnTo"/>.
+    /// </summary>
+    /// <param name="id">The Tab to ask about.</param>
+    public string? ReturnTo(string id) => this.returnTabs.GetValueOrDefault(id);
+
+    /// <summary>
     /// Replaces the breadcrumb trail <see cref="Trail(Tab)"/> gives for the Tab with <paramref name="key"/>,
     /// for a page whose location changes inside one URL, such as the Library's open file. The trail is
     /// not stored with the Tab, so a restored layout starts from the URL's own trail until the page
@@ -436,6 +458,7 @@ internal sealed class TabService
         }
 
         this.groups.Clear();
+        this.returnTabs.Clear();
         this.lastGroupId = 0;
         foreach ((string? activeId, List<Tab> tabs) in restored)
         {
@@ -587,6 +610,7 @@ internal sealed class TabService
     private void RemoveFrom(GroupState group, int index)
     {
         bool wasActive = string.Equals(group.ActiveId, group.Tabs[index].Id, StringComparison.Ordinal);
+        _ = this.returnTabs.Remove(group.Tabs[index].Id);
         group.Tabs.RemoveAt(index);
         if (wasActive)
         {

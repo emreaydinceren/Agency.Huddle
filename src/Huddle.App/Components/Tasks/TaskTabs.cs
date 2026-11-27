@@ -6,7 +6,7 @@ namespace Agency.Huddle.App.Components.Tasks;
 /// <summary>
 /// How the app opens a Task for editing: always in the edit page's own Tab (<c>TaskEditPage</c>), whether the Task exists, is new, or is a copy.
 /// A Tab is permanent, so a draft in progress is never replaced by the next page opened, and one Tab per address, so the same request goes
-/// back to the Tab already open.
+/// back to the Tab already open. The Tab it was opened from is kept too, and remembered, so Cancel goes back to it.
 /// </summary>
 internal static class TaskTabs
 {
@@ -38,6 +38,13 @@ internal static class TaskTabs
     public static void OpenCopy(TabService tabs, Microsoft.AspNetCore.Components.NavigationManager navigation, TaskId id) =>
         Open(tabs, navigation, $"/tasks/item/{Uri.EscapeDataString(id.ToString())}/copy");
 
+    /// <summary>Opens the saved Task <paramref name="id"/> in its edit page.</summary>
+    /// <param name="tabs">The circuit's Tabs.</param>
+    /// <param name="navigation">The navigation manager the router follows.</param>
+    /// <param name="id">The Task to edit.</param>
+    public static void OpenEdit(TabService tabs, Microsoft.AspNetCore.Components.NavigationManager navigation, TaskId id) =>
+        Open(tabs, navigation, $"/tasks/item/{Uri.EscapeDataString(id.ToString())}/edit");
+
     /// <summary>The draft a copy of <paramref name="task"/> starts from: "Copy of" its title, in Backlog, with the rest of its fields; never its id, Change log or duplicate link.</summary>
     /// <param name="task">The Task to copy.</param>
     public static TaskDraft CopyOf(TaskItem task)
@@ -63,8 +70,20 @@ internal static class TaskTabs
 
     private static void Open(TabService tabs, Microsoft.AspNetCore.Components.NavigationManager navigation, string url)
     {
+        // Kept before opening: a preview would otherwise be replaced by the editor, leaving nothing to go back to.
+        Tab? origin = tabs.Active;
+        if (origin is not null)
+        {
+            tabs.Keep(origin.Id);
+        }
+
         Tab target = tabs.Open(url);
         tabs.Keep(target.Id);
+        if (origin is not null && !string.Equals(origin.Id, target.Id, StringComparison.Ordinal))
+        {
+            tabs.SetReturnTo(target.Id, origin.Id);
+        }
+
         navigation.NavigateTo(target.Url);
     }
 }

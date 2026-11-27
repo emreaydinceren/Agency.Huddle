@@ -67,6 +67,8 @@ internal static class SidebarViews
     /// The page area a Tab's address belongs to: the first path segment when it names one of the places the
     /// Activity bar follows (<c>rooms</c>, <c>teams</c>, <c>tasks</c>, <c>library</c>,
     /// <c>scheduled</c>, <c>settings</c>), otherwise <see langword="null"/> (the home page, an unknown address).
+    /// One Task's pages (<c>/tasks/item/...</c>) are the area <c>task</c>, apart from the Task Views' <c>tasks</c>,
+    /// because a Task is reached from a Team as well as from Tasks.
     /// </summary>
     /// <param name="url">The site-relative address of the focused pane's active Tab, or <see langword="null"/> when it has none.</param>
     public static string? AreaOf(string? url)
@@ -77,6 +79,11 @@ internal static class SidebarViews
         }
 
         string path = url.TrimStart('/');
+        if (path.StartsWith("tasks/item/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "task";
+        }
+
         int end = path.IndexOfAny(['/', '?', '#']);
         string first = end < 0 ? path : path[..end];
         return first.ToLowerInvariant() switch
@@ -96,7 +103,8 @@ internal static class SidebarViews
     /// view, except that a Team page keeps a Team shortcut's view open; <see langword="null"/> (the Sidebar collapsed) for
     /// Settings, whose sections are the page's own left menu;
     /// and, for a Room, the current view, or Rooms when the Sidebar was collapsed, because a Room is listed under
-    /// Rooms or under a Team and the Human may be looking at either.
+    /// Rooms or under a Team and the Human may be looking at either. A single Task's page likewise keeps the Teams view
+    /// or a Team shortcut's view, so editing a Project's Task does not leave the Project; from elsewhere it shows Tasks.
     /// </summary>
     /// <param name="area">An area from <see cref="AreaOf(string?)"/>.</param>
     /// <param name="current">The view selected now, or <see langword="null"/> while the Sidebar is collapsed.</param>
@@ -104,6 +112,7 @@ internal static class SidebarViews
     {
         "teams" => current == SidebarView.Team ? SidebarView.Team : SidebarView.Teams,
         "tasks" => SidebarView.Tasks,
+        "task" => current is SidebarView.Team or SidebarView.Teams ? current : SidebarView.Tasks,
         "library" => SidebarView.Library,
         "scheduled" => SidebarView.Scheduled,
         "settings" => null,
