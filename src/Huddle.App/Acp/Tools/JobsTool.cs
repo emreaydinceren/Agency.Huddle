@@ -24,6 +24,7 @@ namespace Agency.Huddle.App.Acp.Tools;
 /// <param name="prompts">Supplies the description.</param>
 /// <param name="directory">Says whether the caller is a Member of a Follow-up's Room and names the Room.</param>
 /// <param name="feed">Takes the Follow-up's Feed item.</param>
+/// <param name="scopes">Keys the Follow-up's Feed item by its Room's Team and Project.</param>
 /// <param name="options">Holds the cap on Follow-ups per Agent.</param>
 /// <param name="clock">The clock a relative Follow-up time is worked out from.</param>
 /// <param name="personaName">The calling Persona's Name.</param>
@@ -36,6 +37,7 @@ internal sealed class JobsTool(
     IPromptSource prompts,
     ITeamDirectory directory,
     IFeedPublisher feed,
+    FeedScopes scopes,
     IOptions<TeamOptions> options,
     TimeProvider clock,
     string personaName) : IAppTool
@@ -204,7 +206,7 @@ internal sealed class JobsTool(
         Job job = store.Add(Job.FollowUp(string.Empty, personaName, roomId, title, instruction, DateOnly.FromDateTime(local), TimeOnly.FromDateTime(local)));
         scheduler.Seed(job);
         string when = local.ToString("ddd d MMM yyyy 'at' HH:mm", CultureInfo.InvariantCulture);
-        feed.Post(new FeedMessage(FeedSourceType.JobFollowUpSet, job.Id, new FeedActor(FeedActorKind.Agent, personaName), false, new JobFollowUpSetPayload(job.Id, personaName, title, roomId, room.Name, when)));
+        feed.Post(new FeedMessage(FeedSourceType.JobFollowUpSet, job.Id, new FeedActor(FeedActorKind.Agent, personaName), false, new JobFollowUpSetPayload(job.Id, personaName, title, roomId, room.Name, when), scopes.KeyOf(room.Team, room.Project)));
         return $"Set {job.Id} \"{title}\": you will come back to {room.Name} on {when}.";
     }
 

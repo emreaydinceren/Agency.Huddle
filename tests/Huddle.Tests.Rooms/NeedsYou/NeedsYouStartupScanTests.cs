@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Data;
+using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.NeedsYou;
 using Agency.Huddle.Contracts;
 using Agency.Huddle.Tests.Fakes;
+using Agency.Huddle.Tests.Feed;
 
 namespace Agency.Huddle.Tests.NeedsYou;
 
@@ -75,6 +77,27 @@ public sealed class NeedsYouStartupScanTests
         await RunScanAsync(fixture, store, ct);
 
         Assert.Equal(fine.Id, Assert.Single(fixture.Tracker.Snapshot()).RoomId);
+    }
+
+    /// <summary>
+    /// After a restart the tracker has heard no event, so a Question in a Project Room still finds the Room's scope only because the scan
+    /// told the tracker which Rooms exist.
+    /// </summary>
+    [Fact]
+    public async Task Scan_TeachesTheTrackerTheRoomsScope_ForAQuestionWithNoEarlierMention()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct, feed);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room room = await fixture.CreateScopedRoomAsync("Pricing", [nova], "Dev", "Site", ct);
+
+        await RunScanAsync(fixture, ct);
+        _ = fixture.Questions.TryPut(NeedsYouFixture.Card(room.Id, nova));
+
+        FeedMessage post = Assert.Single(feed.Posts);
+        Assert.Equal(FeedSourceType.RoomQuestion, post.SourceType);
+        Assert.Equal(fixture.Scopes.KeyOf("Dev", "Site"), post.Scope);
     }
 
     private static Task RunScanAsync(NeedsYouFixture fixture, CancellationToken ct) => RunScanAsync(fixture, fixture.Transcript, ct);

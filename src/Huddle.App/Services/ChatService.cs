@@ -81,6 +81,9 @@ public sealed partial class ChatService
     /// </summary>
     internal IFeedPublisher? FeedPublisher { get; set; }
 
+    /// <summary>Keys each Room item by its Room's Team and Project. An optional settable property for the same reason as <see cref="FeedPublisher"/>; <see langword="null"/> keys every item global.</summary>
+    internal FeedScopes? FeedScopes { get; set; }
+
     /// <summary>
     /// Works out which Agents owe a Turn for a Message about to be appended (Turn Queue spec §5.4). An optional settable
     /// property for the same reason as <see cref="TeamCatalog"/>: the type is internal and the constructor public.
@@ -1206,7 +1209,7 @@ public sealed partial class ChatService
         try
         {
             FeedActor who = actor ?? new FeedActor(FeedActorKind.Human, await this.HumanNameAsync(ct).ConfigureAwait(false));
-            this.FeedPublisher.Post(new FeedMessage(type, room.Id, who, false, payload));
+            this.FeedPublisher.Post(new FeedMessage(type, room.Id, who, false, payload, this.FeedScopes?.KeyOf(room.Team, room.Project) ?? NeedsYouCaps.GlobalKey));
         }
         catch (Exception ex)
         {

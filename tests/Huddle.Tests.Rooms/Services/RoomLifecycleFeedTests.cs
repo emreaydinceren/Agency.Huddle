@@ -110,4 +110,51 @@ public sealed class RoomLifecycleFeedTests
         Assert.Equal("Plan", Assert.IsType<RoomArchivedPayload>(post.Payload).RoomName);
         Assert.Equal(FeedActorKind.Human, post.Actor.Kind);
     }
+
+    /// <summary>Joined and archived items of a Room (they share the created item's post path) carry the Room's scope: root global, Team Room the Team's key, Project Room the Project's.</summary>
+    /// <param name="team">The Room's Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task RoomItems_CarryTheRoomsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        _ = await fixture.AddAgentAsync("Kai", ct);
+        Room room = await fixture.CreateScopedRoomAsync("Plan", [nova], team, project, ct);
+        fixture.Service.FeedPublisher = feed;
+
+        _ = await fixture.Service.InviteAsync(room.Id, "Kai", FeedActor.Huddle, ct);
+        _ = await fixture.Service.SetRoomArchivedAsync(room.Id, true, ct);
+
+        Assert.Equal([FeedSourceType.RoomJoined, FeedSourceType.RoomArchived], feed.Posts.Select(post => post.SourceType));
+        Assert.All(feed.Posts, post => Assert.Equal(fixture.Scopes.KeyOf(team, project), post.Scope));
+    }
+
+    /// <summary>The room-created item of a Room an Agent opens carries the Room's scope: root global, Team Room the Team's key, Project Room the Project's.</summary>
+    /// <param name="team">The Room's Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task RoomCreated_CarriesTheRoomsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        fixture.Service.FeedPublisher = feed;
+        fixture.Service.TeamCatalog = new Agency.Huddle.Tests.Teams.FakeTeamCatalog { Teams = [new Agency.Huddle.App.Teams.TeamSummary("Dev", ["Site"], ["Nova"], true)] };
+
+        _ = await fixture.Service.CreateRoomForAsync([nova.Id], team, project, new FeedActor(FeedActorKind.Agent, "Nova"), ct);
+
+        FeedMessage post = Assert.Single(feed.Posts);
+        Assert.Equal(FeedSourceType.RoomCreated, post.SourceType);
+        Assert.Equal(fixture.Scopes.KeyOf(team, project), post.Scope);
+    }
 }

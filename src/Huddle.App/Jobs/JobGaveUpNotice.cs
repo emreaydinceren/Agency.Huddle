@@ -1,5 +1,6 @@
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.Contracts;
 
@@ -16,13 +17,15 @@ namespace Agency.Huddle.App.Jobs;
 /// <param name="chat">Posts the Huddle line.</param>
 /// <param name="logger">Records a line that could not be posted.</param>
 /// <param name="personaExists">Says whether an Agent's Persona is still there; a Follow-up of a removed one leaves no line. Defaults to every Persona being there.</param>
+/// <param name="scopes">Keys the Feed item by its Job Room's Team and Project; <see langword="null"/> keys it global.</param>
 internal sealed class JobGaveUpNotice(
     IFeedPublisher feed,
     JobRoomStore jobRooms,
     ITeamDirectory directory,
     ChatService chat,
     ILogger<JobGaveUpNotice> logger,
-    PersonaExists? personaExists = null) : IJobGaveUpNotice
+    PersonaExists? personaExists = null,
+    FeedScopes? scopes = null) : IJobGaveUpNotice
 {
     /// <inheritdoc />
     public async Task NoteAsync(Job job, string reason, CancellationToken ct)
@@ -33,13 +36,14 @@ internal sealed class JobGaveUpNotice(
         string? agentName = job.Owner.AgentName;
         bool followUp = job.RoomId is not null;
         string? roomId = job.RoomId ?? jobRooms.RoomOf(job.Id);
-        if (roomId is not null && await directory.GetRoomAsync(roomId, ct).ConfigureAwait(false) is null)
+        Room? room = roomId is null ? null : await directory.GetRoomAsync(roomId, ct).ConfigureAwait(false);
+        if (room is null)
         {
             roomId = null;
         }
 
         FeedActor actor = agentName is null ? FeedActor.Huddle : new FeedActor(FeedActorKind.Agent, agentName);
-        feed.Post(new FeedMessage(FeedSourceType.JobGaveUp, job.Id, actor, agentName is null, new JobGaveUpPayload(job.Id, job.Title, reason, roomId)));
+        feed.Post(new FeedMessage(FeedSourceType.JobGaveUp, job.Id, actor, agentName is null, new JobGaveUpPayload(job.Id, job.Title, reason, roomId), scopes?.KeyOf(room?.Team, room?.Project) ?? NeedsYouCaps.GlobalKey));
         if (agentName is not null && !(followUp && personaExists is { } exists && !exists(agentName)))
         {
             await this.PostLineAsync(agentName, roomId, job, reason, ct).ConfigureAwait(false);

@@ -153,6 +153,47 @@ public sealed class NeedsYouCapTests
         Assert.Equal(new CapAsk(rig.TeamKey, Dev, Dev, null, 5m, 5m), ask);
     }
 
+    /// <summary>A cap Notification is stored under the scope it is about, which is the key already in its target.</summary>
+    [Fact]
+    public void For_CapReached_NotificationCarriesItsOwnScopeKey()
+    {
+        using Rig rig = new();
+        _ = rig.Levels.SetTeam(Dev, NeedsYouLevel.RunInsideTheTeam, 5m);
+        rig.Spent("Nova", 5m);
+
+        _ = rig.Current;
+
+        FeedMessage post = Assert.Single(rig.Feed.Posts);
+        Assert.Equal(rig.TeamKey, post.Scope);
+    }
+
+    /// <summary>A Project's cap Notification is stored under the Project's own key, not its Team's.</summary>
+    [Fact]
+    public void For_ProjectCapReached_NotificationCarriesTheProjectKey()
+    {
+        using Rig rig = new();
+        rig.PlaceRoom("room-site", Dev, "Site");
+        Assert.True(rig.Levels.SetProject(Dev, "Site", NeedsYouLevel.RunInsideTheTeam, 2m));
+        rig.Spent("Leo", 2m, roomId: "room-site");
+
+        _ = rig.Levels.For(Dev, "Site");
+
+        Assert.Equal(rig.ProjectKey, Assert.Single(rig.Feed.Posts).Scope);
+    }
+
+    /// <summary>The global cap Notification is stored under the global key.</summary>
+    [Fact]
+    public void For_GlobalCapReached_NotificationCarriesTheGlobalKey()
+    {
+        using Rig rig = new();
+        rig.Levels.SetGlobal(NeedsYouLevel.RunInsideTheTeam, 5m);
+        rig.Spent("Ivy", 5m);
+
+        _ = rig.Current;
+
+        Assert.Equal(NeedsYouCaps.GlobalKey, Assert.Single(rig.Feed.Posts).Scope);
+    }
+
     /// <summary>Yes grants exactly one more cap: Run inside the Team returns, the Notification resolves and the question comes back after another cap.</summary>
     [Fact]
     public void Grant_AddsOneCap_AndAsksAgainAfterAnother()

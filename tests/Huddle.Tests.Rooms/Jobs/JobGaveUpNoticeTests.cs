@@ -54,6 +54,45 @@ public sealed class JobGaveUpNoticeTests
         Assert.Equal(0, only.Budget.Used);
     }
 
+    /// <summary>A gave-up item takes the scope of the Job's Room: a Project Room the Project's key, a Team Room the Team's, a root Room global.</summary>
+    /// <param name="team">The Job Room's Team, or <see langword="null"/>.</param>
+    /// <param name="project">The Job Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task AgentJob_CarriesTheJobRoomsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct, feed);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        JobRoomStore rooms = new(fixture.Directory.Options());
+        Room room = await fixture.CreateScopedRoomAsync("⏰ Digest", [nova], team, project, ct);
+        rooms.Set("job-1", room.Id);
+        JobGaveUpNotice notice = new(feed, rooms, fixture.Team, fixture.Service, NullLogger<JobGaveUpNotice>.Instance, scopes: fixture.Scopes);
+
+        await notice.NoteAsync(Draft(JobOwner.Agent("Nova")), "its Room is gone", ct);
+
+        FeedMessage item = Assert.Single(feed.Posts);
+        Assert.Equal(fixture.Scopes.KeyOf(team, project), item.Scope);
+    }
+
+    /// <summary>A Job that has no Room is keyed global.</summary>
+    [Fact]
+    public async Task HumanJob_WithNoRoom_IsGlobal()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct, feed);
+        JobRoomStore rooms = new(fixture.Directory.Options());
+        JobGaveUpNotice notice = new(feed, rooms, fixture.Team, fixture.Service, NullLogger<JobGaveUpNotice>.Instance, scopes: fixture.Scopes);
+
+        await notice.NoteAsync(Draft(JobOwner.Human), "it failed three times", ct);
+
+        Assert.Equal("global", Assert.Single(feed.Posts).Scope);
+    }
+
     /// <summary>The Human's one-off leaves a Notification and no Huddle line.</summary>
     [Fact]
     public async Task HumanJob_WritesANotificationAndNoLine()

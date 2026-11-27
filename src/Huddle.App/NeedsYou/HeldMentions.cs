@@ -1,5 +1,6 @@
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.Contracts;
@@ -26,6 +27,7 @@ internal sealed class HeldMentions : BackgroundService, IHeldMentionWake
     private readonly IPromptSource prompts;
     private readonly TeamOptions options;
     private readonly ILogger<HeldMentions> logger;
+    private readonly FeedScopes? scopes;
     private readonly ConcurrentDictionary<string, bool> woken = new(StringComparer.Ordinal);
 
     /// <summary>Creates the keeper and subscribes it to the Room events it works from.</summary>
@@ -39,6 +41,7 @@ internal sealed class HeldMentions : BackgroundService, IHeldMentionWake
     /// <param name="prompts">Renders the Wake Message.</param>
     /// <param name="options">The wake-ups switches.</param>
     /// <param name="logger">Receives a failed pass or wake.</param>
+    /// <param name="scopes">Keys each Notification by its Room's Team and Project; <see langword="null"/> keys every one global.</param>
     public HeldMentions(
         RoomEvents events,
         IFeedPublisher feed,
@@ -49,8 +52,10 @@ internal sealed class HeldMentions : BackgroundService, IHeldMentionWake
         Func<string, bool> agentExists,
         IPromptSource prompts,
         IOptions<TeamOptions> options,
-        ILogger<HeldMentions> logger)
+        ILogger<HeldMentions> logger,
+        FeedScopes? scopes = null)
     {
+        this.scopes = scopes;
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(options);
 
@@ -225,7 +230,8 @@ internal sealed class HeldMentions : BackgroundService, IHeldMentionWake
             key,
             FeedActor.Huddle,
             true,
-            new RoomMentionHeldPayload(e.Room.Id, e.Room.Name, e.Room.Team, agent.Name, agent.Id, e.Message.Id)));
+            new RoomMentionHeldPayload(e.Room.Id, e.Room.Name, e.Room.Team, agent.Name, agent.Id, e.Message.Id),
+            this.scopes?.KeyOf(e.Room.Team, e.Room.Project) ?? NeedsYouCaps.GlobalKey));
     }
 
     private void OnMessageRedelivered(MessagePostedEvent e)

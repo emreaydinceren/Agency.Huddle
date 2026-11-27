@@ -66,7 +66,7 @@ public sealed class HeldMentionsTests
 
         public HeldMentions Keeper(RoomEvents events, ChatService chat, Func<string, bool>? agentExists = null) => new(
             events, this.Feed, this.harness.Store, chat, this.Fixture.Team, this.Fixture.Transcript, agentExists ?? (_ => true),
-            new FakePromptSource(), this.harness.Options, NullLogger<HeldMentions>.Instance);
+            new FakePromptSource(), this.harness.Options, NullLogger<HeldMentions>.Instance, this.Fixture.Scopes);
 
         public HeldMentions Keeper(Func<string, bool>? agentExists = null) => this.Keeper(this.Fixture.Events, this.Fixture.Service, agentExists);
 
@@ -102,6 +102,29 @@ public sealed class HeldMentionsTests
             this.harness.Dispose();
             this.Fixture.Dispose();
         }
+    }
+
+    /// <summary>A held mention is keyed by its Room's scope: a root Room global, a Team Room the Team's key, a Project Room the Project's.</summary>
+    /// <param name="team">The Room's Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task RefusedTurn_CarriesTheRoomsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Rig rig = await Rig.CreateAsync(ct);
+        _ = rig.Keeper();
+        Room room = await rig.Fixture.CreateScopedRoomAsync("Scoped", [rig.Ada, rig.Bo], team, project, ct);
+        _ = await rig.Fixture.Service.PostAsync(room.Id, KnownIds.Human, "please sort this out", ct: ct);
+        _ = await rig.Fixture.Service.PostAsync(room.Id, rig.Ada.Id, "looking", ct: ct);
+        _ = await rig.Fixture.Service.PostAsync(room.Id, rig.Ada.Id, "still looking", ct: ct);
+
+        _ = await rig.Fixture.Service.PostAsync(room.Id, rig.Ada.Id, "@Bo please merge the branch", ct: ct);
+
+        FeedItem item = Assert.Single(rig.Open);
+        Assert.Equal(rig.Fixture.Scopes.KeyOf(team, project), item.Scope);
     }
 
     /// <summary>The refused Turn records one Notification for each mentioned Agent, carrying the Room, the Agent and the Message.</summary>

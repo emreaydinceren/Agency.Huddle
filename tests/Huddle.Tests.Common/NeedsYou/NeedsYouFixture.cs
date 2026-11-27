@@ -22,6 +22,7 @@ internal sealed class NeedsYouFixture : IDisposable
     private NeedsYouFixture(TempDataDir dir, Agency.Huddle.App.Feed.IFeedPublisher? feed, bool persistQuestions)
     {
         this.dir = dir;
+        this.Scopes = new Agency.Huddle.App.Feed.FeedScopes(new Agency.Huddle.App.Data.ScopeIdStore(dir.Options()));
         this.Events = new RoomEvents(NullLogger<RoomEvents>.Instance);
         this.Team = dir.CreateDirectory();
         this.Transcript = dir.CreateChatStore();
@@ -40,9 +41,15 @@ internal sealed class NeedsYouFixture : IDisposable
             this.Questions,
             NullLogger<ChatService>.Instance,
             this.Forms,
-            timeProvider: this.Clock);
-        this.Tracker = new NeedsYouTracker(this.Events, this.Questions, this.Forms, this.Team, NullLogger<NeedsYouTracker>.Instance, this.Clock, feed);
+            timeProvider: this.Clock)
+        {
+            FeedScopes = this.Scopes,
+        };
+        this.Tracker = new NeedsYouTracker(this.Events, this.Questions, this.Forms, this.Team, NullLogger<NeedsYouTracker>.Instance, this.Clock, feed, this.Scopes);
     }
+
+    /// <summary>The scope keys the service and tracker stamp on their Feed items, over the fixture's data folder.</summary>
+    public Agency.Huddle.App.Feed.FeedScopes Scopes { get; }
 
     /// <summary>The temporary data directory, for a store a test opens beside the fixture's.</summary>
     public TempDataDir Directory => this.dir;
@@ -103,6 +110,19 @@ internal sealed class NeedsYouFixture : IDisposable
     {
         List<string> memberIds = [KnownIds.Human, .. agents.Select(agent => agent.Id)];
         return await this.Team.CreateRoomAsync(name, memberIds, ct);
+    }
+
+    /// <summary>Creates a Room scoped to a Team and, optionally, a Project, holding the Human and <paramref name="agents"/>.</summary>
+    /// <param name="name">The Room's Name.</param>
+    /// <param name="agents">The Agents in it.</param>
+    /// <param name="team">The Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Project of the Team, or <see langword="null"/> for none.</param>
+    /// <param name="ct">Cancels the write.</param>
+    /// <returns>The Room.</returns>
+    public async Task<Room> CreateScopedRoomAsync(string name, IReadOnlyList<User> agents, string? team, string? project, CancellationToken ct)
+    {
+        List<string> memberIds = [KnownIds.Human, .. agents.Select(agent => agent.Id)];
+        return await this.Team.CreateRoomAsync(name, memberIds, team, false, project, ct);
     }
 
     /// <summary>Builds a Question card for <paramref name="roomId"/>.</summary>

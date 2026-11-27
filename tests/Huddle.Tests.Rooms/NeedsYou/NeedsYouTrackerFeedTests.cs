@@ -1,6 +1,7 @@
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.Tests.Feed;
+using Agency.Huddle.Tests.Waiting;
 
 namespace Agency.Huddle.Tests.NeedsYou;
 
@@ -28,6 +29,87 @@ public sealed class NeedsYouTrackerFeedTests
         RoomWaitPayload payload = Assert.IsType<RoomWaitPayload>(post.Payload);
         Assert.Equal("Pricing", payload.RoomName);
         Assert.DoesNotContain("SENTINEL", System.Text.Json.JsonSerializer.Serialize(post.Payload, post.Payload.GetType()), StringComparison.Ordinal);
+    }
+
+    /// <summary>A Room's Mention and the Question that follows it are keyed by the Room's scope: a root Room global, a Team Room the Team's key, a Project Room the Project's.</summary>
+    /// <param name="team">The Room's Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task Reasons_CarryTheRoomsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct, feed);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room room = await fixture.CreateScopedRoomAsync("Pricing", [nova], team, project, ct);
+
+        _ = await fixture.Service.PostAsync(room.Id, nova.Id, "which database, @You?", ct: ct);
+        _ = await fixture.Service.PostAsync(room.Id, nova.Id, "working", ct: ct);
+        _ = await fixture.Service.PostAsync(room.Id, nova.Id, "still working", ct: ct);
+        _ = fixture.Questions.TryPut(NeedsYouFixture.Card(room.Id, nova));
+        _ = fixture.AddForm(room.Id, nova);
+        fixture.Tracker.MarkJob(room, fixture.Clock.GetUtcNow());
+
+        Assert.Equal(
+            [FeedSourceType.RoomMention, FeedSourceType.RoomBudget, FeedSourceType.RoomQuestion, FeedSourceType.RoomForm, FeedSourceType.RoomJob],
+            feed.Posts.Select(post => post.SourceType));
+        Assert.All(feed.Posts, post => Assert.Equal(fixture.Scopes.KeyOf(team, project), post.Scope));
+    }
+
+    /// <summary>
+    /// A Question and a Form in a Room no event has carried yet (so no earlier Mention) are still keyed by the Room's scope once the
+    /// startup scan has told the tracker which Rooms exist; their payloads stay as before, with no Room name or Team.
+    /// </summary>
+    /// <param name="team">The Room's Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task QuestionAndForm_InAKnownRoom_CarryItsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct, feed);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room room = await fixture.CreateScopedRoomAsync("Pricing", [nova], team, project, ct);
+        fixture.Tracker.Know(await fixture.Team.GetRoomsAsync(ct));
+
+        _ = fixture.Questions.TryPut(NeedsYouFixture.Card(room.Id, nova));
+        _ = fixture.AddForm(room.Id, nova);
+
+        Assert.Equal([FeedSourceType.RoomQuestion, FeedSourceType.RoomForm], feed.Posts.Select(post => post.SourceType));
+        Assert.All(feed.Posts, post => Assert.Equal(fixture.Scopes.KeyOf(team, project), post.Scope));
+        Assert.All(feed.Posts, post => Assert.Null(Assert.IsType<RoomWaitPayload>(post.Payload).Team));
+    }
+
+    /// <summary>
+    /// A Project Room created after the tracker last listed Rooms is learnt when the Rooms change (the prune refills the cache), so a
+    /// Question there with no earlier Mention is keyed by the Project.
+    /// </summary>
+    [Fact]
+    public async Task RoomsChanged_RefillsTheCache_ForAQuestionWithNoEarlierMention()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        RecordingFeedPublisher feed = new();
+        using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct, feed);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room doomed = await fixture.CreateRoomAsync("Doomed", [nova], ct);
+        _ = await fixture.Service.PostAsync(doomed.Id, nova.Id, "which database, @You?", ct: ct);
+        Room room = await fixture.CreateScopedRoomAsync("Pricing", [nova], "Dev", "Site", ct);
+        await fixture.Team.DeleteRoomAsync(doomed.Id, ct);
+
+        fixture.Events.PublishRoomsChanged();
+        await Eventually.UntilAsync(() => fixture.Tracker.Snapshot().Count == 0, ct, TestBudgets.Slowest);
+
+        Assert.Empty(fixture.Tracker.Snapshot());
+        _ = fixture.Questions.TryPut(NeedsYouFixture.Card(room.Id, nova));
+
+        FeedMessage post = Assert.Single(feed.Posts, message => message.SourceType == FeedSourceType.RoomQuestion);
+        Assert.Equal(fixture.Scopes.KeyOf("Dev", "Site"), post.Scope);
     }
 
     /// <summary>The Human posting resolves the Mention.</summary>

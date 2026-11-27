@@ -261,7 +261,8 @@ internal sealed class NeedsYouCaps(
             row.Scope,
             FeedActor.Huddle,
             true,
-            new SpendCapReachedPayload(row.Scope, this.Split(row.Scope).Team, row.Cap, message));
+            new SpendCapReachedPayload(row.Scope, this.Split(row.Scope).Team, row.Cap, message),
+            row.Scope);
     }
 
     /// <summary>What a scope has been charged in USD: the global row, the Team's row, or for a Project the USD its own Rooms have spent; zero when it has none.</summary>

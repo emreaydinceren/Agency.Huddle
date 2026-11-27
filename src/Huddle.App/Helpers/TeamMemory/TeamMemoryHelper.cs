@@ -21,6 +21,7 @@ namespace Agency.Huddle.App.Helpers.TeamMemory;
 /// <param name="feed">Receives the record of a proposal that was not filed.</param>
 /// <param name="settings">Tells whether the Helper has been turned off since the run started.</param>
 /// <param name="trigger">Queues the second judgement of a stale Verdict.</param>
+/// <param name="scopes">Keys the Feed record by the proposing Team's scope.</param>
 /// <param name="logger">Records each filing and each refusal.</param>
 internal sealed class TeamMemoryHelper(
     MemoryPaths paths,
@@ -30,6 +31,7 @@ internal sealed class TeamMemoryHelper(
     IFeedPublisher feed,
     HelperSettingsResolver settings,
     TeamMemoryTrigger trigger,
+    FeedScopes scopes,
     ILogger<TeamMemoryHelper> logger)
     : IHelperAgent<TeamMemoryInput, TeamMemoryVerdict>
 {
@@ -309,7 +311,8 @@ internal sealed class TeamMemoryHelper(
                 "team-memory:" + proposal.Team,
                 FeedActor.Huddle,
                 false,
-                new TeamMemoryNotFiledPayload(HelperId.Value, this.DisplayName, proposal.Team, proposal.Proposer, fact, reason)));
+                new TeamMemoryNotFiledPayload(HelperId.Value, this.DisplayName, proposal.Team, proposal.Proposer, fact, reason),
+                scopes.KeyOf(proposal.Team, null)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
