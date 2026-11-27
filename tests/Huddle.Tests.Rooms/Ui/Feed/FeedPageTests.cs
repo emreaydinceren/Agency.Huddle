@@ -40,7 +40,8 @@ public sealed partial class FeedPageTests
     }
 
     private static IRenderedComponent<ContainerFragment> Render(
-        MudBunitContext ctx, string? category = null, string? agent = null, string? team = null, TabPageContext? page = null)
+        MudBunitContext ctx, string? category = null, string? agent = null, string? team = null, TabPageContext? page = null,
+        string? scopeTeam = null, string? scopeProject = null)
     {
         RenderFragment content = builder =>
         {
@@ -48,6 +49,8 @@ public sealed partial class FeedPageTests
             builder.AddAttribute(1, nameof(FeedPage.Category), category);
             builder.AddAttribute(2, nameof(FeedPage.Agent), agent);
             builder.AddAttribute(3, nameof(FeedPage.Team), team);
+            builder.AddAttribute(4, nameof(FeedPage.ScopeTeam), scopeTeam);
+            builder.AddAttribute(5, nameof(FeedPage.ScopeProject), scopeProject);
             builder.CloseComponent();
         };
         if (page is not null)
@@ -69,8 +72,16 @@ public sealed partial class FeedPageTests
         host.Feed.Store.Apply(
         [
             new PostCommand(
-                new FeedMessage(FeedSourceType.TaskCreated, id, new FeedActor(FeedActorKind.Agent, actor), false, new TaskCreatedPayload(id, "Draft " + id, team, null)),
+                new FeedMessage(FeedSourceType.TaskCreated, id, new FeedActor(FeedActorKind.Agent, actor), false, new TaskCreatedPayload(id, "Draft " + id, team, null)) with { Scope = host.Feed.Scopes.KeyOf(team, null) },
                 FeedTestData.Now.AddMinutes(-minutesAgo)),
+        ]).Added.Single();
+
+    private static FeedItem PostIn(FeedCardHost host, string id, string scope, FeedPayload? payload = null, FeedSourceType type = FeedSourceType.TaskCreated) =>
+        host.Feed.Store.Apply(
+        [
+            new PostCommand(
+                new FeedMessage(type, id, new FeedActor(FeedActorKind.Agent, "Agent" + id), false, payload ?? new TaskCreatedPayload(id, "Draft " + id, string.Empty, null)) with { Scope = scope },
+                FeedTestData.Now),
         ]).Added.Single();
 
     private static string[] Segments(IRenderedComponent<ContainerFragment> cut) =>

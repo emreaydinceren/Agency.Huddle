@@ -60,7 +60,7 @@ A code is **a letter, a number and sometimes a lowercase letter**.
 | `B` | The Build a team page | [9](#figure-9-the-build-a-team-page) |
 | `J` | The Scheduled page (`/scheduled`) and a Job's page (`/scheduled/{id}`) | [15](#figure-15-the-scheduled-page) |
 | `K` | The Task edit page (`/tasks/item/{id}/edit`), in a Tab of its own | [12](#figure-12-the-task-edit-page) |
-| `F` | The Feed page (`/feed`), in a Tab of its own | [13](#figure-13-the-feed-page) |
+| `F` | The Feed page (`/feed`, and narrowed to one scope at `/teams/{Team}/feed` and `/teams/{Team}/projects/{Project}/feed`), in a Tab of its own | [13](#figure-13-the-feed-page) |
 | `A` | The connect page (`/auth`), outside the shell | [14](#figure-14-the-connect-page) |
 | `H` | The Welcome page (`/welcome`), in a Tab of its own | [16](#figure-16-the-welcome-page) |
 
@@ -581,6 +581,7 @@ from the Activity bar's "Feed" link (`S5a`) and the Notifications panel's "See a
 | --- | --- | --- | --- |
 | `F1` | Page container | `MudContainer` (`page-reading`) | The header, the filter bar, then the items in one reading column |
 | `F2` | Header | `PageHeader` "Feed", with Subtitle | "What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about." |
+| `F2s` | Scoped header | The same `PageHeader`, titled "{Team} · Feed" at `/teams/{Team}/feed` and "{Team} / {Project} · Feed" at `/teams/{Team}/projects/{Project}/feed` | The page narrowed to one scope (Feed scopes, wireframe W3): the Team's own items and its Projects', or one Project's. Each address is its own Tab ("{Team} Feed", "{Project} Feed"; keys `team-feed:` and `project-feed:`), closed when the Team is archived. `F3b` is not drawn; the Category segments, Agent chip, cards, grouping and new-items pill are as on `/feed`. The Tab is marked seen under the scope's own key, not the global one. A Team or Project nothing has keyed by shows `F6`, never every item |
 | `F2a` | Live chip | A Status `Chip` (Success) in `TitleTrailing` | A filled dot and "Live": new items arrive on their own. One state in v1 |
 | `F2b` | Note | Caption line, Quiet ink, leading `Visibility` icon | "You can decide here. The Feed never shows message text." |
 | `F3` | Filter bar | `div`, one row | `F3a` at the left; `F3c` then `F3b` at the right |

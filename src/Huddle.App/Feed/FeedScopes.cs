@@ -33,6 +33,31 @@ internal sealed class FeedScopes(ScopeIdStore ids, ITeamRenames? renames = null)
         return NeedsYouCaps.ProjectKey(ids.ProjectId(teamName, projectName));
     }
 
+    /// <summary>The key a Team's own Feed view marks seen under, as <see cref="KeyOf"/> would give it but without minting.</summary>
+    /// <param name="team">The Team's name, possibly an earlier one.</param>
+    /// <returns>The Team's key, or <see langword="null"/> when nothing has keyed by the Team.</returns>
+    public string? TeamKeyOf(string team)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(team);
+
+        string teamName = renames?.Resolve(team) ?? team;
+        return ids.FindTeamId(teamName) is { } teamId ? NeedsYouCaps.TeamKey(teamId) : null;
+    }
+
+    /// <summary>The key a Project's own Feed view marks seen under, as <see cref="KeyOf"/> would give it but without minting.</summary>
+    /// <param name="team">The Team's name, possibly an earlier one.</param>
+    /// <param name="project">The Project's name, possibly an earlier one.</param>
+    /// <returns>The Project's key, or <see langword="null"/> when nothing has keyed by the Project.</returns>
+    public string? ProjectKeyOf(string team, string project)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(team);
+        ArgumentException.ThrowIfNullOrWhiteSpace(project);
+
+        string teamName = renames?.Resolve(team) ?? team;
+        string projectName = renames?.ResolveProject(teamName, project) ?? project;
+        return ids.FindProjectId(teamName, projectName) is { } projectId ? NeedsYouCaps.ProjectKey(projectId) : null;
+    }
+
     /// <summary>The keys a Team's Feed reads: its own and each of its Projects'.</summary>
     /// <param name="team">The Team's name, possibly an earlier one.</param>
     /// <returns>The keys, the Team's first; empty when nothing has keyed by the Team, and nothing is minted.</returns>

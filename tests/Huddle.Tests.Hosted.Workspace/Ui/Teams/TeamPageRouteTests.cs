@@ -53,6 +53,20 @@ public sealed class TeamPageRouteTests
         Assert.Single(page.QuerySelectorAll(expectedPanel));
     }
 
+    /// <summary>The router gives /teams/Business/feed to the Feed page: its page shell is there and the Team page's tab rail is not.</summary>
+    [Fact]
+    public async Task FeedRoute_Returns200_AsTheFeedPageNotTheTeamPage()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using TeamWebApplicationFactory factory = new();
+        using HttpClient client = await StartAsync(factory, ct);
+
+        IHtmlDocument page = await GetPageAsync(client, "/teams/Business/feed", ct);
+
+        Assert.Single(page.QuerySelectorAll(".feed-page"));
+        Assert.Empty(page.QuerySelectorAll(".team-page-tabs"));
+    }
+
     /// <summary>The Team page's prerendered title is <c>Business</c>, the Team's own spelling: the bare page name every page uses.</summary>
     [Fact]
     public async Task TeamPage_Title_IsTheBareTeamName()

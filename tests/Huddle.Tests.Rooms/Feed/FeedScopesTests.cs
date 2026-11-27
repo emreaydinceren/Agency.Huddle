@@ -75,6 +75,25 @@ public sealed class FeedScopesTests
         Assert.Equal([key], scopes.ForProject("Growth", "Relaunch"));
     }
 
+    /// <summary>A view's own key is the Team's or Project's key once it has one, the same key KeyOf minted, and null (nothing minted) before.</summary>
+    [Fact]
+    public void TeamKeyOf_ProjectKeyOf_ReturnMintedKeysAndNeverMint()
+    {
+        using TempDataDir dir = new();
+        ScopeIdStore ids = new(dir.Options());
+        FeedScopes scopes = new(ids);
+
+        Assert.Null(scopes.TeamKeyOf("Growth"));
+        Assert.Null(scopes.ProjectKeyOf("Growth", "Launch"));
+        Assert.Null(ids.FindTeamId("Growth"));
+        string projectKey = scopes.KeyOf("Growth", "Launch");
+        string teamKey = scopes.KeyOf("Growth", null);
+
+        Assert.Equal(teamKey, scopes.TeamKeyOf("Growth"));
+        Assert.Equal(projectKey, scopes.ProjectKeyOf("Growth", "Launch"));
+        Assert.Null(scopes.ProjectKeyOf("Growth", "Other"));
+    }
+
     /// <summary>A blank Team is the global scope, whatever the Project.</summary>
     [Fact]
     public void KeyOf_BlankTeam_IsGlobal()

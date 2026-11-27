@@ -25,7 +25,18 @@ internal sealed class FeedPanelHost : IDisposable
         this.Store = new FeedStore(this.Options);
         this.Queue = new FeedQueue(this.Options, NullLogger<FeedQueue>.Instance, new ManualTimeProvider(FeedTestData.Now, TimeZoneInfo.Utc));
         this.Events = new FeedEvents();
+        this.Ids = new Agency.Huddle.App.Data.ScopeIdStore(this.Options);
+        this.Scopes = new FeedScopes(this.Ids);
     }
+
+    /// <summary>The data folder holding the host's <c>team.db</c>.</summary>
+    public string DataPath => this.dir.Path;
+
+    /// <summary>The Team and Project ids the scope keys come from.</summary>
+    public Agency.Huddle.App.Data.ScopeIdStore Ids { get; }
+
+    /// <summary>The scope keys over <see cref="Ids"/>.</summary>
+    internal FeedScopes Scopes { get; }
 
     /// <summary>The options the host was built with.</summary>
     public IOptions<TeamOptions> Options { get; }
@@ -49,6 +60,8 @@ internal sealed class FeedPanelHost : IDisposable
         services.AddSingleton(this.Store);
         services.AddSingleton(this.Queue);
         services.AddSingleton(this.Events);
+        services.AddSingleton(this.Ids);
+        services.AddSingleton(this.Scopes);
         services.TryAddSingleton(TimeProvider.System);
     }
 

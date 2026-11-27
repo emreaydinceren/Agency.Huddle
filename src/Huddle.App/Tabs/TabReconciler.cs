@@ -64,10 +64,11 @@ internal static class TabReconciler
         ArgumentException.ThrowIfNullOrWhiteSpace(team);
 
         string lower = team.ToLowerInvariant();
-        string[] prefixes = [ProjectKeyPrefix + lower + "/", "team-tasks:" + lower + "/", "project-tasks:" + lower + "/"];
+        string[] prefixes = [ProjectKeyPrefix + lower + "/", "team-tasks:" + lower + "/", "project-tasks:" + lower + "/", "project-feed:" + lower + "/"];
         foreach (Tab tab in tabs.Tabs)
         {
             if (string.Equals(tab.Key, TeamKeyPrefix + lower, StringComparison.Ordinal)
+                || string.Equals(tab.Key, "team-feed:" + lower, StringComparison.Ordinal)
                 || prefixes.Any(prefix => tab.Key.StartsWith(prefix, StringComparison.Ordinal)))
             {
                 tabs.CloseByKey(tab.Key);

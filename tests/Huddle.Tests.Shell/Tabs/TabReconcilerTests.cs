@@ -134,4 +134,19 @@ public sealed class TabReconcilerTests
 
         Assert.Equal(["/teams/Corefx", "/scheduled"], tabs.Tabs.Select(static tab => tab.Url));
     }
+
+    /// <summary>Archiving a Team also closes its Feed Tab and its Projects' Feed Tabs, and leaves another Team's Feed alone.</summary>
+    [Fact]
+    public void CloseTeamTabs_ClosesTeamAndProjectFeedTabs()
+    {
+        TabService tabs = new();
+        foreach (string url in (string[])["/teams/Core/feed", "/teams/Core/projects/Alpha/feed", "/teams/Corefx/feed", "/teams/Corefx/projects/Alpha/feed", "/feed"])
+        {
+            tabs.Keep(tabs.Open(url).Id);
+        }
+
+        TabReconciler.CloseTeamTabs(tabs, "CORE");
+
+        Assert.Equal(["/teams/Corefx/feed", "/teams/Corefx/projects/Alpha/feed", "/feed"], tabs.Tabs.Select(static tab => tab.Url));
+    }
 }

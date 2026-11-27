@@ -1,4 +1,6 @@
 @page "/feed"
+@page "/teams/{ScopeTeam}/feed"
+@page "/teams/{ScopeTeam}/projects/{ScopeProject}/feed"
 @*
     The Feed Tab (Feed spec 6.9): what Agents and Huddle did, newest first, as cards under day headings. The header is the owner's
     wireframe: the title with a Live chip, the read-only note, then the filter bar - the Category control with its counts, the
@@ -6,7 +8,9 @@
     that remembers its URL remembers its filter, and choosing a filter navigates the Tab. The page pages by id ("Show more"), takes
     live items through the list's "New items" pill, re-reads the counts when items arrive or change, and marks the Tab seen two seconds
     after it was shown. The cards decide: an expanded ask holds its Task decision or spend cap question and a notice its Dismiss, so
-    Needs you draws every item as its own card; nothing here shows or sends message text.
+    Needs you draws every item as its own card; nothing here shows or sends message text. At /teams/{Team}/feed and
+    /teams/{Team}/projects/{Project}/feed it is the same page narrowed to that scope's items, with the Team select hidden, its own
+    Tab, and its own seen mark.
 *@
 @implements IDisposable
 @using Agency.Huddle.App.Avatars
@@ -16,6 +20,7 @@
 @using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Options
 @inject FeedStore Store
+@inject FeedScopes Scopes
 @inject FeedEvents Events
 @inject IOptions<TeamOptions> Options
 @inject ITeamCatalog Catalog
@@ -25,7 +30,7 @@
 @inject IServiceProvider Services
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="page-reading pa-4 feed-page">
-    <PageHeader Title="Feed" Subtitle="What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.">
+    <PageHeader Title="@this.Heading" Subtitle="What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.">
         <TitleTrailing>
             <span class="feed-live-wrap">
                 <Chip T="string" Look="ChipLook.Status" Color="Color.Success" Class="feed-live-chip">
@@ -51,15 +56,18 @@
                 <TaskFilterChip Label="Agent" Value="@name" IsSet="true" NoMenu="true" OnClear="this.ClearAgent" Class="feed-agent-chip" />
             }
 
-            <SelectField Compact="true" T="string" Value="@(this.team ?? string.Empty)" ValueChanged="this.OnTeamChosen" DenseItems="true" Class="@("feed-team-select" + (this.team is null ? string.Empty : " feed-team-select-set"))" AriaLabel="Team">
-                <MudSelectItem T="string" Value="@string.Empty">All teams</MudSelectItem>
-                @foreach (string teamName in this.TeamNames)
-                {
-                    <MudSelectItem T="string" Value="@teamName">
-                        <TeamAvatar Team="@teamName" Avatar="this.Catalog.Find(teamName)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-icon" /> <span class="feed-team-option-name">@teamName</span>
-                    </MudSelectItem>
-                }
-            </SelectField>
+            @if (!this.IsScoped)
+            {
+                <SelectField Compact="true" T="string" Value="@(this.team ?? string.Empty)" ValueChanged="this.OnTeamChosen" DenseItems="true" Class="@("feed-team-select" + (this.team is null ? string.Empty : " feed-team-select-set"))" AriaLabel="Team">
+                    <MudSelectItem T="string" Value="@string.Empty">All teams</MudSelectItem>
+                    @foreach (string teamName in this.TeamNames)
+                    {
+                        <MudSelectItem T="string" Value="@teamName">
+                            <TeamAvatar Team="@teamName" Avatar="this.Catalog.Find(teamName)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-icon" /> <span class="feed-team-option-name">@teamName</span>
+                        </MudSelectItem>
+                    }
+                </SelectField>
+            }
         </div>
     </div>
 
@@ -90,6 +98,7 @@
     private FeedList? list;
     private ITimer? seenTimer;
     private long tabSeenUpTo;
+    private IReadOnlyList<string>? scopeKeys;
 
     /// <summary>The Category segments; only Needs you carries a count, the one number that asks something of the Human.</summary>
     private IReadOnlyList<SegmentedOption<FeedCategory>> CategoryOptions =>
@@ -113,6 +122,51 @@
     /// <summary>The Team whose items are shown, from <c>?team=</c>.</summary>
     [Parameter]
     public string? Team { get; set; }
+
+    /// <summary>The Team whose own Feed this is, from <c>/teams/{ScopeTeam}/feed</c>; named so it does not bind <c>?team=</c>.</summary>
+    [Parameter]
+    public string? ScopeTeam { get; set; }
+
+    /// <summary>The Project whose own Feed this is, from <c>/teams/{ScopeTeam}/projects/{ScopeProject}/feed</c>.</summary>
+    [Parameter]
+    public string? ScopeProject { get; set; }
+
+    private bool IsScoped => !string.IsNullOrWhiteSpace(this.ScopeTeam);
+
+    private string Heading
+    {
+        get
+        {
+            if (!this.IsScoped)
+            {
+                return "Feed";
+            }
+
+            return string.IsNullOrWhiteSpace(this.ScopeProject) ? $"{this.ScopeTeam} · Feed" : $"{this.ScopeTeam} / {this.ScopeProject} · Feed";
+        }
+    }
+
+    /// <summary>The scope keys the list reads: the view's own, the Team filter's when the global Feed has one, otherwise <see langword="null"/> for every scope.</summary>
+    private IReadOnlyList<string>? ComputeScopes()
+    {
+        if (this.ScopeTeam is { } scopeTeam && this.IsScoped)
+        {
+            return string.IsNullOrWhiteSpace(this.ScopeProject) ? this.Scopes.ForTeam(scopeTeam) : this.Scopes.ForProject(scopeTeam, this.ScopeProject);
+        }
+
+        return this.team is { } filterTeam ? this.Scopes.ForTeam(filterTeam) : null;
+    }
+
+    /// <summary>The key a scoped view marks seen under, <see langword="null"/> when nothing has keyed by it yet; never minted.</summary>
+    private string? ViewKey()
+    {
+        if (this.ScopeTeam is not { } scopeTeam || !this.IsScoped)
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(this.ScopeProject) ? this.Scopes.TeamKeyOf(scopeTeam) : this.Scopes.ProjectKeyOf(scopeTeam, this.ScopeProject);
+    }
 
     private FeedPager Pager => this.pager ??= new FeedPager(this.Store, this.PageSize);
 
@@ -146,6 +200,7 @@
                 FeedCategory.NeedsYou => "Nothing needs you",
                 FeedCategory.WorthKnowing => "Nothing here yet.",
                 FeedCategory.All when this.team is null => "Nothing yet",
+                FeedCategory.All when this.IsScoped => "Nothing yet",
                 _ => "Nothing here yet.",
             };
         }
@@ -164,6 +219,7 @@
             {
                 FeedCategory.NeedsYou => "Asks from your Agents appear here.",
                 FeedCategory.WorthKnowing => "Follow a note or a Task to see Agents' changes to it here.",
+                FeedCategory.All when this.IsScoped => "What Agents do here appears here.",
                 FeedCategory.All when this.team is null => "What your Agents do appears here.",
                 _ => "Try another Team.",
             };
@@ -173,7 +229,7 @@
     /// <summary>Reads the Tab-seen mark once, so the cards above it keep their unseen bar while the page is open, then listens for Feed changes.</summary>
     protected override void OnInitialized()
     {
-        this.tabSeenUpTo = this.Store.TabSeenUpTo();
+        this.tabSeenUpTo = this.IsScoped ? this.ScopedSeenUpTo() : this.Store.TabSeenUpTo();
         this.Events.ItemsAdded += this.OnItemsAdded;
         this.Events.ItemsChanged += this.OnItemsChanged;
         this.Catalog.Changed += this.OnCatalogChanged;
@@ -189,8 +245,8 @@
             : (this.Category, this.Agent, this.Team);
         FeedCategory parsed = FeedCategories.Offered(FeedCategories.Parse(wantedCategory));
         string? parsedAgent = string.IsNullOrWhiteSpace(wantedAgent) ? null : wantedAgent;
-        string? parsedTeam = string.IsNullOrWhiteSpace(wantedTeam) ? null : wantedTeam;
-        string filter = $"{parsed}|{parsedAgent}|{parsedTeam}";
+        string? parsedTeam = string.IsNullOrWhiteSpace(wantedTeam) || this.IsScoped ? null : wantedTeam;
+        string filter = $"{parsed}|{parsedAgent}|{parsedTeam}|{this.ScopeTeam}|{this.ScopeProject}";
         if (string.Equals(filter, this.loadedFilter, StringComparison.Ordinal))
         {
             return;
@@ -239,7 +295,24 @@
     private static string? Value(Dictionary<string, Microsoft.Extensions.Primitives.StringValues> query, string name) =>
         query.TryGetValue(name, out Microsoft.Extensions.Primitives.StringValues values) && values.Count > 0 ? values[0] : null;
 
-    private static string BuildUrl(FeedCategory category, string? agent, string? team)
+    /// <summary>The address of the page without its filters: <c>/feed</c>, or the scoped page's own address.</summary>
+    private string BasePath
+    {
+        get
+        {
+            if (!this.IsScoped)
+            {
+                return "/feed";
+            }
+
+            string teamPath = "/teams/" + Uri.EscapeDataString(this.ScopeTeam ?? string.Empty);
+            return string.IsNullOrWhiteSpace(this.ScopeProject) ? teamPath + "/feed" : teamPath + "/projects/" + Uri.EscapeDataString(this.ScopeProject) + "/feed";
+        }
+    }
+
+    private long ScopedSeenUpTo() => this.ViewKey() is { } viewKey ? this.Store.TabSeenUpTo(viewKey) : 0;
+
+    private string BuildUrl(FeedCategory category, string? agent, string? team)
     {
         List<string> parts = [];
         if (category != FeedCategory.All)
@@ -252,18 +325,18 @@
             parts.Add("agent=" + Uri.EscapeDataString(agent));
         }
 
-        if (team is not null)
+        if (team is not null && !this.IsScoped)
         {
             parts.Add("team=" + Uri.EscapeDataString(team));
         }
 
-        return parts.Count == 0 ? "/feed" : "/feed?" + string.Join('&', parts);
+        return parts.Count == 0 ? this.BasePath : this.BasePath + "?" + string.Join('&', parts);
     }
 
     /// <summary>Points this page's Tab, and the address bar, at the filter the Human chose.</summary>
     private void GoTo(FeedCategory nextCategory, string? nextAgent, string? nextTeam)
     {
-        string url = BuildUrl(nextCategory, nextAgent, nextTeam);
+        string url = this.BuildUrl(nextCategory, nextAgent, nextTeam);
         if (this.Page is { } page)
         {
             _ = this.Tabs.Navigate(page.TabId, url);
@@ -294,9 +367,18 @@
     private void MarkTabSeen(object? state)
     {
         long highest = this.Pager.HighestLoadedId;
-        if (highest > 0)
+        if (highest <= 0)
+        {
+            return;
+        }
+
+        if (!this.IsScoped)
         {
             this.Services.GetService<FeedQueue>()?.MarkTabSeen(highest);
+        }
+        else if (this.ViewKey() is { } viewKey)
+        {
+            this.Services.GetService<FeedQueue>()?.MarkTabSeen(highest, viewKey);
         }
     }
 
@@ -307,8 +389,16 @@
         this.Pager.Category = this.category;
         this.Pager.Agent = this.agent;
         this.Pager.Team = this.team;
+        this.ApplyScopes();
         this.Pager.Load();
-        this.counts = this.Store.Counts(this.agent, this.team);
+        this.counts = this.Store.Counts(this.agent, this.team, this.scopeKeys);
+    }
+
+    /// <summary>Reads the scope keys again: a key minted since the page opened (the Team's first item) must reach the pager before live items are tested.</summary>
+    private void ApplyScopes()
+    {
+        this.scopeKeys = this.ComputeScopes();
+        this.Pager.Scopes = this.scopeKeys is null ? null : new HashSet<string>(this.scopeKeys, StringComparer.Ordinal);
     }
 
     private void ShowMore() => this.Pager.ShowMore();
@@ -320,13 +410,14 @@
     {
         _ = RendererDispatch.RunAsync(this.InvokeAsync, async () =>
         {
+            this.ApplyScopes();
             IReadOnlyList<FeedItem> matching = this.Pager.Take(added);
             if (matching.Count > 0 && this.list is not null)
             {
                 await this.list.AddNewItemsAsync(matching);
             }
 
-            this.counts = this.Store.Counts(this.agent, this.team);
+            this.counts = this.Store.Counts(this.agent, this.team, this.scopeKeys);
             this.StateHasChanged();
         });
     }
@@ -340,7 +431,7 @@
     private void RefreshShownRows()
     {
         FeedRefresh refresh = this.Pager.RefreshInPlace();
-        this.counts = this.Store.Counts(this.agent, this.team);
+        this.counts = this.Store.Counts(this.agent, this.team, this.scopeKeys);
         if (refresh.Any)
         {
             this.list?.Refresh(refresh);
