@@ -705,6 +705,9 @@ The sidebar's content is about 677px tall in an 890px window, so it fits one scr
 - **Settings has no Sidebar view.** Opening it collapses the Sidebar, because its sections are
   the page's own left menu; a Room keeps whichever view is showing, and opens Chats from a
   collapsed Sidebar.
+- **One Task's page keeps a Team in view.** Opening or editing a Task (`/tasks/item/...`) from the
+  Teams view or a Team's view leaves it showing; from any other view it shows Tasks. Cancel in the
+  editor goes back to the Tab it was opened from.
 - **Meta is trailing, never wrapped.** A Team row ends in a `span.sidebar-row-meta` member
   count whose tooltip reads "3 members" or "No Agents".
 - **Groups start closed; the group holding the current page opens.** It also opens on

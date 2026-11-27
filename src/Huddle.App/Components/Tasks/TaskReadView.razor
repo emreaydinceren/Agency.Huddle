@@ -418,7 +418,7 @@ else if (this.loaded is { } task)
     /// <summary>
     /// Edit (D-2, B3, B4): opens <c>/tasks/item/{id}/edit</c> as a permanent Tab - a preview would be replaced by the next preview opened in its
     /// group and drop an edit in progress - one per Task, because the Tab key is <c>task-edit:{id}</c> and <see cref="TabService.Open"/> reuses
-    /// a Tab with the same key. The host closes the drawer first.
+    /// a Tab with the same key (<see cref="TaskTabs.OpenEdit"/>). The host closes the drawer first.
     /// </summary>
     private async Task EditAsync()
     {
@@ -427,10 +427,8 @@ else if (this.loaded is { } task)
             return;
         }
 
-        Tab target = this.Tabs.Open($"/tasks/item/{Uri.EscapeDataString(task.Id.ToString())}/edit");
-        this.Tabs.Keep(target.Id);
         await this.OnEdit.InvokeAsync();
-        this.Navigation.NavigateTo(target.Url);
+        TaskTabs.OpenEdit(this.Tabs, this.Navigation, task.Id);
     }
 
     /// <summary>Copy id, called straight from the click so the browser's clipboard permission stays inside the click's own user activation.</summary>

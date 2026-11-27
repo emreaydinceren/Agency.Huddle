@@ -288,4 +288,47 @@ public sealed class TabServiceTests
         Assert.Equal(c.Id, service.ActivateRelative(-1)?.Id);
         Assert.Equal(c.Id, service.Active?.Id);
     }
+
+    /// <summary>The Tab a Tab was opened from is still known after that Tab moves to another address, as a new Task's does on its first save.</summary>
+    [Fact]
+    public void ReturnTo_SurvivesNavigatingTheTab()
+    {
+        TabService service = new();
+        Tab origin = service.Open("/scheduled");
+        service.Keep(origin.Id);
+        Tab opened = service.Open("/tasks/item/new/edit");
+        service.SetReturnTo(opened.Id, origin.Id);
+
+        _ = service.Navigate(opened.Id, "/tasks/item/PLAT-0001/edit");
+
+        Assert.Equal(origin.Id, service.ReturnTo(opened.Id));
+    }
+
+    /// <summary>Closing a Tab forgets where it was opened from.</summary>
+    [Fact]
+    public void ReturnTo_IsForgottenWhenTheTabCloses()
+    {
+        TabService service = new();
+        Tab origin = service.Open("/scheduled");
+        service.Keep(origin.Id);
+        Tab opened = service.Open("/settings");
+        service.SetReturnTo(opened.Id, origin.Id);
+
+        service.Close(opened.Id);
+
+        Assert.Null(service.ReturnTo(opened.Id));
+    }
+
+    /// <summary>A blank Tab id is refused on either side.</summary>
+    /// <param name="id">The Tab that was opened.</param>
+    /// <param name="returnId">The Tab it was opened from.</param>
+    [Theory]
+    [InlineData(" ", "t1")]
+    [InlineData("t1", " ")]
+    public void SetReturnTo_BlankId_Throws(string id, string returnId)
+    {
+        TabService service = new();
+
+        Assert.Throws<ArgumentException>(() => service.SetReturnTo(id, returnId));
+    }
 }

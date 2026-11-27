@@ -22,6 +22,9 @@ public sealed partial class R3ShellTests
     [InlineData("/teams/Business", "teams")]
     [InlineData("/teams/Business/projects/Q4", "teams")]
     [InlineData("/tasks/my-tasks", "tasks")]
+    [InlineData("/tasks/item/new/edit?team=Business", "task")]
+    [InlineData("/tasks/item/PLAT-0001/edit", "task")]
+    [InlineData("/tasks/item/PLAT-0001", "task")]
     [InlineData("/settings/profile", "settings")]
     [InlineData("/rooms/ab12", "rooms")]
     [InlineData("/scheduled", "scheduled")]
@@ -48,6 +51,10 @@ public sealed partial class R3ShellTests
     [InlineData("settings", SidebarView.Rooms, null)]
     [InlineData("rooms", SidebarView.Teams, SidebarView.Teams)]
     [InlineData("rooms", null, SidebarView.Rooms)]
+    [InlineData("task", SidebarView.Team, SidebarView.Team)]
+    [InlineData("task", SidebarView.Teams, SidebarView.Teams)]
+    [InlineData("task", SidebarView.Rooms, SidebarView.Tasks)]
+    [InlineData("task", null, SidebarView.Tasks)]
     public void ViewForArea_ShowsTheAreasView(string area, SidebarView? current, SidebarView? expected)
     {
         Assert.Equal(expected, SidebarViews.ViewForArea(area, current));

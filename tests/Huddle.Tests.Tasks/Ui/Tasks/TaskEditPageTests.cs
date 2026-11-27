@@ -147,6 +147,30 @@ public sealed class TaskEditPageTests
         Assert.DoesNotContain(harness.Tabs.Tabs, t => string.Equals(t.Id, tab.Id, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Cancel goes back to the page "New task" was pressed on: that page's preview Tab is not replaced by the editor, and it is
+    /// active again even when the editor has a neighbour that closing would otherwise activate.
+    /// </summary>
+    [Fact]
+    public async Task New_Cancel_ReturnsToThePageItWasOpenedFrom()
+    {
+        using TaskToolHarness harness = new();
+        await using MudBunitContext ctx = UiTestHost.Create().WithHarness(harness);
+        Tab left = harness.Tabs.Open("/rooms/ab12");
+        harness.Tabs.Keep(left.Id);
+        Tab right = harness.Tabs.Open("/rooms/cd34");
+        harness.Tabs.Keep(right.Id);
+        harness.Tabs.Activate(left.Id);
+        Tab origin = harness.Tabs.Open("/teams/Platform/tasks/all-tasks");
+        Assert.True(origin.IsPreview);
+        TaskTabs.OpenNew(harness.Tabs, ctx.Services.GetRequiredService<NavigationManager>(), "Platform", null);
+        IRenderedComponent<ContainerFragment> cut = RenderInTab(ctx, harness, "new", out _, team: "Platform");
+        await cut.InvokeAsync(() => cut.Find(".task-edit-page-header .task-detail-cancel").ClickAsync());
+
+        Assert.Equal(origin.Id, harness.Tabs.Active?.Id);
+        Assert.Equal("/teams/Platform/tasks/all-tasks", harness.Tabs.Active?.Url);
+    }
+
     /// <summary>A copy starts as a new Task with "Copy of" the title and Backlog status, and creates nothing until it is saved.</summary>
     [Fact]
     public async Task Copy_StartsAsADraftOfTheTask_AndCreatesNothingYet()

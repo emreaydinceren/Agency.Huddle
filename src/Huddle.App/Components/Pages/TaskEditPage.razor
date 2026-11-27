@@ -209,11 +209,23 @@ else
     /// <summary>Cancel (B6): <see cref="TaskDetail"/>'s Cancel discards the edits and removes the uploads since the last save, then asks to close, which closes this Tab.</summary>
     private Task CancelAsync() => this.detail is { } open ? open.CancelAsync() : Task.CompletedTask;
 
-    /// <summary>Closes this page's Tab and follows the Tab that becomes active, as the Tab strip's own close does.</summary>
+    /// <summary>
+    /// Closes this page's Tab, goes back to the Tab it was opened from while that is still open (else takes the neighbour, as the Tab
+    /// strip's own close does), and follows whichever Tab becomes active.
+    /// </summary>
     private void CloseTab()
     {
         string? before = this.Tabs.Active?.Id;
-        this.Tabs.CloseByKey(this.TabKey);
+        string key = this.TabKey;
+        string? returnTo = this.Tabs.Tabs.FirstOrDefault(tab => string.Equals(tab.Key, key, StringComparison.Ordinal)) is { } own
+            ? this.Tabs.ReturnTo(own.Id)
+            : null;
+        this.Tabs.CloseByKey(key);
+        if (returnTo is not null)
+        {
+            this.Tabs.Activate(returnTo);
+        }
+
         if (this.Tabs.Active is { } now && !string.Equals(now.Id, before, StringComparison.Ordinal))
         {
             this.Navigation.NavigateTo(now.Url);
