@@ -207,8 +207,8 @@ be a scheduled Job. The Chief of Staff offers them, and sets each one up only if
 
 Three honest answers people usually want:
 
-- **Cost.** Every Agent uses your Claude plan while it works, so small teams are the norm. A
-  Room pauses and asks you before it runs on for long, and **Settings › Spending** shows what
+- **Cost.** Every Agent uses your own Claude plan while it works (no API key, no second bill),
+  so small teams are the norm. A Room pauses and asks you before it runs on for long, and **Settings › Spending** shows what
   each Team and Agent has cost. Spending is reported, not capped.
 - **Your data.** Everything is plain files on your own computer. The Agents run on your Claude
   account, which sees what they work on.

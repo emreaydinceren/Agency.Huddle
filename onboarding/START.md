@@ -356,7 +356,7 @@ label **Switch to dark theme** or **Switch to light theme**, with the label "Lig
 > | 🖥️ **Me** | I've opened Huddle in your browser. I'll point at what goes where and show you around |
 > | 👆 **You** | You type your own words and press the buttons that save, and you can skip anything |
 >
-> Agents run on your Claude account. The first time Huddle starts, your Chief of Staff says a short
+> Agents run on your own Claude account: no API key, no second bill. The first time Huddle starts, your Chief of Staff says a short
 > hello by itself.
 >
 > I've opened **Settings → Appearance** and put a green finger on the sun/moon icon in the top-right
@@ -531,8 +531,8 @@ time." Agents don't read the **Title** or **Description**, so never say those ch
 
 Skip this step when step 1 found them signed in, and go straight on to step 9 (open its page).
 
-Every Agent is a Claude session, so Huddle needs Claude signed in on this computer. Explain that,
-then hand over:
+Every Agent is a Claude session on their own subscription, so Huddle needs Claude signed in on this
+computer, and there's no API key to paste and no second bill. Explain that, then hand over:
 
 - Ask which account they sign in with: a Claude **subscription** (Pro, Max, Team) or the
   **Claude Console** (API).

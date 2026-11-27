@@ -46,7 +46,8 @@ code{font:.86em var(--mono);background:color-mix(in srgb,var(--blue) 12%,transpa
 .hero h1 span{display:block}.g{color:var(--green)}
 .lede{font-size:1.22rem;color:var(--mut);max-width:32em;margin-bottom:1.8em}
 .hero-copy>*{animation:up .9s var(--ease) both}
-.hero-copy>.pickwrap{animation-delay:.3s}.hero-copy>.lede{animation-delay:.15s}
+.hero-copy>.pickwrap{animation-delay:.3s}.hero-copy>.lede{animation-delay:.15s}.hero-copy>.byo{animation-delay:.22s}
+.byo{display:inline-block;max-width:34em;margin:-.4em 0 2em;padding:.7em 1.2em;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;background:var(--sf);font-size:1.02rem;color:var(--mut)}.byo b{color:var(--ink)}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}
 .hero-art svg{width:100%;max-height:78vh;overflow:visible}
 svg text{font-family:var(--ui);fill:var(--ink)}

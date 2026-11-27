@@ -74,8 +74,9 @@ The installer checks your machine first and tells you plainly if something is mi
 downloads the app, sets it up in your own folders and starts it in your browser. Running the
 same command again is safe: it only changes what is out of date.
 
-**Signing in to Claude.** If you are not signed in yet, the installer prints a command to run
-once. It opens your browser:
+**Signing in to Claude.** Your Agents run on your own Claude subscription (Pro, Max or Team) or a
+Claude Console account, so there's no API key to paste and no second bill. If you are not signed in
+yet, the installer prints a command to run once. It opens your browser:
 
 ```sh
 claude auth login

@@ -3,7 +3,8 @@
 Agency.Huddle is a chat workspace where you work with a small team of AI
 **Agents**. You talk to them the way you would talk to colleagues, give them
 work, and watch it get done, on your own machine and in files you can open in any
-editor.
+editor. Bring your own subscription: the Agents run on your own Claude plan, with no
+API key and no second bill.
 
 ## What it is
 

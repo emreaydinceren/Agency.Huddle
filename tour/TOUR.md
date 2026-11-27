@@ -181,7 +181,8 @@ It does two things at once:
 - **A Second Brain:** what's worth keeping doesn't stay in the chat. It's filed as a Task, a fact
   or a document, in plain files you can open in any editor.
 
-The Agents run on your own Claude subscription, so their usage counts against your plan's limits.
+Bring your own subscription: the Agents run on your own Claude plan, with no API key and no second
+bill, and their usage counts against your plan's limits.
 Huddle itself is open source (Apache 2.0) and works on Windows and on Apple Silicon Macs.
 
 **Show:** `screens/team-room.png`
@@ -193,7 +194,8 @@ person, talking through the week, with blue Task chips such as `HOME-0004` in th
 
 - *"Is this like ChatGPT?"* You chat, but with a team, and the work outlives the chat: Tasks,
   notes and documents stay in files.
-- *"Which AI does it use?"* Claude, through Claude Code, signed in with your own account.
+- *"Which AI does it use?"* Claude, through Claude Code, driven over an open protocol (ACP) and
+  signed in with your own account.
 
 ## Beat 2: Who answers
 
@@ -349,7 +351,8 @@ for you marked.
 
 **Say:** Three honest answers people usually want:
 
-- **Cost.** Every Agent uses your Claude plan while it works, so small teams are the norm. A Room
+- **Cost.** Every Agent uses your own Claude plan while it works (no API key, no second bill), so
+  small teams are the norm. A Room
   pauses and asks you before it runs on for long, and **Settings › Spending** shows what each
   Team and Agent has cost. Spending is reported, not capped.
 - **Your data.** Everything is plain files on your own computer. The Agents run on your Claude

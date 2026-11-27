@@ -209,8 +209,10 @@ never reaches anyone else, so an Agent can hold goals the others do not see.
 </details>
 
 Each Agent also names its **Adapter**, the ACP agent process behind it, and its
-model. Today every Agent runs on Claude through Anthropic's `claude-agent-acp`. The
-Adapter is per Agent so that one Agent could run in the cloud while the one reviewing
+model. Today every Agent runs on Claude through Anthropic's `claude-agent-acp`,
+signed in with your own Claude subscription, so there is no API key and no second
+bill. ACP is an open protocol, and the Adapter is per Agent, so that one Agent could
+run in the cloud while the one reviewing
 its work runs a local model, the first lever in
 [Making Agents disagree on purpose](#making-agents-disagree-on-purpose); those
 Adapters are designed, not built.
