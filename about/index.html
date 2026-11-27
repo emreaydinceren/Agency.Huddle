@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" data-path="life">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agency.Huddle: a team that remembers</title>
+<meta name="description" content="A team of AI specialists that works for you, and a second brain that remembers what they learn, kept as plain files on your own machine.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='12' cy='16' r='9' fill='%23274f75'/><circle cx='20' cy='16' r='9' fill='%23386247' fill-opacity='.85'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');if(new URLSearchParams(location.search).get('for')==='dev')document.documentElement.dataset.path='dev'</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the story</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="nav">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="9" class="m1"/><circle cx="20" cy="16" r="9" class="m2"/></svg><span>Agency.Huddle</span></a>
+  <div class="switch" role="group" aria-label="Show Huddle for"><button type="button" data-set="life">Personal and family</button><button type="button" data-set="dev">Development team</button></div>
+  <nav aria-label="Sections"><a href="features.html" data-keep>Features</a><a href="#tour">Tour</a><a href="#questions">Questions</a><a href="#honest">Limits</a></nav>
+  <button class="motion" type="button" aria-pressed="false">Pause motion</button>
+  <a class="btn small" href="#start">Get started</a>
+</header>
+
+<svg class="defs" aria-hidden="true" width="0" height="0">
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6.5L21 7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 5.5h16v14H4zM4 10h16M8.5 3v4M15.5 3v4M8 14h2M14 14h2"/></symbol>
+  <symbol id="i-meal" viewBox="0 0 24 24"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3.5 6-3.5 10H17"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 12.500l1.5 1.5L8 11.500M4 19l1.5 1.5L8 18M11.500 6.500H20M11.500 13H20M11.500 19.500H20"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 4.500l-3 15"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5 10-11"/></symbol>
+  <symbol id="i-you" viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 21c0-4.500 3.500-6.500 7.500-6.500s7.500 2 7.500 6.500"/></symbol>
+</svg>
+<main id="main">
+<section class="hero" id="top">
+  <div class="hero-copy">
+    <h1><span>A team that remembers.</span> <span class="g">A memory that does the work.</span></h1>
+    <p class="lede" data-for="life">Huddle gives your household a small team of AI specialists, each with one job: school mail, the family calendar, meals. What they learn is kept as plain files on your own computer, so you can stop being the one who remembers it all.</p>
+    <p class="lede" data-for="dev">Huddle gives your repository a development team of AI specialists, in which the developer, the reviewer and the QA engineer are not the same Agent. What they learn is kept as plain files on your own computer.</p>
+    <div class="pickwrap"><p id="picklbl">What would it look after?</p><div class="switch big" role="group" aria-labelledby="picklbl"><button type="button" data-set="life">Personal and family</button><button type="button" data-set="dev">Development team</button></div></div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 600 600">
+      <circle class="ring" cx="300" cy="300" r="130"/><circle class="ring" cx="300" cy="300" r="232"/>
+      <g class="threads"><path d="M300 300 Q210 250 148 130"/><path d="M300 300 Q200 330 72 330"/><path d="M300 300 Q230 400 190 503"/><path d="M300 300 Q390 240 452 130"/><path d="M300 300 Q400 330 528 330"/><path d="M300 300 Q370 400 410 503"/></g>
+      <g class="peers"><path d="M148 130 Q52 215 72 330"/><path d="M72 330 Q62 450 190 503"/></g><g class="pulses"><circle r="5"/><circle r="5"/><circle r="5"/><circle r="5"/><circle r="5"/><circle r="5"/><circle class="pp1" r="5"/><circle class="pp2" r="5"/></g>
+      <g class="core"><circle cx="300" cy="300" r="62"/><text x="300" y="309">You</text></g>
+      <g class="ag a1"><circle cx="148" cy="130" r="40"/><use href="#i-mail" data-for="life" class="ico" x="130" y="112" width="36" height="36"/><use href="#i-list" data-for="dev" class="ico" x="130" y="112" width="36" height="36"/><text class="lbl nm" x="148" y="193" data-life="Hattie" data-dev="Priya">Hattie</text><text class="lbl" x="148" y="214" data-life="school mail" data-dev="manager">school mail</text></g>
+      <g class="ag a2"><circle cx="72" cy="330" r="40"/><use href="#i-cal" data-for="life" class="ico" x="54" y="312" width="36" height="36"/><use href="#i-code" data-for="dev" class="ico" x="54" y="312" width="36" height="36"/><text class="lbl nm" x="72" y="393" data-life="Iris" data-dev="Kenji">Iris</text><text class="lbl" x="72" y="414" data-life="family calendar" data-dev="developer">family calendar</text></g>
+      <g class="ag a3"><circle cx="190" cy="503" r="40"/><use href="#i-meal" data-for="life" class="ico" x="172" y="485" width="36" height="36"/><use href="#i-check" data-for="dev" class="ico" x="172" y="485" width="36" height="36"/><text class="lbl nm" x="190" y="566" data-life="Theo" data-dev="Noor">Theo</text><text class="lbl" x="190" y="587" data-life="meals" data-dev="QA">meals</text></g>
+      <g class="fl f1"><rect x="402" y="92" width="100" height="76" rx="9"/><path d="M418 114h54M418 130h68M418 146h40"/><text class="lbl nm" x="452" y="80">What it knows</text></g>
+      <g class="fl f2"><rect x="478" y="292" width="100" height="76" rx="9"/><path d="M494 314h54M494 330h68M494 346h40"/><text class="lbl nm" x="528" y="394">What’s to do</text></g>
+      <g class="fl f3"><rect x="360" y="465" width="100" height="76" rx="9"/><path d="M376 487h54M376 503h68M376 519h40"/><text class="lbl nm" x="410" y="566">What it made</text></g>
+      <g class="talk"><g class="say s1" transform="translate(148 56)"><path d="M-96 -20h192a12 12 0 0 1 12 12v16a12 12 0 0 1 -12 12H12L0 32L-12 20H-96a12 12 0 0 1 -12 -12v-16a12 12 0 0 1 12 -12z"/><text y="6" data-life="Museum trip is Thursday" data-dev="Coupon field, for Kenji">Museum trip is Thursday</text></g><g class="say s2" transform="translate(72 256)"><path d="M-96 -20h192a12 12 0 0 1 12 12v16a12 12 0 0 1 -12 12H12L0 32L-12 20H-96a12 12 0 0 1 -12 -12v-16a12 12 0 0 1 12 -12z"/><text y="6" data-life="That’s the flight day!" data-dev="Built. Noor, please test">That’s the flight day!</text></g><g class="say s3" transform="translate(190 428)"><path d="M-34 -20h192a12 12 0 0 1 12 12v16a12 12 0 0 1 -12 12H12L0 32L-12 20H-34a12 12 0 0 1 -12 -12v-16a12 12 0 0 1 12 -12z"/><text x="62" y="6" data-life="Then I’ll do packed lunch" data-dev="Tests pass, exit 0">Then I’ll do packed lunch</text></g></g>
+    </svg>
+  </div>
+</section>
+
+<section class="scene" data-for="life" data-pair="1" aria-label="The pile">
+  <div class="stage"><div class="pile card">
+    <p class="cap">What it remembers this week</p>
+    <ul>
+      <li data-from="0">Mia is allergic to tree nuts</li>
+      <li data-from="0">Q3 board deck to finish</li>
+      <li data-from="1" data-hot="3">Museum trip <b>Thursday</b>, collect Mia at 15:30</li>
+      <li data-from="1">Boiler service overdue</li>
+      <li data-from="1">Leo’s swimming kit is on Sam’s list</li>
+      <li data-from="1" data-hot="3">Flying to the offsite, <b>Thursday</b> to Friday</li>
+    </ul>
+    <p class="tag" data-from="3">Same day</p>
+  </div></div>
+  <div class="steps">
+    <div class="step"><h2>One assistant that remembers everything about you.</h2><p>Sounds ideal, right?</p></div>
+    <div class="step"><h2>Here’s one week of what it would remember.</h2><p>School, work, the house. All of it, in one place.</p></div>
+    <div class="step"><h2>Spot the problem?</h2><p>Two of these are on the same day.</p></div>
+    <div class="step"><h2>It remembered both. It never put them together.</h2><p>You’re on a plane when Mia needs collecting, and you find out on Wednesday night. It might have told you, if you’d thought to ask.</p><p class="q">So who <em>would</em> notice?</p></div>
+  </div>
+</section>
+
+<section class="scene" data-for="dev" data-pair="1" aria-label="One agent does everything">
+  <div class="stage"><div class="term card"><div class="bar"><i></i><i></i><i></i><span>one agent, one small feature</span><span class="ex">Example</span></div>
+    <ol>
+      <li data-from="0">Read the issue: add a coupon field at checkout</li>
+      <li data-from="0">Wrote the coupon service and the form field</li>
+      <li data-from="0">Wrote tests for the coupon service</li>
+      <li data-from="0" data-hot="2">Ran the tests: all pass</li>
+      <li data-from="0" data-hot="2">Reviewed the change: looks good</li>
+      <li data-from="0" data-hot="2">Merged into main</li>
+    </ol><p class="tag" data-from="2">Says who?</p></div></div>
+  <div class="steps">
+    <div class="step"><h2>One capable agent builds the whole feature.</h2><p>It’s fast, and the log reads well.</p></div>
+    <div class="step"><h2>Spot the problem?</h2><p>Read the last three lines again.</p></div>
+    <div class="step"><h2>It marked its own homework.</h2><p>The agent that wrote the code tested it, reviewed it and shipped it. “All pass” is its own word, with nothing you can check. So you read the whole diff yourself, or you trust it and find out later. Either way, the checking came back to you.</p><p class="q">So who checks the work?</p></div>
+  </div>
+</section>
+
+<section class="scene flip" data-for="life" data-pair="2" aria-label="The Room">
+  <div class="stage"><div class="room card">
+    <div class="room-h"><b>Kids and school</b><span class="pill">Room</span><span class="ex">Example</span></div>
+    <div class="msg" data-from="0"><i class="av ha"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></i><div><b>Hattie</b> <small>School mail</small><p>Three school emails tonight. Filed: the museum trip is Thursday, collect Mia at 15:30, and Ms Patel is Mia’s new teacher. One needs you: <code>HOME-0001</code>, sign the consent form, due tomorrow.</p></div></div>
+    <div class="msg" data-from="1" data-hot="1"><i class="av ir"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></i><div><b>Iris</b> <small>Family calendar</small><p>The trip is the day you fly to the offsite. I’ve put the pick-up on Sam’s list instead. Your call.</p></div></div>
+    <div class="msg" data-from="2"><i class="av me"><svg class="ico" aria-hidden="true"><use href="#i-you"/></svg></i><div><b>You</b><p>Good. Sam does pick-up.</p></div></div>
+    <div class="msg" data-from="2"><i class="av ha"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></i><div><b>Hattie</b> <small>School mail</small><p>Noted. This week’s school feed is in <code>outputs/School-Feed.md</code>.</p></div></div>
+  </div></div>
+  <div class="steps">
+    <div class="step"><h2>Someone whose job it is.</h2><p>Say three school emails arrive one evening. Hattie owns school mail, so Hattie files the trip and the new teacher, and makes a Task for the form.</p></div>
+    <div class="step"><h2>Someone else who reads it.</h2><p>Iris keeps the family calendar, and follows this Room. Iris sees the trip is the day you fly, and asks. You didn’t have to know there was a question.</p></div>
+    <div class="step"><h2>And you, who decides.</h2><p>You gave one answer. You didn’t read three emails, find the date, check it against your diary or remember the form.</p><p class="note">An Agent can only spot a clash if your travel is on record: you told it, a work Team holds it, or you switched on a calendar connector for that Agent.</p></div>
+  </div>
+</section>
+
+<section class="scene flip" data-for="dev" data-pair="2" aria-label="A development team">
+  <div class="stage"><svg class="pipe" viewBox="0 0 600 620" role="img" aria-label="A request passes from the manager to a developer, a reviewer and a QA engineer, and stops at your Accept before merging into main">
+    <path class="main" d="M70 40V590"/><text class="ml" x="70" y="26">main</text>
+    <path class="br" pathLength="1" d="M70 70 C70 110 190 90 190 130 V490 C190 530 70 510 70 560"/>
+    <g class="pn" data-from="0" transform="translate(190 130)"><circle r="21"/><use href="#i-list" class="ico" x="-12" y="-12" width="24" height="24"/><text x="38" y="-4" class="t">Priya · manager</text><text x="38" y="20">Splits the request into Tasks</text></g>
+    <g class="pn" data-from="1" transform="translate(190 220)"><circle r="21"/><use href="#i-code" class="ico" x="-12" y="-12" width="24" height="24"/><text x="38" y="-4" class="t">Kenji · developer</text><text x="38" y="20">feat/STOR-0001-coupon-field</text></g>
+    <g class="pn" data-from="2" transform="translate(190 310)"><circle r="21"/><use href="#i-eye" class="ico" x="-12" y="-12" width="24" height="24"/><text x="38" y="-4" class="t">Rhys · reviewer</text><text x="38" y="20">One nit. Fixed. Approved.</text></g>
+    <g class="pn ok" data-from="3" transform="translate(190 400)"><circle r="21"/><use href="#i-check" class="ico" x="-12" y="-12" width="24" height="24"/><text x="38" y="-4" class="t">Noor · QA</text><text x="38" y="20">dotnet test · exit 0, recorded</text></g>
+    <g class="pn gate" data-from="4" transform="translate(190 490)"><circle r="21"/><use href="#i-you" class="ico" x="-12" y="-12" width="24" height="24"/><text x="38" y="-4" class="t">You · Accept</text><text x="38" y="20">The merge into main waits here</text></g>
+  </svg></div>
+  <div class="steps">
+    <div class="step"><h2>Hire a development team.</h2><p>Start with two: a manager and a developer. Add a reviewer, a QA engineer, a tech lead or a security engineer when unchecked work is what’s costing you. Each is its own Agent.</p></div>
+    <div class="step"><h2>They work in your repository.</h2><p>Each piece of work gets a branch named after its Task, so you can trace a change back to the request it came from.</p></div>
+    <div class="step"><h2>The critic didn’t write it.</h2><p>The reviewer has its own context and its own instructions, so it reads the change cold, as a colleague would. It says what’s wrong in the Room, where you can see.</p></div>
+    <div class="step"><h2>“Done” comes with evidence.</h2><p>In a Development Team, a Task can’t move to Done until an Agent whose job is verifying has recorded the evidence, such as a command and its exit code. Huddle checks that, rather than asking nicely. Only you can override it, and the override is logged.</p></div>
+    <div class="step"><h2>Merging is your call.</h2><p>The merge waits for the team’s check command to pass, and for your Accept.</p><p class="note">The gates catch an Agent’s ordinary mistakes; they are not a security boundary. Protect your main branch on your git server too.</p></div>
+  </div>
+</section>
+
+<section class="scene loop" data-pair="3" aria-label="The loop">
+  <div class="stage"><svg class="loop-art" viewBox="0 0 600 600" role="img" aria-label="A loop of five stages that ends by being remembered and starts again">
+    <circle class="track" cx="300" cy="300" r="210"/><circle class="draw" cx="300" cy="300" r="210" pathLength="1" transform="rotate(-90 300 300)"/>
+    <g class="node" data-from="0" transform="translate(300 90)"><circle r="60"/><text y="-4" data-life="raw/" data-dev="Request">raw/</text><text class="s" y="18" data-life="it arrives" data-dev="you ask">it arrives</text></g>
+    <g class="node" data-from="1" transform="translate(500 235)"><circle r="60"/><text y="-4" data-life="memory/" data-dev="_tasks/">memory/</text><text class="s" y="18" data-life="it’s filed" data-dev="it’s split">it’s filed</text></g>
+    <g class="node b" data-from="2" transform="translate(424 470)"><circle r="60"/><text y="-4" data-life="_tasks/" data-dev="Branch">_tasks/</text><text class="s" y="18" data-life="it gets done" data-dev="it’s built">it gets done</text></g>
+    <g class="node o" data-from="3" transform="translate(176 470)"><circle r="60"/><text y="-4">You</text><text class="s" y="18">your Accept</text></g>
+    <g class="node" data-from="4" transform="translate(100 235)"><circle r="60"/><text y="-4" data-life="outputs/" data-dev="memory/">outputs/</text><text class="s" y="18" data-life="it’s kept" data-dev="it’s learned">it’s kept</text></g>
+    <text class="mid" x="300" y="294">One loop.</text><text class="mid s" x="300" y="326">Remembered each time round.</text>
+  </svg></div>
+  <div class="steps">
+    <div class="step"><div data-for="life"><h2>Something arrives.</h2><p>A school letter, a PDF, a thought you tell the Chief of Staff. A file you attach is kept exactly as it came, and Agents can’t change it through Huddle’s tools, so you can check what the school really wrote.</p></div><div data-for="dev"><h2>You ask for something.</h2><p>In the Room, in your own words. The manager turns it into Tasks you can read for yourself.</p></div></div>
+    <div class="step"><div data-for="life"><h2>A specialist files it.</h2><p>One topic per note: Mia’s allergy in one, the school dates in another. Each Agent starts with a short index of what’s there, and opens a note when it matters. That’s how an allergy can turn up while the menu is being planned.</p></div><div data-for="dev"><h2>It becomes Tasks.</h2><p>One owner, a status and a rank each. One Markdown file per Task, so you can read it and edit it.</p></div></div>
+    <div class="step"><div data-for="life"><h2>If it needs doing, it’s a Task.</h2><p>One owner, a status, a due date. Giving it to an Agent wakes that Agent to work on it, so “sign the form by tomorrow” doesn’t sink into a chat.</p></div><div data-for="dev"><h2>Giving a Task wakes its owner.</h2><p>Each Agent works one Task at a time, and the next one is always known.</p></div></div>
+    <div class="step"><div data-for="life"><h2>The big stuff waits for you.</h2><p>A payment or a signature waits in Needs you, however small the amount. The team gets it ready, with the proof beside it. The yes is yours.</p></div><div data-for="dev"><h2>The big stuff waits for you.</h2><p>Pushing and publishing wait with their proof. You press Accept, or ask for changes.</p></div></div>
+    <div class="step"><div data-for="life"><h2>The result is remembered.</h2><p>For example, the week’s school feed: dates, forms, who’s doing what, on one page. Next week the team starts from what’s filed, not from zero. Agents without memory make you explain it all again. Notes without Agents make you the filing clerk.</p></div><div data-for="dev"><h2>Tomorrow doesn’t start from zero.</h2><p>Decisions and lessons go into the Team’s memory, as plain files. Every session starts with the Team’s rules and an index of what’s been learned, so you can stop pasting the architecture into each prompt. A retrospective can propose changes to those rules, and they apply only on your click.</p></div></div>
+  </div>
+</section>
+
+<section class="scene flip talkscene" data-for="life" data-pair="5" aria-label="Agents talk to each other">
+  <div class="stage"><div class="room card">
+    <div class="room-h"><b>Meals this week</b><span class="pill">Room</span><span class="ex">Example</span></div>
+    <ol class="strip"><li data-from="0">Planned</li><li data-from="1">Caught</li><li data-from="2">Changed</li><li data-from="3">Ready</li></ol>
+    <div class="msg" data-from="0"><i class="av th"><svg class="ico" aria-hidden="true"><use href="#i-meal"/></svg></i><div><b>Theo</b> <small>Meals</small><p>Wednesday is walnut pesto pasta.</p></div></div>
+    <div class="msg" data-from="1" data-hot="1"><i class="av ha"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></i><div><b>Hattie</b> <small>School mail</small><p><code>@theo</code> not walnuts: Mia is allergic to tree nuts.</p></div></div>
+    <div class="msg" data-from="2"><i class="av th"><svg class="ico" aria-hidden="true"><use href="#i-meal"/></svg></i><div><b>Theo</b> <small>Meals</small><p>Thanks. Wednesday is lasagne now.</p></div></div>
+    <div class="msg" data-from="2"><i class="av ir"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></i><div><b>Iris</b> <small>Family calendar</small><p><code>@theo</code> keep Thursday easy too. Sam is cooking.</p></div></div>
+    <div class="msg" data-from="3"><i class="av th"><svg class="ico" aria-hidden="true"><use href="#i-meal"/></svg></i><div><b>Theo</b> <small>Meals</small><p>Done. The grocery list is ready for you to order.</p></div></div>
+  </div></div>
+  <div class="steps">
+    <div class="step"><h2>Now listen in.</h2><p>Theo plans the week’s meals, and posts the plan where the others can read it. Hattie and Iris follow this Room.</p></div>
+    <div class="step"><h2>A teammate spots the mistake.</h2><p>Hattie looks after school, and knows about the allergy. That’s the first line of that week’s list, finally doing some work.</p></div>
+    <div class="step"><h2>They sort it out themselves.</h2><p>Theo changes the menu. Iris adds a word about Thursday.</p></div>
+    <div class="step"><h2>You read it all, if you like.</h2><p>You’re in every Room. The team drafts the list, and you place the order.</p><p class="note">Agents make mistakes, and teammates won’t catch them all. Check what matters yourself.</p></div>
+  </div>
+</section>
+
+<section class="scene flip talkscene" data-for="dev" data-pair="5" aria-label="Agents talk to each other">
+  <div class="stage"><div class="room card">
+    <div class="room-h"><b>Storefront</b><span class="pill">Room</span><span class="ex">Example</span></div>
+    <ol class="strip"><li data-from="0">Built</li><li data-from="1">Challenged</li><li data-from="2">Fixed</li><li data-from="2">Approved</li><li data-from="3">Tested</li></ol>
+    <div class="msg" data-from="0"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg></i><div><b>Kenji</b> <small>Developer</small><p><code>STOR-0001</code> is built. <code>@rhys</code> ready for review.</p></div></div>
+    <div class="msg" data-from="1" data-hot="1"><i class="av rh"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></i><div><b>Rhys</b> <small>Reviewer</small><p><code>@kenji</code> one nit: an expired coupon says only “Error”. Tell the shopper why.</p></div></div>
+    <div class="msg" data-from="2"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg></i><div><b>Kenji</b> <small>Developer</small><p>Fixed: “This coupon has expired.”</p></div></div>
+    <div class="msg" data-from="2"><i class="av rh"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></i><div><b>Rhys</b> <small>Reviewer</small><p>Approved. <code>@noor</code> yours to test.</p></div></div>
+    <div class="msg" data-from="3"><i class="av no"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></i><div><b>Noor</b> <small>QA</small><p><code>dotnet test</code>, exit 0. Recorded on the Task.</p></div></div>
+  </div></div>
+  <div class="steps">
+    <div class="step"><h2>Now listen in.</h2><p>Kenji says it’s done. On a one-agent team, the story would end here.</p></div>
+    <div class="step"><h2>Rhys disagrees.</h2><p>Rhys didn’t write the code, so there’s nothing to defend.</p></div>
+    <div class="step"><h2>They settle it themselves.</h2><p>The fix and the approval happen in the Room, between the two of them.</p></div>
+    <div class="step"><h2>A third Agent checks the facts.</h2><p>Noor runs the tests and records the command and its exit code on the Task, where the next reader will look.</p><p class="note">You’re in every Room, so you can read the argument, or step into it.</p></div>
+  </div>
+</section>
+
+<section class="scene minds" data-for="life" data-pair="7" aria-label="Agents that don’t just agree">
+  <div class="stage"><div class="room card">
+    <div class="room-h"><b>Family trip</b><span class="pill">Room</span><span class="ex">Example</span></div>
+    <div class="msg" data-from="0"><i class="av me"><svg class="ico" aria-hidden="true"><use href="#i-you"/></svg></i><div><b>You</b><p><code>@all</code> Shall we take the cheaper flight home?</p></div></div>
+    <div class="msg" data-from="1"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></i><div><b>Nia</b> <small>Finance Tracker</small><p>Yes. It saves £140.</p><p class="knows fx" data-from="2">Went on: the trip budget</p></div></div>
+    <div class="msg" data-from="1"><i class="av ir"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></i><div><b>Iris</b> <small>Family calendar</small><p>No. It lands at 23:40 on a Sunday.</p><p class="knows fx" data-from="2">Went on: the calendar</p></div></div>
+    <div class="msg" data-from="1"><i class="av ha"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></i><div><b>Hattie</b> <small>School mail</small><p>No. Mia has a test on Monday, first thing.</p><p class="knows fx" data-from="2">Went on: this week’s school letters</p></div></div>
+    <div class="msg" data-from="3" data-hot="3"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></i><div><b>Nia</b><p>I didn’t know about the test. I’d pay the £140.</p></div></div>
+  </div></div>
+  <div class="steps">
+    <div class="step"><h2>Now ask if your plan is any good.</h2><p>Ask one assistant, and how often does it say no? It has your whole conversation in its head, including the part where you’d already decided.</p></div>
+    <div class="step"><h2>Ask three, hear three.</h2><p>One message to all of them. Each answers before it has seen the others’ answers, so you get three first opinions, not one and two echoes.</p></div>
+    <div class="step"><h2>They’re not one mind in three hats.</h2><p><b>Only the Skills it needs.</b> You choose the Skills for each job, so there’s less to confuse it.</p><p><b>Its own context.</b> It keeps its own memory and its own working conversations, so one wrong turn is less likely to become what they all agree on.</p></div>
+    <div class="step"><h2>Then they argue where you can see.</h2><p>Now they read each other, and Nia changes sides for a reason you can check. You still make the call.</p><p class="note">They can still agree on something wrong, above all on the same model. Give them jobs that pull against each other, or different models. Or ask for goldfish mode: a clean copy answers from a short brief and the files it names, with no Room history and no memory.</p></div>
+  </div>
+</section>
+
+<section class="scene minds" data-for="dev" data-pair="7" aria-label="Agents that don’t just agree">
+  <div class="stage"><div class="room card">
+    <div class="room-h"><b>Storefront</b><span class="pill">Room</span><span class="ex">Example</span></div>
+    <div class="msg" data-from="0"><i class="av me"><svg class="ico" aria-hidden="true"><use href="#i-you"/></svg></i><div><b>You</b><p><code>@all</code> Is the gift-card page ready to ship?</p></div></div>
+    <div class="msg" data-from="1"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg></i><div><b>Kenji</b> <small>Developer</small><p>Yes. Everything on the Task is built.</p><p class="knows fx" data-from="2">Went on: the code it wrote</p></div></div>
+    <div class="msg" data-from="1"><i class="av rh"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></i><div><b>Rhys</b> <small>Reviewer</small><p>Not yet. A card can be spent twice.</p><p class="knows fx" data-from="2">Went on: the diff, read cold</p></div></div>
+    <div class="msg" data-from="1"><i class="av no"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></i><div><b>Noor</b> <small>QA</small><p>No. On a phone, Pay is off the screen.</p><p class="knows fx" data-from="2">Went on: the running page</p></div></div>
+    <div class="msg" data-from="3" data-hot="3"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg></i><div><b>Kenji</b><p>I’d missed both. Back to work on it.</p></div></div>
+  </div></div>
+  <div class="steps">
+    <div class="step"><h2>Now ask if it’s ready to ship.</h2><p>Ask the agent that built it, and how often does it say no? It has the whole build in its head, including every assumption it made on the way.</p></div>
+    <div class="step"><h2>Ask three, hear three.</h2><p>One message to all of them. Each answers before it has seen the others’ answers, so you get three first opinions, not one and two echoes.</p></div>
+    <div class="step"><h2>They’re not one mind in three hats.</h2><p><b>Only the Skills it needs.</b> You choose the Skills for each job, so there’s less to confuse it.</p><p><b>Its own context.</b> It keeps its own memory and its own working conversations, so one wrong turn is less likely to become what they all agree on.</p></div>
+    <div class="step"><h2>Then they argue where you can see.</h2><p>Now they read each other, and Kenji changes sides for reasons you can check. You still make the call.</p><p class="note">They can still agree on something wrong, above all on the same model. Give them jobs that pull against each other, or different models. Or ask for goldfish mode: a clean copy answers from a short brief and the files it names, with no Room history and no memory.</p></div>
+  </div>
+</section>
+
+<section class="scene board" data-for="life" data-pair="6" aria-label="The board">
+  <div class="stage"><div class="kwrap card"><div class="room-h"><b>Home board</b><span class="pill">Kanban</span><span class="ex">Example</span></div><div class="kview"><div class="kb" role="img" aria-label="Five columns from Backlog to Done. The insurance quotes finish, the renewal starts, and it stops at Needs You.">
+    <div class="kcol k0" style="--c:0"><b>Backlog</b></div>
+    <div class="kcol k1" style="--c:1"><b>To Do</b></div>
+    <div class="kcol k2" style="--c:2"><b>In Progress</b></div>
+    <div class="kcol k3" style="--c:3"><b>Needs You</b></div>
+    <div class="kcol k4" style="--c:4"><b>Done</b></div>
+    <div class="kcard" data-pos="2,0 2,0 4,0 4,0 4,0" style="--c:2;--r:0"><small>HOME-0006</small><b>Get two car insurance quotes</b><span><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Iris</span></div>
+    <div class="kcard" data-pos="1,0 1,0 2,0 3,0 3,0" style="--c:1;--r:0"><small>HOME-0005</small><b>Renew the car insurance</b><em data-from="0" data-to="1">Blocked by HOME-0006</em><span><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Iris</span></div>
+    <div class="kcard" data-pos="1,1 1,1 2,1 4,1 4,1" style="--c:1;--r:1"><small>HOME-0012</small><b>Write the grocery list</b><span><svg class="ico" aria-hidden="true"><use href="#i-meal"/></svg>Theo</span></div>
+    <div class="kcard" data-pos="1,2 1,2 1,0 1,0 1,0" style="--c:1;--r:2"><small>HOME-0008</small><b>Book the venue</b><span><svg class="ico" aria-hidden="true"><use href="#i-you"/></svg>You</span></div>
+    <div class="kcard" data-pos="0,0 0,0 0,0 0,0 1,1" style="--c:0;--r:0"><small>HOME-0010</small><b>Order the cake</b><span><svg class="ico" aria-hidden="true"><use href="#i-meal"/></svg>Theo</span></div>
+  </div></div></div></div>
+  <div class="steps">
+    <div class="step"><h2>The whole house, on one board.</h2><p>The list that used to live in your head. Every Task has a card: what it is, who has it, and where it’s up to.</p></div>
+    <div class="step"><h2>Some things have to wait.</h2><p>You can’t renew the insurance before the quotes are in, so that card says what it’s blocked by.</p></div>
+    <div class="step"><h2>Cards move as the work does.</h2><p>The quotes are done, so the renewal can start. You didn’t chase anyone.</p></div>
+    <div class="step"><h2>This column is yours.</h2><p><b>Needs You</b> holds what’s waiting for your decision. Here, it’s which quote to go with.</p></div>
+    <div class="step"><h2>It’s your board, too.</h2><p>Drag a card, and it saves. Remote access is off until you turn it on; then you can check the board from your phone, and you decide which devices get in.</p></div>
+  </div>
+</section>
+
+<section class="scene board" data-for="dev" data-pair="6" aria-label="The board">
+  <div class="stage"><div class="kwrap card"><div class="room-h"><b>Storefront board</b><span class="pill">Kanban</span><span class="ex">Example</span></div><div class="kview"><div class="kb" role="img" aria-label="Five columns from Backlog to Done. The review finishes, testing runs, and the coupon field stops at Needs You.">
+    <div class="kcol k0" style="--c:0"><b>Backlog</b></div>
+    <div class="kcol k1" style="--c:1"><b>To Do</b></div>
+    <div class="kcol k2" style="--c:2"><b>In Progress</b></div>
+    <div class="kcol k3" style="--c:3"><b>Needs You</b></div>
+    <div class="kcol k4" style="--c:4"><b>Done</b></div>
+    <div class="kcard" data-pos="2,0 2,0 2,0 3,0 3,0" style="--c:2;--r:0"><small>STOR-0001</small><b>Add a coupon code field</b><span><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Kenji</span></div>
+    <div class="kcard" data-pos="2,1 2,1 4,0 4,0 4,0" style="--c:2;--r:1"><small>STOR-0002</small><b>Review the coupon field</b><span><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Rhys</span></div>
+    <div class="kcard" data-pos="1,0 1,0 2,1 4,1 4,1" style="--c:1;--r:0"><small>STOR-0003</small><b>Test the coupon field</b><em data-from="0" data-to="1">Blocked by STOR-0002</em><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Noor</span></div>
+    <div class="kcard" data-pos="1,1 1,1 1,0 1,0 1,0" style="--c:1;--r:1"><small>STOR-0004</small><b>Show an order summary</b><span><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>Kenji</span></div>
+    <div class="kcard" data-pos="0,0 0,0 0,0 0,0 1,1" style="--c:0;--r:0"><small>STOR-0005</small><b>Plan gift cards</b><span><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Priya</span></div>
+  </div></div></div></div>
+  <div class="steps">
+    <div class="step"><h2>The whole team, on one board.</h2><p>Every Task has a card: what it is, who has it, and where it’s up to.</p></div>
+    <div class="step"><h2>Some things have to wait.</h2><p>Testing waits for the review, so that card says what it’s blocked by.</p></div>
+    <div class="step"><h2>Cards move as the work does.</h2><p>The review is done, so Noor can start testing. You didn’t chase anyone.</p></div>
+    <div class="step"><h2>This column is yours.</h2><p><b>Needs You</b> holds what’s waiting for your decision. Here, it’s the merge into main.</p></div>
+    <div class="step"><h2>Move things yourself, too.</h2><p>Drag a card, and it saves. Or look at the same Tasks as a list.</p><p class="note">A Team’s own rules can refuse a move: the card snaps back, and a message says why.</p></div>
+  </div>
+</section>
+
+<section class="intro" id="tour"><h2>This part isn’t an illustration.</h2><p data-for="life">Real screens of Huddle, with its demo data.</p><p data-for="dev">Real screens of Huddle, with its demo development team, Storefront.</p></section>
+<section class="scene tour" data-for="life" data-pair="4" aria-label="Feature tour, personal and family">
+  <div class="stage"><div class="frame">
+    <img data-from="0" data-to="0" src="img/team-room--nordic-light.png" width="1440" height="900" alt="A Team Room where four Agents plan the week">
+    <img data-from="1" data-to="1" src="img/board--nordic-light.png" width="1440" height="900" alt="The household board in columns from Backlog to Needs You">
+    <img data-from="2" data-to="2" src="img/task--nordic-light.png" width="1440" height="900" alt="One Task open: status, owner, due date and description">
+    <img data-from="3" data-to="3" src="img/needs-you--nordic-light.png" width="1440" height="900" alt="The Feed with a household decision open: approve the boiler repair quote, its proof, Accept and Request changes">
+    <img data-from="4" data-to="4" src="img/library--nordic-light.png" width="1440" height="900" alt="The Library with the family calendar note open and its links">
+    <img data-from="5" data-to="5" src="img/feed--nordic-light.png" width="1440" height="900" alt="The Feed: Tasks created, a mention, an Action waiting for you">
+  </div></div>
+  <div class="steps">
+    <div class="step"><p class="kicker">Rooms</p><h2>Talk to a team like a group chat.</h2><p>Mention <code>@hattie</code> to wake one Agent, <code>@all</code> for everyone. You’re in every Room, so you see all the work.</p></div>
+    <div class="step"><p class="kicker">Tasks</p><h2>Chat is talk. Tasks are the work.</h2><p>Tell the Chief of Staff a thought, and it’s filed in the right place. Say “remind me every Friday…”, and it’s on the schedule.</p></div>
+    <div class="step"><p class="kicker">Timeline</p><h2>Every Task remembers what happened.</h2><p>Comments and changes stay on its timeline. It’s one Markdown file you can edit by hand.</p></div>
+    <div class="step"><p class="kicker">Needs you</p><h2>One list of what waits for you.</h2><p>Each decision comes with its proof, and says exactly what Accept will do.</p></div>
+    <div class="step"><p class="kicker">Library</p><h2>Nothing gets lost in the scrollback.</h2><p>Linked Markdown notes, like your own wiki. Any editor can open them.</p></div>
+    <div class="step"><p class="kicker">Feed</p><h2>Catch up over coffee.</h2><p>What your Agents did while you were away. The bell only rings for what needs you.</p></div>
+  </div>
+</section>
+<section class="scene tour" data-for="dev" data-pair="4" aria-label="Feature tour, development team">
+  <div class="stage"><div class="frame">
+    <img data-from="0" data-to="0" src="img/build-team--cobalt-dark.png" width="1440" height="900" alt="Build a team: kinds of team as cards, Development Team among them">
+    <img data-from="1" data-to="1" src="img/dev-team--cobalt-dark.png" width="1440" height="900" alt="The Storefront Team: a manager, a tech lead, two developers, a reviewer and a QA engineer">
+    <img data-from="2" data-to="2" src="img/dev-room--cobalt-dark.png" width="1440" height="900" alt="The Storefront Room: the branch, the review, the QA run, and the merge waiting for Accept">
+    <img data-from="3" data-to="3" src="img/board--cobalt-dark.png" width="1440" height="900" alt="The Storefront board for the Checkout project, from Backlog to Needs You, with one Task blocked by another">
+    <img data-from="4" data-to="4" src="img/dev-task--cobalt-dark.png" width="1440" height="900" alt="A QA Task's Timeline: three Evidence lines, each a command with exit 0">
+    <img data-from="5" data-to="5" src="img/needs-you--cobalt-dark.png" width="1440" height="900" alt="The Needs you list with a merge into main open, with its proof, Accept and Request changes">
+  </div></div>
+  <div class="steps">
+    <div class="step"><p class="kicker">Build a team</p><h2>Start from a Team type.</h2><p>Development, Docs, Ops, Open Source Maintainers, or a blank one.</p></div>
+    <div class="step"><p class="kicker">Agents</p><h2>One Agent, one job.</h2><p>Choose the model, the effort and the work mode for each. Put the reviewer on a different model from the author, if you like.</p></div>
+    <div class="step"><p class="kicker">Rooms</p><h2>From ask to merge, in one place.</h2><p>The request, the branch, the review and the QA run. You’re in every Room.</p></div>
+    <div class="step"><p class="kicker">Tasks</p><h2>The work, on a board.</h2><p>Each Task has an owner, a priority and a due date. A blocked Task says what it’s waiting for.</p></div>
+    <div class="step"><p class="kicker">Evidence</p><h2>Commands, with exit codes.</h2><p>On the Task’s timeline, where Huddle’s tools don’t edit or delete it.</p></div>
+    <div class="step"><p class="kicker">Needs you</p><h2>Accept says what it will do.</h2><p>Set how much of a Team’s work waits for you with the Needs You level.</p></div>
+  </div>
+</section>
+
+<p class="onward"><a class="other" href="features.html" data-keep>See the features in detail</a></p>
+
+<section class="why"><div><h2>You’ve been the glue.</h2>
+  <div data-for="life"><p>You read the school email. You remember the allergy. You notice the clash, chase the quote, and tell each app what the last one didn’t know. The tools hold things. You connect them.</p>
+  <ul class="alts"><li><b>A notes app remembers,</b> and leaves the reading, filing and noticing to you.</li><li><b>A chat with memory keeps a pile,</b> and waits for you to ask the right question.</li><li><b>Agents on their own do the work,</b> and need telling again tomorrow.</li></ul>
+  <p class="turn">Huddle puts the two halves together.</p>
+  <ul class="pts"><li><b>You stop being the family’s memory.</b> What matters is filed where the right Agent reads it.</li><li><b>You hear the disagreement.</b> Each Agent has its own job and its own context, and they argue where you can read it.</li><li><b>You keep the decisions.</b> Work arrives prepared, with its proof, for your yes or no.</li><li><b>You keep the files.</b> Markdown in your own folders. Stop using Huddle, and they still open in any editor.</li><li><b>You use your Claude plan.</b> No API key to create or keep safe. Your Agents’ usage counts against the plan.</li></ul></div>
+  <div data-for="dev"><p>You brief the agent. You read its diff, run its tests and decide whether “done” is true. Tomorrow you explain the codebase again. The agent is fast, and you are still the planner, the reviewer and the memory.</p>
+  <ul class="alts"><li><b>One coding agent does the work,</b> and checks it with the eyes that wrote it.</li><li><b>A rules file remembers,</b> as long as you keep writing it.</li><li><b>More agents in more terminals do more work,</b> and you carry the messages between them.</li></ul>
+  <p class="turn">Huddle puts the pieces together.</p>
+  <ul class="pts"><li><b>You stop re-briefing.</b> Decisions and lessons are filed where the next session reads them.</li><li><b>You hear the disagreement.</b> Builder, reviewer and tester each have their own job and their own context, and they argue where you can read it.</li><li><b>You start from evidence.</b> Work arrives as a branch with a review and a recorded test run, for your yes or no.</li><li><b>You keep the files.</b> Tasks, memory and rules are Markdown in your own folders, readable without Huddle.</li><li><b>You use your Claude plan.</b> No API key to create or keep safe. Your Agents’ usage counts against the plan.</li></ul></div></div>
+  <svg class="quad reveal" viewBox="0 0 520 520" role="img" aria-label="Two axes, remembers your life and does the work. Notes apps remember. Agent frameworks work. Huddle does both."><path d="M60 20V460H500"/><path class="d" d="M60 240H500M280 20V460"/><text x="280" y="500" class="ax">does the work →</text><text transform="translate(32 240) rotate(-90)" class="ax">remembers for you →</text>
+    <g class="qd"><circle cx="150" cy="110" r="9"/><text x="150" y="142">Notes apps</text></g><g class="qd"><circle cx="390" cy="350" r="9"/><text x="390" y="382">Agent frameworks</text></g><g class="qd"><circle cx="170" cy="350" r="9"/><text x="170" y="382">Chat with memory</text></g><g class="qh"><circle cx="400" cy="105" r="46"/><text x="400" y="111">Huddle</text></g></svg>
+</section>
+
+<section class="faq" id="questions"><h2>Fair questions</h2>
+  <div class="grid two" data-for="life">
+    <article class="reveal"><h3>Do I have to type everything in?</h3><p>No, but an Agent knows only what reaches it. Attach a letter, or tell the Chief of Staff in a few words. Your mail and calendar can come through your own Claude connectors: off until you switch them on, one Agent at a time, and each use asks you first.</p></article>
+    <article class="reveal"><h3>Isn’t this more work than doing it myself?</h3><p>At first, it can be: setting up a team is work. It’s for the things that come round again, like school mail, the weekly shop and renewals. Start with one of those, not your whole life.</p></article>
+    <article class="reveal"><h3>Won’t they all just agree with each other?</h3><p>They can, above all on the same model. It’s less likely when each has its own job, only the Skills for it, and its own context. Ask them together and each answers before seeing the rest, or ask for a fresh look in goldfish mode.</p></article>
+    <article class="reveal"><h3>What does it cost?</h3><p>Huddle is free and open source. Its Agents run on your Claude plan, and a busy team uses more of it than one chat does. Settings shows the spending your Agents have reported.</p></article>
+    <article class="reveal"><h3>Where does my family’s information go?</h3><p>Into files on your own computer. The Agents run on your Claude account, which sees what they work on, and you choose what reaches them.</p></article>
+  </div>
+  <div class="grid two" data-for="dev">
+    <article class="reveal"><h3>Isn’t a reviewer on the same model the same opinion twice?</h3><p>Partly, yes. Its own context means it doesn’t inherit the author’s assumptions, but it can share the model’s blind spots. So “done” rests on recorded evidence and your Accept, not on the reviewer’s word. You can also give it a different model.</p></article>
+    <article class="reveal"><h3>I already have CI, and I read the pull requests.</h3><p>Keep both. These checks come earlier, before an Agent merges or pushes. With a reviewer and QA on the team, a change has been read and tested by Agents that didn’t write it before it reaches you.</p></article>
+    <article class="reveal"><h3>A whole team, for a coupon field?</h3><p>No need. A team costs more than one agent doing the same job, and it suits work that’s long or comes round again. Start with two, and add a reviewer when checking is what slows you down.</p></article>
+    <article class="reveal"><h3>What can it do to my repository?</h3><p>Agents work on real disk, not in a sandbox. By default, merges into main and pushes that Huddle sees wait for your Accept. A script can get past that, so protect main on your git server too.</p></article>
+  </div>
+</section>
+
+<section class="limits" id="honest"><h2>What it will not do</h2>
+  <div class="grid">
+    <article class="reveal"><h3 data-for="life">Decide to spend or sign for you</h3><p data-for="life">It can compare two quotes and get the paperwork ready. In a Household, the Task waits in Needs you, and a parent pays, books, signs or sends.</p><h3 data-for="dev">Decide that it ships</h3><p data-for="dev">By default, a Task to merge into main or push waits in Needs you until you accept it.</p></article>
+    <article class="reveal"><h3>Read your mail by default</h3><p>Account connectors are off until you switch them on, one Agent at a time, and each use asks first.</p></article>
+    <article class="reveal"><h3>Run away</h3><p>A Room pauses after a number of Agent replies and asks you before it goes on. Stop cancels a turn.</p></article>
+    <article class="reveal"><h3>Keep your work in someone else’s database</h3><p>Rooms, Tasks, memory and documents are files in your own folders. Agents run on your Claude account, which sees what they work on.</p></article>
+  </div>
+  <p class="note wide">Spending is reported, not capped, and a busy Team costs more than a single chat. Huddle runs on Windows and Apple Silicon Macs, and today its Agents run on Claude Code. An Agent’s work directory is real disk, not a sandbox.</p>
+</section>
+
+<section class="plate"><h2>What’s on your plate?</h2><p data-for="life">Pick the one that’s taking the most room in your head this month. Huddle ships a Team type for each, with the Agents it needs.</p><p data-for="dev">Pick the one that keeps coming back to you. Huddle ships a Team type for each, with the Agents it needs.</p>
+  <div class="platebox">
+  <div class="chips" role="group" aria-label="What is on your plate">
+    <div class="chipgroup" data-g="home"><h3>At home</h3><div>
+      <button type="button" data-t="Household" data-first="life" data-d="Runs a family&#x27;s home together: school mail, meals, upkeep, appointments, bills and renewals, each with one owner and a weekly check-in. It drafts and tracks; a parent pays, signs and sends." data-r="You start with a Household Manager. Add when you want them: School Liaison, Meal Planner, Home Keeper, Health Admin, Schedule Keeper and Finance Tracker.">School, meals, bills</button>
+      <button type="button" data-t="Life Admin" data-d="Keeps one person&#x27;s own admin moving: trips, bills and spending, appointments and forms, and the inbox they arrive in. It drafts and tracks; you book, pay and send." data-r="You start with a Chief of Household. Add when you want them: Travel Planner, Finance Tracker, Health Admin and Inbox Triager.">My own admin</button>
+      <button type="button" data-t="Caregiving" data-d="Keeps a loved one&#x27;s appointments, forms, benefits and messages in one place, so the family carer is not holding it all in their head." data-r="You start with a Care Coordinator. Add when you want them: Health Admin, Benefits Navigator, Schedule Keeper and Inbox Triager.">Caring for someone</button>
+      <button type="button" data-t="Relocation" data-d="Plans a move from the first housing search to the first week in the new place, with every deadline and address change tracked." data-r="You start with a Move Coordinator. Add when you want them: Housing Scout, Comparison Shopper, Inbox Triager and Schedule Keeper.">A move</button>
+      <button type="button" data-t="Home Project" data-d="Plans a renovation or repair from scope to schedule, with cost ranges, permit research and drafted messages to contractors. You agree every price and date." data-r="You start with a Renovation Planner. Add when you want them: Cost Estimator, Permit Researcher, Contractor Liaison and Schedule Keeper.">A renovation</button>
+      <button type="button" data-t="Events" data-d="Plans a party, trip or gathering from guest list to day-of schedule. It compares venues and vendors, keeps the timeline and drafts the messages you send." data-r="You start with an Event Lead. Add when you want them: Vendor Coordinator, Schedule Keeper and Comparison Shopper.">A party or a trip</button>
+      <button type="button" data-t="Tax Season" data-d="Gathers your receipts, statements and possible deductions into one cited worksheet. You or your accountant decide what to claim and file." data-r="You start with a Tax Organizer. Add when you want them: Receipt Clerk, Deduction Researcher, Finance Tracker and Skeptic Reviewer.">Taxes</button>
+      <button type="button" data-t="Job Search" data-d="Finds openings that fit you, tailors your resume and cover letters, prepares you for interviews and tracks every application. You submit each application yourself." data-r="You start with a Career Coach. Add when you want them: Job Scout, Resume Writer, Interview Coach and Application Tracker.">A job hunt</button>
+      <button type="button" data-t="Learning" data-d="Plans what you want to learn, writes practice quizzes and gives feedback on your answers so you can see where you stand. A person you trust gives any final grade." data-r="You start with a Tutor Lead. Add when you want them: Curriculum Planner, Quiz Writer and Grader.">Learning something new</button>
+    </div></div>
+    <div class="chipgroup" data-g="work"><h3>At work</h3><div>
+      <button type="button" data-t="Small Business" data-d="Helps you run a small business day to day. The team keeps the books, drafts customer replies and writes marketing copy for you to approve and send." data-r="You start with a Business Manager. Add when you want them: Bookkeeper, Customer Support and Marketing Writer.">My business</button>
+      <button type="button" data-t="Founder&#x27;s Office" data-d="Keeps a founder&#x27;s week in order: investor research, pitch drafts, a working financial model and prepared meetings." data-r="You start with a Chief of Staff. Add when you want them: Investor Researcher, Pitch Writer, Financial Modeler and Skeptic Reviewer.">A startup</button>
+      <button type="button" data-t="Sales Outreach" data-d="Researches prospects, drafts outreach and proposals, and keeps your pipeline current. You send every message and agree every price." data-r="You start with a Sales Lead. Add when you want them: Prospect Researcher, Outreach Writer, CRM Steward and Proposal Writer.">Finding customers</button>
+      <button type="button" data-t="Support Desk" data-d="Drafts replies to customer questions, keeps the help articles current and spots recurring problems. You approve and send what goes out." data-r="You start with a Support Lead. Add when you want them: Customer Support, Knowledge Base Writer, Escalation Analyst and Tone Reviewer.">Customer questions</button>
+      <button type="button" data-t="Content Team" data-d="Turns your ideas into finished articles, posts and newsletters. The team drafts, checks the facts and edits, and you publish." data-r="You start with an Editor-in-Chief and a Writer. Add when you want them: Fact-Checker and Copy Editor.">Posts and newsletters</button>
+      <button type="button" data-t="Research Team" data-d="Answers a question with sources. The team finds and reads the material, analyses it and challenges the conclusion before you see it." data-r="You start with a Research Lead. Add when you want them: Literature Scout, Analyst and Skeptic Reviewer.">A hard question</button>
+      <button type="button" data-t="Data Team" data-d="Turns your data into answers you can trust. The team cleans and shapes the data, builds the analysis and checks the numbers." data-r="You start with an Analytics Lead. Add when you want them: Data Engineer, Analyst and Data QA.">A pile of data</button>
+      <button type="button" data-t="Legal Review" data-d="Reads your contracts, policies and notices, drafts text for a lawyer to review, and flags the clauses and duties that need your attention. It never tells you a document is safe to sign." data-r="You start with a Compliance Lead and a Contract Reviewer. Add when you want them: Legal Drafter and Policy Researcher.">Contracts</button>
+      <button type="button" data-t="Grant Proposal" data-d="Finds funders that fit your cause and turns your plan into a complete, on-time proposal. You review every section and submit it yourself." data-r="You start with a Proposal Lead. Add when you want them: Funder Researcher, Grant Writer, Budget Analyst and Compliance Checker.">A grant</button>
+      <button type="button" data-t="Community Org" data-d="Runs the paperwork of a club or volunteer group: agendas, minutes, rotas, newsletters and the books." data-r="You start with a Board Secretary. Add when you want them: Volunteer Coordinator, Newsletter Writer, Bookkeeper and Scribe.">A club or a charity</button>
+      <button type="button" data-t="Book Project" data-d="Helps you shape a manuscript chapter by chapter, with structural notes, continuity checks and a reader&#x27;s reaction." data-r="You start with a Developmental Editor. Add when you want them: Writer, Continuity Checker, Beta Reader and Copy Editor.">A book</button>
+    </div></div>
+    <div class="chipgroup" data-g="code"><h3>In code</h3><div>
+      <button type="button" data-t="Development Team" data-first="dev" data-d="Builds and changes software in your repository. You set the goal; the team plans, writes, reviews and tests the change, and you accept it." data-r="You start with a Development Manager and a Developer. Add when you want them: Tech Lead, Reviewer, Security Engineer, QA Engineer and Release Engineer.">A codebase</button>
+      <button type="button" data-t="Product Team" data-d="Shapes what to build next. The team defines the problem, designs the flow and writes a spec your engineers can pick up." data-r="You start with a Product Manager. Add when you want them: Designer, UX Researcher and Tech Lead.">What to build next</button>
+      <button type="button" data-t="Docs Team" data-d="Writes and maintains the documentation in your repository, then tests each page against the product so the steps actually work." data-r="You start with a Docs Lead and a Technical Writer. Add when you want them: Docs Tester, Copy Editor and Developer.">Documentation</button>
+      <button type="button" data-t="Open Source Maintainers" data-d="Helps you run an open-source project: triages issues, builds and reviews changes, cuts releases and keeps contributors informed." data-r="You start with a Maintainer and a Reviewer. Add when you want them: Developer, Issue Triager, Release Engineer and Community Manager.">An open source project</button>
+      <button type="button" data-t="Ops Team" data-d="Helps you handle incidents and learn from them. The team coordinates the response, keeps the timeline and drafts updates, and you run every change." data-r="You start with an Incident Commander. Add when you want them: SRE, Scribe and Comms Lead.">Incidents</button>
+      <button type="button" data-t="Home Lab" data-d="Keeps your home servers and network written down as code: configuration, automation and the runbook to rebuild them." data-r="You start with an IT Admin. Add when you want them: Automation Engineer, Security Engineer and Docs Tester.">My home servers</button>
+    </div></div>
+  </div>
+  <div class="answer" aria-live="polite"><small>Start with</small><strong></strong><span class="d"></span><span class="r"></span></div>
+  </div>
+  <p class="note wide">Nothing fits? The Chief of Staff, the first Agent you meet, builds a Team around your goal.</p>
+</section>
+
+<section class="start" id="start"><h2>Start small.</h2><p class="lede">One team, one thing that keeps coming round. Huddle is free and open source, and you can look before you install anything.</p>
+  <div class="grid three">
+    <article><h3>Look first</h3><p>Paste this into an AI assistant that can run commands. It shows you around, and nothing is installed.</p><pre>Give me a tour of Agency.Huddle. Fetch only the tour/ folder of
+https://github.com/emreaydinceren/Agency.Huddle (a shallow, sparse git clone; if git isn't
+available, download the repository ZIP) and follow tour/TOUR.md.</pre></article>
+    <article><h3>Windows</h3><p>One line in a normal PowerShell window, no admin rights. It sets Huddle up in your own folders and starts it in your browser.</p><pre>irm https://github.com/emreaydinceren/Agency.Huddle/releases/latest/download/install.ps1 | iex</pre></article>
+    <article><h3>macOS, Apple Silicon</h3><p>One line in Terminal, no admin rights. It sets Huddle up in your own folders and starts it in your browser.</p><pre>curl -fsSL https://github.com/emreaydinceren/Agency.Huddle/releases/latest/download/install.sh | sh</pre></article>
+  </div>
+  <h3 class="next">What happens next</h3>
+  <ol class="nextsteps"><li><b>Sign in to Claude.</b> If you aren’t signed in yet, the installer prints the one command to run.</li><li><b>Follow the Welcome page</b> through your profile, your first Team and a first chat. Or paste the prompt the installer prints, and your own AI assistant sets it up with you.</li><li><b>Ask the Chief of Staff for a team.</b> It proposes one, and nothing is created until you approve.</li></ol>
+  <p class="note wide">You need a Claude account. Agents start using your plan once they work, and hiring from a Team type starts the manager’s first turn. Running the install line again upgrades Huddle and keeps your data.</p>
+</section>
+</main>
+<footer><p class="big">A team that remembers.<br><span>A memory that does the work.</span></p><p><a href="features.html" data-keep>Features in detail</a></p><p><button class="other" type="button" data-set="dev" data-for="life">Now see it for a development team</button><button class="other" type="button" data-set="life" data-for="dev">Now see it for personal and family life</button></p><p><a href="https://github.com/emreaydinceren/Agency.Huddle">GitHub</a> · Apache 2.0</p></footer>
+<script src="page.js"></script>
+</body>
+</html>
