@@ -77,6 +77,7 @@ Related: the Welcome page's item and its prompt
 | A **Project** is work towards one goal, archived once the goal is reached | That is what sets it apart from a Team, and says when it ends | 2026-11-25 |
 | The examples are one Project and two Tasks, both the Human's and in **To Do** | A new Team lets each person have one Task In Progress | 2026-11-23 |
 | They are tidied up by archiving, never by closing the Tasks | Closing one wakes the manager. Archiving, with a Task In Progress too, woke nobody | 2026-11-24 |
+| **At the Feed, the manager sends one example question.** The assistant gives it a Task in the Team, not the Project: ask one question as a question card, then close the Task. Not when **Needs you** already holds the manager's questions | Owner's choice: the Feed had nothing in **Needs you** to show. The Project's examples still ask for nothing; this Task alone asks, and closes itself, so nothing is left to tidy | 2026-11-26 |
 | The window is widened before Projects and Tasks | In a narrow one the board couldn't be dragged on | 2026-11-24 |
 | Afterwards, "How do I…?" goes to the Chief of Staff | It has the User Guide, as a built-in Skill | 2026-11-23 |
 | **It steps back at the hand-off.** It doesn't sum up, relay or answer the manager's questions, and never presses **Send** | In a run it talked over the manager | 2026-11-21 |
@@ -104,12 +105,13 @@ Read this before you bring one of these back.
 ## Known limits
 
 - Creating an example Task wakes the Team's manager, by design in Huddle. START.md words the
-  Task so that it asks for nothing.
+  Project's Tasks so that they ask for nothing. The Feed's example question is the one Task that
+  asks, and it relies on the manager following its description.
 - Only the packaging is tested (`OnboardingBundleTests`: the files and the pointer ship unchanged). Nothing checks
   what START.md says, and no manual test case covers the walk.
 - No recorded run on macOS, in the Playwright browser, in guided mode, or with Claude not signed in.
 - No recorded run started an installed Huddle (steps 3 and 5).
-- No recorded run used the pointer yet.
+- No recorded run used the pointer, or the Feed's example question, yet.
 
 ## Trying a change
 

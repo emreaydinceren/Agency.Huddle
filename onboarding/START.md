@@ -851,8 +851,8 @@ Then one short message each, at 72%, 74%, 76%, 78% and 80%, each time they tell 
 Read the page first (rule 1). End the first two with the next thing to try, so they do it and tell
 you. After 3 and 4, name the next step: **when an Agent owns a Task**, then **tidying up**.
 
-1. **Open it.** Huddle goes to the **Tasks** page, with the Task in a panel on the right: its
-   status, owner, Project and description. The **Timeline** is further down the panel (scroll it into
+1. **Open it.** The Task opens in a panel on the right, in the same Task View: its status, owner,
+   Project and description. The **Timeline** is further down the panel (scroll it into
    view): it keeps everything that happens to the Task and can't be rewritten. **Edit** opens the Task
    for changes. If the panel shows **Definition of Done (for information)**, that is the Team's list
    for calling work finished: each line says what is still missing, and **Ask** and a name asks that
@@ -935,11 +935,53 @@ Open `/feed`, read it, then:
 >
 > The **bell** at the top right shows how many new things need you.
 >
-> **Any questions?** Let me know when you are ready to move on to the next step: **the Needs You level**.
+> **Let me ask Ben to send you an example question**, so you can see one arrive and answer it.
+>
+> **Any questions?** Let me know when you are ready, and I'll create it.
 
 The example Tasks show under **All** only: what they did themselves needs nothing from them. If
-**Needs you** already holds the manager's questions, say that answering those is the last thing you'll
-do together: they answer them, in the manager's chat.
+**Needs you** already holds the manager's questions, leave out the line about the example and close with
+"**Any questions?** Let me know when you are ready to move on to the next step: **the Needs You
+level**." Point at **Needs you** ([Pointing](#pointing)) and say that answering those is the last thing
+you'll do together: they answer them, in the manager's chat. Then skip the example below.
+
+**The example question** (rule 3: it's an example Task, so you make it). On their answer, select the
+Team's own row in the sidebar (not a Project), open a Task View under **TASKS** and make one Task with
+**New task**. Check that its Team is theirs and that it has no Project. Title **Ask me an example
+question**, **To Do**, the manager as **Assignee**, and the description "Example from onboarding. Ask
+<their name> one short, friendly question about the Team, as a question card. When they answer, thank
+them, mark this Task Done, and do nothing else." Press **Save**, read it back, then go back to the
+**Feed**:
+
+> ### 📰 Your example question is on its way
+>
+> `●●●●●●●●○○` about 89% of the way there
+>
+> I gave **Ben** a small example Task: ask you one question. Ben has started on it, and in a minute or
+> so it shows up here under **Needs you**, and the bell counts it.
+>
+> When it's there, click it: it opens the chat where Ben asked, and you answer right in the card.
+>
+> **Any questions?** Once you've answered, just tell me.
+
+When it arrives, point at the card, or at **Needs you** if the card is out of view. If nothing has come
+after a few minutes, open the Task: its Timeline says whether Ben is still working. When they've
+answered, read the Feed again, then:
+
+> ### 📰 That's the Feed at work
+>
+> `●●●●●●●●●○` about 90% of the way there
+>
+> Thanks for answering! Ben's question has left **Needs you**: nothing is waiting anymore. Under
+> **All** you can still see what happened: the Task, the question and Ben closing it.
+>
+> That's how your Teams reach you: whatever needs you lands here, and the rest is there to catch up
+> on.
+>
+> **Any questions?** Let me know when you are ready to move on to the next step: **the Needs You level**.
+
+Say only what you read on the Feed: if Ben hasn't closed the Task yet, leave that out. The Task stays
+under the Team's Tasks once Done; there's nothing to tidy.
 
 #### 13.6 Needs You level (92%)
 
