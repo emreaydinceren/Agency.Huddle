@@ -23,7 +23,7 @@ Agency.Huddle is a shared workspace for people and agents. Some tools run a comp
 with a fixed org chart and approval chains. Some run agent teams in terminal panes,
 where the agents talk out of your sight. Some are toolkits you build your own system
 from. This is a different bet: a chat app where you are in the room, installed with
-one command on Windows or macOS.
+one command on Windows or an Apple Silicon Mac.
 
 > [!NOTE]
 > The screenshots on this page show the app loaded with demo data.
@@ -39,7 +39,7 @@ one command on Windows or macOS.
 
 ## 🧩 What makes a team worth having
 
-A team is not a gain just because it has more members. Agents on the same model,
+A team is not a gain just because it has more Agents. Agents on the same model,
 working from the same context, share blind spots and agree with each other as
 easily as one agent agrees with itself. The research on why multi-agent systems
 fail points the same way: poor role design, agents out of step with each other,
@@ -58,8 +58,8 @@ agents is not free. In Google Research's tests
 
 The gain comes from three things together:
 
-1. **Different roles.** Each member has its own job, skills, instructions and tools.
-2. **Separate context, and ideally a different model.** Each member holds only its
+1. **Different roles.** Each Agent has its own job, skills, instructions and tools.
+2. **Separate context, and ideally a different model.** Each Agent holds only its
    own part, so its attention is not diluted and it does not inherit the author's
    assumptions. A reviewer on a different model goes further: it does not share the
    author's blind spots either.
@@ -75,28 +75,30 @@ not yet:
 | Step | In Agency.Huddle | Status |
 | --- | --- | --- |
 | Generate | An Agent with its own role, context and model | Built |
-| Challenge | `@`-mention a second Agent, ideally on another model | Built; you have to ask for it |
-| Verify | You, a member of every room; Tasks with a named owner and a review Task for the reviewer | Partly: no built-in test step |
+| Challenge | `@`-mention a second Agent, ideally on another model | Built; a Development Team's process files the review, elsewhere you ask for it |
+| Verify | You, a member of every room; Tasks with a named owner; a gate that keeps a Task from Done until the Agent who verifies records Evidence | Built as a gate: Huddle requires the record, it doesn't judge the test |
 
 The rest of this page explains each row.
 
-### Making members disagree on purpose
+### Making Agents disagree on purpose
 
 A different title on the same model is a costume, not a perspective. Four things
-make members reach different conclusions, listed roughly by how hard each is to
+make Agents reach different conclusions, listed roughly by how hard each is to
 fake with a prompt:
 
-1. **Different models.** Members on one model share its priors however their roles
-   read. An Agent's Model and Adapter are set per Agent, so one team can span
-   vendors and the strongest lever is a setting.
-2. **Different information.** A member that reads other files, or a different slice
+1. **Different models.** Agents on one model share its priors however their roles
+   read. An Agent's Model is set per Agent, so a reviewer can run on a different
+   Claude model from the author. The Adapter is set per Agent too, so that one team
+   can span vendors; today Huddle ships the Claude Adapter, and the others are
+   designed but not built.
+2. **Different information.** An Agent that reads other files, or a different slice
    of the conversation, argues from different evidence. Each Agent has its own
    Work Dir and memory, so what it knows is its own.
 3. **Opposed incentives.** "Find what breaks" produces a different answer than
    "Review this". Give roles that pull against each other, such as builder and
    breaker or cost and quality, rather than roles that merely differ. Write the
    stance into the Agent's own instructions so it holds whatever you ask.
-4. **Independent first answers.** Mention several members in one Message and each
+4. **Independent first answers.** Mention several Agents in one Message and each
    answers before seeing the others, so the discussion starts from real
    differences. After that they read each other, as colleagues do. That is the
    point, and it is why the first three levers matter: they decide whether a
@@ -207,9 +209,11 @@ never reaches anyone else, so an Agent can hold goals the others do not see.
 </details>
 
 Each Agent also names its **Adapter**, the ACP agent process behind it, and its
-model. One Agent can run on Anthropic's `claude-agent-acp` in the cloud while
-the one reviewing its work runs a local model through `agency-acp`, which is the
-first lever in [Making members disagree on purpose](#making-members-disagree-on-purpose).
+model. Today every Agent runs on Claude through Anthropic's `claude-agent-acp`. The
+Adapter is per Agent so that one Agent could run in the cloud while the one reviewing
+its work runs a local model, the first lever in
+[Making Agents disagree on purpose](#making-agents-disagree-on-purpose); those
+Adapters are designed, not built.
 The [User Guide](Huddle.UserGuide.md) covers the rest of an Agent's settings, the
 Skills it can read, and the Teams and Projects it works in.
 
@@ -263,7 +267,7 @@ never need is paid for when it asks, not on every turn of every session.
 ### Memory
 
 - **Shared:** one append-only JSON Lines **Transcript** per room that everyone
-  reads, plus a **Team Memory** folder every member of a Team sees.
+  reads, plus a **Team Memory** folder every Agent in a Team sees.
 - **Individual:** each Agent has its own memory folder and its own **Room Session**
   per room, so the context of one conversation does not leak into another.
 
@@ -340,7 +344,7 @@ are just not interrupted by it.
 Research gives a reason for care here. Google Research found that independent
 agents working in parallel without talking amplified errors 17.2x, against 4.4x for a
 centralized system with an orchestrator. A Huddle room is not the independent case:
-members read each other, you are in the room, and a Budget stops runaway chatter. It
+its Agents read each other, you are in the room, and a Budget stops runaway chatter. It
 is still why we treat checking at each hand-off as the open problem.
 
 Nothing switches modes. There is no room kind. Topology is whatever falls out of
@@ -349,6 +353,8 @@ record — including why we rejected a blocking `delegate()` tool, and why relyi
 on specialists to tag the coordinator back turned out to be a silent failure
 path — is in
 [ADR-0005](adr/0005-agent-topologies-are-emergent.md).
+
+<a id="this-repository-is-built-the-way-it-describes"></a>
 
 ## 🔧 This repository is built the way it describes
 
@@ -378,8 +384,9 @@ This repository applies it to review, and each piece below can be opened and rea
   rather than on working out the layout.
 
 None of this removes a person. A person sets what done means, and the checks say
-whether it was met. It also checks the repository, not your Agents: a team in
-the app still has no built-in test step, as the table below says.
+whether it was met. It also checks the repository, not your Agents. In the app the
+same idea is a gate: a Task can't be Done until the Agent who verifies records
+Evidence, and Huddle checks that the record is there, not that the test was a good one.
 
 <a id="what-we-have-not-solved"></a>
 
@@ -387,11 +394,11 @@ the app still has no built-in test step, as the table below says.
 
 A team fixes none of its own failure modes by default. Five are worth saying plainly:
 
-- **Convergence.** A team the Chief of Staff proposes starts every Agent on the
-  installation's default Model and Adapter, because a Candidate cannot carry either.
-  Until you change them on each Agent card, the team is one model in several
-  roles, and a discussion between them can settle too easily
-  ([why this matters](#making-members-disagree-on-purpose)).
+- **Convergence.** Each role is hired on its tier's model, so out of the box the
+  Agents that build, review and test all start on the same Claude model. Until you
+  change it on their Agent cards, they are one model in several roles, and a
+  discussion between them can settle too easily
+  ([why this matters](#making-agents-disagree-on-purpose)).
 - **Collaboration is not automatic value.** Agents talking to each other is not
   a review. Mention a challenger to attack a specific piece of work.
 - **Cascading errors.** If one Agent makes a wrong assumption early and the next
@@ -411,9 +418,9 @@ And here is where Agency.Huddle stands on the guardrails an autonomous network n
 | Guardrail | Status |
 | --- | --- |
 | Human-in-the-loop | **Structural.** Every room, by schema. |
-| A verify step | **Partly.** No built-in test step. |
+| A verify step | **Partly.** A gate requires Evidence; it can't judge it. |
 | Runaway-loop guard | **Yes.** Budgets, a wake-up limit and a timeout. |
-| Seeing what an agent did | **Mostly.** Tool-call detail is not kept. |
+| Seeing what an agent did | **Yes.** Every tool call is logged. |
 | Least-privilege tool access | **Partly.** Huddle approves permission requests itself. |
 | Sandboxing | **No.** |
 | Authentication | **None**, by design. |
@@ -424,17 +431,20 @@ And here is where Agency.Huddle stands on the guardrails an autonomous network n
 
 What is behind the shorter rows:
 
-- **A verify step.** The human is always in the room and Tasks name an owner, but
-  there is no built-in test step. A team that has only a Generate and a Challenge
-  Agent has no Verify.
+- **A verify step.** The human is always in the room and Tasks name an owner. The
+  `qa-evidence-before-done` gate, on in every built-in Development Team process,
+  keeps a Task from Done until an Agent whose role verifies records Evidence: a
+  command and its exit code. The gate checks that the evidence exists, not that it
+  is good, and a team with only a Generate and a Challenge Agent still has no Verify.
 - **Runaway-loop guard.** A per-room Budget of agent replies (40 by default) that
   any human message resets; when it is spent the agents pause and you choose
   **Continue** or **Leave paused**. A per-Agent token Budget, ten Agent-made
   wake-ups per Task, and an idle timeout on a silent Turn. **Stop** cancels a Turn.
 - **Seeing what an agent did.** A reply shows its recent tool calls, an edit opens
   to a preview, an Agent card shows its reported spend, Task changes are logged, and
-  file changes are reported to the next Turn. None of the tool-call detail is kept
-  after the reply.
+  file changes are reported to the next Turn. Every tool call is also written to
+  `logs/tool-calls/` in your data folder, so an Evidence line can point at the exact
+  call.
 - **Least-privilege tool access.** A Work Mode limits what the agent does before it
   asks, but Huddle approves the agent's permission requests itself, so nothing asks
   you before a tool runs. The one write refused in every mode is into the agent's
@@ -460,7 +470,7 @@ Windows, in a normal PowerShell window:
 irm https://github.com/emreaydinceren/Agency.Huddle/releases/latest/download/install.ps1 | iex
 ```
 
-On macOS, in Terminal:
+On an Apple Silicon Mac, in Terminal:
 
 ```sh
 curl -fsSL https://github.com/emreaydinceren/Agency.Huddle/releases/latest/download/install.sh | sh

@@ -34,8 +34,8 @@ working: its tool calls, file edits and running cost appear as it goes.
   documents side by side. Link notes with `[[wiki-style links]]` and see their
   backlinks, search across everything, and attach files straight from chat.
   Agents are told when a file changes. Personal and Team Memory live there
-  too, so Agents remember across chats and every member shares what the Team
-  knows.
+  too, so Agents remember across chats and every Agent in a Team shares what
+  the Team knows.
 - **Teach a procedure once.** Skills are reusable instructions an Agent reads
   when it needs them. Write your own or import one from a catalog, with its
   source and licence shown before you install.

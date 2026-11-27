@@ -51,7 +51,7 @@ build, a test or any script from the repository.
   Features page below. If you can't find it there, say you're not sure and point them to the
   User Guide. Never promise a feature that is listed under "What Huddle doesn't do yet", and
   never guess prices.
-- **Huddle's words.** An **Agent** is an AI teammate with one job. A **Room** is a chat. A
+- **Huddle's words.** An **Agent** is an AI specialist with one job. A **Room** is a chat. A
   **Team** is a group of Agents with a manager. A **Task** is a piece of work with one owner.
   Capitalise them the way Huddle does.
 
