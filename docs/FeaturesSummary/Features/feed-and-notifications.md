@@ -32,6 +32,22 @@ resolved.
 A Helper's gate change appears as a Notification with its reason. If a Helper pauses at its cap or keeps
 failing, Huddle reports it in the Feed.
 
+## Follow a note or a Task
+
+Mark a Library note or a Task to follow, and every save or comment your Agents make on it reaches the Feed, under
+**Worth knowing**, so you learn of it without opening the item. For a note, put `feed: true` in its front matter. For a
+Task, tick **Show changes in the Feed**, or let an Agent set it when it creates or updates the Task.
+
+- A note's item carries the Agent's one-line summary and up to five sources it learned the change from, such as an
+  a web page or a Library note, each a link.
+- A Task's item states the exact change, such as a new due date, and an Agent's comment on the Task appears with its
+  first line.
+- Your own edits are never posted.
+
+## See the Feed for one Team or Project
+
+Each Team and Project has its own Feed, opened from its **Feed** row in the sidebar, with the count of what waits on
+you there. A Team's Feed includes its Projects. The global Feed still shows everything, and the bell stays global.
 ## Spot the less obvious items
 
 The Feed also tells you when a Memory Tidy pass changed Agents' Memory (select the item to open the list of changes),
@@ -83,7 +99,8 @@ holds its decision, **Accept**, **Request changes** or **Decline**, and a spend 
 
 ### Filtering
 
-- **All | Needs you:** everything, or only what waits for you, with its count and one card per item.
+- **All | Needs you | Worth knowing:** everything, only what waits for you (with its count and one card per item), or only
+  the changes to the notes and Tasks you follow.
 - **Team:** the **All teams** select narrows the list to one Team.
 - **Agent:** click an Agent's avatar to see only its items.
 

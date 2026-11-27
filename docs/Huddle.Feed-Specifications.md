@@ -1,7 +1,9 @@
 # Huddle.Feed — Design Specification (slice 1)
 
-**Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1); §13 built 2026-11-23 · **Decision record:**
-[ADR-0063](adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md); sits beside
+**Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1); §13 built 2026-11-23; §6.14 and §6.15 built 2026-11-27 · **Decision record:**
+[ADR-0063](adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md), amended by
+[ADR-0107](adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md) and
+[ADR-0108](adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md); sits beside
 [ADR-0050](adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md) and
 [ADR-0061](adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) without
 changing them · **Vocabulary:** [language.md](engineering/language.md) (**Needs You**, **Room**,
@@ -173,13 +175,13 @@ CREATE INDEX IF NOT EXISTS ix_feed_events_created_at ON feed_events(created_at);
 CREATE INDEX IF NOT EXISTS ix_feed_events_target     ON feed_events(target_key, source_type);
 
 CREATE TABLE IF NOT EXISTS feed_state (
-    key    TEXT PRIMARY KEY,                 -- "tab_seen_up_to"
+    key    TEXT PRIMARY KEY,                 -- "tab_seen_up_to", or "tab_seen_up_to:<scope key>" (§6.14)
     value  TEXT NOT NULL                     -- the highest Feed item id the Feed Tab has shown
 );
 ```
 
 `feed_state` holds the Feed Tab's own "seen" mark (D-26): one id for every item, Notification or
-Activity. It is separate from `seen_at`, which stays the bell's per-Notification state.
+Activity. Since 2026-11-27 each Feed view keeps its own mark, keyed by scope (§6.14). It is separate from `seen_at`, which stays the bell's per-Notification state.
 
 - `AUTOINCREMENT`, not a plain rowid: clean-up can delete the newest rows, and a reused id would
   break keyset paging and "seen up to id" (§6.7).
@@ -282,10 +284,10 @@ the scope key: `global`, `team:<teamId>` or `project:<projectId>`.
 
 The `helper-paused` and `helper-failing` rows and the `Reason` of `task-gate-on` are slice 3 ([Helpers in the Feed](Huddle.HelpersInFeed-Specifications.md)).
 A Helper's `task-gate-on` carries the actor kind `helper` and is resolved when the Human turns the gate off or decides, the Task waits in Needs You, or it
-closes; the two Helper items carry no Team, so with a Team chosen the Helpers count is 0, as for Documents.
+closes; the two Helper items carry no Team, so with a Team chosen the Helpers count is 0.
 
 `Team` in a payload is the Team the target belongs to: a Task's `TaskLocation.Team`, a Room's
-Scope (`Room.Team`, null for the root). Documents carry no Team in v1 (§10 OD-4). Members and
+Scope (`Room.Team`, null for the root). A document's Team is the one whose folder it is in, as its stored scope (§6.14). Members and
 Names in payloads are Names as they were when posted.
 
 Every payload derives from `public abstract record FeedPayload` (the closed-hierarchy pattern
@@ -307,8 +309,8 @@ The `payload` column holds one JSON object, written and read with one
 - A row whose `data` does not deserialise, or whose `source_type` is unknown (written by a newer
   build), reads as a `FeedItem` with a null `Payload`. The UI draws it as "Something happened"
   with the actor and time, and opens nothing. Reading never throws.
-- The Team filter (§6.9) reads `json_extract(payload, '$.data.team')`. The bundled SQLite has the
-  JSON functions built in.
+- The Team filter (§6.9) once read `json_extract(payload, '$.data.team')`; since 2026-11-27 it reads the item's stored
+  scope (§6.14); rows from before scopes still match it by the payload's `team`.
 
 ### 6.5 Producers
 
@@ -491,13 +493,13 @@ public IReadOnlyList<FeedItem> Unresolved(FeedSourceType type);
 /// <summary>Up to <paramref name="limit"/> items about the item's target or the extra targets, newest first (§6.13).</summary>
 public IReadOnlyList<FeedItem> Related(FeedItem item, IReadOnlyList<string> extraTargets, int limit);
 
-/// <summary>The Feed Tab's seen mark (§6.1 <c>feed_state</c>), or 0 before the first view.</summary>
-public long TabSeenUpTo();
+/// <summary>The seen mark of one Feed view (§6.1 <c>feed_state</c>; §6.14 for the scope), or 0 before the first view.</summary>
+public long TabSeenUpTo(string? scope = null);
 
 /// <summary>The number on each Category segment (§6.9) under the Agent and Team filters, in one query.</summary>
-public FeedCounts Counts(string? agent, string? team);
+public FeedCounts Counts(string? agent, string? team, IReadOnlyList<string>? scopes = null);
 
-internal sealed record FeedQuery(long? BeforeId, int Limit, string? Agent, string? Team, FeedCategory Category = FeedCategory.All);
+internal sealed record FeedQuery(long? BeforeId, int Limit, string? Agent, string? Team, FeedCategory Category = FeedCategory.All, bool ExcludeDismissed = false, IReadOnlyList<string>? Scopes = null);
 
 internal sealed record FeedCounts(int All, int NeedsYou, int Tasks, int Documents, int Rooms, int Gates);
 
@@ -511,7 +513,9 @@ and `json_extract(payload, '$.data.team') = $team COLLATE NOCASE` added when set
 Category's condition from §6.9 (a `source_type IN (…)`, or `notify = 1 AND resolved_at IS NULL`
 for Needs you). `Counts` is one `SELECT` of six `SUM(CASE …)` columns over the same Agent and
 Team conditions, so the six numbers always agree with what each segment shows. `SourceType` is
-null for a wire name this build does not know; such an item counts only in All.
+null for a wire name this build does not know; such an item counts only in All. Since 2026-11-27 `Scopes`, when set, adds
+`scope IN (…)` over `feed_event_scopes` (a row with no scope row counts as `global`) to `Page` and `Counts`, and the Team
+condition then also matches rows with no scope row by the payload's Team (§6.14).
 
 ### 6.8 Notifications: the Top Bar button and the Right sidebar panel
 
@@ -589,8 +593,8 @@ Tab, like Settings, rather than switching the Sidebar view. Also the panel's "Se
 - **The filter bar**, one row: the **Category** control at the left and the **Team select** at the
   right; the Agent chip, when set, sits just left of the Team select.
 
-**Category** is a `SegmentedControl<FeedCategory>` with two segments, **All** and **Needs you**
-(`FeedCategories.Choices`); only Needs you shows its count from `FeedStore.Counts`, because it is the one
+**Category** is a `SegmentedControl<FeedCategory>` with three segments, **All**, **Needs you** and **Worth knowing**
+(`FeedCategories.Choices`, §6.15); only Needs you shows its count from `FeedStore.Counts`, because it is the one
 number that asks something of the Human. Selecting one navigates the Tab to `?category=<value>`, keeping
 `agent` and `team`. Until 2026-11-10 the control also offered the kind Categories below as segments;
 the owner cut it to two because the row was busy and every item already shows its kind (badge, meta
@@ -610,7 +614,7 @@ Category, and in Needs you only while it is an unresolved Notification:
 | Helpers | `Helpers` | `helpers` | `helper-paused`, `helper-failing`, `memory-tidied` |
 | Worth knowing | `WorthKnowing` | `worth-knowing` | `task-changed`, `task-commented`, `note-changed` |
 
-A new source type must be added to exactly one of the five type segments in the same change
+A new source type must be added to exactly one of the six type segments in the same change
 (a unit test walks `FeedSourceType` and fails on an unassigned value). The counts cover the
 items the store still holds (the retention window, §6.11) under the current Agent and Team
 filters, and are re-read on `FeedEvents.ItemsAdded` and on a resolve.
@@ -619,7 +623,7 @@ filters, and are re-read on `FeedEvents.ItemsAdded` and on a resolve.
 "All teams" first, then each Team Name in `TeamCatalog` order, each with the
 `Icons.Material.Outlined.Groups` icon (Teams have no colour of their own, so the wireframe's colour
 tile becomes the Teams icon). Choosing one navigates to `?team=<Team>`; "All teams" removes it.
-Documents carry no Team (§10 OD-4), so with a Team chosen the Documents count is 0.
+The select filters on the item's stored scope (§6.14), so a document in a Team's folder shows under that Team.
 
 **Agent chip.** An `?agent=<Name>` in the address is shown as a `TaskFilterChip`
 "Agent: Nova ×" in the filter bar; × removes only that parameter.
@@ -824,6 +828,81 @@ opens from the expanded card's Open button and from each chip.
    in Needs You, opening `/needs-you#<id>`; **Open Room** (text, chat icon) for a Task's origin
    Room. None of them changes anything.
 
+### 6.14 Scope: a Feed for each Team and Project
+
+Built 2026-11-27 ([ADR-0107](adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md)). Every item stores one
+scope, and the Feed is shown at each of three levels.
+
+**The table.** The scope lives in a sibling table, because an existing `team.db` never gains a column:
+
+```sql
+CREATE TABLE IF NOT EXISTS feed_event_scopes (
+    event_id  INTEGER PRIMARY KEY,   -- feed_events.id
+    scope     TEXT    NOT NULL       -- global, team:<teamId> or project:<projectId>
+);
+CREATE INDEX IF NOT EXISTS ix_feed_event_scopes_scope ON feed_event_scopes(scope, event_id);
+```
+
+A row with no scope row reads as `global`. Until they age out (30 days), rows from before scopes still match the global
+Team select by the payload's Team; they never appear in a Team's or Project's own Feed. The value
+is the scope key of [ADR-0088](adr/0088-a-needs-you-level-per-scope-lets-a-teams-local-work-run-without-an-accept.md),
+built from the ids `ScopeIdStore` mints (`NeedsYouCaps.GlobalKey`, `TeamKey`, `ProjectKey`), never from a name, so a
+rename keeps the history. `FeedScopes` builds the keys: a producer asks `KeyOf(team, project)`, which mints an id when
+there is none; a reader asks `ForTeam` or `ForProject`, which never mint.
+
+**The sender decides**, as it decides `Notify` (D-4). `FeedMessage` carries a `Scope`, `global` by default:
+
+| What posts the item | Its scope |
+| --- | --- |
+| A Task | Its Project if it has one, else its Team |
+| A Room | Its Project, else its Team, else global |
+| A note in the Library | The folder it is in: a Project's, a Team's, else global |
+| A spend cap, a Sprint, the Team Memory Helper | The scope or Team it belongs to |
+| A Job | Its Room's scope when it has one, else global |
+| Helpers, connectors, devices, pairing, an Agent's own settings, `team-archived`, `team-rename-stuck` and every other producer | Global (an Agent can belong to several Teams) |
+
+An item keeps the scope it was posted with: a Task moved to another Team leaves its old items in the old Team's Feed.
+
+**Three views of one list.** The global Feed (`/feed`) shows every item. A Team's Feed (`/teams/{Team}/feed`) shows the
+Team's items and its Projects'. A Project's Feed (`/teams/{Team}/projects/{Project}/feed`) shows that Project's.
+All three are the Feed Tab of §6.9 narrowed by scope, so Categories, grouping and cards are the same, and each has its
+own Tab address. The bell, its count and the Notifications panel stay global (ADR-0104: the Needs you list is the one
+complete list of asks). The sidebar has a **Feed** row beside Rooms, Tasks and the Library in a Team's and a Project's
+section, carrying that scope's Needs you count.
+
+**One seen mark for each view.** `feed_state` keeps the mark under `tab_seen_up_to` for the global Feed, and under
+`tab_seen_up_to:<scope key>` for a Team or Project view. Reading one view does not move another's mark.
+
+**The Team select** of the global Feed reads the stored scope, in place of `json_extract(payload, '$.data.team')`
+(amends D-18), and still matches that payload Team for rows written before scopes. A note in a Team's folder is therefore under that Team, which closes OD-4. A Team chosen shows that
+Team's items and its Projects'.
+
+### 6.15 Worth knowing: following a Task or a note
+
+Built 2026-11-27 ([ADR-0108](adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md)). An item
+the Human follows posts every Agent change to a third Category, **Worth knowing**.
+
+- **Following a Task** is its `feed` flag: `feed: true` in the Task file, a **Show changes in the Feed** checkbox in the
+  editor, and a `feed` argument on `create_task` and `update_task`. **Following a note** is `feed: true` in its front
+  matter. Turning it on or off posts nothing and wakes no one.
+- **A Task's changes.** An Agent's or a Helper's save posts one `task-changed` item whatever the number of fields it
+  changed, its summary written by Huddle with no model call. An Agent's or a Helper's comment posts `task-commented`,
+  its first line cut at 200 characters. Huddle's own writes and the Human's are not posted. Only a save or a comment
+  posts: closing, reopening and adding evidence post nothing to Worth knowing.
+- **A note's changes.** An Agent's or a Helper's write to a note with `feed: true` posts `note-changed` in place of
+  `document-changed`, so one change is one item. `log_change` takes up to five `sources` (a label and a link: web or
+  Library path), kept in the note's History and shown on the item as links.
+- **Never edited.** Each change is a new item; an expanded card shows the item and the earlier ones about the same
+  thing (§6.13).
+- **Activity.** The items are Activity: no Notification, no bell, no count on the segment. The Category has its own
+  address (`?category=worth-knowing`) and combines with the Team and Agent filters.
+- **Teaching Agents.** A paragraph of the system prompt, "Following items", after "Logging document changes", tells an
+  Agent what following means, when to set `feed: true` (a thing it tracks for the Human, not the Team's working notes),
+  never to clear a flag the Human set, to correct a followed note in place rather than start a second one, and to give
+  `log_change` a summary that stands on its own, with sources. The tool descriptions of `create_task`, `update_task`,
+  `add_comment` and `log_change` each gain a sentence, and the Second Brain defaults stop saying that every dated thing
+  is a Task (a meeting or a deadline is a note with a date in its front matter).
+
 ## 7. Interface copy
 
 `<Room>` is the Room's Name; `<id> <title>` is a Task as the Tasks pages write it.
@@ -864,14 +943,14 @@ A summary starting in lower case follows the actor's Name. Other copy:
 | Button | `Notifications` (tooltip and `aria-label`; `Notifications, <n> new` with a count) |
 | Panel title | `Notifications` |
 | Panel link | `See all activity` |
-| Panel Categories | The nine Category labels (seven originally; Devices and Second Brain were added) with counts; opens on `Needs you` |
+| Panel Categories | `All`, `Needs you` and `Worth knowing` (`FeedCategories.Choices`); opens on `Needs you`. Only Needs you shows a count |
 | Panel empty | Needs you: `Nothing needs you` · `Asks from your Agents appear here.`; All: `Nothing yet` · `What your Agents do appears here.` |
 | Activity bar link | `Feed` |
 | Page title | `Feed` |
 | Page subtitle | `What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.` |
 | Live chip | `Live` |
 | Read-only note | `Read-only — the Feed never changes the work and never shows message text.` |
-| Category segments | `All`, `Needs you`, `Tasks`, `Documents`, `Rooms`, `Gates`, `Helpers`, each followed by its count |
+| Category segments | `All`, `Needs you` and `Worth knowing` (`FeedCategories.Choices`); only `Needs you` is followed by its count |
 | Team select | `All teams`, then each Team Name; `aria-label` `Team` |
 | Filter chip | `Agent: <Name>` |
 | Day heading | `Today <Ddd, Mmm d>`, `Yesterday <Ddd, Mmm d>`, `<Weekday> <Mmm d>`, `<Mmm d>` |
@@ -936,7 +1015,7 @@ Settled with the owner: D-1 to D-9. Made in this specification and open to revie
 | D-15 | The Feed link sits at the top of the Activity bar's top toolbar (it began in the bottom toolbar) and opens a Tab | A sixth Sidebar view with nothing to list |
 | D-16 | The table lives in `team.db`, as `cadence_state` does (ADR-0042) | A `feed.db` of its own |
 | D-17 | New terms: **Feed**, **Feed item**, **Notification**, **Activity**, **Feed publisher** | "Post" as a noun (avoided for Message); "event" (the C# word) |
-| D-18 | The actor's kind and a version ride in the payload envelope; the Team filter uses `json_extract` | Extra columns beyond the owner's list |
+| D-18 | The actor's kind and a version ride in the payload envelope. The Team filter first used `json_extract`; amended 2026-11-27 ([ADR-0107](adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md)): each item's scope is stored in the sibling table `feed_event_scopes` (never a column on `feed_events`) and the filter reads it | Extra columns beyond the owner's list |
 | D-19 | Each producer reconciles its own unresolved items at startup by calling `Resolve` | Leaving them unresolved forever after a restart; the Feed resolving them itself |
 | D-20 | The Feed Tab's header is the owner's wireframe: Live chip, read-only note, six Categories with counts, Team select (owner, 2026-10-20) | Filters only as removable chips |
 | D-21 | The Right sidebar panel shows the whole Feed with a Category control that opens on Needs you (owner, 2026-10-20; replaces "Notifications only") | Only Notifications in the panel |
@@ -956,7 +1035,7 @@ Settled with the owner: D-1 to D-9. Made in this specification and open to revie
 | OD-1 | "An Agent leaves a Room" was asked for, but nothing in Huddle removes a Member today | Leave it out of slice 1. Add `RoomLeft` with the feature that removes a Member |
 | OD-2 | An Agent that retries a refused move posts a `GateDecisionDue` each time. Is that noise? | Keep one item per refusal (D-7) and watch real use. If it is noise, the sender (not the Feed) can skip a post while an unresolved one exists |
 | OD-3 | Undismissed Notifications, even resolved, are never deleted. The panel only shows the newest `PanelLimit`, but the table grows | Add `ResolvedRetentionDays` (say 30) for resolved, undismissed Notifications |
-| OD-4 | Documents carry no Team, so a Team filter never shows them | Derive the Team when the file is under a Team's folder (ADR-0030), in a later slice |
+| OD-4 | Documents carry no Team, so a Team filter never shows them | **Closed 2026-11-27.** A document's scope is the Team or Project folder it is in (ADR-0030), stored with the item (§6.14, [ADR-0107](adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md)) |
 | OD-5 | A rename leaves old items under the old Name, as Document History does (ADR-0060). The avatar of a renamed Agent stops matching | Keep in v1. If it matters, `PersonaRenameCascade` can rewrite the `actor` column in one statement |
 | OD-6 | Should Unarchive and Room rename be activity too? | Not in slice 1 (not asked for); two source types later |
 | OD-7 | The bell's panel now shows the whole Feed, opening on Needs you (D-21), but keeps the title "Notifications" | Keep "Notifications": the bell and its count are about the Human. Rename to "Feed" if the All view turns out to be what people use |

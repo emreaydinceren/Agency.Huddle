@@ -1,10 +1,12 @@
 # Feed by scope: a Feed for each Team and Project
 
 > [!NOTE]
-> **Status: proposal, not scheduled.** Drafted on 2026-11-27 from a conversation with the owner. Nothing
-> here is built. Before you build it, turn this brief into a specification and an ADR, and recheck the
-> code facts in [What already exists](#what-already-exists): they were true on 2026-11-27. It is
-> built before [Worth knowing](worth-knowing.md), which needs its scopes (owner, 2026-11-27: Worth knowing OD-5).
+> **Status: built 2026-11-27.** The design is in [the Feed specification](../Huddle.Feed-Specifications.md) §6.14, and the
+> decision in [ADR-0107](../adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md). It was built before
+> [Worth knowing](worth-knowing.md) ([ADR-0108](../adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md)),
+> which needs its scopes (owner, 2026-11-27: Worth knowing OD-5). This brief is kept as the idea and its history. Drafted
+> on 2026-11-27 from a conversation with the owner; the code facts in [What already exists](#what-already-exists) were
+> true on that day, before it was built.
 
 ## The idea
 
