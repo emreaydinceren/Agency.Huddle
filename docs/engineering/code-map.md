@@ -684,6 +684,7 @@ Human gate — a Task that names an Action, or requires the Human's acceptance, 
 | `Tasks/TaskService.cs` (`Decide`, `OnOutsideEdit`) | Applies a decision with its precondition and version check, ignores `humanOverridesGates` on gated Tasks, and reverts and logs an outside edit that the gate forbids. |
 | `Components/Tasks/HumanGateCopy.cs` | Every user-facing string of the gate, in one place; the components and tests share it. |
 | `Components/Tasks/TaskHumanGate.razor` | The Human gate section of the Task panel: switch, Action field, helper line, Done rule chip. |
+| `Components/Tasks/TaskFeedFollow.razor` | The "Show changes in the Feed" checkbox of the Task panel (wireframe `T16`); raises `FeedChanged`, the panel buffers it. |
 | `Components/Tasks/TaskProofList.razor` | The Proof list with the `Ask <owner>` button that posts a Mention in the Task's Room. |
 | `Components/Tasks/TaskDecisionCard.razor` | The decision card: Proof count, locked notice, Accept, Request changes and Decline. |
 | `Components/Tasks/TaskDecisionDialog.razor` | The card as a dialog, opened when a gated card with complete Proof is dropped on Done (board). |
