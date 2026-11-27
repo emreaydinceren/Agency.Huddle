@@ -60,6 +60,22 @@ public sealed class ThemeAlignmentSourceTests
     }
 
     /// <summary>
+    /// Paper's 8px field padding skips the 28px compact box. Inside it the padding left 12px for the line, so a select's
+    /// text and Team avatar sat low. <c>:where</c> keeps the rule's specificity as it was.
+    /// </summary>
+    [Fact]
+    public void AppCss_PaperFieldPadding_SkipsTheCompactBox()
+    {
+        const string paper = ":root:has([data-hu-surface=\"paper\"]) .mud-input.mud-input-outlined > ";
+        const string dense = ".mud-input-root-outlined.mud-input-root-margin-dense:not(:where(.toolbar-compact *))";
+
+        string padding = CssText.RuleBody(CssText.AppCss(), $"{paper}input{dense},\n{paper}div.mud-input-slot{dense}", RuleMatch.Last);
+
+        Assert.Contains("padding-top: 8px;", padding, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+        Assert.Contains("padding-bottom: 8px;", padding, StringComparison.Ordinal); // contains-ok: stylesheet source text, not markup
+    }
+
+    /// <summary>
     /// The card surface puts the Library note, each Right sidebar panel and the open Settings section on a raised card
     /// with the card shadow, and the note's sheet stays 16px in from a narrow pane (FL-01, FL-02, FL-07, FD-01).
     /// </summary>

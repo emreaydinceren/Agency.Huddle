@@ -46,11 +46,6 @@
 
 /* Nordic draws the Needs you count (the segmented control's one badge here) as a small warning pill, tinted primary on the
    selected segment. Each selector names the control, so it outranks the component's own badge rule. */
-:root:has([data-hu-surface="paper"]) .feed-filter-bar ::deep .feed-category-control {
-    border-radius: var(--hu-radius-panel);
-    border: 1px solid var(--hu-line-region);
-}
-
 :root:has([data-hu-surface="paper"]) .feed-filter-bar ::deep .feed-category-control .segmented-badge {
     display: inline-block;
     min-width: 18px;
@@ -96,8 +91,11 @@
     gap: 8px;
 }
 
+/* As wide as the chosen Team's name, so it is not cut; the ellipsis starts only past the cap. */
 ::deep .feed-team-select {
-    width: 160px;
+    width: auto;
+    min-width: 160px;
+    max-width: 280px;
 }
 
 ::deep .feed-team-select .mud-input-slot {
@@ -113,10 +111,18 @@
     border-color: var(--mud-palette-primary);
 }
 
-::deep .feed-team-select-set .mud-input,
-::deep .feed-team-select-set .mud-input-slot,
-::deep .feed-team-select-set .mud-select-input {
+/* A surface that paints every outlined field (Nordic) does it with a more specific rule that reads the field background, so the
+   set select points that token at the tint. Only the whole field is painted: a tint on the text slot stops short of the arrow. */
+::deep .feed-team-select-set {
+    --hu-field-background: var(--hu-selected-background);
+}
+
+::deep .feed-team-select-set .mud-input {
     background: var(--hu-selected-background);
+    color: var(--hu-accent-ink);
+}
+
+::deep .feed-team-select-set .mud-input-slot {
     color: var(--hu-accent-ink);
 }
 
