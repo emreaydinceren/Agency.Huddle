@@ -24,7 +24,7 @@ internal static class FeedSummary
         {
             TaskCreatedPayload p => new([Text("created "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
             NoteChangedPayload p => new([new(FeedSegmentKind.Document, p.RelativePath, p.Path), Text(": " + p.Summary)], null),
-            TaskChangedPayload p => new([TaskChip(p.Id, p.Title), Text(": " + p.Summary)], InTeam(p.Team)),
+            TaskChangedPayload p => TaskChanged(item.Actor.Name, p),
             TaskCommentedPayload p => new([Text("commented on "), TaskChip(p.Id, p.Title), Text(": " + p.FirstLine)], InTeam(p.Team)),
             TaskGatePayload p => TaskGate(p),
             TaskProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: "), TaskChip(p.Id, p.Title), Text(" merges into main without an Accept")], InTeam(p.Team)),
@@ -202,6 +202,14 @@ internal static class FeedSummary
         FeedActorKind.OutsideHuddle => new([TaskChip(p.Id, p.Title), Text(" was moved to Needs you outside Huddle")], InTeam(p.Team), OmitActor: true),
         _ => new([Text("stopped to wait for your approval on "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
     };
+
+    /// <summary>
+    /// A followed Task's change: the Task's title leads and the plain sentence sits under it, with the actor's Name in the sentence alone. An item stored
+    /// before the sentence existed keeps its first line, the Name, the title and the timeline's terse line.
+    /// </summary>
+    private static FeedSummaryLine TaskChanged(string actorName, TaskChangedPayload p) => p.Sentence is { Length: > 0 } sentence
+        ? new([TaskChip(p.Id, p.Title)], InTeam(p.Team), OmitActor: true, Detail: actorName + " " + sentence)
+        : new([TaskChip(p.Id, p.Title), Text(": " + p.Summary)], InTeam(p.Team));
 
     private static FeedSummaryLine TaskGate(TaskGatePayload p)
     {

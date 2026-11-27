@@ -47,6 +47,11 @@ else
 
                     <FeedSegments Item="this.Group.Lead" />
 
+                    @if (this.Line.Detail is { Length: > 0 } detail)
+                    {
+                        <span class="feed-row-context">@(" · " + detail)</span>
+                    }
+
                     @if (this.Line.Context is { Length: > 0 } context)
                     {
                         <span class="feed-row-context">@(" · " + context)</span>

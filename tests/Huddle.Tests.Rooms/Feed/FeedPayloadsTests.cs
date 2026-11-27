@@ -128,6 +128,23 @@ public sealed class FeedPayloadsTests
         Assert.Equal(commented, readCommented.Payload);
     }
 
+    /// <summary>A change payload keeps its sentence through the envelope, and a row stored with no <c>sentence</c> key reads it back as null.</summary>
+    [Fact]
+    public void Envelope_TaskChanged_SentenceRoundTripsAndOldRowReadsNull()
+    {
+        TaskChangedPayload changed = new("GRO-41", "Pay the invoice", "School", "tags: +onboarding", "added the tag onboarding");
+        string oldRow = FeedPayloads.Serialize(FeedActorKind.Agent, changed with { Sentence = null }).Replace(",\"sentence\":null", string.Empty, StringComparison.Ordinal);
+
+        FeedEnvelope read = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, changed), FeedSourceType.TaskChanged);
+        FeedEnvelope old = FeedPayloads.Read(oldRow, FeedSourceType.TaskChanged);
+
+        Assert.Equal(changed, read.Payload);
+        Assert.DoesNotContain("sentence", oldRow, StringComparison.Ordinal);
+        TaskChangedPayload oldPayload = Assert.IsType<TaskChangedPayload>(old.Payload);
+        Assert.Null(oldPayload.Sentence);
+        Assert.Equal("tags: +onboarding", oldPayload.Summary);
+    }
+
     /// <summary>The followed-note payload keeps its summary and every source through the envelope.</summary>
     [Fact]
     public void Envelope_NoteChanged_RoundTripsSources()

@@ -64,6 +64,11 @@
                     <button type="button" class="feed-card-more" @onclick="this.ToggleMembers" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@FeedSummary.MoreOf(this.Group.Lead.SourceType, this.Group.More)</button>
                 }
             </div>
+            @if (this.Line.Detail is { Length: > 0 } detail)
+            {
+                @* The same quiet caption as the meta line below: a change's plain sentence, with the actor's Name in it because the first line leaves it out. *@
+                <div class="feed-card-meta feed-card-detail feed-clamp-2">@detail</div>
+            }
             <div class="feed-card-meta">
                 @if (this.ContextWord.Length > 0)
                 {

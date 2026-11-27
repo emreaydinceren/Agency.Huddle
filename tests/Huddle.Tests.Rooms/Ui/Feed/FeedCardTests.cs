@@ -78,6 +78,55 @@ public sealed class FeedCardTests
         Assert.Equal("Nova commented on GRO-1 Pay the invoice: Invoice of Nov 20", commentedText);
     }
 
+    /// <summary>A followed Task's change card leads with the Task's title and says the change in a secondary line; the actor's Name appears once.</summary>
+    [Fact]
+    public async Task Card_TaskChangedWithSentence_TitleIsTheMainLineAndSentenceTheSecondary()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem changed = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding", "added the tag onboarding"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+
+        IRenderedComponent<FeedCard> card = Render(ctx, changed);
+
+        Assert.Equal("GRO-1 Pay the invoice", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova added the tag onboarding", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Equal(1, Words(card.Find(".feed-card-main").TextContent).Split("Nova").Length - 1);
+    }
+
+    /// <summary>A group of one actor's changes to several Tasks draws the lead Task's title, then the "more Tasks" button, then the lead's sentence.</summary>
+    [Fact]
+    public async Task Card_GroupedTaskChanges_TitleThenMoreButtonThenSentence()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem lead = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding", "added the tag onboarding"), at: Now, id: 2) with { TargetKey = "GRO-1" };
+        FeedItem other = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-2", "Send the plan", "Growth", "priority: Low → High", "changed the priority from Low to High"), at: Now.AddMinutes(-1), id: 1) with { TargetKey = "GRO-2" };
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters => parameters.Add(c => c.Group, new FeedGroup([lead, other])));
+
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        int title = markup.IndexOf("Pay the invoice", StringComparison.Ordinal);
+        int more = markup.IndexOf("feed-card-more", StringComparison.Ordinal);
+        int sentence = markup.IndexOf("Nova added the tag onboarding", StringComparison.Ordinal);
+        Assert.True(title >= 0 && title < more && more < sentence);
+        Assert.Equal("and 1 more Task", card.Find("button.feed-card-more").TextContent.Trim());
+        Assert.DoesNotContain("priority", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A change item stored before the sentence existed has only the terse line, and its card still shows it after the title.</summary>
+    [Fact]
+    public async Task Card_TaskChangedStoredWithoutSentence_StillShowsTheTerseLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem old = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+
+        IRenderedComponent<FeedCard> card = Render(ctx, old);
+
+        Assert.Equal("Nova GRO-1 Pay the invoice: tags: +onboarding", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Empty(card.FindAll(".feed-card-detail"));
+    }
+
     /// <summary>A followed note's card shows each source as a link chip in the summary, and its expanded card lists them as links too.</summary>
     [Fact]
     public async Task NoteChanged_ShowsSourcesAsLinks()

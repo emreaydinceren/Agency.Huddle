@@ -420,7 +420,7 @@ public sealed class TaskFeedRulesTests
         Assert.False(post.Notify);
         Assert.Equal(new FeedActor(FeedActorKind.Agent, "Nova"), post.Actor);
         Assert.Equal(FollowedScope, post.Scope);
-        Assert.Equal(new TaskChangedPayload("PLAT-0001", "Fix header", before.Location.Team, "title Fix footer → Fix header"), post.Payload);
+        Assert.Equal(new TaskChangedPayload("PLAT-0001", "Fix header", before.Location.Team, "title Fix footer → Fix header", "renamed it from Fix footer"), post.Payload);
     }
 
     /// <summary>A Helper's save to a followed Task posts too.</summary>
@@ -564,5 +564,6 @@ public sealed class TaskFeedRulesTests
 
         TaskChangedPayload payload = Assert.IsType<TaskChangedPayload>(Assert.Single(effects.Posts).Payload);
         Assert.Equal(TaskDiff.Summarise([TitleChange]), payload.Summary);
+        Assert.Equal("renamed it from Fix footer", payload.Sentence);
     }
 }

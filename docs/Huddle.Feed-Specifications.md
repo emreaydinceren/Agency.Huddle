@@ -272,7 +272,7 @@ pins the pairing and is unit-tested for every value.
 | `TaskProceeded` | `task-proceeded` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskProceededPayload(Id, Title, Team, Scope)` |
 | `SprintProceeded` | `sprint-proceeded` | `SprintApprover` | No | Sprint id | `SprintProceededPayload(Name, Team, Scope, TaskCount)` |
 | `SpendCapReached` | `spend-cap-reached` | `NeedsYouCaps` | Yes | The scope key | `SpendCapReachedPayload(Scope, Team?, Cap, Message)` |
-| `TaskChanged` | `task-changed` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskChangedPayload(Id, Title, Team?, Summary)` |
+| `TaskChanged` | `task-changed` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskChangedPayload(Id, Title, Team?, Summary, Sentence?)` |
 | `TaskCommented` | `task-commented` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskCommentedPayload(Id, Title, Team?, FirstLine)` |
 | `NoteChanged` | `note-changed` | `DocHistoryStore` (a Markdown note whose front matter says `feed: true`; replaces `document-changed`) | No | Library absolute path | `NoteChangedPayload(Path, RootName, RelativePath, Kind, Summary, Sources)` |
 
@@ -910,7 +910,17 @@ the Human follows posts every Agent change to a third Category, **Worth knowing*
 | Source type | Summary (chips in braces) | Status line (Notifications only) |
 | --- | --- | --- |
 | `task-created` | `created {Task}` · `in <Team>` | — |
-| `task-changed` | `{Task}: <summary>` · `in <Team>` | — |
+| `task-changed` | `{Task}` · `in <Team>`, then a second line in Quiet ink: `<Name> <sentence>` (see below); an item stored before the sentence existed reads `<Name> {Task}: <timeline line>` | — |
+
+The `task-changed` sentence is built when the item is posted, from the save's field changes, by `TaskChangeSentence`
+(the Task history keeps its terse line). It is the first change in a fixed order (status, title, assignee, priority,
+blocked by, tags, action, human gate, due date, start date, Team or Project, description, then any other field),
+followed by `and N more changes` when the save changed more. The Show in Feed change is left out. Examples:
+`Sofia added the tag onboarding`, `Grace changed the priority from Medium to High`, `Grace moved it from In Progress
+to Review`, `Grace edited the description`, `Grace renamed it from <old title>`, `Grace assigned it to Marcus`,
+`Grace marked it blocked by PLAT-0005`, `Grace moved it to Growth / Onboarding Revamp`, `Grace turned the human gate
+on`, `Grace set the action: <text>`. The payload carries the sentence without the Name (`Sentence`) beside the timeline
+line (`Summary`), so the Name is drawn once.
 | `task-commented` | `commented on {Task}: <first line>` · `in <Team>` | — |
 | `task-gate-on` | `turned on Requires your acceptance for {Task}`; with an Action, `set the Action "<action>" on {Task}`; by a Helper, followed by `· <reason>` | by a Helper: `Asked <hh:mm> · you can turn it off on the Task`, or with an Action (which locks the gate on, #452) `Asked <hh:mm> · accept or decline it on the Task`; otherwise — |
 | `task-needs-you` | `stopped to wait for your approval on {Task}` · `in <Team>` | `Asked <hh:mm> · proof <m>/<n> · waiting for you` |

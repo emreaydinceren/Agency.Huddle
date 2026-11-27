@@ -122,7 +122,7 @@ internal static class TaskFeedRules
         }
         else if (change.Kind == TaskChangeKind.Edit && change.Before is not null && change.Changes.Any(static field => field.Field != TaskField.Feed))
         {
-            posts.Add(new(FeedSourceType.TaskChanged, id, actor, false, new TaskChangedPayload(id, after.Title, team, SummaryWithoutFeed(change)), scope));
+            posts.Add(new(FeedSourceType.TaskChanged, id, actor, false, new TaskChangedPayload(id, after.Title, team, SummaryWithoutFeed(change), TaskChangeSentence.Of(change.Changes)), scope));
         }
     }
 

@@ -558,6 +558,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Pass if — all of these**
 
 - At step 3 there is one new card for the status change and one for the comment. Each names `T22` as a chip, and the actor is Keeper.
+- The status card's first line is the Task's title (the `T22` chip) and nothing else. Under it, in smaller grey text, one sentence reads `Keeper moved it from <old status> to In Progress`, with Keeper named once on the card.
 - The comment card shows the first line only, cut at 200 characters and followed by `…`. The second line is not shown.
 - At step 4 both items are also under **All**, and neither is in **Needs you** unless Keeper asked you something.
 

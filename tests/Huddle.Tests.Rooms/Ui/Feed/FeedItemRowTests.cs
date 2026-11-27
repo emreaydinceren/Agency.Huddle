@@ -332,6 +332,34 @@ public sealed class FeedItemRowTests
         Assert.Equal("and 1 more Task", cut.Find("button.feed-row-more").TextContent.Trim());
     }
 
+    /// <summary>A followed Task's change row reads title, then the sentence, then the Team, and the actor's Name appears once.</summary>
+    [Fact]
+    public void Row_TaskChangedWithSentence_SentenceComesBeforeTheTeam()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding", "added the tag onboarding"), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        string text = Words(cut.Find(".feed-row-summary").TextContent);
+        Assert.Equal("GRO-1 Pay the invoice · Nova added the tag onboarding · in Growth", text);
+        Assert.Equal(1, text.Split("Nova").Length - 1);
+    }
+
+    /// <summary>A change row stored before the sentence existed still reads with its terse line.</summary>
+    [Fact]
+    public void Row_TaskChangedWithoutSentence_ReadsTheTerseLine()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding"), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        Assert.Equal("Nova GRO-1 Pay the invoice: tags: +onboarding · in Growth", Words(cut.Find(".feed-row-summary").TextContent));
+    }
+
     /// <summary>Clicking the row outside a chip opens the item's target.</summary>
     [Fact]
     public async Task RowClick_OpensTheItemsTarget()
