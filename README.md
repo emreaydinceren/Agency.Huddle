@@ -309,7 +309,10 @@ holds the design of the app.
 
 The app drives each Agent as a Claude session over the
 [Agent Client Protocol](https://agentclientprotocol.com), through the official
-adapter, which reuses your existing `claude` login, so no API key is needed. Tool
+adapter, which reuses your existing `claude` login. Bring your own subscription:
+there's no API key, no Huddle account and no second bill. Because ACP is an open
+protocol, another agent's Adapter is a configuration profile, not a rewrite; the
+Codex, Copilot and Antigravity Adapters are designed, not built yet. Tool
 bodies run inside the app, so an Agent can create a Room or a Task without ever
 touching storage directly.
 

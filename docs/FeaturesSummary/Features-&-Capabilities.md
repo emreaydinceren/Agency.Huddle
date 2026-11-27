@@ -11,10 +11,10 @@ Each area links to a page that opens with a quick overview and ends with the ful
 ## Built on Claude Code
 
 Huddle doesn't call a model API of its own. A Claude Agent runs inside Claude Code, which Huddle starts and drives for
-you. Two things follow.
+you over the [Agent Client Protocol](https://agentclientprotocol.com) (ACP). Two things follow.
 
-- **Your Claude plan covers the cost.** You sign in with your Claude account, so there's no API key to create, paste or
-  keep safe. What your Agents use comes out of the Claude Code plan you already have.
+- **Bring your own subscription.** You sign in with your Claude account, so there's no API key to create, paste or
+  keep safe, and no second bill. What your Agents use comes out of the Claude Code plan you already have.
 - **You get Claude Code's strengths, not a copy.** Huddle didn't build its own agent engine. Your Agents work with the
   agent features Claude Code already has, so Huddle spends its effort on Teams, Rooms and Tasks around them.
 
