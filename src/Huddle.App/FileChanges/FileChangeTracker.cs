@@ -49,7 +49,7 @@ internal sealed class FileChangeTracker(
         ArgumentNullException.ThrowIfNull(declared);
 
         IReadOnlyList<WatchedFolder> folders = this.ResolveFolders(agentName, declared);
-        string teamsRoot = FileChangeTracker.ResolveTeamsRoot(options.Value);
+        string teamsRoot = TeamFolderPath.ResolveRoot(options.Value);
 
         Dictionary<string, ScanResult> scans = new(StringComparer.OrdinalIgnoreCase);
         foreach (WatchedFolder folder in folders)
@@ -452,7 +452,7 @@ internal sealed class FileChangeTracker(
         folders.Add(own);
         seenFullPaths.Add(own.FullPath);
 
-        string teamsRoot = FileChangeTracker.ResolveTeamsRoot(options.Value);
+        string teamsRoot = TeamFolderPath.ResolveRoot(options.Value);
         PersonaEntry? entry = personas.Entries.FirstOrDefault(candidate => string.Equals(candidate.Name, agentName, StringComparison.Ordinal));
         if (entry is not null)
         {
@@ -494,7 +494,7 @@ internal sealed class FileChangeTracker(
 
         for (int index = 0; index < folders.Count; index++)
         {
-            if (!folders[index].PruneUnderscore && FileChangeTracker.IsUnderTeamsRoot(folders[index].FullPath, teamsRoot))
+            if (!folders[index].PruneUnderscore && TeamFolderPath.IsUnderRoot(folders[index].FullPath, teamsRoot))
             {
                 folders[index] = folders[index] with { PruneUnderscore = true };
             }
@@ -502,21 +502,6 @@ internal sealed class FileChangeTracker(
 
         return folders;
     }
-
-    /// <summary>
-    /// The Teams root, resolved the same way as <see cref="Agency.Huddle.App.Tasks.TaskStore"/>'s own
-    /// <c>tasksRoot</c> (<c>TaskStore.cs:86</c>): <see cref="TeamOptions.DataDir"/> combined with
-    /// <see cref="TeamsOptions.Dir"/>, normalised to a full path.
-    /// </summary>
-    private static string ResolveTeamsRoot(TeamOptions options) =>
-        Path.GetFullPath(Path.Combine(options.DataDir, options.Teams.Dir));
-
-    /// <summary>
-    /// True when <paramref name="fullPath"/> is the Teams root itself or lies inside it, compared
-    /// with <see cref="PathContainment"/>.
-    /// </summary>
-    private static bool IsUnderTeamsRoot(string fullPath, string teamsRoot) =>
-        PathContainment.IsInside(fullPath, teamsRoot, includeRoot: true, PathContainment.Comparison);
 
     /// <summary>
     /// Removes any entry under a <c>_</c>-prefixed FOLDER from <paramref name="snapshot"/> (never a file
@@ -528,7 +513,7 @@ internal sealed class FileChangeTracker(
     /// </summary>
     private static FolderSnapshot PruneSnapshot(FolderSnapshot snapshot, bool pruneUnderscore, string folderFullPath, string teamsRoot)
     {
-        string[] folderSegments = FileChangeTracker.SegmentsBelowTeamsRoot(folderFullPath, teamsRoot);
+        string[] folderSegments = TeamFolderPath.SegmentsBelowRoot(folderFullPath, teamsRoot);
         bool pruneUploads = folderSegments.Length <= 1;
         if (!pruneUnderscore && !pruneUploads)
         {
@@ -554,21 +539,6 @@ internal sealed class FileChangeTracker(
         }
 
         return new FolderSnapshot(filtered);
-    }
-
-    /// <summary>
-    /// The segments of <paramref name="folderFullPath"/> below <paramref name="teamsRoot"/>: empty for
-    /// the Teams root itself, and a sentinel of two empty segments when the folder is not inside it
-    /// (so callers that only care about depth 0 or 1 treat it as unrelated).
-    /// </summary>
-    private static string[] SegmentsBelowTeamsRoot(string folderFullPath, string teamsRoot)
-    {
-        return PathContainment.Below(folderFullPath, teamsRoot, PathContainment.Comparison) switch
-        {
-            null => ["", ""],
-            { Length: 0 } => [],
-            { } below => below.Split(Path.DirectorySeparatorChar),
-        };
     }
 
     /// <summary>

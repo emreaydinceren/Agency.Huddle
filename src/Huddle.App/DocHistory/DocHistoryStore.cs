@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Services;
+using Agency.Huddle.App.Teams;
 
 namespace Agency.Huddle.App.DocHistory;
 
@@ -17,7 +18,7 @@ namespace Agency.Huddle.App.DocHistory;
 /// directory move (DocHistory spec §6.2). Only the App writes here, so the store's one lock is all the
 /// concurrency control there is. The files are for the App, not the Human.
 /// </summary>
-internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<DocHistoryStore> logger, IFeedPublisher? feed = null)
+internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<DocHistoryStore> logger, IFeedPublisher? feed = null, FeedScopes? scopes = null, ITeamCatalog? teams = null)
 {
     /// <summary>The <c>v</c> every line is written with. A line with any other value is skipped on read.</summary>
     internal const int FormatVersion = 1;
@@ -151,7 +152,33 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
             file.FullPath,
             new FeedActor(entry.ActorKind == DocActorKind.Helper ? FeedActorKind.Huddle : FeedActorKind.Agent, entry.Actor),
             false,
-            new DocumentChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary)));
+            new DocumentChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary),
+            this.ScopeOf(file)));
+    }
+
+    /// <summary>
+    /// The Feed scope of a document: its Project when it sits in one of its Team's Project folders, its Team when it sits
+    /// anywhere else in the Team's folder, otherwise <c>global</c>. A store built without the Feed's scopes or the Team
+    /// catalog files everything as global.
+    /// </summary>
+    /// <param name="file">The document.</param>
+    /// <returns>The scope key.</returns>
+    private string ScopeOf(LibraryPath file)
+    {
+        if (scopes is null || teams is null)
+        {
+            return NeedsYouCaps.GlobalKey;
+        }
+
+        string teamsRoot = TeamFolderPath.ResolveRoot(options.Value);
+        if (TeamFolderPath.SegmentsBelowRoot(file.FullPath, teamsRoot).Length < 2
+            || TeamFolderPath.Locate(file.FullPath, teamsRoot, teams.ProjectExists) is not { } located
+            || teams.Find(located.Team) is null)
+        {
+            return NeedsYouCaps.GlobalKey;
+        }
+
+        return scopes.KeyOf(located.Team, located.Project);
     }
 
     /// <summary>
