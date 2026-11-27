@@ -66,6 +66,11 @@ internal sealed class UpdateTaskTool(
                 ["description"] = "Where the Task sits in its Team's backlog: 1 is first. 0 clears it, leaving the Task unranked. Leave gaps such as 10, 20, 30 so one change moves one Task.",
             },
             ["human_gate"] = new JsonObject { ["type"] = "boolean" },
+            ["feed"] = new JsonObject
+            {
+                ["type"] = "boolean",
+                ["description"] = "Show every Agent change to this Task in the Human's Feed, under Worth knowing.",
+            },
             ["action"] = new JsonObject
             {
                 ["type"] = "string",
@@ -153,6 +158,7 @@ internal sealed class UpdateTaskTool(
             || !TaskToolText.TryGetString(arguments, "reason", out string? reason, out refusal)
             || !TryReadSprint(arguments, sprints, out Optional<SprintId?> sprint, out refusal)
             || !TryReadHumanGate(arguments, out Optional<bool> humanGate, out refusal)
+            || !TryReadFeed(arguments, out Optional<bool> feed, out refusal)
             || !TryReadAction(arguments, out Optional<string?> action, out refusal)
             || !TryReadRank(arguments, out Optional<int?> rank, out refusal))
         {
@@ -177,10 +183,31 @@ internal sealed class UpdateTaskTool(
             Reason = reason,
             Sprint = sprint,
             HumanGate = humanGate,
+            Feed = feed,
             Action = action,
             Rank = rank,
         };
         refusal = string.Empty;
+        return true;
+    }
+
+    /// <summary>Reads the optional <c>feed</c> argument; absent leaves the flag unchanged, and <see langword="false"/> clears it.</summary>
+    /// <param name="arguments">The tool's JSON arguments.</param>
+    /// <param name="feed">The Feed change, unset when the argument is absent.</param>
+    /// <param name="refusal">The refusal text when this returns <see langword="false"/>.</param>
+    private static bool TryReadFeed(JsonObject arguments, out Optional<bool> feed, out string refusal)
+    {
+        feed = default;
+        if (!TaskToolText.TryGetBool(arguments, "feed", false, out bool value, out refusal))
+        {
+            return false;
+        }
+
+        if (arguments.ContainsKey("feed"))
+        {
+            feed = Optional<bool>.Set(value);
+        }
+
         return true;
     }
 

@@ -99,6 +99,11 @@ internal sealed class CreateTaskTool(
                 ["description"] = "Where the Task sits in its Team's backlog: 1 is first. Leave it out for an unranked Task, which sorts after the ranked ones. Leave gaps such as 10, 20, 30 so one change moves one Task.",
             },
             ["human_gate"] = new JsonObject { ["type"] = "boolean" },
+            ["feed"] = new JsonObject
+            {
+                ["type"] = "boolean",
+                ["description"] = "Show every Agent change to this Task in the Human's Feed, under Worth knowing.",
+            },
             ["action"] = new JsonObject
             {
                 ["type"] = "string",
@@ -152,19 +157,10 @@ internal sealed class CreateTaskTool(
             raw = raw with { Project = filed.Project };
         }
 
-        if (!TaskToolText.TryGetBool(arguments, "human_gate", false, out bool humanGate, out string gateRefusal)
-            || !TaskToolText.TryGetString(arguments, "action", out string? action, out gateRefusal)
-            || !TryReadRank(arguments, out int? rank, out gateRefusal))
+        if (!TryReadFlags(arguments, BuildDraft(raw, values, actor), out TaskDraft draft, out string gateRefusal))
         {
             return gateRefusal;
         }
-
-        TaskDraft draft = BuildDraft(raw, values, actor) with
-        {
-            HumanGate = humanGate,
-            Action = string.IsNullOrWhiteSpace(action) ? null : action,
-            Rank = rank,
-        };
 
         if (!TaskToolText.TryRun(() => tasks.Create(draft, actor), out TaskResult? result, out string runRefusal))
         {
@@ -419,6 +415,32 @@ internal sealed class CreateTaskTool(
             values.DueDate,
             raw.Description ?? "",
             values.SprintId);
+    }
+
+    /// <summary>Reads the optional <c>human_gate</c>, <c>feed</c>, <c>action</c> and <c>rank</c> arguments onto the draft; an absent flag stays off.</summary>
+    /// <param name="arguments">The tool's JSON arguments.</param>
+    /// <param name="baseDraft">The draft built from the other arguments.</param>
+    /// <param name="draft">The draft with the flags, Action and rank set, when this returns <see langword="true"/>.</param>
+    /// <param name="refusal">The refusal text when this returns <see langword="false"/>.</param>
+    private static bool TryReadFlags(JsonObject arguments, TaskDraft baseDraft, out TaskDraft draft, out string refusal)
+    {
+        draft = baseDraft;
+        if (!TaskToolText.TryGetBool(arguments, "human_gate", false, out bool humanGate, out refusal)
+            || !TaskToolText.TryGetBool(arguments, "feed", false, out bool feed, out refusal)
+            || !TaskToolText.TryGetString(arguments, "action", out string? action, out refusal)
+            || !TryReadRank(arguments, out int? rank, out refusal))
+        {
+            return false;
+        }
+
+        draft = baseDraft with
+        {
+            HumanGate = humanGate,
+            Feed = feed,
+            Action = string.IsNullOrWhiteSpace(action) ? null : action,
+            Rank = rank,
+        };
+        return true;
     }
 
     /// <summary>Words the outcome of <see cref="TaskService.Create"/> for the model.</summary>
