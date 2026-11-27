@@ -14,18 +14,17 @@ one week of what it remembers:
 
 ```diff
   Mia is allergic to tree nuts
-  Q3 board deck due Friday
-  Dentist, Tuesday 15:30
+  Q3 board deck to finish
+- Museum trip Thursday, collect Mia at 15:30
   Boiler service overdue
-- Museum trip next Thursday, consent form due tomorrow
-  Car insurance renews at the end of the month
   Leo's swimming kit is on Sam's list
-- Flight to the offsite, Thursday morning
-  Ms Patel is Mia's new teacher
+- Flying to the offsite, Thursday to Friday
 ```
 
-Look at the two red lines. Same Thursday. Nobody noticed, because a pile doesn't
-notice things. And the longer the pile gets, the less any one line matters.
+The two red lines are on the same day. It remembered both. It never put them
+together. You're on a plane when Mia needs collecting, and you find out on
+Wednesday night. It might have told you, if you'd thought to ask. And the longer
+the list gets, the less any one line matters.
 
 Huddle splits the work instead. You chat with a team of Agents, and each one has
 one job: school, meals, the house, your work. Behind the chat is a **second
@@ -38,7 +37,7 @@ arrive one evening. Here's how that would go:
 
 <p align="center">
   <img src="docs/images/readme/who-notices-room.svg" width="560"
-       alt="Example Room, Kids and school. Hattie: Three school emails tonight. Filed: the museum trip is next Thursday, and Ms Patel is Mia's new teacher. One needs you: HOME-0001, sign the consent form, due tomorrow. Iris: The trip is the day you fly to the offsite. I've put the pick-up on Sam's list instead. Your call. You: Good. Sam does pick-up. Hattie: Noted. This week's school feed is in outputs/School-Feed.md.">
+       alt="Example Room, Kids and school. Hattie: Three school emails tonight. Filed: the museum trip is Thursday, collect Mia at 15:30, and Ms Patel is Mia's new teacher. One needs you: HOME-0001, sign the consent form, due tomorrow. Iris: The trip is the day you fly to the offsite. I've put the pick-up on Sam's list instead. Your call. You: Good. Sam does pick-up. Hattie: Noted. This week's school feed is in outputs/School-Feed.md.">
 </p>
 
 Nobody asked Iris to check. Hattie filed the trip, your flight was already on

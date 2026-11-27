@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 472" role="img" aria-labelledby="t d">
   <title id="t">Example Room: who notices the clash</title>
-  <desc id="d">An illustrated Huddle Room, Kids and school, with Hattie, Iris and you. Hattie: Three school emails tonight. Filed: the museum trip is next Thursday, and Ms Patel is Mia's new teacher. One needs you: HOME-0001, sign the consent form, due tomorrow. Iris: The trip is the day you fly to the offsite. I've put the pick-up on Sam's list instead. Your call. You: Good. Sam does pick-up. Hattie: Noted. This week's school feed is in outputs/School-Feed.md.</desc>
+  <desc id="d">An illustrated Huddle Room, Kids and school, with Hattie, Iris and you. Hattie: Three school emails tonight. Filed: the museum trip is Thursday, collect Mia at 15:30, and Ms Patel is Mia's new teacher. One needs you: HOME-0001, sign the consent form, due tomorrow. Iris: The trip is the day you fly to the offsite. I've put the pick-up on Sam's list instead. Your call. You: Good. Sam does pick-up. Hattie: Noted. This week's school feed is in outputs/School-Feed.md.</desc>
   <style>
     .frame { fill: #FBFAF6; stroke: #D9D4C7; }
     .rule { stroke: #D9D4C7; }
@@ -60,8 +60,8 @@
   <text class="initials ha-ink" x="38" y="101" text-anchor="middle">HA</text>
   <text x="68" y="90"><tspan class="name ink">Hattie</tspan><tspan class="meta muted" dx="8">Household Coordinator · 19:40</tspan></text>
   <text class="ink" x="68" y="114">Three school emails tonight. Filed: the museum</text>
-  <text class="ink" x="68" y="138">trip is next Thursday, and Ms Patel is Mia's</text>
-  <text class="ink" x="68" y="162">new teacher. One needs you:</text>
+  <text class="ink" x="68" y="138">trip is Thursday, collect Mia at 15:30, and Ms</text>
+  <text class="ink" x="68" y="162">Patel is Mia's new teacher. One needs you:</text>
   <rect class="chip" x="68" y="171" width="100" height="22" rx="4" stroke-width="1"/>
   <circle class="dot" cx="80" cy="182" r="3"/>
   <text class="mono chiptext" x="88" y="187">HOME-0001</text>

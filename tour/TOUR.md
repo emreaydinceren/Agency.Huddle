@@ -108,25 +108,23 @@ picture: the pile is the picture.
 > Here's a week of what it would keep:
 >
 > - Mia is allergic to tree nuts
-> - Q3 board deck due Friday
-> - Dentist, Tuesday 15:30
+> - Q3 board deck to finish
+> - Museum trip Thursday, collect Mia at 15:30
 > - Boiler service overdue
-> - Museum trip next Thursday, consent form due tomorrow
-> - Car insurance renews at the end of the month
 > - Leo's swimming kit is on Sam's list
-> - Flight to the offsite, Thursday morning
-> - Ms Patel is Mia's new teacher
+> - Flying to the offsite, Thursday to Friday
 >
-> Spot the problem?
+> Spot the problem? Two of these are on the same day.
 
 **Then stop and wait for their answer.** Whatever they say, take it seriously.
 
 - **If they found it** (the trip and the flight are the same day), say so warmly.
 - **If they didn't,** point at the two lines.
 
-Then name it, in two or three sentences: one memory for everything means nothing notices when
-two facts collide, and the longer the pile grows, the less any one line matters. Then ask
-the question the rest of the tour answers: *who would notice the trip is on your travel day?*
+Then name it, in two or three sentences: it remembered both, and never put them together.
+They're on a plane when Mia needs collecting, and they'd find out on Wednesday night, unless
+they'd thought to ask. The longer the list grows, the less any one line matters. Then ask the
+question the rest of the tour answers: *who would notice the trip is on your travel day?*
 
 **The answer, as an example:** In Huddle, say the school emails arrive one evening. Hattie,
 who owns school mail, files the trip and makes a Task for the consent form. Iris, who keeps the

@@ -61,6 +61,7 @@ subtree a page is in: **chat** is the chat surface, **acp** is the ACP effort
 | Goldfish mode: an Agent working with a clean mind, its clean session, the `goldfish` tools or the comeback | [Huddle.Goldfish-Specifications.md](Huddle.Goldfish-Specifications.md) (§5 tools, §6 behaviour, §8 architecture), then [Huddle.RoomSessions-Specifications.md](Huddle.RoomSessions-Specifications.md) for the sessions it builds beside |
 | Long-running Rooms: session retention, the catch-up budget, fresh starts, the memory flush, or where `/compact` fits | [Huddle.LongRunningRooms-Specifications.md](Huddle.LongRunningRooms-Specifications.md) (§3 requirements, §6 fresh starts and the flush, §9 phases and the experiment), then [Huddle.RoomSessions-Specifications.md](Huddle.RoomSessions-Specifications.md) §6.5 and [Huddle.Commands-Specifications.md](Huddle.Commands-Specifications.md) |
 | Change the onboarding script (`onboarding/START.md`) | [Huddle.Onboarding-Decisions.md](Huddle.Onboarding-Decisions.md) first |
+| Change the product page (`about/`) | [../about/README.md](../about/README.md) first, then [Features-&-Capabilities.md](FeaturesSummary/Features-&-Capabilities.md) for every claim |
 | Revisit a decision | [decisions.md](engineering/decisions.md), then the ADR in §4 |
 | Enable, disable or suppress an analyzer rule | [analyzer-decisions.md](engineering/analyzer-decisions.md) first |
 | Add to the product plan | [roadmap.md](engineering/roadmap.md) |
