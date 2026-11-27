@@ -44,7 +44,7 @@ public sealed partial class NotificationsPanelTests
 
         IRenderedComponent<NotificationsPanel> cut = Render(ctx);
 
-        Assert.Equal(["All", "Needs you 2"], ChipLabels(cut));
+        Assert.Equal(["All", "Needs you 2", "Worth knowing"], ChipLabels(cut));
         IElement selected = Assert.Single(cut.FindAll(".mud-chip[aria-checked='true']"));
         Assert.StartsWith("Needs you", Whitespace().Replace(selected.TextContent, " ").Trim(), StringComparison.Ordinal);
         Assert.Equal(2, cut.FindAll(".feed-row").Count);
@@ -200,6 +200,30 @@ public sealed partial class NotificationsPanelTests
             Assert.Equal("Nothing yet", cut.Find("[role='status']").TextContent.Trim());
             Assert.Contains("What your Agents do appears here.", cut.Find(".empty-state").TextContent, StringComparison.Ordinal);
         });
+    }
+
+    /// <summary>Worth knowing items are Activity (notify = 0), so viewing the segment queues no seen mark, and its empty state is worded.</summary>
+    [Fact]
+    public async Task WorthKnowing_DoesNotMarkSeen()
+    {
+        using FeedPanelHost host = new();
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        _ = host.PostTaskCreated(1);
+        await using MudBunitContext ctx = NewContext(host, library);
+        IRenderedComponent<NotificationsPanel> cut = Render(ctx);
+        _ = host.ApplyQueued();
+        _ = host.PostNeedsYou(2);
+
+        await Choose(cut, "Worth knowing");
+        await cut.InvokeAsync(host.Events.RaiseItemsChanged);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Nothing here yet.", cut.Find("[role='status']").TextContent.Trim());
+            Assert.Equal("Follow a note or a Task to see Agents' changes to it here.", cut.Find(".empty-state-text").TextContent.Trim());
+        });
+        Assert.Empty(host.ApplyQueued());
+        Assert.Equal("Worth knowing", ChipLabels(cut)[2]);
     }
 
     /// <summary>The last row opens the Feed Tab on the panel's Category.</summary>

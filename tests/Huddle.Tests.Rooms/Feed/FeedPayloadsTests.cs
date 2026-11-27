@@ -219,7 +219,7 @@ public sealed class FeedPayloadsTests
     [Fact]
     public void Categories_EveryType_IsInExactlyOneTypeSegment()
     {
-        FeedCategory[] segments = [FeedCategory.Tasks, FeedCategory.Gates, FeedCategory.Rooms, FeedCategory.Documents, FeedCategory.Helpers, FeedCategory.Devices, FeedCategory.SecondBrain];
+        FeedCategory[] segments = [FeedCategory.Tasks, FeedCategory.Gates, FeedCategory.Rooms, FeedCategory.Documents, FeedCategory.Helpers, FeedCategory.Devices, FeedCategory.SecondBrain, FeedCategory.WorthKnowing];
         foreach (FeedSourceType type in AllTypes)
         {
             int hits = segments.Count(segment => FeedCategories.SourceTypes(segment).Contains(type));
@@ -229,6 +229,19 @@ public sealed class FeedPayloadsTests
 
         Assert.Empty(FeedCategories.SourceTypes(FeedCategory.All));
         Assert.Empty(FeedCategories.SourceTypes(FeedCategory.NeedsYou));
+    }
+
+    /// <summary>Worth knowing reads and writes the address value <c>worth-knowing</c>, is offered last and is kept by <c>Offered</c>.</summary>
+    [Fact]
+    public void Parse_WorthKnowing_RoundTrips()
+    {
+        Assert.Equal(FeedCategory.WorthKnowing, FeedCategories.Parse("worth-knowing"));
+        Assert.Equal("worth-knowing", FeedCategories.ToWire(FeedCategory.WorthKnowing));
+        Assert.Equal("Worth knowing", FeedCategories.Label(FeedCategory.WorthKnowing));
+        Assert.Equal(FeedCategory.WorthKnowing, FeedCategories.Offered(FeedCategory.WorthKnowing));
+        Assert.Equal([FeedCategory.All, FeedCategory.NeedsYou, FeedCategory.WorthKnowing], FeedCategories.Choices);
+        Assert.Equal(FeedCategory.WorthKnowing, FeedCategories.Order[^1]);
+        Assert.Equal(FeedCategory.All, FeedCategories.Offered(FeedCategory.Rooms));
     }
 
     /// <summary>The table of spec 6.9 puts these types in these segments.</summary>

@@ -29,4 +29,7 @@ internal enum FeedCategory
 
     /// <summary>Upkeep of the Second Brain: a Memory or outputs folder over its cap.</summary>
     SecondBrain,
+
+    /// <summary>Agents' changes to what the Human follows; empty until a source type maps to it.</summary>
+    WorthKnowing,
 }

@@ -63,7 +63,7 @@ public sealed partial class NotificationsPanelTests
         Assert.Equal([.. members.Select(static member => member.Id).Order()], dismissed.Order());
     }
 
-    /// <summary>The arrow keys move the Category choice between All and Needs you, wrapping around the ends.</summary>
+    /// <summary>The arrow keys move the Category choice between All, Needs you and Worth knowing, wrapping around the ends.</summary>
     [Fact]
     public async Task ArrowKeys_MoveTheCategory_AndWrap()
     {
@@ -75,7 +75,13 @@ public sealed partial class NotificationsPanelTests
         Assert.Equal("Needs", ChosenWord(cut));
 
         await cut.Find("[role='radiogroup']").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
+        cut.WaitForAssertion(() => Assert.Equal("Worth", ChosenWord(cut)));
+
+        await cut.Find("[role='radiogroup']").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
         cut.WaitForAssertion(() => Assert.Equal("All", ChosenWord(cut)));
+
+        await cut.Find("[role='radiogroup']").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowLeft" });
+        cut.WaitForAssertion(() => Assert.Equal("Worth", ChosenWord(cut)));
 
         await cut.Find("[role='radiogroup']").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowLeft" });
         cut.WaitForAssertion(() => Assert.Equal("Needs", ChosenWord(cut)));

@@ -156,7 +156,7 @@ public sealed partial class FeedPageTests
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Equal(["All", "Needs you 1"], Segments(cut));
+        Assert.Equal(["All", "Needs you 1", "Worth knowing"], Segments(cut));
     }
 
     /// <summary>Choosing Needs you navigates the Tab to it and keeps the Agent and Team in the address.</summary>
@@ -400,6 +400,7 @@ public sealed partial class FeedPageTests
     [InlineData("tasks", null, null, "Nothing yet", "What your Agents do appears here.")]
     [InlineData(null, null, "Growth", "Nothing here yet.", "Try another Team.")]
     [InlineData("needs-you", null, null, "Nothing needs you", "Asks from your Agents appear here.")]
+    [InlineData("worth-knowing", null, null, "Nothing here yet.", "Follow a note or a Task to see Agents' changes to it here.")]
     public async Task EmptyStates_NameWhatIsMissing_AndKeepTheHeader(string? category, string? agent, string? team, string title, string text)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
@@ -410,7 +411,24 @@ public sealed partial class FeedPageTests
         Assert.Equal(title, Text(cut.Find(".empty-state-title")));
         Assert.Equal(text, Text(cut.Find(".empty-state-text")));
         Assert.Equal("Feed", Text(cut.Find("h1")));
-        Assert.Equal(2, cut.FindAll(".mud-toggle-item").Count);
+        Assert.Equal(3, cut.FindAll(".mud-toggle-item").Count);
+    }
+
+    /// <summary>The Worth knowing segment is chosen by <c>?category=worth-knowing</c> and draws no count, though other items exist.</summary>
+    [Fact]
+    public async Task Segment_WorthKnowing_ShowsNoCount()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        PostThreeAsks(host);
+        await using MudBunitContext ctx = NewContext(host);
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx, category: "worth-knowing");
+
+        Assert.Equal(["All", "Needs you 3", "Worth knowing"], Segments(cut));
+        Assert.Equal("Worth knowing", Text(cut.Find(".segmented-active-item")));
+        Assert.Empty(CardIds(cut));
+        IElement[] items = [.. cut.FindAll(".mud-toggle-item")];
+        Assert.Null(items[^1].QuerySelector(".segmented-badge"));
     }
 
     /// <summary>Source pin: the Feed link is the first entry of the Activity bar's top toolbar, above Archived, with an icon, label and tooltip, and nothing guards it: there is no Feed switch (ADR-0104).</summary>
@@ -461,7 +479,7 @@ public sealed partial class FeedPageTests
 
         IElement scroller = cut.Find(".feed-filter-bar > .feed-category-scroller");
         Assert.Single(scroller.Children);
-        Assert.Equal(2, scroller.QuerySelectorAll(".feed-category-control .mud-toggle-item").Length);
+        Assert.Equal(3, scroller.QuerySelectorAll(".feed-category-control .mud-toggle-item").Length);
         Assert.Empty(scroller.QuerySelectorAll(".feed-agent-chip, .feed-team-select"));
     }
 }

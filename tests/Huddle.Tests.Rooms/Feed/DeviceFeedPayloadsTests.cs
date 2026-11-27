@@ -103,8 +103,8 @@ public sealed class DeviceFeedPayloadsTests
     [Fact]
     public void Devices_Category_IsBeforeSecondBrainLabelledAndParses()
     {
-        Assert.Equal(FeedCategory.Devices, FeedCategories.Order[^2]);
-        Assert.Equal(FeedCategory.SecondBrain, FeedCategories.Order[^1]);
+        Assert.Equal(FeedCategory.Devices, FeedCategories.Order[^3]);
+        Assert.Equal(FeedCategory.SecondBrain, FeedCategories.Order[^2]);
         Assert.Equal("Devices", FeedCategories.Label(FeedCategory.Devices));
         Assert.Equal("devices", FeedCategories.ToWire(FeedCategory.Devices));
         Assert.Equal(FeedCategory.Devices, FeedCategories.Parse("devices"));

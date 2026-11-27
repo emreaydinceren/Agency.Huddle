@@ -1,6 +1,6 @@
 @*
     The Right sidebar's Notifications panel (Feed spec 6.8, D-21). It shows the Feed, not only Notifications: a compact Category control with
-    All and Needs you (only Needs you carries a count), opening on Needs you, then the rows of the chosen Category (FeedList, the Feed Tab's own rows),
+    All, Needs you and Worth knowing (only Needs you carries a count), opening on Needs you, then the rows of the chosen Category (FeedList, the Feed Tab's own rows),
     "Show more", and a last row that opens the Feed Tab on the same Category. Opening the panel is what marks the Notifications it draws as
     seen: only the ones drawn, never one parked behind the "new items" pill, and only in Needs you and All, because a seen mark covers
     every Notification up to an id. The x on a row dismisses its Notification: in Needs you the row goes at once, in All it stays because
@@ -51,9 +51,19 @@
 
     private FeedPager Pager => this.pager ??= new FeedPager(this.Store, Math.Max(1, this.Options.Value.Feed.PanelLimit), hideDismissed: true);
 
-    private string EmptyTitle => this.category == FeedCategory.NeedsYou ? "Nothing needs you" : "Nothing yet";
+    private string EmptyTitle => this.category switch
+    {
+        FeedCategory.NeedsYou => "Nothing needs you",
+        FeedCategory.WorthKnowing => "Nothing here yet.",
+        _ => "Nothing yet",
+    };
 
-    private string EmptyText => this.category == FeedCategory.NeedsYou ? "Asks from your Agents appear here." : "What your Agents do appears here.";
+    private string EmptyText => this.category switch
+    {
+        FeedCategory.NeedsYou => "Asks from your Agents appear here.",
+        FeedCategory.WorthKnowing => "Follow a note or a Task to see Agents' changes to it here.",
+        _ => "What your Agents do appears here.",
+    };
 
     /// <summary>Loads the first page of Needs you and listens for Feed changes.</summary>
     protected override void OnInitialized()
@@ -89,11 +99,17 @@
     }
 
     /// <summary>
-    /// Marks seen up to the highest Notification actually drawn. A seen mark covers every Notification up to its id, which is safe because
-    /// the panel offers only Needs you and All, where every Notification below the highest drawn is drawn too.
+    /// Marks seen up to the highest Notification actually drawn. A seen mark covers every Notification up to its id, which is safe in
+    /// Needs you and All, where every Notification below the highest drawn is drawn too. Worth knowing marks nothing, and the guard below
+    /// says so: its items are Activity (notify = 0), so none is a Notification, and a mark from it could cover ones never drawn.
     /// </summary>
     private void MarkShownSeen()
     {
+        if (this.category == FeedCategory.WorthKnowing)
+        {
+            return;
+        }
+
         long highest = this.Pager.Items.Where(static item => item.Notify).Select(static item => item.Id).DefaultIfEmpty(0).Max();
         highest = Math.Max(highest, this.drawnArrivedNotificationId);
         if (highest > this.markedUpTo)

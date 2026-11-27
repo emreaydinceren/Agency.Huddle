@@ -144,6 +144,7 @@
             return this.category switch
             {
                 FeedCategory.NeedsYou => "Nothing needs you",
+                FeedCategory.WorthKnowing => "Nothing here yet.",
                 FeedCategory.All when this.team is null => "Nothing yet",
                 _ => "Nothing here yet.",
             };
@@ -162,6 +163,7 @@
             return this.category switch
             {
                 FeedCategory.NeedsYou => "Asks from your Agents appear here.",
+                FeedCategory.WorthKnowing => "Follow a note or a Task to see Agents' changes to it here.",
                 FeedCategory.All when this.team is null => "What your Agents do appears here.",
                 _ => "Try another Team.",
             };

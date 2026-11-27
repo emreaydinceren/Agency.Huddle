@@ -10,4 +10,5 @@ namespace Agency.Huddle.App.Feed;
 /// <param name="Helpers">Items in the Helpers segment.</param>
 /// <param name="Devices">Items in the Devices segment (zero when a caller builds the counts without it).</param>
 /// <param name="SecondBrain">Items in the Second Brain segment (zero when a caller builds the counts without it).</param>
-internal sealed record FeedCounts(int All, int NeedsYou, int Tasks, int Documents, int Rooms, int Gates, int Helpers, int Devices = 0, int SecondBrain = 0);
+/// <param name="WorthKnowing">Items in the Worth knowing segment (zero when a caller builds the counts without it). No control draws it.</param>
+internal sealed record FeedCounts(int All, int NeedsYou, int Tasks, int Documents, int Rooms, int Gates, int Helpers, int Devices = 0, int SecondBrain = 0, int WorthKnowing = 0);

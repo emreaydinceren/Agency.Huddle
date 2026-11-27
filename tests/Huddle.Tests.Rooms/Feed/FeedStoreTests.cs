@@ -345,6 +345,34 @@ public sealed class FeedStoreTests
         Assert.True(unfiltered.NeedsYou > 0);
     }
 
+    /// <summary>Worth knowing lists no types yet, so a page of it is empty and not a SQL error from an empty IN list.</summary>
+    [Fact]
+    public void Page_WorthKnowingWithNoTypes_ReturnsEmpty()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+        _ = FeedTestSupport.Post(store, FeedTestSupport.TaskCreated());
+
+        Assert.Empty(store.Page(new FeedQuery(null, 10, null, null, FeedCategory.WorthKnowing)));
+        Assert.Single(store.Page(new FeedQuery(null, 10, null, null)));
+    }
+
+    /// <summary>The Worth knowing count is zero while no source type maps to it, whatever else is stored.</summary>
+    [Fact]
+    public void Counts_WorthKnowing_IsZeroWithNoTypes()
+    {
+        using TempDataDir dir = new();
+        FeedStore store = new(dir.Options());
+        _ = FeedTestSupport.Post(store, FeedTestSupport.TaskCreated());
+
+        FeedCounts counts = store.Counts(null, null);
+
+        Assert.Equal(0, counts.WorthKnowing);
+        Assert.Equal(0, FeedCategories.CountOf(counts, FeedCategory.WorthKnowing));
+        Assert.Equal(1, counts.Tasks);
+        Assert.Equal(1, counts.All);
+    }
+
     /// <summary>Documents carry no Team, so with a Team chosen the Documents count is zero.</summary>
     [Fact]
     public void Counts_TeamFilter_DocumentsAreZero()
