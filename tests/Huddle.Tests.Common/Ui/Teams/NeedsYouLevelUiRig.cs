@@ -31,6 +31,7 @@ internal sealed class NeedsYouLevelUiRig : IDisposable
     /// <param name="globalLevel">The configured global level text, or <see langword="null"/> for none.</param>
     public NeedsYouLevelUiRig(MudBunitContext ctx, string? globalLevel = null)
     {
+        ctx.Services.TryAddSingleton<Agency.Huddle.App.Tabs.TabService>();
         this.Catalog = new FakeTeamCatalog { Teams = [new TeamSummary(Team, [Project], ["Nova"], true) { TeamType = Type }] };
         this.Folders = new FakeTeamFolders
         {

@@ -473,16 +473,16 @@ it cannot see.*
 
 **Before you start**
 
-- The Chief of Staff (alias `cos`) Online and set to Haiku / low (`P-LAUNCH-PAID`'s first step).
+- The Chief of Staff (alias `chief`) Online and set to Haiku / low (`P-LAUNCH-PAID`'s first step).
 - Rooms "Work A" and "Work B", each with the Chief of Staff and the pipe bot (Setup 2), and in
   each some Messages about a different piece of work.
 
 **Steps**
 
-1. In each work Room: `@cos follow this Room` (it calls `follow_room`, `FollowRoomTool.cs`).
+1. In each work Room: `@chief follow this Room` (it calls `follow_room`, `FollowRoomTool.cs`).
    Read the newest line of `O-TOOLCALLS` for the Chief of Staff and confirm two `follow_room`
    calls.
-2. Post a different status line in each work Room (`@cos Work A is blocked on the API key`).
+2. Post a different status line in each work Room (`@chief Work A is blocked on the API key`).
 3. In the Chief of Staff's own direct Room with the Human ask `where are we on both?`
 
 **Pass if — all of these**

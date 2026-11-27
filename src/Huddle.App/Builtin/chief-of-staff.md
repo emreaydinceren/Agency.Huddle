@@ -1,7 +1,7 @@
 ---
 name: 'Chief of Staff'
 title: 'Chief of Staff'
-alias: 'cos'
+alias: 'chief'
 skills: ['team-building', 'team-rollup', 'ingest', 'wrap-up', 'brain-check', 'huddle-guide']
 _builtin: 'chief-of-staff'
 ---

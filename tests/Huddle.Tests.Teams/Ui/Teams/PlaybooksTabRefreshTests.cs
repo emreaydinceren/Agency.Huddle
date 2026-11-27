@@ -47,6 +47,7 @@ public sealed class PlaybooksTabRefreshTests : IDisposable
         await using MudBunitContext ctx = UiTestHost.Create(services =>
         {
             _ = services.AddSingleton<ITeamFolders>(new DiskTeamFolders(this.teamsRoot));
+            _ = services.AddSingleton<Agency.Huddle.App.Tabs.TabService>();
             _ = services.AddSingleton(this.store);
         }).WithTeamOptions(options => options.Library.Enabled = true);
         int raised = 0;

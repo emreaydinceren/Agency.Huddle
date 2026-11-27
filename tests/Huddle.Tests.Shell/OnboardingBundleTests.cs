@@ -20,6 +20,20 @@ public sealed class OnboardingBundleTests
         }
     }
 
+    /// <summary>The pointer START.md loads is beside the onboarding folder, byte for byte, with the page that explains it.</summary>
+    /// <param name="name">A file of <c>tools/agent-pointer/</c> that ships.</param>
+    [Theory]
+    [InlineData("pointer.js")]
+    [InlineData("instructions.md")]
+    public void BuildOutput_AgentPointer_HoldsTheFile(string name)
+    {
+        string source = Path.Combine(RepoRoot(), "tools", "agent-pointer", name);
+        string copy = Path.Combine(AppContext.BaseDirectory, "agent-pointer", name);
+
+        Assert.True(File.Exists(copy), $"The build output has no '{copy}'.");
+        Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(copy));
+    }
+
     /// <summary>Walks up from the test binary to the directory holding <c>Huddle.slnx</c>.</summary>
     /// <returns>The repository root.</returns>
     private static string RepoRoot()

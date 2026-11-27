@@ -6,13 +6,14 @@
 @inject ProcessProvisioner Provisioner
 @inject IDialogService Dialogs
 @inject NavigationManager Navigation
+@inject Agency.Huddle.App.Tabs.TabService Tabs
 
 @*
     Task 57 (PR-2, PR-8, NF-5): the Process tab of a Team page. The settings come first: the Needs You level, one Task at a time, and one switch
     per enabled hard gate except accept-before-merge, which the level replaced. Turning a gate off asks
     first, naming the gate and its risk; only Turn off rewrites the gates line of _team.md
     (TeamFile.WithGates keeps every other line). Cancel leaves the file alone and the switch on.
-    Then, in a section of its own, AGENTS.md rendered as Markdown with Edit (opens the file in the Library in Split, as the Playbook tabs do).
+    Then, in a section of its own, AGENTS.md rendered as Markdown with Edit (opens the file in the Library in Split, in a Tab of its own, as the Playbook tabs do).
     A Team with no AGENTS.md gets Add a process there, which writes the blank outline and opens it.
 *@
 
@@ -119,7 +120,7 @@
         if (this.Folder is { } folder)
         {
             string relative = $"{folder.RelativePath}/{TeamPaths.AgentsMdFileName}";
-            this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri(folder.Root.Id, relative, LibraryMode.Split));
+            Agency.Huddle.App.Components.Library.LibraryTabs.OpenInOwnTab(this.Tabs, this.Navigation, LibraryLinkQuery.BuildPageUri(folder.Root.Id, relative, LibraryMode.Split));
         }
     }
 

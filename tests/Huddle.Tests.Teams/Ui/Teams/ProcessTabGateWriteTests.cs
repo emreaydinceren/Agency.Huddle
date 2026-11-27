@@ -76,6 +76,7 @@ public sealed class ProcessTabGateWriteTests
             },
         };
         ctx.Services.AddSingleton<ITeamFolders>(folders);
+        ctx.Services.AddSingleton<Agency.Huddle.App.Tabs.TabService>();
         NeedsYouLevelUiRig.AddTo(ctx, dir);
         return folders;
     }

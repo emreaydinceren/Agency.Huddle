@@ -12,6 +12,7 @@
 @inject IOptions<TeamOptions> Options
 @inject IDialogService Dialogs
 @inject NavigationManager Navigation
+@inject Agency.Huddle.App.Tabs.TabService Tabs
 
 @*
     Team Playbooks spec §7.2 to §7.4: a Playbook tab of a Team page. The Team page has one tab for the Manager Playbook and one for the Member
@@ -166,7 +167,7 @@
         if (this.Folders.FindTeam(this.Team).Value is { } folder)
         {
             string relative = $"{folder.RelativePath}/{PlaybookFile.FileName(kind == PlaybookKind.Manager)}";
-            this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri(folder.Root.Id, relative, LibraryMode.Split));
+            LibraryTabs.OpenInOwnTab(this.Tabs, this.Navigation, LibraryLinkQuery.BuildPageUri(folder.Root.Id, relative, LibraryMode.Split));
         }
     }
 

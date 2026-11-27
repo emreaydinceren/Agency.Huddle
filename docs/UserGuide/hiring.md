@@ -182,10 +182,10 @@ Opus, balanced is Sonnet and fast is Haiku; an entry in your own configuration r
 that adapter and tier. With no entry for that adapter and tier, the adapter's default model is used, and Build a team and an approved Proposal store that default model on the hire. A
 mapped model the adapter does not list is ignored in the same way.
 
-The Chief of Staff is not hired for a role. A new install creates it on **Sonnet** at
-**medium** effort, so its first Greeting is billed on Sonnet. An
+The Chief of Staff is not hired for a role. A new install creates it on **Opus** at
+**medium** effort, so its first Greeting is billed on Opus. An
 install whose Chief of Staff was still on the earlier default, Haiku with no effort, moves
-to Sonnet at medium once, at the next start. A model or effort you chose stays, and you can
+to Opus at medium once, at the next start. A model or effort you chose stays, and you can
 change it on the Chief of Staff's card at any time.
 
 ## Running an Agent on Haiku

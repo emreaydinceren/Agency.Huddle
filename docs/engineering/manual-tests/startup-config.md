@@ -19,7 +19,7 @@ standing conventions. This area adds:
 2. Know the launch profile this area keeps probing. `dotnet run --project src/Huddle.App` picks up the only profile (`http`), which sets `ASPNETCORE_ENVIRONMENT=Development`, `applicationUrl http://localhost:5100` and `launchBrowser true`. The `--urls` argument is therefore redundant but harmless.
 3. Know the environment-variable form, because this area is mostly about it: the separator is a DOUBLE underscore, and the variable must be set in the same window that then runs `dotnet run`. Precedence is environment variable, then `appsettings.Development.json`, then `appsettings.json`.
 4. AFTER EVERY ENVIRONMENT-VARIABLE TEST, clear what you set before moving on, or the next test inherits it and reports a false result.
-5. A fresh install has no Rooms with ACP off, which is what `P-LAUNCH-FREE` gives. The built-in **Chief of Staff** (alias `cos`) is seeded at every start whatever `Acp:Enabled` says, so its roster card is always on its Team's **Agents** tab (and Ctrl K finds it); with ACP on it also connects and gets a direct Room (a paid Greeting Turn on the real adapter), which is why a launch with ACP on that is not `P-LAUNCH-UAT` is never "empty". Tests that need an Agent to answer name [`P-LAUNCH-UAT`](common.md#p-launch-uat) in **Before you start** and use Ada and Bo. That procedure keeps its data in `C:\seeds\huddle\uat\data`, not `src\Huddle.App\App_Data`, so a disk, database or reset step in such a test points there, and re-running the seeder line of `P-LAUNCH-UAT` is its reset.
+5. A fresh install has no Rooms with ACP off, which is what `P-LAUNCH-FREE` gives. The built-in **Chief of Staff** (alias `chief`) is seeded at every start whatever `Acp:Enabled` says, so its roster card is always on its Team's **Agents** tab (and Ctrl K finds it); with ACP on it also connects and gets a direct Room (a paid Greeting Turn on the real adapter), which is why a launch with ACP on that is not `P-LAUNCH-UAT` is never "empty". Tests that need an Agent to answer name [`P-LAUNCH-UAT`](common.md#p-launch-uat) in **Before you start** and use Ada and Bo. That procedure keeps its data in `C:\seeds\huddle\uat\data`, not `src\Huddle.App\App_Data`, so a disk, database or reset step in such a test points there, and re-running the seeder line of `P-LAUNCH-UAT` is its reset.
 6. For the ACP tests at the end only: `node --version` must print a version, `Test-Path tools\acp\node_modules\@agentclientprotocol\claude-agent-acp\dist\index.js` must be True (if not, run `pwsh tools\acp\install.ps1`), and the Claude login requirement in [§0.1](../manual-tests.md#01-what-you-need) must be met. Tests that need this say so in their preconditions.
 
 ## Tests
@@ -831,7 +831,7 @@ If you launched by running the built DLL (`dotnet src/Huddle.App/bin/Debug/net11
 **Pass if — all of these**
 
 - No NEW `node` process exists compared to step 1.
-- Ctrl K finds the built-in Chief of Staff and its card opens, with the alias `@cos`; the Agent is always seeded.
+- Ctrl K finds the built-in Chief of Staff and its card opens, with the alias `@chief`; the Agent is always seeded.
 - The status on the card does not read `Starting` or `Online` because nothing was started.
 - The console contains no `Persona '…' failed to start.` line and no adapter lines.
 - Merely opening the card spends nothing and spawns nothing.
@@ -875,7 +875,7 @@ If you launched by running the built DLL (`dotnet src/Huddle.App/bin/Debug/net11
 
 - The app starts normally with ACP enabled.
 - `O-ADAPTERS` prints exactly `1` after the wait, against `0` before: the Chief of Staff's adapter, and no other.
-- The Chief of Staff's card (`@cos`) reads `Online` (or `Starting` for a few seconds first).
+- The Chief of Staff's card (`@chief`) reads `Online` (or `Starting` for a few seconds first).
 - A `Chief of Staff` direct Room is in the sidebar.
 - Nothing beyond that one Haiku / low Greeting Turn is spent.
 
