@@ -19,7 +19,7 @@ public sealed class TaskFeedRulesTests
     private static readonly TaskActor Helper = TaskActors.Helper("Needs Human");
 
     private static FeedEffects Run(TaskItem? before, TaskItem after, TaskActor actor, Func<string, bool>? confirmer = null, string? reason = null, TaskDecision? decision = null) =>
-        TaskFeedRules.For(Change(before, after, actor, reason, decision), HumanName, confirmer ?? NoConfirmer, static _ => new Proof([new ProofItem("a", true, null, null, ProofItemSource.Process), new ProofItem("b", false, null, null, ProofItemSource.Process)]));
+        TaskFeedRules.For(Change(before, after, actor, reason, decision), NeedsYouCaps.GlobalKey, HumanName, confirmer ?? NoConfirmer, static _ => new Proof([new ProofItem("a", true, null, null, ProofItemSource.Process), new ProofItem("b", false, null, null, ProofItemSource.Process)]));
 
     private static TaskChange Change(TaskItem? before, TaskItem after, TaskActor actor, string? reason = null, TaskDecision? decision = null) =>
         new(before, after, [], actor, new ChangeLogEntry(DateTimeOffset.UnixEpoch, actor.Name, "x"), decision, null, reason);
@@ -29,6 +29,60 @@ public sealed class TaskFeedRulesTests
 
     private static List<KeyValuePair<string, string>> RequestFrom(string fromTeam, string confirmedBy = "", TriageState triage = TriageState.Accepted) =>
         [.. new RequestFields(RequestKind.Bug, fromTeam, "Dana", triage, string.Empty, confirmedBy).ToFrontmatter()];
+
+    /// <summary>Every post one change builds carries the scope the caller computed for a Task in a Project.</summary>
+    [Fact]
+    public void For_TaskInProject_PostsProjectScope()
+    {
+        string projectScope = NeedsYouCaps.ProjectKey("p-site");
+
+        FeedEffects effects = TaskFeedRules.For(
+            Change(null, Task(assignee: HumanName), Nova),
+            projectScope,
+            HumanName,
+            NoConfirmer,
+            static _ => Proof.Empty);
+
+        Assert.Equal([FeedSourceType.TaskCreated, FeedSourceType.TaskAssignedToYou], effects.Posts.Select(static post => post.SourceType));
+        Assert.All(effects.Posts, post => Assert.Equal(projectScope, post.Scope));
+    }
+
+    /// <summary>The Needs You, release and Request posts carry the scope too.</summary>
+    [Fact]
+    public void For_NeedsYouReleaseAndRequestPosts_CarryTheGivenScope()
+    {
+        string scope = NeedsYouCaps.ProjectKey("p-site");
+        TaskItem gated = Task(TaskState.InProgress, gated: true);
+        TaskItem waiting = gated with { Status = TaskState.NeedsYou };
+        TaskItem requestBefore = Task(TaskState.InProgress, extra: RequestFrom("Design"));
+        TaskChange release = new(gated, gated, [], Nova, new ChangeLogEntry(DateTimeOffset.UnixEpoch, "Nova", NeedsYouRelease.SummaryFor(NeedsYouScope.Project)), null, null, null);
+
+        FeedEffects needsYou = TaskFeedRules.For(Change(gated, waiting, Nova), scope, HumanName, NoConfirmer, static _ => Proof.Empty);
+        FeedEffects proceeded = TaskFeedRules.For(release, scope, HumanName, NoConfirmer, static _ => Proof.Empty);
+        FeedEffects request = TaskFeedRules.For(Change(requestBefore, requestBefore with { Status = TaskState.Done }, Nova), scope, HumanName, NoConfirmer, static _ => Proof.Empty);
+
+        Assert.Equal([FeedSourceType.TaskNeedsYou], needsYou.Posts.Select(static post => post.SourceType));
+        Assert.Equal([FeedSourceType.TaskProceeded], proceeded.Posts.Select(static post => post.SourceType));
+        Assert.Equal([FeedSourceType.RequestAwaitsYou], request.Posts.Select(static post => post.SourceType));
+        Assert.All(needsYou.Posts.Concat(proceeded.Posts).Concat(request.Posts), post => Assert.Equal(scope, post.Scope));
+    }
+
+    /// <summary>Every post one change builds carries the Team scope the caller computed for a Task with no Project.</summary>
+    [Fact]
+    public void For_TaskWithoutProject_PostsTeamScope()
+    {
+        string teamScope = NeedsYouCaps.TeamKey("t-plat");
+
+        FeedEffects effects = TaskFeedRules.For(
+            Change(null, Task(assignee: HumanName), Nova),
+            teamScope,
+            HumanName,
+            NoConfirmer,
+            static _ => Proof.Empty);
+
+        Assert.Equal([FeedSourceType.TaskCreated, FeedSourceType.TaskAssignedToYou], effects.Posts.Select(static post => post.SourceType));
+        Assert.All(effects.Posts, post => Assert.Equal(teamScope, post.Scope));
+    }
 
     /// <summary>A creation posts one non-Notification item naming the Task, whoever created it.</summary>
     [Fact]

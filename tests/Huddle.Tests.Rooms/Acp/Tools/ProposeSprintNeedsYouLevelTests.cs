@@ -74,6 +74,37 @@ public sealed class ProposeSprintNeedsYouLevelTests
         Assert.Equal(new SprintProceededPayload("Launch", "Platform", "Team", 2), post.Payload);
     }
 
+    /// <summary>Tasks that all sit in one Team: the Sprint item carries that Team's scope.</summary>
+    [Fact]
+    public async Task InvokeAsync_EveryTaskInOneTeam_FeedItemCarriesTheTeamScope()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Rig rig = await Rig.CreateAsync(ct, teamLevel: NeedsYouLevel.RunInsideTheTeam, siteLevel: NeedsYouLevel.RunInsideTheTeam);
+        rig.Put("PLAT-0001", null);
+        rig.Put("PLAT-0002", Site);
+
+        _ = await rig.Tool.InvokeAsync(Arguments("Launch", "PLAT-0001", "PLAT-0002"), ct);
+
+        FeedMessage post = Assert.Single(rig.Feed.Posts, static message => message.SourceType == FeedSourceType.SprintProceeded);
+        Assert.Equal(rig.Scopes.KeyOf("Platform", null), post.Scope);
+        Assert.NotEqual(NeedsYouCaps.GlobalKey, post.Scope);
+    }
+
+    /// <summary>Tasks from more than one Team: the Sprint item is global.</summary>
+    [Fact]
+    public async Task ApproveWithoutHuman_TasksFromMixedTeams_FeedItemIsGlobal()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Rig rig = await Rig.CreateAsync(ct, teamLevel: NeedsYouLevel.RunInsideTheTeam);
+        rig.Put("PLAT-0001", null);
+        rig.Put("PLAT-0002", null, team: "Growth");
+
+        _ = rig.Approver.ApproveWithoutHuman("Launch", [rig.Read("PLAT-0001"), rig.Read("PLAT-0002")]);
+
+        FeedMessage post = Assert.Single(rig.Feed.Posts, static message => message.SourceType == FeedSourceType.SprintProceeded);
+        Assert.Equal(NeedsYouCaps.GlobalKey, post.Scope);
+    }
+
     /// <summary>One Task under Ask me: exactly today's behaviour, the proposal waits, nothing is created or written and nothing is posted.</summary>
     [Fact]
     public async Task InvokeAsync_OneTaskUnderAskMe_StoresTheProposalAndChangesNothing()
@@ -186,12 +217,19 @@ public sealed class ProposeSprintNeedsYouLevelTests
             this.Proposals = new SprintProposalStore(new DiskTeamFolders(Path.Combine(harness.Options.Value.DataDir, "platform-folder")));
             FakeTeamCatalog catalog = new()
             {
-                Teams = [new TeamSummary("Platform", [Site], ["Nova", "Kai"], true) { Manager = "Nova" }],
+                Teams =
+                [
+                    new TeamSummary("Platform", [Site], ["Nova", "Kai"], true) { Manager = "Nova" },
+                    new TeamSummary("Growth", [], ["Zed"], true) { Manager = "Zed" },
+                ],
             };
-            this.levels = new(catalog, new NeedsYouLevelStore(this.levelDir.Options()), new ScopeIdStore(this.levelDir.Options()), new TaskScopeStore(this.levelDir.Options()), this.levelDir.Options());
+            ScopeIdStore ids = new(this.levelDir.Options());
+            this.Scopes = new FeedScopes(ids);
+            this.levels = new(catalog, new NeedsYouLevelStore(this.levelDir.Options()), ids, new TaskScopeStore(this.levelDir.Options()), this.levelDir.Options());
             _ = this.levels.SetTeam("Platform", teamLevel, null);
+            _ = this.levels.SetTeam("Growth", teamLevel, null);
             _ = this.levels.SetProject("Platform", Site, siteLevel, null);
-            this.Approver = new SprintApprover((SprintStore)harness.Sprints, harness.Service, harness.Store, this.levels, this.Feed);
+            this.Approver = new SprintApprover((SprintStore)harness.Sprints, harness.Service, harness.Store, this.levels, this.Feed, this.Scopes);
             this.Tool = new ProposeSprintTool(
                 harness.Store,
                 harness.Sprints,
@@ -207,6 +245,8 @@ public sealed class ProposeSprintNeedsYouLevelTests
 
         public RecordingFeedPublisher Feed { get; }
 
+        public FeedScopes Scopes { get; }
+
         public SprintProposalStore Proposals { get; }
 
         public SprintApprover Approver { get; }
@@ -216,9 +256,9 @@ public sealed class ProposeSprintNeedsYouLevelTests
         public static async Task<Rig> CreateAsync(CancellationToken ct, NeedsYouLevel? teamLevel = null, NeedsYouLevel? siteLevel = null, string sprintsText = "# Sprints\n", bool wireApprover = true) =>
             new(await TaskToolHarness.CreateAsync(ct, sprintsText: sprintsText), teamLevel, siteLevel, wireApprover);
 
-        public void Put(string id, string? project, TaskState status = TaskState.ToDo)
+        public void Put(string id, string? project, TaskState status = TaskState.ToDo, string team = "Platform")
         {
-            TaskItem task = TestTasks.Make(id: id, status: status, location: new TaskLocation("Platform", project, false));
+            TaskItem task = TestTasks.Make(id: id, status: status, location: new TaskLocation(team, project, false));
             TaskItem toWrite = task with { Path = TaskLayout.PathFor(this.Harness.Store.RootDirectory, task.Location, task.Id) };
             _ = this.Harness.Store.Create(toWrite, TaskFileFormat.Compose(toWrite))
                 ?? throw new InvalidOperationException("Fixture collided with an existing file.");

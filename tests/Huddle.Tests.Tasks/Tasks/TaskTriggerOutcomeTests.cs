@@ -206,6 +206,30 @@ public sealed class TaskTriggerOutcomeTests
         Assert.Null(record.RoomName);
     }
 
+    /// <summary>The pause Notification about a Task carries that Task's Team scope.</summary>
+    [Fact]
+    public async Task WakeBudgetSpent_Notification_CarriesTheTasksScope()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using TempDataDir dir = new();
+        TeamOptions options = new() { HumanName = "You" };
+        options.Tasks.AgentWakeBudget = 1;
+        using Harness harness = await CreateHarnessAsync(dir, options, ct);
+        Cast cast = await StartWakingAsync(harness, ct);
+        harness.Prompts.SetOverride(WakeMessageKey, "{{taskId}}");
+        TaskItem task = harness.Seed(TestTasks.Make(assignee: "Nova", originRoomId: cast.Room.Id, location: new TaskLocation("Platform", "Site", false)));
+        Assert.True(harness.Activity.TryConsumeAgentWake(task.Id));
+
+        harness.Raise(task, cast.KaiActor, "Status: To Do → In Progress");
+        harness.Clock.Advance(DefaultWindow);
+        await harness.Trigger.WhenIdleAsync();
+
+        FeedMessage notice = Assert.Single(harness.Feed.Posts);
+        Assert.Equal(harness.Scopes.KeyOf("Platform", "Site"), notice.Scope);
+        Assert.NotEqual(Agency.Huddle.App.Teams.NeedsYouCaps.GlobalKey, notice.Scope);
+        Assert.NotEqual(harness.Scopes.KeyOf("Platform", null), notice.Scope);
+    }
+
     /// <summary>
     /// A hand-off refused by a Task's spent wake budget is not lost: the Human gets one Notification for the pause however many
     /// changes it refuses, and allowing more delivers the hand-off and closes the Notification.

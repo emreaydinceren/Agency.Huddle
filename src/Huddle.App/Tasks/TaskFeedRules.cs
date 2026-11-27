@@ -10,13 +10,15 @@ internal static class TaskFeedRules
 {
     /// <summary>The items to post and the Notifications to resolve for <paramref name="change"/>.</summary>
     /// <param name="change">The change that was just written.</param>
+    /// <param name="scope">The scope key every post carries: the Task's Project, or its Team when it has none.</param>
     /// <param name="humanName">The Human's current Name.</param>
     /// <param name="teamHasConfirmer">Whether a Team has a member who can call <c>confirm_request</c>.</param>
     /// <param name="proofOf">Evaluates a Task's Proof, for the count on a Needs You item.</param>
     /// <returns>The effects, which may be empty.</returns>
-    public static FeedEffects For(TaskChange change, string humanName, Func<string, bool> teamHasConfirmer, Func<TaskItem, Proof> proofOf)
+    public static FeedEffects For(TaskChange change, string scope, string humanName, Func<string, bool> teamHasConfirmer, Func<TaskItem, Proof> proofOf)
     {
         ArgumentNullException.ThrowIfNull(change);
+        ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(humanName);
         ArgumentNullException.ThrowIfNull(teamHasConfirmer);
         ArgumentNullException.ThrowIfNull(proofOf);
@@ -32,10 +34,10 @@ internal static class TaskFeedRules
 
         if (before is null)
         {
-            posts.Add(new(FeedSourceType.TaskCreated, id, actor, false, new TaskCreatedPayload(id, after.Title, team, after.Assignee)));
+            posts.Add(new(FeedSourceType.TaskCreated, id, actor, false, new TaskCreatedPayload(id, after.Title, team, after.Assignee), scope));
         }
 
-        AddRelease(change, actor, posts);
+        AddRelease(change, scope, actor, posts);
 
         bool waits = Waits(after);
         bool waited = before is not null && Waits(before);
@@ -46,7 +48,7 @@ internal static class TaskFeedRules
             // When the same change makes the Task wait in Needs You, that Notification carries the ask (one ask per Task at a time),
             // so the gate-on stays Activity with its reason rather than a Notification born resolved.
             bool notify = byHelper && !(waits && !waited);
-            posts.Add(new(FeedSourceType.TaskGateOn, id, actor, notify, new TaskGatePayload(id, after.Title, team, after.Action, byHelper ? change.Reason : null)));
+            posts.Add(new(FeedSourceType.TaskGateOn, id, actor, notify, new TaskGatePayload(id, after.Title, team, after.Action, byHelper ? change.Reason : null), scope));
         }
 
         if (before is not null && GateAskEnded(change, waits && before.IsGated, waited))
@@ -58,7 +60,7 @@ internal static class TaskFeedRules
         if (waits && !waited)
         {
             Proof proof = proofOf(after);
-            posts.Add(new(FeedSourceType.TaskNeedsYou, id, actor, true, new TaskNeedsYouPayload(id, after.Title, team, proof.MetCount, proof.Total)));
+            posts.Add(new(FeedSourceType.TaskNeedsYou, id, actor, true, new TaskNeedsYouPayload(id, after.Title, team, proof.MetCount, proof.Total), scope));
         }
 
         if (waited && !waits)
@@ -66,7 +68,7 @@ internal static class TaskFeedRules
             resolutions.Add(new(id, FeedSourceType.TaskNeedsYou));
         }
 
-        AddHumanAsks(change, humanName, teamHasConfirmer, actor, posts, resolutions);
+        AddHumanAsks(change, scope, humanName, teamHasConfirmer, actor, posts, resolutions);
 
         if (before is not null && (before.Status != after.Status || after.Location.Closed))
         {
@@ -78,14 +80,15 @@ internal static class TaskFeedRules
 
     /// <summary>Adds the Activity item for a release (ADR-0088): Huddle let the Task's merge into main go ahead without an Accept.</summary>
     /// <param name="change">The change.</param>
+    /// <param name="scope">The scope key the item carries.</param>
     /// <param name="actor">Who made the change.</param>
     /// <param name="posts">Receives the item.</param>
-    private static void AddRelease(TaskChange change, FeedActor actor, List<FeedMessage> posts)
+    private static void AddRelease(TaskChange change, string scope, FeedActor actor, List<FeedMessage> posts)
     {
-        if (NeedsYouRelease.ScopeWordOf(change.Entry.Summary) is { } scope)
+        if (NeedsYouRelease.ScopeWordOf(change.Entry.Summary) is { } scopeWord)
         {
             string id = change.After.Id.ToString();
-            posts.Add(new(FeedSourceType.TaskProceeded, id, actor, false, new TaskProceededPayload(id, change.After.Title, change.After.Location.Team, scope)));
+            posts.Add(new(FeedSourceType.TaskProceeded, id, actor, false, new TaskProceededPayload(id, change.After.Title, change.After.Location.Team, scopeWord), scope));
         }
     }
 
@@ -104,12 +107,13 @@ internal static class TaskFeedRules
 
     /// <summary>Adds the Notifications about a Task assigned to the Human and about a Request only the Human can confirm.</summary>
     /// <param name="change">The change.</param>
+    /// <param name="scope">The scope key each item carries.</param>
     /// <param name="humanName">The Human's current Name.</param>
     /// <param name="teamHasConfirmer">Whether a Team has a member who can call <c>confirm_request</c>.</param>
     /// <param name="actor">Who made the change.</param>
     /// <param name="posts">Receives the items to post.</param>
     /// <param name="resolutions">Receives the Notifications to resolve.</param>
-    private static void AddHumanAsks(TaskChange change, string humanName, Func<string, bool> teamHasConfirmer, FeedActor actor, List<FeedMessage> posts, List<FeedResolution> resolutions)
+    private static void AddHumanAsks(TaskChange change, string scope, string humanName, Func<string, bool> teamHasConfirmer, FeedActor actor, List<FeedMessage> posts, List<FeedResolution> resolutions)
     {
         TaskItem? before = change.Before;
         TaskItem after = change.After;
@@ -120,7 +124,7 @@ internal static class TaskFeedRules
         bool wasAssigned = before is not null && TaskQuery.NeedsYou(before, humanName);
         if (assigned && !wasAssigned && !byHuman)
         {
-            posts.Add(new(FeedSourceType.TaskAssignedToYou, id, actor, true, new TaskAssignedPayload(id, after.Title, after.Location.Team, before?.Assignee)));
+            posts.Add(new(FeedSourceType.TaskAssignedToYou, id, actor, true, new TaskAssignedPayload(id, after.Title, after.Location.Team, before?.Assignee), scope));
         }
 
         if (wasAssigned && !assigned)
@@ -132,7 +136,7 @@ internal static class TaskFeedRules
         bool awaited = before is not null && AwaitsConfirmation(before, teamHasConfirmer, out _);
         if (awaits && !awaited && fields is not null)
         {
-            posts.Add(new(FeedSourceType.RequestAwaitsYou, id, actor, true, new RequestAwaitsPayload(id, after.Title, after.Location.Team, fields.FromTeam, KindWord(fields.Kind))));
+            posts.Add(new(FeedSourceType.RequestAwaitsYou, id, actor, true, new RequestAwaitsPayload(id, after.Title, after.Location.Team, fields.FromTeam, KindWord(fields.Kind)), scope));
         }
 
         if (awaited && !awaits)

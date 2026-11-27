@@ -20,7 +20,8 @@ internal sealed class TaskFeedStartup(
     IWakePauses? pauses = null,
     IProofSource? proofs = null,
     NeedsYouCaps? caps = null,
-    TimeProvider? timeProvider = null) : BackgroundService
+    TimeProvider? timeProvider = null,
+    FeedScopes? scopes = null) : BackgroundService
 {
     /// <summary>The Notification types that have a resolution rule.</summary>
     private static readonly FeedSourceType[] ResolvableTypes =
@@ -109,7 +110,8 @@ internal sealed class TaskFeedStartup(
                 id,
                 FeedActor.Huddle,
                 true,
-                new TaskNeedsYouPayload(id, task.Title, task.Location.Team, proof.MetCount, proof.Total)));
+                new TaskNeedsYouPayload(id, task.Title, task.Location.Team, proof.MetCount, proof.Total),
+                scopes?.KeyOf(task.Location.Team, task.Location.Project) ?? NeedsYouCaps.GlobalKey));
         }
     }
 
