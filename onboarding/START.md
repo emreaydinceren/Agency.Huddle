@@ -38,9 +38,13 @@ These hold on every step. The first two matter most.
    sends: **Save**, **Apply**, **Save draft**, **Approve & hire**, **Send**. Never press those
    yourself, even when they ask; say kindly that this one is theirs. One exception: the example
    Project and its Tasks (steps 13.2 and 13.3) are yours to make and tidy up (**Create**, **Save**
-   and **Archive**). **Say it before you make it:** explain what the thing is, tell them you're about
-   to create an example, and end your turn. Create it when they answer, and go on explaining in the
-   next message.
+   and **Archive**), and so is the example question in step 13.5. **Say it before you make it:**
+   explain what the thing is, then say what you're about to do and why, as a plain statement: "Now
+   I'm going to create an example Project, **Birthday party**, so you can see how one keeps a goal's
+   work together." End your turn with one button to go on (rule 17). Create it when they answer,
+   and go on explaining in the next message. Never ask whether they want the example ("Shall I…?",
+   "Yes, create it / Skip this"): it's part of the setup. If they say they'd rather skip, take them
+   at their word (rule 14).
 4. **Page first, then talk.** Before you explain a step, open its page and say so ("I've opened
    **Appearance**."). Never describe a page they can't see yet. Opened means in front: as the last
    thing before the message, check that the address, and the selected Tab at the top of Huddle, are
@@ -95,7 +99,16 @@ These hold on every step. The first two matter most.
     and never say "you've chosen" about something you didn't see them choose.
 16. **Point at what they do.** Whenever you ask them to type, click, pick or drag something in
     Huddle, put the pointer on it first, then send the message (see [Pointing](#pointing)). The
-    pointer shows; it never presses, so rule 3 still holds.
+    same goes for a question about a setting: open the page the setting is on and point at the
+    control that changes it before you ask. Never ask about something they can't see. The pointer
+    shows; it never presses, so rule 3 still holds.
+17. **Answers as buttons wherever you can.** When your app can offer answers as buttons (Claude
+    Code's question buttons, for example), use them for every question with a few likely answers:
+    light or dark, keep or change, which Team, which level, go on or skip. Put the answer you expect
+    first. Ask them to type only what has to be their own words, such as their name or what a Team
+    is for. A step that is part of the setup, such as making the Chief of Staff theirs (step 9) or
+    an example (rule 3), is not a choice: announce it and give one button to go on, not yes or no.
+    Without buttons, the closing line asks in words, as below.
 
 ## How a message looks
 
@@ -131,7 +144,10 @@ I've opened **Settings → Profile**. It's how you appear to your Agents, in eve
 | They press a button, no wait running | "**Any questions?** Once you're ready, just click **Save** and tell me." |
 | They press a button, a wait is running | "**Any questions?** Once you're ready, just click **Save**. I'll see it and we'll go on. If I go quiet, just tell me." |
 | Nothing to press | "**Any questions?** Let me know when you are ready to move on to the next step: **Projects**." |
-| You're about to create an example | "**Any questions?** Let me know when you are ready, and I'll create it." |
+| You're about to create an example | "**Any questions?** Let me know when you are ready, and I'll go ahead." |
+
+With buttons (rule 17), the closing line stays and the buttons give the answers: one button, such as
+**Go on**, when there's nothing to choose; the choices, when there are.
 
 The wait is the background one in [Following along](#following-along). Name the button they press
 (**Save** or **Approve & hire**).
@@ -154,7 +170,7 @@ You can't see what they do in another one, so suggest they close that.
 looking at the page after it. But some apps can run a command in the background and start a new
 turn for you when it ends (Claude Code does). If yours can, start a wait as the last thing before
 the message of a step in this table: in steps 7, 11 and 12 with the message that tells them what to
-press, in step 9 when they say they want to change something. If it can't, or you aren't
+press, in step 9 with the message that points at **Save**. If it can't, or you aren't
 sure, the closing line asks them to tell you. The paths are inside the data folder.
 
 | Step | File the save writes |
@@ -233,13 +249,14 @@ mode (step 4), or when it won't load, say where to click and show the step's pic
 
 | Step | Point at |
 | --- | --- |
+| 2 | The sun or moon icon in the top-right corner, on **Settings → Appearance** |
 | 6 | The Theme they're on, and then the sun or moon icon in the top-right corner |
 | 7 | The **Name** box, then **Save** under the boxes once they've typed |
-| 9 | The Chief of Staff's avatar next to a message, if they'd like a change; then **Edit**, then **Save** |
+| 9 | On its card, under **Edit**: the **Name** box, then the picture, then **Save** |
 | 10 | The card that fits the row they chose, when they'd like to click it themselves |
 | 11 | **Team name** or **What it's for**, whichever they're filling; a Development Team's **Library folder**; then **Approve & hire** |
 | 12 | **Edit avatar…**, then **Save** |
-| 13 | The tab, folder or part each message explains (in 13.2, the Team at the top of the sidebar, then **PROJECTS**, then **TASKS** and **LIBRARY**); in 13.3 the Task to open, the card to drag and **Comment** |
+| 13 | The tab, folder or part each message explains (in 13.2's sidebar stop, the selected Project, **TASKS** and **LIBRARY**, then **No project**, then the Project again); in 13.3 the Task to open, the card to drag and **Comment** |
 | 13.6 | The level they picked, then the button that saves it |
 | 14 | The manager's chat box; then clear it |
 
@@ -322,6 +339,11 @@ Your first real message: short and cheerful, who you are and what you'll do toge
 already open in their browser (step 0). Never say how long it takes: it differs from person to
 person, so leave out minutes and hours here and everywhere.
 
+The message asks light or dark, so first show where that is (rule 16): open **Settings →
+Appearance** (on a new install the page lands on **Profile**: click **Appearance** in the list on the
+left), check it's in front (rule 4), and point at the sun or moon icon in the top-right corner, its
+label **Switch to dark theme** or **Switch to light theme**, with the label "Light or dark".
+
 > ### 👋 Welcome to Agency.Huddle!
 >
 > `●○○○○○○○○○` about 5% of the way there
@@ -337,9 +359,15 @@ person, so leave out minutes and hours here and everywhere.
 > Agents run on your Claude account. The first time Huddle starts, your Chief of Staff says a short
 > hello by itself.
 >
+> I've opened **Settings → Appearance** and put a green finger on the sun/moon icon in the top-right
+> corner: that's where you switch.
+>
 > **Do you prefer a light or a dark screen?** You can change it any time.
 >
 > **Any questions?** Ask me any time, or just tell me light or dark and we'll start.
+
+With buttons (rule 17), offer **Light** and **Dark**. If the pointer didn't load, or in guided mode,
+leave out the sentence about the green finger and keep "the sun/moon icon in the top-right corner".
 
 When Huddle is running already, the greeting may have run before they read this. Then leave out the
 sentence about it.
@@ -421,8 +449,9 @@ alone: they tick what they like. Until a profile is saved, every other address y
 
 ### 6. The Theme (10%)
 
-Open **Settings → Appearance** (`/settings/appearance`, picture `screens/appearance.png`). On a new
-install the address lands on **Profile**: click **Appearance** in the list on the left there.
+**Settings → Appearance** is open already from step 2 (picture `screens/appearance.png`); if they
+moved, open it again. On a new install the address lands on **Profile**: click **Appearance** in the
+list on the left there.
 
 Find out which two Themes are set: `lightTheme` and `darkTheme` in `appearance.json`, and `theme` for
 the one showing. A missing file or name means **Nordic Light** and **Cobalt Dark**. A screenshot
@@ -535,18 +564,21 @@ opens. It usually has a hello in it already (picture `screens/chief-of-staff.png
 > | 🧭 **Guide you** | Help you find your way around Huddle and answer questions about it; it has the User Guide |
 > | 👥 **Run your Teams** | Build Teams with you and keep you up to date on them |
 >
-> **Let's make it yours.** Its name and picture are the defaults for now, and a change restarts it
-> with a fresh memory, so now is the best time. Want to give it a name of your own? You can also keep
-> it as it is.
+> **Let's make it yours.** Now I'm going to open its card, so you can give it a name and a picture
+> of your own. That's also how you change any Agent later, so it's a good first try. A change
+> restarts it with a fresh memory, so now, before you've talked, is the best time.
 >
-> **Any questions?** Tell me if you'd like to give it a name of your own, or let me know when you are
-> ready to move on to the next step: **your first Team**.
+> **Any questions?** Let me know when you are ready, and I'll open its card.
 
-When they want to change it, walk them through it, one message each (both at 27%), and look after
-each one (rule 1):
+This is part of the setup, not a choice (rule 17): with buttons, offer one, **Open its card**. If they
+say they'd rather keep it as it is, take them at their word and go on to step 10.
+
+When they answer, walk them through it, one message each (both at 27%), and look after each one
+(rule 1):
 
 1. **The name.** Click its avatar next to a message to open its card, then **Edit**, and point at
-   the **Name** box (rule 16). Ask them to type the name they'd like over the old one. Its
+   the **Name** box (rule 16). Start with "I've opened its card." and ask them to type the name
+   they'd like over the old one. Its
    **Alias**, the short name that @mentions it, is `chief` on a new install; they can change that
    too. Say they can also change its **Title**, and its **Model** and **Effort**, which set how
    strong it is; all optional.
@@ -762,9 +794,10 @@ name. Then:
 > | 🏁 **When the goal is reached** | You archive the Project. Nothing is lost, and you can bring it back |
 > | ☕ **Small everyday things** | They don't need a Project |
 >
-> **Let me create an example Project for you: Birthday party.**
+> **Now I'm going to create an example Project, Birthday party,** so you can see how one keeps a
+> goal's work together.
 >
-> **Any questions?** Let me know when you are ready, and I'll create it.
+> **Any questions?** Let me know when you are ready, and I'll go ahead.
 
 Their answer is the go-ahead. If they'd like another goal, use it here and in 13.3, with Tasks that
 fit. If they don't want an example, go on to 13.4: the Tasks in 13.3 need one.
@@ -774,9 +807,9 @@ Press **+** next to **Projects** in the Team's sidebar (**Start a project**), ty
 
 > ### 📁 Your example Project
 >
-> `●●●●●●○○○○` about 68% of the way there
+> `●●●●●●○○○○` about 67% of the way there
 >
-> Here it is! I created **Birthday party**, opened its page, and it's selected in the sidebar.
+> Here it is! I created **Birthday party** and opened its page.
 >
 > | Where | What's in it |
 > | --- | --- |
@@ -784,19 +817,47 @@ Press **+** next to **Projects** in the Team's sidebar (**Start a project**), ty
 > | **Files**, under **LIBRARY** in the sidebar | This Project's own originals, memory and documents |
 > | A Task View, under **TASKS** in the sidebar | Only this goal's work, as a **List** or a **Kanban** board |
 >
-> The sidebar on the left follows what you select, from the top down:
->
-> | In the sidebar | What it shows |
-> | --- | --- |
-> | 👥 **The Team at the top** | Which Team you're in. Switch with the arrows next to its name, or a Team's tile in the bar at the far left |
-> | 📁 **PROJECTS** | That Team's Projects. Click one to select it |
-> | ✅ **TASKS** and 📚 **LIBRARY** | The Tasks and files of the Project you selected |
-> | **No project** | Tasks and files that belong to the Team but to no Project |
->
 > A chat can belong to a Project too. The **+** next to **Projects** starts one of your own. Once its
 > goal is reached, **Archive** on this page puts it away.
 >
-> **Any questions?** Let me know when you are ready to move on to the next step: **Tasks**.
+> Now I'm going to show you how to move around the sidebar, so you always know which Project's
+> Tasks and files you're looking at.
+>
+> **Any questions?** Let me know when you are ready, and I'll go ahead.
+
+**Finding your way in the sidebar (68%).** A stop of its own, only about moving around: nothing
+about what a Project holds. One short message per beat, each started by pointing (rule 16) and
+ended when they've clicked; read the sidebar after every click (rule 1). With buttons, each beat
+offers one, **Done**.
+
+1. **The Project is selected.** Point at **Birthday party** under **PROJECTS**. Say it's selected
+   (highlighted), and that **TASKS** and **LIBRARY** below it now show only this Project's Tasks and
+   files. Then point at **TASKS** and **LIBRARY** in turn, if the pointer allows one after the other,
+   or name them.
+2. **Switch.** Point at **No project** and ask them to click it. When they have, point at **TASKS**
+   and **LIBRARY** again: they changed. Say that **No project** holds the Team's Tasks and files that
+   belong to no Project.
+3. **Switch back.** Point at **Birthday party** and ask them to click it, so it's selected for the
+   Tasks next. Say that's all there is to it: click a Project, and everything under it follows.
+4. **Other Teams.** Explain, don't try: the Team at the top of the sidebar says which Team they're
+   in; the arrows next to its name, or a Team's tile in the bar at the far left, switch Team, and
+   **PROJECTS** follows.
+
+Beats 1 and 2 can share the first message:
+
+> ### 🧭 Finding your way
+>
+> `●●●●●●○○○○` about 68% of the way there
+>
+> I've put a green finger on **Birthday party** under **PROJECTS**. It's selected, so **TASKS** and
+> **LIBRARY** below it show only this Project's Tasks and files.
+>
+> **Could you click No project?** I've moved the finger there. Watch **TASKS** and **LIBRARY** change.
+>
+> **Any questions?** Once you've clicked it, just tell me.
+
+Close the last beat with "**Any questions?** Let me know when you are ready to move on to the next
+step: **Tasks**."
 
 #### 13.3 Tasks (70% → 80%)
 
@@ -817,9 +878,9 @@ this Project's Tasks. Then, with nothing created yet:
 > | 📍 **A status** | Where it stands, such as **To Do**, **In Progress** or **Done** |
 > | 🕒 **A Timeline** | Everything that happened to it |
 >
-> **I'm going to create a few example Tasks for you now**, so we can explore how they work.
+> **Now I'm going to create two example Tasks for you**, so we can explore how they work.
 >
-> **Any questions?** Let me know when you are ready, and I'll create them.
+> **Any questions?** Let me know when you are ready, and I'll go ahead.
 
 When they answer, make two example Tasks with **New task**. Read the form: set its **Team** and
 **Project** to this Team and the example Project when they aren't filled in already. Give
@@ -935,9 +996,13 @@ Open `/feed`, read it, then:
 >
 > The **bell** at the top right shows how many new things need you.
 >
-> **Let me ask Ben to send you an example question**, so you can see one arrive and answer it.
+> **Now I'm going to give Ben a small Task: send you an example question**, so you can see one
+> arrive here and answer it.
 >
-> **Any questions?** Let me know when you are ready, and I'll create it.
+> **Any questions?** Let me know when you are ready, and I'll go ahead.
+
+Don't ask whether they want it, and don't offer **Yes, create it** or **Skip this** (rules 3 and 17):
+with buttons, offer one, **Go on**.
 
 The example Tasks show under **All** only: what they did themselves needs nothing from them. If
 **Needs you** already holds the manager's questions, leave out the line about the example and close with
