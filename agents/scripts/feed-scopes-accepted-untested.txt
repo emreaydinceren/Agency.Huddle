@@ -1,0 +1,3 @@
+# "Accepted untested texts" for the Feed scopes delivery, for Check-Diff.ps1 -AcceptedUntestedPath (path|text|reason).
+# Each line was read against the flagged code by the delivery manager. Do not add another feature's entries here.
+src/Huddle.App/Feed/FeedStore.cs|id IN (SELECT event_id FROM feed_event_scopes WHERE scope IN ({string.Join(|SQL fragment, not user text; pinned by Page_Scopes_ReturnsOnlyThoseScopes

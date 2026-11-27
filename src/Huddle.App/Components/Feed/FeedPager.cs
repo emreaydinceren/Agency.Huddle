@@ -16,6 +16,7 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
     private readonly HashSet<long> hidden = [];
     private readonly HashSet<long> kept = [];
     private readonly Dictionary<long, (bool Resolved, bool Dismissed)> known = [];
+    private IReadOnlySet<string>? scopeSet;
     private int loadedCount;
     private long lowestLoadedId;
     private long highestLoadedId;
@@ -28,6 +29,13 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
 
     /// <summary>Only this Team's items, or <see langword="null"/> for every Team.</summary>
     public string? Team { get; set; }
+
+    /// <summary>Only items stored under one of these scope keys (ordinal), or <see langword="null"/> for every scope. When set, the payload Team check is skipped.</summary>
+    public IReadOnlySet<string>? Scopes
+    {
+        get => this.scopeSet;
+        set => this.scopeSet = value is null ? null : new HashSet<string>(value, StringComparer.Ordinal);
+    }
 
     /// <summary>The items loaded so far, newest first.</summary>
     public IReadOnlyList<FeedItem> Items { get; private set; } = [];
@@ -166,7 +174,14 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
             return false;
         }
 
-        if (this.Team is { } team && !string.Equals(FeedSummary.TeamOf(item.Payload), team, StringComparison.OrdinalIgnoreCase))
+        if (this.Scopes is { } scopes)
+        {
+            if (!scopes.Contains(item.Scope))
+            {
+                return false;
+            }
+        }
+        else if (this.Team is { } team && !string.Equals(FeedSummary.TeamOf(item.Payload), team, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -217,7 +232,7 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
     }
 
     private FeedQuery QueryFor(long? beforeId, int limit) =>
-        new(beforeId, limit, this.Agent, this.Team, this.Category, hideDismissed && this.Category == FeedCategory.NeedsYou);
+        new(beforeId, limit, this.Agent, this.Team, this.Category, hideDismissed && this.Category == FeedCategory.NeedsYou, this.Scopes?.ToList());
 
     private bool IsHidden(FeedItem item) => hideDismissed && (item.DismissedAt is not null || this.hidden.Contains(item.Id));
 

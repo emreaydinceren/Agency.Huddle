@@ -90,6 +90,7 @@ Singleton Agency.Huddle.App.Elicitation.ElicitationService -> Agency.Huddle.App.
 Singleton Agency.Huddle.App.Elicitation.ElicitationStore -> Agency.Huddle.App.Elicitation.ElicitationStore
 Singleton Agency.Huddle.App.Feed.FeedEvents -> Agency.Huddle.App.Feed.FeedEvents
 Singleton Agency.Huddle.App.Feed.FeedQueue -> Agency.Huddle.App.Feed.FeedQueue
+Singleton Agency.Huddle.App.Feed.FeedScopes -> Agency.Huddle.App.Feed.FeedScopes
 Singleton Agency.Huddle.App.Feed.FeedStore -> Agency.Huddle.App.Feed.FeedStore
 Singleton Agency.Huddle.App.Feed.IFeedPublisher -> factory Agency.Huddle.App.Feed.IFeedPublisher
 Singleton Agency.Huddle.App.FileChanges.FileChangeTracker -> Agency.Huddle.App.FileChanges.FileChangeTracker

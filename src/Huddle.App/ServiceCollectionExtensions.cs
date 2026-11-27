@@ -279,6 +279,7 @@ public static class ServiceCollectionExtensions
     private static IServiceCollection AddFeedServices(this IServiceCollection services)
     {
         services.AddSingleton<Feed.FeedStore>();
+        services.AddSingleton<Feed.FeedScopes>();
         services.AddSingleton<Feed.FeedEvents>();
         services.AddSingleton<Feed.FeedQueue>();
         services.AddSingleton<Feed.IFeedPublisher>(static sp => sp.GetRequiredService<Feed.FeedQueue>());
