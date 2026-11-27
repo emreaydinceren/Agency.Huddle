@@ -1298,7 +1298,7 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-04](feed.md#feed-04--a-task-assigned-to-the-human-appears-and-resolves-when-it-is-reassigned) |  | Active |  | not yet run by a person |
 | [FEED-05](feed.md#feed-05--a-gated-task-moved-to-needs-you-appears-with-its-proof-count-and-resolves-when-accepted) | 💰 | Active |  | not yet run by a person |
 | [FEED-06](feed.md#feed-06--a-mention-appears-and-resolves-when-the-human-posts-in-the-room) | 💰 | Active |  | not yet run by a person |
-| [FEED-07](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-two-segments-and-the-team-select) |  | Active |  | not yet run by a person |
+| [FEED-07](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-three-segments-and-the-team-select) |  | Active |  | not yet run by a person |
 | [FEED-08](feed.md#feed-08--a-card-expands-to-a-task-preview-with-buttons-that-change-nothing) |  | Active |  | not yet run by a person |
 | [FEED-09](feed.md#feed-09--clicking-an-avatar-opens-the-profile-and-the-agent-filter-lives-in-the-address) |  | Active |  | not yet run by a person |
 | [FEED-10](feed.md#feed-10--new-items-wait-behind-a-pill-when-the-list-is-scrolled) |  | Active |  | not yet run by a person |
@@ -1310,6 +1310,14 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-16](feed.md#feed-16--a-helper-that-keeps-failing-reaches-the-feed-and-turning-it-off-clears-it) | 💰 | Pass |  | passed 2026-11-23, again after 2026-11-07 (see the Run log) |
 | [FEED-17](feed.md#feed-17--a-helper-at-its-cap-reaches-the-feed-once-and-continue-clears-it) | 💰 | Pass |  | passed 2026-11-23 and 2026-11-07, by agents; the cap is set to the calls already used plus one |
 | [FEED-18](feed.md#feed-18--dismiss-ends-a-notice) |  | Pass |  | passed 2026-11-23 on the paid lane, by an agent (see the Run log) |
+| [FEED-19](feed.md#feed-19--following-a-task-from-its-edit-page-sets-whether-its-agent-changes-reach-the-feed) |  | Active |  | not yet run by a person |
+| [FEED-20](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-worth-knowing) |  | Active |  | not yet run by a person |
+| [FEED-21](feed.md#feed-21--an-agent-sets-show-changes-in-the-feed-with-create_task-and-update_task) | 💰 | Active |  | not yet run by a person |
+| [FEED-22](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-worth-knowing) | 💰 | Active |  | not yet run by a person |
+| [FEED-23](feed.md#feed-23--a-followed-note-changed-with-sources-shows-its-summary-and-its-sources-as-links) | 💰 | Active |  | not yet run by a person |
+| [FEED-24](feed.md#feed-24--the-team-and-project-feeds-show-their-own-items-and-the-feed-row-in-the-sidebar-counts-needs-you) |  | Active |  | not yet run by a person |
+| [FEED-25](feed.md#feed-25--the-global-feed-and-a-team-feed-keep-separate-seen-marks) |  | Active |  | not yet run by a person |
+| [FEED-26](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team) |  | Active |  | not yet run by a person |
 
 ## remote-access
 

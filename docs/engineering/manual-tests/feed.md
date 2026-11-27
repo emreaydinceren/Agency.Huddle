@@ -1,8 +1,8 @@
 # Feed
 
-Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
+Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **Worth knowing**, that the Team and Project Feeds and the sidebar's Feed row show their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 
-**18 tests** · 14 free, 4 paid 💰 · about 3.3 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
+**26 tests** · 18 free, 8 paid 💰 · about 4.7 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
 
 Read [the manual test script](../manual-tests.md) first, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below.
 
@@ -17,6 +17,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 5. The paid tests need a real Agent made with [`P-NEW-PERSONA`](common.md#p-new-persona): Name `Keeper`, Title `Keeper`, **Model** Sonnet (the owner's rule: never Haiku for a test Agent), **Effort** `low`, in a Team named `Growth` whose `Process.md` has a Definition of Done as in [the Human gate page](human-gate.md#setup). Launch them with `P-LAUNCH-PAID` instead of `P-LAUNCH-UAT`.
 6. Restarting means `P-STOP`, then the same launch command **without** re-running the seeder, so the data stays.
 7. The bell is the button labelled `Notifications` at the right of the Top Bar, just left of the Right sidebar toggle. With a count, its label reads `Notifications, <n> new`. The Feed link is the `Feed` icon at the top of the Activity bar, above Chats.
+8. For the scope cases (FEED-19, FEED-20, FEED-24 and FEED-25) the Team `Growth` must exist, and the UAT seed has no Team. Make it as [`P-NEW-PERSONA`](common.md#p-new-persona) step 1 does, without an Agent: in `T-B` run `New-Item -ItemType Directory "$data\Teams\Growth"`, then reload the page. `Growth` is then in the sidebar's Teams list with no members. (The paid lane's Setup step 5 hires `Keeper` into this same Team, with its `Process.md`.) For FEED-26 also make a second empty Team the same way: `New-Item -ItemType Directory "$data\Teams\Support"`.
+9. For the Project case (FEED-24), make a Project named `Launch` in `Growth`: open `Growth` in the sidebar, and under it press the **+** on the PROJECTS header (tooltip `Start a project`), then name it `Launch`. Every Team and Project name in these tests is a made-up name for this run.
 
 ## Tests
 
@@ -50,7 +52,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Free** · about 8 min
 
-*Proves D-21: the panel shows the whole Feed but opens on Needs you, with six counted Categories and a link to the Feed Tab.*
+*Proves D-21: the panel shows the whole Feed but opens on Needs you, with three Categories and a link to the Feed Tab.*
 
 **Before you start**
 
@@ -65,7 +67,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Pass if — all of these**
 
-- At step 1 two Categories show in this order: `All` with no number, and `Needs you`. `Needs you` is selected, shows `2`, and lists the Form (`Ada is waiting for you to fill in a Form in Ada`) and the Task (`assigned you`).
+- At step 1 three Categories show in this order: `All` with no number, `Needs you`, and `Worth knowing` with no number. `Needs you` is selected, shows `2`, and lists the Form (`Ada is waiting for you to fill in a Form in Ada`) and the Task (`assigned you`).
 - At step 2 `All` includes the Task creation and the Room items too, and `Needs you` narrows back to the two Notifications.
 - At step 3 the panel opens on `Needs you` again: the choice is not remembered.
 - At step 4 the last line reads `See all activity` and it opens a Feed Tab at an address that ends `/feed?category=needs-you`.
@@ -168,7 +170,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 3 the card shows no Message text, only the Room's name.
 - At step 5 the card is dimmed with a `Done` pill and has left the `Needs you` count; the bell count is lower by one.
 
-### FEED-07 — The Feed Tab header shows the Live chip, the note, two segments and the Team select
+### FEED-07 — The Feed Tab header shows the Live chip, the note, three segments and the Team select
 
 **Free** · about 10 min
 
@@ -190,7 +192,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 - At step 1 a Tab titled `Feed` opens and the tooltip reads `Feed`.
 - At step 2 the title reads `Feed`, a green chip with a dot reads `Live`, the subtitle reads `What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.`, and under it an eye icon and the line `You can decide here. The Feed never shows message text.`
-- At step 3 two segments read `All` (no number) and `Needs you` followed by a number, and at the right a select that shows `All teams`.
+- At step 3 three segments read `All` (no number), `Needs you` followed by a number, and `Worth knowing` (no number), and at the right a select that shows `All teams`.
 - At step 4 the address becomes `/feed?category=needs-you`, then `/feed`, and the list changes each time with the highlighted segment following. The old `/feed?category=rooms` address shows everything, with `All` highlighted.
 - At step 5 the select lists `All teams` first, then every Team, the address gains `?team=<Team>`, and the `Needs you` count covers only that Team.
 
@@ -464,3 +466,203 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 3 the card leaves `Needs you` and the count falls by one.
 - At step 4 the card is dimmed with a `Done` pill.
 - At step 5 the Form is still listed: dismissing an ask hides it from the bell only.
+
+### FEED-19 — Following a Task from its edit page sets whether its Agent changes reach the Feed
+
+**Free** · about 8 min
+
+*Proves the Show changes in the Feed checkbox: it appears on a Task's edit page once the Task is saved, and it is the switch that follows the Task. The Task's change log names each change as `Show in Feed turned on` or `Show in Feed turned off`.*
+
+**Before you start**
+
+- Setup is done, including the Team `Growth` (Setup step 8). No Task is needed yet: step 2 creates the Task `T19` (its id is shown on its card; the steps call it `T19`).
+
+**Steps**
+
+1. On the Tasks page press **+ New task**. Look for **Show changes in the Feed** on the new, unsaved Task. Close it without saving.
+2. Create the Task `T19` in `Growth`, assigned to Ada, and save it. Open its edit page. Look for **Show changes in the Feed**.
+3. Tick **Show changes in the Feed**, press Save, then open the edit page again. Read the Task's change log.
+4. Untick **Show changes in the Feed**, press Save, then open the edit page again.
+
+**Pass if — all of these**
+
+- At step 1 the new, unsaved Task does not show the checkbox.
+- At step 2 the saved Task's edit page shows **Show changes in the Feed**, unticked, with the line `Every change an Agent makes to this Task appears under Worth knowing.` under it.
+- At step 3 the box is still ticked after the page is opened again, and the change log has a line `Show in Feed turned on`.
+- At step 4 the box is unticked after the page is opened again.
+
+### FEED-20 — Edits the Human makes to a followed Task post nothing to Worth knowing
+
+**Free** · about 8 min
+
+*Proves that only Agents' changes reach Worth knowing: a title edit and a status change the Human makes to a followed Task post nothing new there.*
+
+**Before you start**
+
+- FEED-19 has passed. It ends with `T19` unfollowed, so open `T19`'s edit page, tick **Show changes in the Feed** and press Save. Then `T19` is followed.
+
+**Steps**
+
+1. Open the Feed Tab and choose **Worth knowing**. Note the cards in it, and the `Needs you` count.
+2. Open `T19`'s edit page, change its title to `Email the pricing sheet, again` and press Save. Wait 10 seconds.
+3. Open `T19`'s edit page, change its status to another value, and press Save. Wait 10 seconds.
+4. Look at **Worth knowing** again, and at the `Needs you` count.
+
+**Pass if — all of these**
+
+- At step 4 the cards in **Worth knowing** are the same as at step 1: none names `T19` and none is new.
+- The `Needs you` count is unchanged by steps 2 and 3.
+
+### FEED-21 — An Agent sets Show changes in the Feed with create_task and update_task
+
+**Paid 💰** · about 15 min · three short Turns, Keeper on Sonnet at least (never Haiku)
+
+*Proves the feed argument of create_task and update_task: it sets the same flag as the **Show changes in the Feed** checkbox, so an Agent can follow a Task too, and that a call which changes only that flag posts nothing to Worth knowing.*
+
+**Before you start**
+
+- Setup is done for the paid lane: `Keeper` on Sonnet, Effort `low`, in the Team `Growth`, and the Growth `Keeper` chat is open. Pick a title no open Growth Task has, because the Keeper refuses a duplicate. The steps use `Review the launch list`.
+
+**Steps**
+
+1. In the Growth `Keeper` chat send `Create a Task in Growth assigned to yourself: Review the launch list. Show it in my Feed.` Wait 40 seconds.
+2. Open the new Task's edit page. Read **Show changes in the Feed**.
+3. In the Growth `Keeper` chat send `Stop showing the Task you just created in my Feed.` Wait 40 seconds.
+4. Open the same Task's edit page again. Read **Show changes in the Feed**. The Task is now unfollowed.
+5. Open the Feed Tab, choose **Worth knowing**, and note the cards in it. In the Growth `Keeper` chat send `Show the Task Review the launch list in my Feed again. Change nothing else on it.` Wait 40 seconds.
+6. Open the same Task's edit page. Read **Show changes in the Feed**. Then look at **Worth knowing** again.
+
+**Pass if — all of these**
+
+- At step 2 the box is ticked, and Keeper's reply names the Task it created.
+- At step 4 the box is unticked, and Keeper's reply names the same Task.
+- At step 6 the box is ticked again, and **Worth knowing** has no new card: Keeper's call changed only the flag, and a change to the flag alone posts nothing.
+
+### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under Worth knowing
+
+**Paid 💰** · about 15 min · two short Turns, Keeper on Sonnet at least (never Haiku)
+
+*Proves that each Agent change to a followed Task posts its own item under Worth knowing, and that a comment shows only its first line, cut at 200 characters.*
+
+**Before you start**
+
+- The Task from FEED-21 (or a new one) is in the Team `Growth` and assigned to `Keeper`, and it is followed. FEED-21 leaves it followed after its step 6; if you start from another state, open its edit page, tick **Show changes in the Feed** and Save. Its id is the one you see on its card; the steps call it `T22`. Keeper is on Sonnet, Effort `low`.
+
+**Steps**
+
+1. Open the Feed Tab and choose **Worth knowing**. Note the cards in it.
+2. In the Growth `Keeper` chat send `Change the status of T22 to In Progress. Then add a comment on T22 whose first line is one sentence of more than 250 characters about the pricing sheet, and a second line.` Wait 40 seconds.
+3. Look at **Worth knowing**. Read the new cards.
+4. Open the Feed Tab's **All** and find the same two items.
+
+**Pass if — all of these**
+
+- At step 3 there is one new card for the status change and one for the comment. Each names `T22` as a chip, and the actor is Keeper.
+- The comment card shows the first line only, cut at 200 characters and followed by `…`. The second line is not shown.
+- At step 4 both items are also under **All**, and neither is in **Needs you** unless Keeper asked you something.
+
+### FEED-23 — A followed note changed with sources shows its summary and its sources as links
+
+**Paid 💰** · about 15 min · one short Turn, Keeper on Sonnet at least (never Haiku)
+
+*Proves the followed-note card: the note's name, then ": " and the summary, and the sources on the meta line, where a web link and a Library link open in the places they should.*
+
+**Before you start**
+
+- In the Team `Growth`'s folder, `$data\Teams\Growth\`, make a document `pricing-plan.md` whose first three lines are literally `---`, `feed: true` and `---`, followed by a line of text, and save it. Make a second document `pricing-sheet.md` in the same folder, with any text. Keeper (Sonnet, Effort `low`) is in `Growth`. `$data\Teams` is a Library root, so both paths are inside it.
+
+**Steps**
+
+1. In the Growth `Keeper` chat send `Add a line to $data\Teams\Growth\pricing-plan.md, then call log_change on that file with kind "edited", the summary "Added the Globex line", and two sources: first label "Globex pricing" with url https://example.com/globex-pricing, second label "Pricing sheet" with url $data\Teams\Growth\pricing-sheet.md.` Replace both `$data` by its real value, `C:\seeds\huddle\uat\data` in the default lane, so Keeper gets an absolute path. Wait 40 seconds.
+2. Open the Feed Tab and choose **Worth knowing**. Read the card: its summary line and its meta line.
+3. Press the web source. Look at the browser tabs, then close the new tab. (The page may not load if you are offline; the test is only whether it opens in a new tab.)
+4. Go back to the Feed Tab. Press the Library source.
+
+**Pass if — all of these**
+
+- At step 2 the summary reads the note's name, then `: `, then `Added the Globex line`. The meta line shows two sources as links.
+- At step 3 the web link opens in a new browser tab and the Feed Tab stays where it was.
+- At step 4 the Library link opens a Huddle Tab showing `pricing-sheet.md`, and no new browser tab opens.
+
+### FEED-24 — The Team and Project Feeds show their own items, and the Feed row in the sidebar counts Needs you
+
+**Free** · about 12 min
+
+*Proves the scope of /teams/{Team}/feed and /teams/{Team}/projects/{Project}/feed, and the sidebar's Feed row with its count, which is hidden at 0 and absent under No project.*
+
+**Before you start**
+
+- Setup is done, including the Team `Growth` and the Project `Launch` in it (Setup steps 8 and 9). Two Tasks exist and neither is assigned to the Human: `T24a` in `Growth` with no Project, and `T24b` in `Launch` (create each on the Tasks page with no assignee).
+
+**Steps**
+
+1. Change `T24b`'s `assignee:` line to `<Human>` in its file and save, wait 5 seconds, then do the same for `T24a`. (Setup step 4 says how to find the file.)
+2. Open `/teams/Growth/feed` and choose `Needs you`. Read the list, and look for the Team select. Choose `All` and read the list again.
+3. Open `/teams/Growth/projects/Launch/feed` and choose `Needs you`. Read the list.
+4. In the sidebar, with the `Growth` row selected, read the Team's Feed row.
+5. Press `Launch` under PROJECTS. Read the Feed row.
+6. Press `No project`. Look for a Feed row.
+7. Press the `Growth` row again so the Team scope is selected. Change `T24a`'s `assignee:` to `Ada` and save. Read the Feed row.
+8. Press `Launch`. Change `T24b`'s `assignee:` to `Ada` and save. Read the Feed row. Then press the `Growth` row and read its Feed row.
+
+**Pass if — all of these**
+
+- At step 2 `Needs you` lists two cards, one naming `T24a` and one naming `T24b`, and no Team select is shown on the page. Under `All` the two `assigned you` items, which share an actor and a Team, draw as one card naming `T24a` with a button `and 1 more Task`.
+- At step 3 only the `T24b` card is listed; `T24a` is not.
+- At step 4 the Feed row sits above Rooms and shows `2`: a Team's Feed row counts its Projects too.
+- At step 5 the Feed row shows `1`.
+- At step 6 no Feed row is drawn.
+- At step 7 the Feed row, under the Team scope, shows `1`.
+- At step 8 the Feed row under `Launch` has no count, and the Feed row under the Team scope has no count. Both rows are still in the sidebar.
+
+### FEED-25 — The global Feed and a Team Feed keep separate seen marks
+
+**Free** · about 12 min
+
+*Proves D-26 for each view: a visit to a Team Feed does not clear the global Feed's unseen bar, and a visit to the global Feed does not clear a Team Feed's.*
+
+**Before you start**
+
+- Setup is done, including the Team `Growth` (Setup step 8). Close every Feed Tab. Visit `/feed` and `/teams/Growth/feed`, and keep each open for 5 seconds on `All`, so no older item is unseen. Then close both.
+
+**Steps**
+
+A Feed draws neighbouring items of one source type, actor and Team, at most 10 minutes apart, as one card, and the bar belongs to the newest item of a card. So each check below reads only the newest card, which may be a group.
+
+1. Create a Task `T25a` in `Growth` with no assignee on the Tasks page. Its item is `created T25a` by you.
+2. Open `/teams/Growth/feed` on `All` and keep it open for 5 seconds. Read the newest card. Close it.
+3. Open `/feed` on `All`. Read the newest card, then keep the Tab open for 5 seconds. Close it.
+4. Hand a Task to the Human, so the new item has another source type and cannot join the earlier card: create a Task `T25b` in `Growth` with no assignee, then change its `assignee:` line to `<Human>` in its file and save (Setup step 4). Open `/feed` on `All`, read the newest card, and keep it open for 5 seconds. Close it.
+5. Open `/teams/Growth/feed` on `All`. Read the newest card.
+
+**Pass if — all of these**
+
+- At step 2 the newest card (`created T25a`, or a group led by it) has the thin Accent bar, as in FEED-11.
+- At step 3 that same card still has the bar on the global Feed: the Team visit did not clear it.
+- At step 4 the newest card is the `assigned you` item naming `T25b`, a card of its own, and it has the bar.
+- At step 5 the `assigned you` card naming `T25b` has the bar on the Team Feed, although the global Feed was visited after it arrived and cleared its own bar at step 4: the global visit did not clear the Team's mark.
+
+### FEED-26 — The global Feed Team select lists the documents changed in a Team
+
+**Free** · about 6 min
+
+*Proves that a note changed in a Team's folder appears under that Team when the global Feed's Team select picks it. It needs the card FEED-23 made, and no new Agent turn.*
+
+**Before you start**
+
+- FEED-23 has passed, so the `pricing-plan.md` card from Growth is in the Feed.
+- A second Team exists: the empty Team `Support` from Setup step 8 (reload the page if the sidebar does not list it).
+
+**Steps**
+
+1. Open `/feed`. Find the `pricing-plan.md` card under **All**. Read the Team select; it shows `All teams`.
+2. Open the Team select and choose `Growth`. Read the address and the list.
+3. Choose `All teams` again.
+4. Open the Team select and choose `Support`. Read the address and the list.
+
+**Pass if — all of these**
+
+- At step 1 the card is listed.
+- At step 2 the address gains `?team=Growth`, the `pricing-plan.md` card is still listed, and the `Needs you` count covers only Growth.
+- At step 3 the card is listed again under `All teams`.
+- At step 4 the address gains `?team=Support` and the list does not show the card.

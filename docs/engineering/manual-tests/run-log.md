@@ -6544,9 +6544,9 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-06--a-mention-appea
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### FEED-07 — The Feed Tab header shows the Live chip, the note, two segments and the Team select
+### FEED-07 — The Feed Tab header shows the Live chip, the note, three segments and the Team select
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-two-segments-and-the-team-select)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-three-segments-and-the-team-select)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6638,6 +6638,62 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-18--dismiss-ends-a-
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build: a real Form from Keeper (Sonnet, low) instead of `[elicit:one]`. After the restart `Once job F18 did not run: it was more than 24 hours late`; its expansion holds `Dismiss`, the Form's only `Open Room`. Dismiss: `Needs you` 3 to 2, the row has both `dismissed_at` and `resolved_at`, `Done` under `All`. The Form's cross in the panel: gone from the panel, still in `Needs you`, `resolved_at` empty. |
+
+### FEED-19 — Following a Task from its edit page sets whether its Agent changes reach the Feed
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-19--following-a-task-from-its-edit-page-sets-whether-its-agent-changes-reach-the-feed)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-20 — Edits the Human makes to a followed Task post nothing to Worth knowing
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-worth-knowing)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-21 — An Agent sets Show changes in the Feed with create_task and update_task
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-21--an-agent-sets-show-changes-in-the-feed-with-create_task-and-update_task)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under Worth knowing
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-worth-knowing)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-23 — A followed note changed with sources shows its summary and its sources as links
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-23--a-followed-note-changed-with-sources-shows-its-summary-and-its-sources-as-links)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-24 — The Team and Project Feeds show their own items, and the Feed row in the sidebar counts Needs you
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-24--the-team-and-project-feeds-show-their-own-items-and-the-feed-row-in-the-sidebar-counts-needs-you)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-25 — The global Feed and a Team Feed keep separate seen marks
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-25--the-global-feed-and-a-team-feed-keep-separate-seen-marks)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-26 — The global Feed Team select lists the documents changed in a Team
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
 
 ## Remote access: the connect page, pairing, Tailscale Serve and Funnel, the LAN bind, revocation and the Open action
 
