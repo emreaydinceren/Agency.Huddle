@@ -907,11 +907,19 @@ the Human follows posts every Agent change to a third Category, **Worth knowing*
 
 `<Room>` is the Room's Name; `<id> <title>` is a Task as the Tasks pages write it.
 
-| Source type | Summary (chips in braces) | Status line (Notifications only) |
-| --- | --- | --- |
-| `task-created` | `created {Task}` · `in <Team>` | — |
-| `task-changed` | `{Task}` · `in <Team>`, then a second line in Quiet ink: `<Name> <sentence>` (see below); an item stored before the sentence existed reads `<Name> {Task}: <timeline line>` | — |
-| `task-commented` | `{Task}` · `in <Team>`, then a second line in Quiet ink: `<Name> commented: <first line>` | — |
+Every item about one thing has the same shape. The **title** is that thing alone, as a chip: the Task, Room,
+document, Helper, device or Agent. Under it, a **detail line** in Quiet ink says who did what, naming the actor once:
+`<Name>` is the Agent's or Helper's Name, and `You` when the Human did it. A reason or a next step that used to follow
+the summary ends the detail line after a colon or a full stop. The meta line keeps the context word and the Team. On a
+row, the title, the detail line and `in <Team>` are joined with ` · `. Only an item that is a message and nothing else
+(`spend-cap-reached`, `second-brain-over-cap`, `team-archived`, `team-rename-stuck`, `builtin-agent-update`) keeps a
+single line. `FeedSummary.Of` builds both lines; the payloads are unchanged, so items stored earlier read the new way.
+
+| Source type | Title | Detail line | Status line (Notifications only) |
+| --- | --- | --- | --- |
+| `task-created` | `{Task}` | `<Name> created it` | — |
+| `task-changed` | `{Task}` | `<Name> <sentence>` (see below); an item stored before the sentence existed reads `<Name> changed it: <timeline line>` | — |
+| `task-commented` | `{Task}` | `<Name> commented: <first line>` | — |
 
 The `task-changed` sentence is built when the item is posted, from the save's field changes, by `TaskChangeSentence`
 (the Task history keeps its terse line). It is the first change in a fixed order (status, title, assignee, priority,
@@ -923,44 +931,44 @@ to Review`, `Grace edited the description`, `Grace renamed it from <old title>`,
 on`, `Grace set the action: <text>`. The payload carries the sentence without the Name (`Sentence`) beside the timeline
 line (`Summary`), so the Name is drawn once.
 
-The `task-commented` card has the same layout as the `task-changed` card: the Task as the title, then a second line
-in Quiet ink with the Name and the comment's first line. The payload is unchanged (`FirstLine`), so items stored
-earlier read the same way, and the Name is drawn once.
+The document cards (`note-changed` and `document-changed`) take their verb from the payload's `Kind` (`created`,
+`edited`, `reviewed`, `objected`; any other reads `edited`): `<Name> <verb>: <summary>`, for example `Marcus edited:
+Documented the burst size`. With no summary the line is `<Name> <verb> it` (`Marcus objected to it`), with no colon.
 
-The `note-changed` card has the same layout: the document as the title, then a second line in Quiet ink,
-`<Name> <verb>: <summary>`, then the sources. The verb comes from the payload's `Kind` (`created`, `edited`, `reviewed`,
-`objected`; any other reads `edited`), for example `Marcus edited: Documented the burst size`. With no summary the line
-is `<Name> <verb> it` (`Marcus objected to it`), with no colon. The payload is unchanged, so earlier items read the
-same way, and the Name is drawn once. The `document-changed` card of a note that is not followed keeps its own
-shape, `<Name> edited {Document}`.
+| Source type | Title | Detail line | Status line (Notifications only) |
+| --- | --- | --- | --- |
+| `task-gate-on` | `{Task}` | `<Name> turned on Requires your acceptance`; with an Action, `<Name> set the Action "<action>"`; by a Helper, followed by `: <reason>` | by a Helper: `Asked <hh:mm> · you can turn it off on the Task`, or with an Action (which locks the gate on, #452) `Asked <hh:mm> · accept or decline it on the Task`; otherwise — |
+| `task-needs-you` | `{Task}` | `<Name> stopped to wait for your approval`; by the Human `You moved it to Needs you`; by Huddle at startup `It is waiting for your approval`; by an edit outside Huddle `It was moved to Needs you outside Huddle` | `Asked <hh:mm> · proof <m>/<n> · waiting for you` |
+| `task-assigned-to-you` | `{Task}` | `<Name> assigned it to you` | `Asked <hh:mm> · waiting for you` |
+| `request-awaits-you` | `{Task}` | `<Name> finished the Request from <FromTeam>: only you can confirm it` | `Asked <hh:mm> · waiting for you` |
+| `gate-decision-due` | `{Task}` | `<Name> was stopped by a gate moving it to <status>: <message>` | `Asked <hh:mm> · only you can move it anyway` |
+| `room-mention` | `{Room}` | `<Name> mentioned you` | `Asked <hh:mm> · waiting for you` |
+| `room-question` | `{Room}` | `<Name> asked you a Question` | `Asked <hh:mm> · waiting for you` |
+| `room-form` | `{Room}` | `<Name> is waiting for you to fill in a Form` | `Asked <hh:mm> · waiting for you` |
+| `room-budget` | `{Room}` | `It reached its Budget` (actor: Huddle) | `Paused <hh:mm> · waiting for you to continue or wrap up` |
+| `room-created` | `{Room}` | `<Name> created it`, plus ` with <n> Agents` for a group Room (a one-to-one's name already says who is in it) | — |
+| `room-joined` | `{Room}` | `<member> joined` | — |
+| `room-archived` | `{Room}` | `<Name> archived it` | — |
+| `document-changed` | `{Document}` | `<Name> <verb>: <summary>` (see above) | — |
+| `note-changed` | `{Document}` | `<Name> <verb>: <summary>` (see above); the meta line then lists the sources as links (at most five), and the expanded card lists them again | — |
+| `helper-paused` | `{Helper}` | `Paused: its daily cap of <n> calls is reached. Agents' Tasks are not judged until you continue or the day ends` (actor: Huddle) | `Paused <hh:mm> · Continue is on the Helper's card` |
+| `helper-failing` | `{Helper}` | `Failed <n> times in a row: <last error>` (actor: Huddle) | `Since <hh:mm> · Tasks are not being judged` |
+| `memory-tidied` | `{Memory Tidy}` | `Tidied 4 topic files and dropped 2 in 3 Memory folders` (actor: Huddle; the counts are `MemoryTidyCounts.Sentence`); when the pass stopped early, then `. It stopped before it had looked at every folder.`; on the first pass that changed anything, then `. It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers.` A click opens the pass's `changes.md` in the Library ([Memory Tidy](Huddle.MemoryTidy-Specifications.md) §6.13, [ADR-0095](adr/0095-a-helper-tidies-memory-weekly-and-huddle-keeps-a-copy.md)) | — |
+| Pairing and device items | `{Device}` | `Wants to use Huddle`, `Asks for admin access`, `Was paired`, `Was revoked`, `Was removed` or `Got a new token` | as in [Remote access](Huddle.RemoteAccess-Specifications.md) |
+| Agent connectors and browser | The Agent's Name | `You turned on account connectors` / `off`; `You turned its browser on` / `off` | — |
+| Unreadable item | `Something happened` (one line) | — | — |
 
-| Source type | Summary (chips in braces) | Status line (Notifications only) |
-| --- | --- | --- |
-| `task-gate-on` | `turned on Requires your acceptance for {Task}`; with an Action, `set the Action "<action>" on {Task}`; by a Helper, followed by `· <reason>` | by a Helper: `Asked <hh:mm> · you can turn it off on the Task`, or with an Action (which locks the gate on, #452) `Asked <hh:mm> · accept or decline it on the Task`; otherwise — |
-| `task-needs-you` | `stopped to wait for your approval on {Task}` · `in <Team>` | `Asked <hh:mm> · proof <m>/<n> · waiting for you` |
-| `task-assigned-to-you` | `assigned you {Task}` | `Asked <hh:mm> · waiting for you` |
-| `request-awaits-you` | `finished the Request {Task} from <FromTeam>` · `only you can confirm it` | `Asked <hh:mm> · waiting for you` |
-| `gate-decision-due` | `was stopped by a gate moving {Task} to <status>` · `<message>` | `Asked <hh:mm> · only you can move it anyway` |
-| `room-mention` | `mentioned you in {Room}` | `Asked <hh:mm> · waiting for you` |
-| `room-question` | `asked you a Question in {Room}` | `Asked <hh:mm> · waiting for you` |
-| `room-form` | `is waiting for you to fill in a Form in {Room}` | `Asked <hh:mm> · waiting for you` |
-| `room-budget` | `{Room} reached its Budget` (actor: Huddle) | `Paused <hh:mm> · waiting for you to continue or wrap up` |
-| `room-created` | `created {Room}` · `<n> Agents` (a group Room only; a one-to-one's name already says who is in it) | — |
-| `room-joined` | `<member> joined {Room}` | — |
-| `room-archived` | `archived {Room}` | — |
-| `document-changed` | `created`, `edited`, `reviewed` or `objected to` `{Document}` · `<summary>` when there is one | — |
-| `note-changed` | `{Document}`, then a second line in Quiet ink: `<Name> <verb>: <summary>` (see below); the meta line then lists the sources as links (at most five), and the expanded card lists them again | — |
-| `helper-paused` | `paused {Helper}: its daily cap of <n> calls is reached` · `Agents' Tasks are not judged until you continue or the day ends` (actor: Huddle) | `Paused <hh:mm> · Continue is on the Helper's card` |
-| `helper-failing` | `{Helper} failed <n> times in a row` · `<last error>` (actor: Huddle) | `Since <hh:mm> · Tasks are not being judged` |
-| `memory-tidied` | `{Memory Tidy} tidied 4 topic files and dropped 2 in 3 Memory folders` (actor: Huddle; the counts are `MemoryTidyCounts.Sentence`) | `open the list to see what changed`; when the pass stopped early, `It stopped before it had looked at every folder.`; on the first pass that changed anything, `It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers.` A click opens the pass's `changes.md` in the Library ([Memory Tidy](Huddle.MemoryTidy-Specifications.md) §6.13, [ADR-0095](adr/0095-a-helper-tidies-memory-weekly-and-huddle-keeps-a-copy.md)) |
-| Unreadable item | `Something happened` | — |
+The other items follow the same rule: `task-proceeded`, `task-wakes-paused` and `room-mention-held` put the Task or the
+Room as the title and the sentence, with its next step, under it; `sprint-proceeded` puts `Sprint <name>`;
+`team-memory-not-filed` and `agents-md-change-skipped` put the Helper; `job-follow-up-set` puts the Room and
+`job-gave-up` the Job's title.
 
 A resolved Notification's status line keeps its first fact and ends `· done <hh:mm>` (from
 `resolved_at`), after a Success ✓ instead of the dot. The wireframe's richer endings ("you chose
 Continue 12:52", "you approved 17:30", token amounts, "Nadia and Vera paused") need data slice 1
 does not store; slice 1b adds them (§12).
 
-A summary starting in lower case follows the actor's Name. Other copy:
+Other copy:
 
 | Where | Text |
 | --- | --- |
