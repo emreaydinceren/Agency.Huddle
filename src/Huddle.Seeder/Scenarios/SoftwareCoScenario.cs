@@ -204,7 +204,7 @@ internal sealed class SoftwareCoScenario : IScenario
         BinaryFiles = [.. SoftwareCoLibrary.BinaryFiles, .. SoftwareCoHomeNotes.BinaryFiles],
         Uploads = [.. SoftwareCoLibrary.Uploads, .. SoftwareCoStorefront.Uploads],
         TaskUploads = SoftwareCoLibrary.TaskUploads,
-        DocHistory = SoftwareCoLibrary.DocHistory,
+        DocHistory = [.. SoftwareCoLibrary.DocHistory, .. SoftwareCoHome.DocHistory],
         Sprints = SoftwareCoTasks.Sprints,
         Feed = [.. SoftwareCoFeed.All, .. SoftwareCoHome.Feed, .. SoftwareCoStorefront.Feed],
         Radar = SoftwareCoFeed.Radar,

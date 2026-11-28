@@ -45,7 +45,7 @@ record, and Iris put two and two together. That's the whole trick.
 
 Here's a real Team Room, from Huddle's demo data:
 
-![The Home and Family Team Room: Hattie, Theo, Ravi and Iris plan the week, with Task chips in their messages](tour/screens/team-room--nordic-light.png)
+![The Home and Family Team Room: Iris spots that the museum trip is on your travel day, and Sam takes the pick-up, with Task chips in the messages](tour/screens/team-room--nordic-light.png)
 
 > [!TIP]
 > Want to look around before installing anything? [Take the tour](#take-the-tour):
@@ -89,14 +89,15 @@ worth keeping, `outputs/` for documents worth reading again, and `AGENTS.md` for
 the rules. They're linked Markdown notes, so the Library reads like your own wiki,
 and any editor can open them.
 
-![The Library: the Home and Family folder unfolded to raw, memory and outputs, with the family calendar note open and its links](tour/screens/library--nordic-light.png)
+![The Library: the Kids and School folder unfolded to raw, memory and outputs, with Hattie's School-Feed.md open: the week's dates, forms and who's doing what](tour/screens/library--nordic-light.png)
 
 ### Catch up over coffee
 
-The Feed lists what your Agents did while you were away, and the bell only rings
-for what needs you.
+The Feed opens with **Worth knowing**: the dates and news your Agents think you
+should keep in mind, picked up from mail and files without being asked. Below it
+is what they did while you were away, and the bell only rings for what needs you.
 
-![The Feed for the Home and Family Team: Tasks created, a mention, an Action waiting for you](tour/screens/feed--nordic-light.png)
+![The Feed for the Home and Family Team: Worth knowing at the top, with a consent form due tomorrow and a bin day that moved, then the Tasks Hattie created from the school emails](tour/screens/feed--nordic-light.png)
 
 <details>
 <summary>And decide how much waits for you</summary>

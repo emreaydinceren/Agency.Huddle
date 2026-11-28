@@ -82,7 +82,7 @@ it by hand and Huddle picks the change up.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/task--cobalt-dark.png">
-  <img alt="One Task open beside the Task list: status, owner, due date and description" src="screens/task--nordic-light.png">
+  <img alt="The Task list with HOME-0001 open beside it: sign the school-trip consent form, yours, due tomorrow" src="screens/task--nordic-light.png">
 </picture>
 
 ## 4. The big stuff waits for you
@@ -117,7 +117,7 @@ don't reread everything every time: they get an index of what exists and open wh
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/library--cobalt-dark.png">
-  <img alt="The Library: the Home and Family folder unfolded to raw, memory and outputs, with the family calendar note open and its links" src="screens/library--nordic-light.png">
+  <img alt="The Library: the Kids and School folder unfolded to raw, memory and outputs, with Hattie's School-Feed.md open: the week's dates, forms and who's doing what" src="screens/library--nordic-light.png">
 </picture>
 
 Telling the Chief of Staff something files it in the right place:
@@ -184,7 +184,13 @@ Its process carries gates that Huddle checks, not just asks for:
 </picture>
 
 You choose how they work: a lightweight flow, a spec you sign off before code is written,
-sprints, or a maintenance mode where every fix starts with a failing test.
+sprints, or a maintenance mode where every fix starts with a failing test. The Team's **Process**
+tab shows its rules in one place: how much waits for you, and the gates Huddle enforces.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/process--cobalt-dark.png">
+  <img alt="The Storefront Team's Process tab: the Needs You level, and the rules Huddle enforces, QA evidence before done first" src="screens/process--nordic-light.png">
+</picture>
 
 > [!WARNING]
 > The gates catch an Agent's ordinary mistakes; they are not a security boundary. For a hard
@@ -192,13 +198,19 @@ sprints, or a maintenance mode where every fix starts with a failing test.
 
 ## 7. Catching up
 
-Been away? The **Feed** is one list of everything your team did while you were gone: Tasks they
+Been away? The **Feed** opens with **Worth knowing**: what your Agents think you should keep in
+mind. Dates come first, soonest first, like a consent form due tomorrow; then news with no date,
+like the bin day moving. They fill it from what they read, a school email or a file, without
+being asked. Below it is one list of everything your team did while you were gone: Tasks they
 created, Rooms they started, documents they changed. The bell only rings for what needs you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/feed--cobalt-dark.png">
-  <img alt="The Feed for the Home and Family Team: Tasks created, a mention, an Action waiting for you" src="screens/feed--nordic-light.png">
+  <img alt="The Feed for the Home and Family Team: Worth knowing at the top, with a consent form due tomorrow and a bin day that moved, then the Tasks Hattie created from the school emails" src="screens/feed--nordic-light.png">
 </picture>
+
+Each Team and Project has its own Feed, the first tab of its page. Follow a Task or a note, and
+every change an Agent makes to it reaches the Feed.
 
 Anything worth doing on a timetable, like a weekday morning review or a weekly notes check, can
 be a scheduled Job. The Chief of Staff offers them, and sets each one up only if you say yes.

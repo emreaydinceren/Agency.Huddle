@@ -122,6 +122,7 @@ internal sealed class SchoolFeedScenario : IScenario
             BinaryFiles = SoftwareCoHomeNotes.BinaryFiles,
             Uploads = SoftwareCoStorefront.Uploads,
             Feed = [.. SoftwareCoHome.Feed, .. SoftwareCoStorefront.Feed],
+            DocHistory = SoftwareCoHome.DocHistory,
             Radar = [.. SoftwareCoFeed.Radar.Where(static r => r.Team is SoftwareCoHome.Team or SoftwareCoStorefront.Team)],
             Jobs = [.. SoftwareCoJobs.All(today).Where(j => j.Owner is not null && agents.Contains(j.Owner))],
             ViewsJson = ViewsJson,

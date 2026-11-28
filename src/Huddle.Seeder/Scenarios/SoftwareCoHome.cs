@@ -1,3 +1,4 @@
+using Agency.Huddle.App.DocHistory;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Seeder.Model;
@@ -180,6 +181,16 @@ internal static class SoftwareCoHome
         },
     ];
 
+    /// <summary>
+    /// The quotes note's History: Ravi wrote it and Hattie, the household manager, reviewed it. With her Evidence line on
+    /// <c>HOME-0004</c> this completes its Proof (Plan checked, Plan reviewed), so the decision waits in Needs You with Accept open.
+    /// </summary>
+    internal static IReadOnlyList<SeedDocEdit> DocHistory { get; } =
+    [
+        new($"{SoftwareCoHomeNotes.Root}/{Maintenance}/Boiler-Repair-Quotes.md", 3, "09:10", "Ravi", DocActorKind.Agent, DocChangeKind.Created, "Two written quotes for the pressure valve"),
+        new($"{SoftwareCoHomeNotes.Root}/{Maintenance}/Boiler-Repair-Quotes.md", 2, "08:30", "Hattie", DocActorKind.Agent, DocChangeKind.Reviewed, "Both quotes are for the same valve; the £340 one is cheaper"),
+    ];
+
     /// <summary>The household Tasks, <c>HOME-0001</c> to <c>HOME-0020</c> (SEED-HOME-4, §9.6).</summary>
     internal static IReadOnlyList<SeedTask> Tasks { get; } =
     [
@@ -280,6 +291,7 @@ internal static class SoftwareCoHome
                 new("Ravi", "human gate on (reason: Spends money on the house)"),
                 new("Ravi", "Two quotes, as the house rule asks. I suggest the cheaper one; both are in the note.") { Kind = TimelineEntryKind.Comment },
                 new("Ravi", "action set: " + QuoteAction),
+                new("Hattie", "checked both quotes against the house rule | exit 0 | note: two written quotes for the same valve, £340 and £410") { Kind = TimelineEntryKind.Evidence },
                 new("Ravi", "status: In Progress → Needs You"),
             ],
             Body = "The pressure valve needs replacing. Two quotes are in the boiler repair quotes note: £340 from Hill Heating and £410 from Warmway Boilers. Ravi suggests the cheaper one; the Human decides.",

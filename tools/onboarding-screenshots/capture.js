@@ -111,7 +111,16 @@ const SHOTS = [
       await page.waitForTimeout(600);
     },
   },
-  { file: 'team.png', lane: 'team', url: () => `/teams/${encodeURIComponent(TEAM_NAME())}` },
+  {
+    // The page opens on the Team's own Feed; the roster is on the Agents tab.
+    file: 'team.png',
+    lane: 'team',
+    url: () => `/teams/${encodeURIComponent(TEAM_NAME())}`,
+    step: async (page) => {
+      await page.getByRole('tab', { name: 'Agents' }).first().click();
+      await page.waitForTimeout(1200);
+    },
+  },
   {
     file: 'team-avatar.png',
     lane: 'team',
@@ -127,6 +136,8 @@ const SHOTS = [
     lane: 'team',
     url: () => `/teams/${encodeURIComponent(TEAM_NAME())}`,
     step: async (page) => {
+      await page.getByRole('tab', { name: 'Agents' }).first().click();
+      await page.waitForTimeout(1200);
       await page.getByRole('button', { name: /^Message / }).first().click();
       await page.waitForTimeout(2500);
     },
