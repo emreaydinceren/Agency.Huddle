@@ -27,7 +27,7 @@ internal static class SoftwareCoFeed
     [
         new("Growth", "Pricing page review", "Maya wants your sign-off before the page is published.", 2, "Maya"),
         new("Platform", "API v2 freeze", "No breaking changes to the pagination endpoints after this day.", 5, "Marcus"),
-        new(SoftwareCoHome.Team, "School trip form due", "The form needs a parent's signature.", 1, "Hattie"),
+        new(SoftwareCoHome.Team, "Museum trip consent form due", "HOME-0001: the form needs a parent's signature.", 1, "Hattie"),
         new(null, "Quarterly planning", null, 0, "Owen"),
         new("Support", "Renewal emails bounced for two customers", "Dana is checking the addresses with the account owners.", null, "Dana"),
         new(SoftwareCoHome.Team, "Bin collection moves to Wednesday this week", null, null, "Ravi"),

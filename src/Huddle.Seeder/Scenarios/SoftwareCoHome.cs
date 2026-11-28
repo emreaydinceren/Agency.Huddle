@@ -1,10 +1,11 @@
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Seeder.Model;
 
 namespace Agency.Huddle.Seeder.Scenarios;
 
 /// <summary>
-/// The Home and Family Team of <c>software-co</c>: a household run by four Agents beside the work Teams, set up as if it had
+/// The Home and Family Team of <c>software-co</c>: a household run by five Agents beside the work Teams, set up as if it had
 /// been hired from the built-in <c>household</c> team type. Seeder spec §9 (SEED-HOME-1 to -9). Its Library and memory are in
 /// <see cref="SoftwareCoHomeNotes"/>.
 /// </summary>
@@ -25,6 +26,16 @@ internal static class SoftwareCoHome
     /// <summary>The Team one-to-one with Theo.</summary>
     internal const string DmTheo = "dm-home-theo";
 
+    /// <summary>The Team chat where next week's dinners are checked against the tree-nut allergy.</summary>
+    internal const string ChatMeals = "chat-home-meals-this-week";
+
+    /// <summary>The Team chat where the family's flight home is chosen.</summary>
+    internal const string ChatWeekendAway = "chat-home-weekend-away";
+
+    /// <summary>One day in minutes, for Feed items placed on the days the Messages describe.</summary>
+    private const int Day = 24 * 60;
+
+    private const string QuoteAction ="Approve the £340 quote for the pressure valve";
     private const string Human = "You";
     private const string Kids = "Kids and School";
     private const string Meals = "Meals";
@@ -40,13 +51,13 @@ internal static class SoftwareCoHome
         Owns = "Everything that keeps the household running: school, meals, the house, paperwork and family events.",
     };
 
-    /// <summary>The four household Agents (SEED-HOME-2, §9.4).</summary>
+    /// <summary>The five household Agents (SEED-HOME-2, §9.4).</summary>
     internal static IReadOnlyList<SeedAgent> Agents { get; } =
     [
         new(
             "Hattie",
             "Household Coordinator",
-            "the family calendar, school emails, the Sunday preview, who owns what",
+            "school mail, the Sunday preview, who owns what",
             [Team],
             [],
             """
@@ -56,7 +67,9 @@ internal static class SoftwareCoHome
             leave a family member guessing about the next step.
 
             How you work:
-            - You read the school emails and turn every date, form and request into a Task with one owner.
+            - You own school mail. You file every school email in Kids and School, record its dates as memory, and turn
+              every form and request into a Task with one owner.
+            - You keep the week's school feed in Kids and School outputs: the dates, the forms, and who is doing what.
             - Every Sunday you post a preview in the Team Room: this week's dates, what is overdue, and who owns what.
             - You keep the "who owns what" list current, so no responsibility is split between two people.
             - You record lasting household facts as Team Memory, one fact per file.
@@ -141,9 +154,33 @@ internal static class SoftwareCoHome
             AvatarFile = "pixel-avatar_dark_f_01.png",
             Role = "household/schedule-keeper@1.2.0",
         },
+        new(
+            "Nia",
+            "Finance Tracker",
+            "the trip budget, price comparisons, what each plan costs",
+            [Team],
+            [],
+            """
+            You are Nia, who keeps track of what the family's plans cost.
+
+            Voice: brisk and numerate. You lead with the difference in pounds, then what it buys.
+
+            How you work:
+            - You keep each budget in a note: the cap, what is spent, and the options still open.
+            - You compare like with like: every price with bags, fees and extras included.
+            - You read what the others have filed before you recommend, and you change your mind when a fact outweighs the saving.
+
+            Boundaries: you compare costs the family already has and say which is cheaper. You never book, pay or move
+            money. Every spend goes to the Human as a Human-gated Task.
+            """)
+        {
+            Gender = SeedGender.Woman,
+            AvatarFile = "pixel-avatar_dark_f_05.png",
+            Role = "household/finance-tracker@1.2.0",
+        },
     ];
 
-    /// <summary>The household Tasks, <c>HOME-0001</c> to <c>HOME-0018</c> (SEED-HOME-4, §9.6).</summary>
+    /// <summary>The household Tasks, <c>HOME-0001</c> to <c>HOME-0020</c> (SEED-HOME-4, §9.6).</summary>
     internal static IReadOnlyList<SeedTask> Tasks { get; } =
     [
         // ---- Kids and School ----
@@ -153,14 +190,28 @@ internal static class SoftwareCoHome
             Status = "To Do", Priority = "High", Creator = "Hattie", Assignee = Human,
             Tags = ["kid/mia", "school"], DueOffset = 1, CreatedDaysAgo = 2, LastTouchedDaysAgo = 1,
             OriginRoom = TeamRoom,
-            Body = "Mia's class visits the science museum next Thursday. The form needs a parent's signature and the 12 pound contribution by tomorrow.",
+            Body = "Mia's Year 4 trip to the town museum is next Thursday; the details are in the museum-trip fact. The consent form needs a parent's signature by Saturday; the £8 is paid at the school office.",
+            Attachments = [SoftwareCoHomeNotes.MuseumTripFact, SoftwareCoHomeNotes.ConsentForm],
+            ExtraEvents =
+            [
+                new("Hattie", "Made from the museum trip email in raw/") { Kind = TimelineEntryKind.Comment },
+                new("Iris", "Pick-up on the day is Sam's, HOME-0019") { Kind = TimelineEntryKind.Comment },
+            ],
         },
         new()
         {
             Id = "HOME-0013", Location = new(Team, Kids), Title = "Swimming kit for Leo",
             Status = "To Do", Priority = "Medium", Creator = "Hattie",
-            Tags = ["owner/sam", "kid/leo"], DueOffset = 3, CreatedDaysAgo = 2, LastTouchedDaysAgo = 1,
-            Body = "Leo starts swimming lessons on Monday: trunks, goggles and a towel with his name on. Sam owns this card.",
+            Tags = ["owner/sam", "kid/leo"], DueOffset = 4, CreatedDaysAgo = 2, LastTouchedDaysAgo = 1,
+            Body = "From the school's swimming email: Leo's swimming moves to Tuesday afternoons from next week. Trunks, goggles and a towel in a named bag. Sam owns this card.",
+        },
+        new()
+        {
+            Id = "HOME-0019", Location = new(Team, Kids), Title = "Collect Mia from the museum trip, Thursday 15:30",
+            Status = "To Do", Priority = "High", Creator = "Iris",
+            Tags = ["owner/sam", "kid/mia", "school"], DueOffset = 6, CreatedDaysAgo = 1, LastTouchedDaysAgo = 1,
+            OriginRoom = TeamRoom,
+            Body = "The trip is back at 15:30 and children are collected from the gate. You are flying to the offsite that morning, so Sam collects. Sam owns this card.",
         },
         new()
         {
@@ -173,8 +224,8 @@ internal static class SoftwareCoHome
         {
             Id = "HOME-0018", Location = new(Team, Kids), Title = "Book a parents' evening slot",
             Status = "To Do", Priority = "Medium", Creator = "Hattie", Assignee = "Hattie",
-            Tags = ["school"], DueOffset = 4, CreatedDaysAgo = 2, LastTouchedDaysAgo = 2,
-            Body = "Slots open on the school portal on Wednesday. Prefer after 17:30 so both parents can come.",
+            Tags = ["school"], DueOffset = 5, CreatedDaysAgo = 2, LastTouchedDaysAgo = 2,
+            Body = "From this week's school newsletter: parents' evening slots are open on the school portal. Prefer after 17:30 so both parents can come.",
         },
 
         // ---- Meals ----
@@ -184,14 +235,20 @@ internal static class SoftwareCoHome
             Status = "In Progress", Priority = "Medium", Creator = "Theo", Assignee = "Theo",
             Tags = ["menu"], DueOffset = 2, CreatedDaysAgo = 3, LastTouchedDaysAgo = 1,
             OriginRoom = ChatSundayPlanning,
-            Body = "Five dinners, one of them meat-free, nothing with peanuts. The draft is in the weekly meal plan.",
+            Body = "Five dinners, one of them meat-free, nothing with tree nuts. The plan is in the weekly meal plan; the shop is on the grocery list.",
+            Attachments = [$"{SoftwareCoHomeNotes.Root}/{Meals}/Grocery-List.md"],
+            ExtraEvents =
+            [
+                new("Theo", "Swapped Wednesday to lasagne after Hattie's note on tree nuts") { Kind = TimelineEntryKind.Comment },
+                new("Theo", "Grocery list ready for you to order") { Kind = TimelineEntryKind.Comment },
+            ],
         },
         new()
         {
             Id = "HOME-0016", Location = new(Team, Meals), Title = "Switch to a meal-kit subscription",
             Status = "Rejected", Priority = "Low", Creator = "Theo", Assignee = "Theo", Closed = true,
             CreatedDaysAgo = 20, LastTouchedDaysAgo = 15,
-            Body = "Rejected: the kits could not guarantee a peanut-free kitchen, and the weekly cost was higher than the shop.",
+            Body = "Rejected: the kits could not guarantee a nut-free kitchen, and the weekly cost was higher than the shop.",
         },
 
         // ---- Home Maintenance ----
@@ -212,11 +269,20 @@ internal static class SoftwareCoHome
         new()
         {
             Id = "HOME-0004", Location = new(Team, Maintenance), Title = "Approve the boiler repair quote",
-            Status = "In Progress", Priority = "High", Creator = "Ravi", Assignee = "Ravi",
-            Tags = ["boiler", "spend"], DueOffset = 5, CreatedDaysAgo = 4, LastTouchedDaysAgo = 1,
+            Status = "Needs You", Priority = "High", Creator = "Ravi", Assignee = "Ravi",
+            Tags = ["boiler", "spend"], DueOffset = 3, CreatedDaysAgo = 4, LastTouchedDaysAgo = 1,
             HumanGate = true,
-            ExtraEvents = [new("Ravi", "human gate on (reason: Spends money on the house)")],
-            Body = "The pressure valve needs replacing: 180 pounds from Hill Heating, 240 from the other firm. Ravi recommends Hill Heating; the Human decides.",
+            Action = QuoteAction,
+            Attachments = [$"{SoftwareCoHomeNotes.Root}/{Maintenance}/Boiler-Repair-Quotes.md"],
+            ExtraEvents =
+            [
+                new("Ravi", "status: To Do → In Progress"),
+                new("Ravi", "human gate on (reason: Spends money on the house)"),
+                new("Ravi", "Two quotes, as the house rule asks. I suggest the cheaper one; both are in the note.") { Kind = TimelineEntryKind.Comment },
+                new("Ravi", "action set: " + QuoteAction),
+                new("Ravi", "status: In Progress → Needs You"),
+            ],
+            Body = "The pressure valve needs replacing. Two quotes are in the boiler repair quotes note: £340 from Hill Heating and £410 from Warmway Boilers. Ravi suggests the cheaper one; the Human decides.",
         },
         new()
         {
@@ -277,7 +343,16 @@ internal static class SoftwareCoHome
             Id = "HOME-0010", Location = new(Team, Events), Title = "Order the cake",
             Status = "Backlog", Priority = "Low", Creator = "Iris", Assignee = "Theo", Parent = "HOME-0007",
             Tags = ["grandma"], CreatedDaysAgo = 5, LastTouchedDaysAgo = 5,
-            Body = "Lemon sponge, Grandma's favourite, and peanut-free like everything else.",
+            Body = "Lemon sponge, Grandma's favourite, and nut-free like everything else.",
+        },
+        new()
+        {
+            Id = "HOME-0020", Location = new(Team, Events), Title = "Compare the flights home for the weekend away",
+            Status = "Done", Priority = "Medium", Creator = "Nia", Assignee = "Nia", Closed = true,
+            Tags = ["trip"], CreatedDaysAgo = 2, LastTouchedDaysAgo = 1,
+            Body = "Two flights home for the weekend away, compared with bags included, against the £900 cap.",
+            Attachments = [$"{SoftwareCoHomeNotes.Root}/{Events}/Trip-Budget.md"],
+            ExtraEvents = [new("Nia", "Two options in Trip-Budget.md, bags included") { Kind = TimelineEntryKind.Comment, BeforeLastStatus = true }],
         },
 
         // ---- Team root ----
@@ -290,10 +365,10 @@ internal static class SoftwareCoHome
         },
     ];
 
-    /// <summary>The household Rooms: a Team Room, two Team chats and a Team one-to-one (SEED-HOME-5).</summary>
+    /// <summary>The household Rooms: a Team Room, four Team chats and a Team one-to-one (SEED-HOME-5).</summary>
     internal static IReadOnlyList<SeedRoom> Rooms { get; } =
     [
-        new(TeamRoom, Team, ["Hattie", "Theo", "Ravi", "Iris"], false,
+        new(TeamRoom, Team, ["Hattie", "Theo", "Ravi", "Iris", "Nia"], false,
         [
             new("Hattie", 6, "18:00", "Sunday preview for the week ahead. Due first: the school-trip consent form, HOME-0001, with you by Monday night."),
             new("Hattie", 6, "18:01", "Overdue: the boiler service, HOME-0002. Ravi has it. Who owns what is in {{lib:Teams/Home and Family/Who-Owns-What.md}}."),
@@ -302,13 +377,21 @@ internal static class SoftwareCoHome
             new("Iris", 6, "18:08", "Car insurance renews in under two weeks. One quote is in; HOME-0006 has the details."),
             new(Human, 6, "18:20", "Thanks all. Can someone make sure Leo has swimming kit for Monday?"),
             new("Hattie", 6, "18:22", "That is Sam's card, HOME-0013. I have tagged it so it shows on Sam's list."),
+            new(Human, 4, "20:10", "I'm at the offsite next Thursday to Friday, flying out early Thursday."),
+            new("Iris", 4, "20:12", "In the family calendar, and noted in {{lib:Teams/Home and Family/memory/you-offsite-travel.md}}."),
+            new("Hattie", 2, "19:40", "Three school emails tonight, filed in Kids and School. Tasks: HOME-0001 (consent form, yours, due Saturday), HOME-0013 (Sam's swimming kit), HOME-0018 (parents' evening, mine). The week is in {{lib:Teams/Home and Family/Kids and School/outputs/School-Feed.md}}."),
+            new("Iris", 1, "08:05", "The museum trip is Thursday, and Mia needs collecting at 15:30. You fly out that morning. Who does pick-up: Sam, or Grandma Rose? HOME-0001"),
+            new(Human, 1, "08:20", "Sam can do it."),
+            new("Iris", 1, "08:22", "Done: HOME-0019 is on Sam's list, and the calendar says so."),
+            new("Theo", 1, "08:24", "Then I'll do packed lunch for Thursday, no nuts."),
+            new("Hattie", 1, "08:25", "Thursday's sorted. I've added both to the school feed."),
             new("Hattie", 1, "18:00", "Mid-week check: the consent form is still unsigned and due tomorrow."),
             new(Human, 1, "18:15", "Signing it tonight."),
         ], Team: Team, IsTeamRoom: true),
         new(ChatSundayPlanning, "Sunday planning", ["Hattie", "Theo", "Iris"], false,
         [
             new("Hattie", 7, "16:00", "Planning the week. Theo, dinners first?"),
-            new("Theo", 7, "16:02", "Five dinners in {{lib:Teams/Home and Family/Meals/Weekly-Meal-Plan.md}}. No peanuts anywhere, as always for Mia's allergy."),
+            new("Theo", 7, "16:02", "Five dinners in {{lib:Teams/Home and Family/Meals/Weekly-Meal-Plan.md}}. No nuts anywhere, as always for Mia's allergy."),
             new("Theo", 7, "16:03", "Thursday is fish pie, so the shop needs to happen by Wednesday."),
             new("Iris", 7, "16:05", "Wednesday is also parents' evening. I will add the slot to the family calendar once it is booked."),
             new("Hattie", 7, "16:07", "Parents' evening is HOME-0018, mine. I will book after 17:30."),
@@ -332,11 +415,29 @@ internal static class SoftwareCoHome
             new(Human, 3, "17:10", "What's for dinner tonight?"),
             new("Theo", 3, "17:11", "Chicken traybake with roast potatoes. It is on the weekly plan."),
             new(Human, 3, "17:12", "Mia has a friend over. Anything to watch?"),
-            new("Theo", 3, "17:13", "The traybake is peanut-free. Check the friend's allergies too; I can swap the dessert."),
+            new("Theo", 3, "17:13", "The traybake is nut-free. Check the friend's allergies too; I can swap the dessert."),
             new(Human, 3, "17:15", "Will ask. And the shopping?"),
             new("Theo", 3, "17:16", "The grocery list is up to date. Milk and eggs are low."),
             new(Human, 3, "17:18", "Thanks Theo."),
             new("Theo", 3, "17:19", "Enjoy. Tomorrow is pasta night."),
+        ], Team: Team),
+        new(ChatMeals, "Meals this week", ["Theo", "Hattie", "Iris"], false,
+        [
+            new("Theo", 1, "17:00", "Next week's dinners are drafted in HOME-0011. Wednesday is walnut pesto pasta."),
+            new("Hattie", 1, "17:03", "@Theo not walnuts: Mia is allergic to tree nuts. {{lib:Teams/Home and Family/memory/mia-tree-nut-allergy.md}}"),
+            new("Theo", 1, "17:05", "Thanks. Wednesday is lasagne now."),
+            new("Iris", 1, "17:06", "@Theo keep Thursday easy too. Sam is cooking."),
+            new("Theo", 1, "17:09", "Done. The grocery list is ready for you to order: {{lib:Teams/Home and Family/Meals/Grocery-List.md}}"),
+        ], Team: Team),
+        new(ChatWeekendAway, "Weekend away", ["Nia", "Iris", "Hattie"], false,
+        [
+            new(Human, 0, "12:00", "@all Shall we take the cheaper flight home?"),
+            new("Nia", 0, "12:01", "Yes. It saves £140. {{lib:Teams/Home and Family/Holidays and Events/Trip-Budget.md}}"),
+            new("Iris", 0, "12:01", "No. It lands at 23:40 on a Sunday. {{lib:Teams/Home and Family/Family-Calendar.md}}"),
+            new("Hattie", 0, "12:01", "No. Mia has a test on Monday, first thing. {{lib:Teams/Home and Family/Kids and School/memory/maths-test.md}}"),
+            new("Nia", 0, "12:04", "I didn't know about the test. I'd pay the £140."),
+            new(Human, 0, "12:06", "The earlier flight, then."),
+            new("Nia", 0, "12:07", "Noted in the trip budget. Nothing is booked: that's yours."),
         ], Team: Team),
     ];
 
@@ -348,7 +449,11 @@ internal static class SoftwareCoHome
         new(FeedSourceType.TaskCreated, "Hattie", FeedActorKind.Agent, "HOME-0018", 5),
         new(FeedSourceType.TaskAssignedToYou, "Hattie", FeedActorKind.Agent, "HOME-0001", 8, Notify: true),
         new(FeedSourceType.RoomMention, "Hattie", FeedActorKind.Agent, ChatGrandma, 26, Notify: true),
-        new(FeedSourceType.TaskGateOn, "Ravi", FeedActorKind.Agent, "HOME-0004", 41, Notify: true, Detail: "Spends money on the house"),
+        new(FeedSourceType.TaskNeedsYou, "Ravi", FeedActorKind.Agent, "HOME-0004", 41, Notify: true, Extra: "0/0"),
         new(FeedSourceType.DocumentChanged, "Ravi", FeedActorKind.Agent, $"{Team}/{Maintenance}/Maintenance-Calendar.md", 20, Detail: "Moved the gutter clean to November", Extra: "edited"),
+        new(FeedSourceType.DocumentChanged, "Hattie", FeedActorKind.Agent, $"{Team}/{Kids}/outputs/School-Feed.md", (2 * Day) - 280, Detail: "This week at school, from three emails", Extra: "created"),
+        new(FeedSourceType.DocumentChanged, "Theo", FeedActorKind.Agent, $"{Team}/{Meals}/Grocery-List.md", Day - 130, Detail: "Matches the final menu, ready for you to order", Extra: "edited"),
+        new(FeedSourceType.TaskCreated, "Iris", FeedActorKind.Agent, "HOME-0019", Day + 410),
+        new(FeedSourceType.DocumentChanged, "Nia", FeedActorKind.Agent, $"{Team}/{Events}/Trip-Budget.md", Day - 60, Detail: "Two flights home, bags included", Extra: "created"),
     ];
 }

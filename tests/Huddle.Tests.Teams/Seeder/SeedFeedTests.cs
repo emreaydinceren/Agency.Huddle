@@ -223,7 +223,11 @@ public sealed class SeedFeedTests
         "Platform/API v2/Pagination.md" or "Platform/API v2/Rate-Limiting.md" => ("Platform", "API v2"),
         "Platform/Engineering-Handbook.md" or "Platform/Release-Calendar.md" => ("Platform", null),
         "Home and Family/Home Maintenance/Maintenance-Calendar.md" => ("Home and Family", "Home Maintenance"),
+        "Home and Family/Kids and School/outputs/School-Feed.md" => ("Home and Family", "Kids and School"),
+        "Home and Family/Meals/Grocery-List.md" => ("Home and Family", "Meals"),
+        "Home and Family/Holidays and Events/Trip-Budget.md" => ("Home and Family", "Holidays and Events"),
         "Storefront/Checkout/Checkout-Design.md" => ("Storefront", "Checkout"),
+        "Storefront/outputs/Gift-card-release-notes.md" => ("Storefront", null),
         _ => throw new InvalidOperationException($"No pinned owner for {relativePath}."),
     };
 

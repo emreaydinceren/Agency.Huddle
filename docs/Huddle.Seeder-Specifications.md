@@ -209,13 +209,13 @@ They are what turns the seeder red when the app changes underneath it.
 | --- | --- | --- |
 | SEED-SC-1 | Exactly five Teams with two or more Projects (Platform: API v2 and Observability; Growth: Onboarding Revamp, Pricing Page and Lifecycle Emails; Support: Help Center and Incident Tooling; Home and Family: five Projects, §9; Storefront: Checkout and Accessibility, §9A), and exactly three Agents span two or more of them. | `Plan_HasFourWorkingTeamsAndSharedAgents` |
 | SEED-SC-2 | Two edge Teams: Sandbox (nobody in it) and Records (people, no Projects). Records was named Archive until 2026-11-12, when the app's special "Archive" Team folder was retired. | `Plan_HasTheEdgeTeams` |
-| SEED-SC-3 | Nineteen Agents: Grace, Marcus, Lena, Owen, Sofia, Dana, Alan, Maya and Ben, then Hattie, Theo, Ravi and Iris (§9.4), then Priya, Jonas, Kenji, Amara, Rhys and Noor (§9A). Alan holds the `incident-postmortem` Skill. | `Plan_HasTheAgreedCast` |
+| SEED-SC-3 | Twenty Agents: Grace, Marcus, Lena, Owen, Sofia, Dana, Alan, Maya and Ben, then Hattie, Theo, Ravi, Iris and Nia (§9.4), then Priya, Jonas, Kenji, Amara, Rhys and Noor (§9A). Alan holds the `incident-postmortem` Skill. | `Plan_HasTheAgreedCast` |
 | SEED-SC-4 | Every one of the eight Task statuses, and the derived states: overdue, blocked, a blocker that is already finished, a sub-task, a Duplicate, unassigned, assigned to the Human, at the Team root and in a Project, tagged, and a description over 600 characters. | `Plan_CoversEveryTaskStatus`, `Plan_CoversTheDerivedTaskStates` |
 | SEED-SC-5 | One Project with no Tasks. | `Plan_HasAProjectWithNoTasks` |
 | SEED-SC-6 | Three kinds of memory: Team, Project and Agent work memory. | `Plan_HasThreeKindsOfMemory` |
 | SEED-SC-7 | Library backlinks, every wikilink form, and exactly one unresolved link (`[[Legal-Checklist]]`). | `Plan_LibraryHasBacklinksAndOneUnresolvedLink`, `SeedRefreshTests.Library_OffersOutlineHeadings_AndEveryWikilinkForm` |
 | SEED-SC-8 | Tags in every form the Tags panel reads, including nested tags shared across Teams. | `Plan_TaggedNotes_HaveTheExpectedTags`, `Plan_Library_HasNestedSharedTagsAcrossTeams` |
-| SEED-SC-9 | Six root Rooms (two one-to-one, three groups, one archived, one custom-named) and fifteen Team-scoped Rooms (five live Team Rooms and the archived Team's, seven Team chats, two Team one-to-ones; four of them archived, SEED-SC-18). Each transcript has 8 to 15 Messages. | `Plan_HasTheAgreedRooms` |
+| SEED-SC-9 | Six root Rooms (two one-to-one, three groups, one archived, one custom-named) and eighteen Team-scoped Rooms (five live Team Rooms and the archived Team's, ten Team chats, two Team one-to-ones; four of them archived, SEED-SC-18). Each transcript has 5 to 17 Messages. | `Plan_HasTheAgreedRooms` |
 | SEED-SC-10 | Views cover list, Kanban and closed scope. | `Plan_ViewsCoverListKanbanAndClosed` |
 | SEED-SC-11 | Team Rooms, Message References, uploads, Task attachments, doc history, Sprints, Requests, avatars, Needs You and the Feed, as listed in [DataSeeding.md](../agents/DataSeeding.md#what-the-software-co-seed-contains-for-the-newer-features). | The `SeedRefreshTests` and `SeedFeedTests` classes |
 | SEED-SC-12 | The description names the features it covers. | `Description_NamesTheCoveredFeatures` |
@@ -249,7 +249,7 @@ scenario that owns feature coverage, which is `software-co`.
 | Feature | Its file | Why a tester would want it |
 | --- | --- | --- |
 | Team details (type, "What it's for", Library folder) | `Teams/<Team>/_team.md` | The Team page's Details tab opens empty |
-| Process gates | `Teams/<Team>/Process.md` | Gate refusals are seeded only as Feed items, never by a real gate |
+| A gate refusal on a Task's timeline | The Task file | The two typed Teams have their type's `Process.md` and gates (SEED-HOME-8, SEED-DEV-1), but a refusal, such as the one on `STOR-0005`, is seeded only as a Feed item |
 | Retrospectives | Cadence and retro register | The retro proposals flow has nothing to show |
 
 ---
@@ -294,28 +294,30 @@ that shape this section:
 | Id | Requirement | Pinned by `SoftwareCoScenarioTests.` unless named |
 | --- | --- | --- |
 | SEED-HOME-1 | One Team, **`Home and Family`** (folder `Teams/Home and Family/`; Task prefix `HOME`), with five Projects: `Kids and School`, `Meals`, `Home Maintenance`, `Family Admin` and `Holidays and Events`. | `Plan_HomeAndFamily_HasItsProjectsAndCast` |
-| SEED-HOME-2 | Four Agents, Hattie, Theo, Ravi and Iris, in `Home and Family` only. None is named Chief of Staff ([SEED-INV-7](#6-invariants-every-scenario-holds)). | `Plan_HomeAndFamily_HasItsProjectsAndCast` |
-| SEED-HOME-3 | The family members (Sam the partner, Mia and Leo the children, Grandma Rose) are **characters, not users**. Huddle has one Human. Sam's cards carry the Task tag `owner/sam` and stay unassigned. | `Plan_HomeAndFamily_FamilyAreCharactersNotUsers` |
+| SEED-HOME-2 | Five Agents, Hattie, Theo, Ravi, Iris and Nia, in `Home and Family` only. None is named Chief of Staff ([SEED-INV-7](#6-invariants-every-scenario-holds)). | `Plan_HomeAndFamily_HasItsProjectsAndCast` |
+| SEED-HOME-3 | The family members (Sam the partner, Mia and Leo the children, Grandma Rose) are **characters, not users**. Huddle has one Human. Sam's cards (`HOME-0013` and the museum-trip pick-up `HOME-0019`) carry the Task tag `owner/sam` and stay unassigned. | `Plan_HomeAndFamily_FamilyAreCharactersNotUsers` |
 | SEED-HOME-4 | The Team's Tasks use all eight statuses, and include an overdue Task, a Task due tomorrow assigned to You, a blocked Task, a parent with sub-tasks, an unassigned Task and a Human-gated Task. | `Plan_HomeAndFamily_TasksCoverEveryState` |
-| SEED-HOME-5 | One Team Room, two Team chats and a Team one-to-one with Theo. The `Grandma's 70th` chat ends with an unanswered `@You` Mention, so Needs You has a household row beside `Launch crew`. | `Plan_HasTheAgreedRooms`, `SeedRefreshTests.NeedsYou_OneRoomHoldsAnUnansweredMention` |
-| SEED-HOME-6 | A household fact in memory is quoted by an Agent in a transcript: Theo cites Mia's peanut allergy when he plans the week. | `Plan_HomeAndFamily_AgentQuotesItsMemory` |
+| SEED-HOME-5 | One Team Room, four Team chats and a Team one-to-one with Theo. The `Grandma's 70th` chat ends with an unanswered `@You` Mention, so Needs You has a household row beside `Launch crew`. The two chats added on 2026-11-27, `Meals this week` and `Weekend away`, end on an Agent's answer, so they add no Needs You row. | `Plan_HasTheAgreedRooms`, `SeedRefreshTests.NeedsYou_OneRoomHoldsAnUnansweredMention` |
+| SEED-HOME-6 | A household fact in memory is quoted by an Agent in a transcript: Theo cites Mia's tree-nut allergy, a Team fact, when he plans the week. No seeded file or Message says "peanut": the allergy was peanuts until 2026-11-27. | `Plan_HomeAndFamily_AgentQuotesItsMemory` |
 | SEED-HOME-7 | Every contact, number and address follows [SEED-INV-12](#6-invariants-every-scenario-holds). The documents index says **where** a document is kept, never its number. | — |
-| SEED-HOME-8 | **Set up like a hire from the `household` type, version 1.2.0.** `_team.md` has `teamType: household@1.2.0`, `manager: Hattie`, an `owns` line and `onboarded: true` (so no onboarding post). `Process.md` is the type's default process, read through the app's `TeamTypeCatalog`. Every member carries a `_role` of that version: Hattie `household-manager`, Theo `meal-planner`, Ravi `home-keeper`, Iris `schedule-keeper`. The other roles (`school-liaison`, `health-admin`, `finance-tracker`, `retro-agent`) are left unhired, which the process allows; with no Retro Agent the 14-day retro goes to Hattie. | `SeedRoundTripTests.Teams_HomeAndFamilyIsSetUpFromTheHouseholdType` |
+| SEED-HOME-8 | **Set up like a hire from the `household` type, version 1.2.0.** `_team.md` has `teamType: household@1.2.0`, `manager: Hattie`, an `owns` line and `onboarded: true` (so no onboarding post). `Process.md` is the type's default process, read through the app's `TeamTypeCatalog`. Every member carries a `_role` of that version: Hattie `household-manager`, Theo `meal-planner`, Ravi `home-keeper`, Iris `schedule-keeper`, Nia `finance-tracker`. The other roles (`school-liaison`, `health-admin`, `retro-agent`) are left unhired, which the process allows; with no Retro Agent the 14-day retro goes to Hattie. | `SeedRoundTripTests.Teams_HomeAndFamilyIsSetUpFromTheHouseholdType` |
 | SEED-HOME-9 | The Team meets the same document and memory floors as every other Team (SEED-SC-13, -14), with no special case. | `Plan_EveryTeamAndProjectHasFourDocuments`, `Plan_MemoryCoversEveryTeamProjectAndAgent` |
+| SEED-HOME-10 | **School mail becomes the School Feed.** `Kids and School/raw/` holds three school emails (`museum-trip.md`, `newsletter.md`, `swimming.md`, from an `example.com` school address, dated two days before the run) and `museum-trip-consent.pdf`, a one-page PDF the seeder writes itself (`Writing/SeedPdfs.cs`). Hattie owns school mail: she turned the emails into `HOME-0001` (which attaches the form and the `museum-trip` fact), `HOME-0019` and `HOME-0013`'s move to Tuesday, and into `Kids and School/outputs/School-Feed.md`. Added 2026-11-27. | `Plan_HomeAndFamily_SchoolMailBecomesTheSchoolFeed` |
 
 ### 9.4 Cast
 
 | Agent | Title | Picture | Role and ownership |
 | --- | --- | --- | --- |
-| **Hattie** (woman) | Household Coordinator | `pixel-avatar_tan_f_11.png` | Manager (`household-manager`). Owns `Kids and School`, the Sunday preview and the "who owns what" list |
+| **Hattie** (woman) | Household Coordinator | `pixel-avatar_tan_f_11.png` | Manager (`household-manager`). Owns `Kids and School`, school mail and the School Feed, the Sunday preview and the "who owns what" list |
 | **Theo** (man) | Meal Planner | `pixel-avatar_tan_m_14.png` | `meal-planner`. Owns `Meals`: menus, the pantry, the grocery list, allergies |
 | **Ravi** (man) | Home Keeper | `pixel-avatar_tan_m_20.png` | `home-keeper`. Owns `Home Maintenance`: the maintenance calendar, contractors, warranties |
 | **Iris** (woman) | Family Admin | `pixel-avatar_dark_f_01.png` | `schedule-keeper`. Owns `Family Admin` and `Holidays and Events`: renewals, insurance, appointments, where documents are kept |
+| **Nia** (woman) | Finance Tracker | `pixel-avatar_dark_f_05.png` | `finance-tracker`. Owns the trip budget and price comparisons: what each plan costs, bags included. Never books, pays or moves money |
 
 Personalities follow the `software-co` pattern: a voice line, then *How you work*, then
 *Boundaries*. Each Agent turns agreed work into a Task with one owner and records lasting
-household facts as Team memory. Iris never gives financial advice: she tracks dates and
-paperwork, and puts every spend to the Human through a Human-gated Task.
+household facts as Team memory. Iris and Nia never give financial advice: Iris tracks dates and
+paperwork, Nia compares costs, and every spend goes to the Human through a Human-gated Task.
 
 ### 9.5 Library
 
@@ -330,10 +332,17 @@ the Tags panel has a household branch. None uses a pinned tag (`support/incident
 | `Meals` | `Weekly-Meal-Plan.md`, `Pantry.md`, `Family-Recipes.md`, `Grocery-List.md` |
 | `Home Maintenance` | `Maintenance-Calendar.md`, `Contractors.md`, `Appliance-Warranties.md`, `Home-Inventory.md` |
 | `Family Admin` | `Renewals.md`, `Documents-Index.md`, `Health-Appointments.md`, `Household-Budget-Dates.md` |
-| `Holidays and Events` | `Grandma-70th-Plan.md`, `Birthdays.md`, `Summer-Holiday.md`, `Gift-Ideas.md` |
+| `Holidays and Events` | `Grandma-70th-Plan.md`, `Birthdays.md`, `Summer-Holiday.md`, `Gift-Ideas.md`, `Trip-Budget.md` (Nia's two flights home against the £900 cap) |
+| `Home Maintenance`, also | `Boiler-Repair-Quotes.md`: the two quotes behind `HOME-0004` |
+| `Kids and School/raw/`, `outputs/` | The three school emails and the consent PDF (SEED-HOME-10); `School-Feed.md`, Hattie's summary of the week |
 
-Memory: three Team facts (bin night, the Sunday check-in, the quiet hours), one per Project
-(Mia's peanut allergy under `Meals`), and two per Agent.
+Memory: five Team facts (bin night, the Sunday check-in, the quiet hours, Mia's tree-nut allergy,
+your work offsite next Thursday to Friday), at least one per Project (`Kids and School` adds
+`museum-trip` and `maths-test`; `Meals` has `thursday-sam-cooks`), and two per Agent.
+
+The weekday names in the emails and Messages (the trip "next Thursday", the form due "Saturday")
+read true when the seed is run on a Friday. On other days the dates still run forward, but a
+weekday name can drift from the calendar, because the seed's days are offsets from the run date.
 
 ### 9.6 Tasks
 
@@ -342,36 +351,40 @@ boiler service is closed, this year's is overdue. `Maintenance-Calendar.md` hold
 
 | Id | Title | State it shows |
 | --- | --- | --- |
-| `HOME-0001` | Sign the school-trip consent form | To Do, due tomorrow, assigned to You |
+| `HOME-0001` | Sign the school-trip consent form | To Do, due tomorrow, assigned to You; made by Hattie from the museum-trip email, attaches the PDF form |
 | `HOME-0002` | Book this year's boiler service | To Do, overdue by three days; Ravi |
 | `HOME-0003` | Boiler service, last year | Done |
-| `HOME-0004` | Approve the boiler repair quote | Review, Human-gated; Ravi |
+| `HOME-0004` | Approve the boiler repair quote | Needs You, Human-gated, Action `Approve the £340 quote for the pressure valve`; Ravi |
 | `HOME-0005` | Renew the car insurance | To Do, blocked by `HOME-0006`; Iris |
 | `HOME-0006` | Get two car insurance quotes | In Progress; Iris |
 | `HOME-0007` | Plan Grandma's 70th | In Progress, parent of `HOME-0008` to `-0010`; Iris |
 | `HOME-0008` | Book the venue | To Do; You |
 | `HOME-0009` | Send the invitations | Backlog, blocked by `HOME-0008`; Hattie |
 | `HOME-0010` | Order the cake | Backlog; Theo |
-| `HOME-0011` | Plan next week's meals | Review; Theo |
+| `HOME-0011` | Plan next week's meals | In Progress; Theo. The grocery list is ready for You to order |
 | `HOME-0012` | Clear out the loft | Backlog, unassigned, at the Team root |
-| `HOME-0013` | Swimming kit for Leo | To Do, unassigned, tag `owner/sam` |
+| `HOME-0013` | Swimming kit for Leo | To Do, unassigned, tag `owner/sam`; swimming moved to Tuesday |
 | `HOME-0014` | Swimming kit (second copy) | Duplicate of `HOME-0013` |
 | `HOME-0015` | Repaint the fence | Cancelled |
 | `HOME-0016` | Switch to a meal-kit subscription | Rejected |
 | `HOME-0017` | Fix the dripping kitchen tap | Done |
 | `HOME-0018` | Book a parents' evening slot | To Do; Hattie |
+| `HOME-0019` | Collect Mia from the museum trip, Thursday 15:30 | To Do, unassigned, tag `owner/sam`; created by Iris from the clash in the Team Room |
+| `HOME-0020` | Compare the flights home for the weekend away | Done; Nia, attaches `Trip-Budget.md` |
 
 ### 9.7 Rooms, Views and Feed
 
 | Item | Contents |
 | --- | --- |
-| **Team Room** `Home and Family` | All four Agents. Hattie posts the Sunday preview: this week's dates, what is overdue, and who owns what. |
+| **Team Room** `Home and Family` | All five Agents. Hattie posts the Sunday preview: this week's dates, what is overdue, and who owns what. Then Hattie files three school emails, and the clash: the museum-trip pick-up falls on your offsite day, You say Sam can do it, and Iris makes `HOME-0019`. |
 | **Team chat** `Sunday planning` | Hattie, Theo and Iris agree the week and turn it into Tasks. Theo quotes the allergy memory. |
 | **Team chat** `Grandma's 70th` | Iris and Hattie. Ends with Hattie asking `@You` to choose the venue, unanswered. |
+| **Team chat** `Meals this week` | Theo, Hattie and Iris. Hattie catches a walnut pesto against the tree-nut fact, Theo swaps it for lasagne, Iris asks for an easy Thursday because Sam cooks, and the grocery list is ready for You to order. |
+| **Team chat** `Weekend away` | Nia, Iris and Hattie. You ask about the cheaper flight; Nia says yes, Iris and Hattie say no because of Mia's Monday test, and Nia changes her answer. |
 | **Team one-to-one** `Theo` | "What's for dinner?", answered from `Weekly-Meal-Plan.md`. |
 | **Views** | `Home this week` (active, sorted by due date), `Who owns what` (grouped by assignee, `tags` shown) and `Home board` (Kanban grouped by Project). |
 | **Sprints** | None of its own. Sprints are global, so a household Sprint would become `@current` for every Team. |
-| **Feed** | Three Tasks Hattie created from a school email (one grouped card), Ravi's edit to the maintenance calendar, the consent form assigned to You, the venue Mention, and the boiler quote's gate. |
+| **Feed** | Three Tasks Hattie created from a school email (one grouped card), Ravi's edit to the maintenance calendar, the consent form assigned to You, the venue Mention, and the boiler quote waiting in Needs You. From this week's school emails: Hattie's `School-Feed.md`, Theo's grocery list edit, Iris's `HOME-0019` and Nia's `Trip-Budget.md`. |
 
 ### 9.8 Findings for the app, not the seeder
 
@@ -396,15 +409,17 @@ from `household`. It is named `Storefront` (Task prefix `STOR`) because the pref
 | --- | --- | --- |
 | SEED-DEV-1 | One Team, **`Storefront`** (folder `Teams/Storefront/`), typed `development@1.0.0`, with two Projects, `Checkout` and `Accessibility`. `_team.md` has `teamType`, `manager: Priya`, an `owns` line, `onboarded: true` and the type's default process settings: the five gates `qa-evidence-before-done`, `checks-before-merge`, `accept-before-merge`, `blockers-done-before-start` and `one-in-progress-per-assignee`, and the check command `dotnet test`. `AGENTS.md` is the process prose, whose Definition of Done has three items (review, QA evidence, tests pass). | `SeedRoundTripTests.Teams_StorefrontIsSetUpFromTheDevelopmentType`, `SoftwareCoScenarioTests.Plan_Storefront_HasItsProjectsWorkspaceAndCast` |
 | SEED-DEV-2 | Six Agents in `Storefront` only, one in each role: Priya `development-manager` (the manager), Jonas `tech-lead`, Kenji and Amara `developer`, Rhys `reviewer`, Noor `qa-engineer`, each with `_role: development/<role>@1.0.0` and a pixel avatar from the library (SEED-AV-1 to -3). The seeder writes no model, so the type's `differentVendorFrom` rules raise no warning. `retro-agent`, `security-engineer` and `release-engineer` are unhired, which the process allows. | `Teams_StorefrontIsSetUpFromTheDevelopmentType`, `Plan_Storefront_HasItsProjectsWorkspaceAndCast` |
-| SEED-DEV-3 | Thirteen Tasks, `STOR-0001` to `STOR-0013`, in the Backlog, To Do, In Progress, Needs You, Done and Cancelled columns. **`STOR-0001`** (Kenji) is in Needs You with the Action `Merge feat/STOR-0001-coupon-field into main` and no gate flag, so its Proof is complete (a Done child tagged `review`, a Done child tagged `verify`, and `dotnet test` with exit code 0 in its own Evidence) and it waits for the Human's Accept. Its children **`STOR-0002`** (review, Rhys) and **`STOR-0003`** (QA, Noor) are in its `blocked_by` and Done. **`STOR-0006`** is blocked by `STOR-0004`, which is In Progress. No assignee has two Tasks In Progress. `STOR-0009` is assigned to the Human. | `Plan_Storefront_TasksShowTheFlow`, `SeedRoundTripTests.Tasks_StorefrontMergeWaitsOnTheHumanWithItsEvidence` |
+| SEED-DEV-3 | Eighteen Tasks, `STOR-0001` to `STOR-0018`, in the Backlog, To Do, In Progress, Needs You, Done and Cancelled columns. **`STOR-0001`** (Kenji) is in Needs You with the Action `Merge feat/STOR-0001-coupon-field into main` and no gate flag, so its Proof is complete (a Done child tagged `review`, a Done child tagged `verify`, and `dotnet test` with exit code 0 in its own Evidence) and it waits for the Human's Accept. Its children **`STOR-0002`** (review, Rhys) and **`STOR-0003`** (QA, Noor) are in its `blocked_by` and Done. **`STOR-0005`** is the second merge, shaped the same way (SEED-DEV-9). **`STOR-0015`** is blocked by `STOR-0014`, which is In Progress. The ids were renumbered on 2026-11-27 so the gift-card Tasks sit at `STOR-0004` to `-0008`. No assignee has two Tasks In Progress. `STOR-0009` is assigned to the Human. | `Plan_Storefront_TasksShowTheFlow`, `SeedRoundTripTests.Tasks_StorefrontMergeWaitsOnTheHumanWithItsEvidence` |
 | SEED-DEV-4 | **Evidence and comments are timeline entries**, written in the app's own format: `STOR-0001` has `dotnet test \| exit 0`; `STOR-0002` has Rhys's `dotnet test` run and an approving comment that Mentions Kenji; `STOR-0003` has three Evidence lines, all exit code 0: the QA test command (`dotnet test --filter Category=Checkout`), a browser check of `/checkout` and the check command `dotnet test`. They sit before the move to Done. A `SeedTimelineEvent` has a `Kind` (event, comment or Evidence) and may set `BeforeLastStatus`; `SeedTask.Action` writes the `action:` line. | `Plan_Storefront_TasksShowTheFlow`, `Tasks_StorefrontMergeWaitsOnTheHumanWithItsEvidence`, `SeedRoundTripTests.Tasks_FilesAreInTheTimelineFormat` |
 | SEED-DEV-5 | **One Team Room**, `Storefront`, with all six Agents and ten Messages: the Human asks for a coupon field, Priya breaks it into Tasks and asks Jonas to check the approach, Kenji reports the branch, Rhys reviews, Noor reports the QA run, and Priya says the merge waits for the Human's Accept. It ends on the Human's reply, so no `@You` waits (Needs You rooms stay `launch-crew` and `chat-home-grandma-70th`). Task ids in the Messages become Task chips. | `Plan_Storefront_TeamRoomTellsTheStory`, `SeedRefreshTests.TeamRooms_AreScopedAsSeeded` |
 | SEED-DEV-6 | **The workspace is a repository inside the seed root.** The type requires a `repo` workspace. `_team.md` names `<root>/workspaces/storefront`, which holds a minimal empty git repository (`.git/HEAD` on `main`, `config`, `objects/`, `refs/`) and four small files. The app calls a folder with a `.git` entry a repository (`WorkspaceProbe.StateOf`), and warns only when the path is missing or unreadable, so the Team page, the Agent cards and Build a team show no warning. It needs no network and no `git` program, and a rerun wipes it with the root (SEED-SAFE-6). The workspace is also a Library root (`workspace-storefront`). It has no commits, so no branch such as `feat/STOR-0001-coupon-field` exists: the Task's Action names it as text. | `Teams_StorefrontIsSetUpFromTheDevelopmentType` |
-| SEED-DEV-7 | The Team meets the same document and memory floors as every other (SEED-SC-13, -14): four documents in the Team root and in each Project, three Team facts, one fact per Project, two per Agent. Every document links only to existing notes and uses no pinned tag. | `Plan_EveryTeamAndProjectHasFourDocuments`, `Plan_MemoryCoversEveryTeamProjectAndAgent` |
-| SEED-DEV-8 | **Feed and View.** One waiting Needs You Notification for `STOR-0001` (proof 3 of 3, true of the Task: Needs You, gated by its Action, not accepted), two `TaskCreated` items by Priya and one document edit by Jonas. The saved View `storefront-board` is a Kanban of the Team with a Needs You column. | `SeedFeedTests`, `SeedRoundTripTests.Views_AllLoadWithoutErrors` |
+| SEED-DEV-7 | The Team meets the same document and memory floors as every other (SEED-SC-13, -14): four documents in the Team root and in each Project, plus `outputs/Gift-card-release-notes.md`; four Team facts (the fourth, `Payments.md`, says a gift card's balance is checked and spent in one step), one fact per Project, two per Agent. Every document links only to existing notes and uses no pinned tag. | `Plan_EveryTeamAndProjectHasFourDocuments`, `Plan_MemoryCoversEveryTeamProjectAndAgent` |
+| SEED-DEV-8 | **Feed and View.** Two waiting Needs You Notifications, for `STOR-0001` and `STOR-0005` (proof 3 of 3, true of each Task: Needs You, gated by its Action, not accepted); `TaskCreated` items by Priya for `STOR-0004` to `-0008`, `-0014` and `-0016`; one document edit by Jonas; Priya's new release notes; and a resolved gate refusal (`qa-evidence-before-done`, by Kenji) on `STOR-0005`, from when he moved it before QA had run. The saved View `storefront-board` is a Kanban of the Team with a Needs You column. | `SeedFeedTests`, `SeedRoundTripTests.Views_AllLoadWithoutErrors` |
+| SEED-DEV-9 | **Gift cards, the second merge.** `STOR-0005` (Kenji) waits in Needs You with the Action `Merge feat/STOR-0005-gift-cards into main`, blocked only by its review `STOR-0006` (Rhys found a double spend; fixed, then approved) and its test `STOR-0007` (Noor's three Evidence lines), both Done. The Team chat `Gift cards` holds all six Agents and thirteen Messages: the Human attaches `Gift-card-spec.pdf` (a one-page PDF upload) and the Team builds, reviews, tests and writes the release notes. `STOR-0008` (refunds to a gift card) is the follow-up. Added 2026-11-27. | `SoftwareCoScenarioTests.Plan_Storefront_GiftCardsWaitOnTheMerge` |
 
-Task ids to look for in the app: `STOR-0001` (Needs You, merge Action), `STOR-0003` (the Evidence lines), `STOR-0006`
-(blocked), `STOR-0009` (assigned to You). The Team Room key is `team-storefront`.
+Task ids to look for in the app: `STOR-0001` and `STOR-0005` (Needs You, merge Action), `STOR-0003` and `STOR-0007` (the
+Evidence lines), `STOR-0015` (blocked), `STOR-0009` (assigned to You). The Team Room key is `team-storefront`; the gift-card
+chat's is `chat-storefront-gift-cards`.
 
 ## 10. Decisions
 
@@ -437,8 +452,8 @@ are relative to `src/Huddle.Seeder/` unless they start with `tests/`. Checked ag
 | `Scenarios/SoftwareCoTasks.cs` | `Core` (41 Tasks), `Sprints`, the Sprint and former-title maps, and `All`, which appends the Requests |
 | `Scenarios/SoftwareCoRequests.cs` | The five Request Tasks |
 | `Scenarios/SoftwareCoArchive.cs` | What is already archived (SEED-SC-16 to -18): Legacy Site, Spring Promo's notes, and the four archived Team chats |
-| `Scenarios/SoftwareCoHome.cs` | The Home and Family Team (§9): its `SeedTeam`, four Agents, 18 Tasks, four Rooms and Feed items. The Library and memory are in `SoftwareCoHomeNotes.cs` |
-| `Scenarios/SoftwareCoStorefront.cs` | The Storefront Team (§9A): its `SeedTeam` (typed `development@1.0.0`, with a workspace), six Agents, 13 Tasks, the Team Room and Feed items. The Library, memory and workspace files are in `SoftwareCoStorefrontNotes.cs` |
+| `Scenarios/SoftwareCoHome.cs` | The Home and Family Team (§9): its `SeedTeam`, five Agents, 20 Tasks, six Rooms and Feed items. The Library, memory, school emails and the consent PDF are in `SoftwareCoHomeNotes.cs` |
+| `Scenarios/SoftwareCoStorefront.cs` | The Storefront Team (§9A): its `SeedTeam` (typed `development@1.0.0`, with a workspace), six Agents, 18 Tasks, the Team Room, the gift-card chat and its PDF upload, and Feed items. The Library, memory and workspace files are in `SoftwareCoStorefrontNotes.cs` |
 | `Writing/WorkspaceWriter.cs` | A Team's workspace: `<root>/workspaces/<folder>`, a minimal empty git repository plus the Team's files. `TeamFileWriter` writes its full path as `workspace:` |
 | `Writing/TeamFileWriter.cs` | Each Team's `_team.md` (blank, or typed with a manager), a typed Team's `Process.md`, and the archived Teams' and Projects' folders |
 | `Scenarios/SoftwareCoRooms.cs` | Room keys (constants) and every transcript |
@@ -453,6 +468,7 @@ are relative to `src/Huddle.Seeder/` unless they start with `tests/`. Checked ag
 | `Writing/FeedSeeder.cs`, `DocHistoryWriter.cs`, `AgentFileWriter.cs` | Feed rows, `doc-history/`, and Agent and Skill files |
 | `Writing/ManifestWriter.cs` | `manifest.md`, plus the helpers tests use: `Overdue`, `Blocked`, `LinksByNote`, `IsFinished` |
 | `Writing/SeedIo.cs` | Text writes (UTF-8, LF, final newline) and `Resolve` for `/` paths |
+| `Writing/SeedPdfs.cs` | `OnePage(title, lines)`: a valid one-page A4 PDF with no library, for a seeded form or upload |
 | `tests/Huddle.Tests.Common/Seeder/SeededFolder.cs` | Seeds the default scenario into a temp folder on the fixed date 2026-09-29 |
 | `tests/Huddle.Tests.Domain/Seeder/` | Every test this page names |
 
@@ -469,7 +485,7 @@ means the test pins a literal list or count ([A.3](#a3-values-tests-pin-exactly)
 | **Add memory** | `SoftwareCoNotes.Memory`: one line ending `\n`, at `Teams/<T>/memory/`, `Teams/<T>/<P>/memory/` or `Agents/<N>/work/memory/`. | `Plan_MemoryCoversEveryTeamProjectAndAgent`, `Plan_HasThreeKindsOfMemory` |
 | **Add a Task** | `SoftwareCoTasks.Core`. The id prefix is the Team's first four letters (`PLAT`, `GROW`, `SUPP`, `RECO`, `HOME`), and the next number is free. Dates are offsets; overdue is `DueOffset <= -2`. `Closed = true` only for a finished status. For a Sprint, add it to `SprintByTask`. | `Plan_CoversEveryTaskStatus` (exact count, 46), `Plan_TaskIdsAreUniqueAndUseTheDerivedPrefix`, `Plan_ClosedMeansFinished`, `Plan_ReferencesResolve` |
 | **Add a Request** | `SoftwareCoRequests.All` (it joins `SoftwareCoTasks.All`). | `Plan_CoversEveryTaskStatus` (64), `Requests_ParseWithTheAppsRequestFields` |
-| **Add a Room or Messages** | A key constant plus an entry in `SoftwareCoRooms.All`. Keep 8 to 15 Messages, sent only by members or the Human, running forward in time. Cite with `{{lib:…}}`, `{{room:key}}`, `{{team:Name}}`, `{{upload:file}}`. An unanswered `@You` outside `Launch crew` breaks Needs You. | `Plan_HasTheAgreedRooms` (exact), `Plan_RoomTranscriptsAreConsistent`, `NeedsYou_OneRoomHoldsAnUnansweredMention` (exact), `Tokens_NeverSurviveIntoATranscript_AndNamedRoomsCiteDocuments` |
+| **Add a Room or Messages** | A key constant plus an entry in `SoftwareCoRooms.All`. Keep 5 to 17 Messages, sent only by members or the Human, running forward in time. Cite with `{{lib:…}}`, `{{room:key}}`, `{{team:Name}}`, `{{upload:file}}`. An unanswered `@You` outside `Launch crew` breaks Needs You. | `Plan_HasTheAgreedRooms` (exact), `Plan_RoomTranscriptsAreConsistent`, `NeedsYou_OneRoomHoldsAnUnansweredMention` (exact), `Tokens_NeverSurviveIntoATranscript_AndNamedRoomsCiteDocuments` |
 | **Add a Job** | `SoftwareCoJobs`: a `new(id, owner, title, when, instruction) { … }` in `Work` or `Later` (or in `All` when it needs the run date). The id is `job-` and six fresh hex digits. Write `when` exactly as `schedule.md` does; give a Job with runs a time zone when its run times must match its timetable, since run times are UTC. A one-off never has runs: one that ran would have left its file. | `Plan_HasJobsInEveryShape` (exact count, 13), `Plan_JobRunsAreConsistent`, `SeedJobsTests`, `Database_HoldsUsersAndRooms` (Job Rooms count) |
 | **Add a Feed item** | `SoftwareCoFeed.All`. A waiting Notification (`Notify: true` and no `ResolvedMinutesAgo`) must be true of the seed, or Huddle drops it at start-up. A Task that waits on the Human (gated, in Needs You) needs its own `TaskNeedsYou` item, or start-up posts one. | `SeedFeedTests` (five grouped TaskCreated items from Owen, exact) |
 | **Add a saved View** | `ViewsJson` in `SoftwareCoScenario.cs`, using the fields allowed in [DataSeeding.md](../agents/DataSeeding.md#views). | `SeedRoundTripTests.SavedViewIds` (exact list), `Plan_ViewsCoverListKanbanAndClosed` |
@@ -484,18 +500,18 @@ When you change one of these on purpose, change the test in the same commit.
 | Test | Pins |
 | --- | --- |
 | `SoftwareCoScenarioTests.Description_NamesTheCoveredFeatures` | The full description string |
-| `Plan_HasTheAgreedCast` | The nineteen names in order, the Teams of Lena, Maya, Dana and Ben, and Alan's Skill |
+| `Plan_HasTheAgreedCast` | The twenty names in order, the Teams of Lena, Maya, Dana and Ben, and Alan's Skill |
 | `Plan_HasFourWorkingTeamsAndSharedAgents` | Exactly Platform, Growth, Support, Home and Family and Storefront have two or more Projects, and exactly three Agents span two or more of them |
 | `Plan_HasTheEdgeTeams` | Records' members are exactly Grace and Dana |
-| `Plan_CoversEveryTaskStatus` | 79 Tasks (43 core, 5 Requests, 18 Home and Family, 13 Storefront); two are gated on the Human in Needs You, and a third waits on its Action |
-| `Plan_HasTheAgreedRooms` | The six root Room names in order, the six Team Rooms (Legacy Site's last), nine other Team-scoped Rooms, two root one-to-ones, and the five archived Rooms in order |
+| `Plan_CoversEveryTaskStatus` | 86 Tasks (43 core, 5 Requests, 20 Home and Family, 18 Storefront); three are gated on the Human in Needs You, and two more wait on their Action |
+| `Plan_HasTheAgreedRooms` | The six root Room names in order, the six Team Rooms (Legacy Site's last), twelve other Team-scoped Rooms, two root one-to-ones, and the five archived Rooms in order |
 | `Plan_HasArchivedTeamChatsInEveryKindOfScope` | The four archived Team chats' keys, Teams and Projects in order |
-| `Plan_LibraryHasBacklinksAndOneUnresolvedLink` | The only unresolved link is `Legal-Checklist` |
+| `Plan_LibraryHasBacklinksAndOneUnresolvedLink` | The only unresolved links are `Legal-Checklist`, `Nobody` and `Plan`. A memory fact is not a Library note, so link to one with `{{lib:…}}` in a Message, never `[[fact]]` in a document |
 | `Plan_Library_HasNestedSharedTagsAcrossTeams`, `Plan_TaggedNotes_HaveTheExpectedTags` | Which notes carry `support/incident` and `growth/research`, and the exact tags of named notes |
 | `SeedRoundTripTests.SavedViewIds` | The thirteen View ids |
 | `SeedRefreshTests.NeedsYou_OneRoomHoldsAnUnansweredMention` | Exactly `launch-crew` and `chat-home-grandma-70th` wait on You |
 | `SeedRefreshTests.TeamRooms_AreScopedAsSeeded` | Five live Team Rooms and Legacy Site's archived one |
-| `SeedCliTests.Run_FreshRoot_SeedsAndPrintsTheLaunchCommand` | The printed summary "Seeded 19 Agents, 7 Teams, 79 Tasks" |
+| `SeedCliTests.Run_FreshRoot_SeedsAndPrintsTheLaunchCommand` | The printed summary "Seeded 20 Agents, 7 Teams, 86 Tasks" |
 | `SeedRefreshTests.Sprints_ParseWithTheAppsParser_AndTasksHoldThem` | Two Sprints |
 | `SeedFeedTests` | Five TaskCreated items by Owen; the Helper has three consecutive failures; every Task waiting on the Human has an open `task-needs-you` item |
 | `Plan_HasJobsInEveryShape` | Thirteen Jobs, two for the Human, one paused, the time zones `America/New_York`, `Europe/London` and `UTC`, and the unreadable sections' titles in order |
@@ -583,3 +599,4 @@ The seeder tests take a few seconds; the whole suite takes several minutes. Buil
 | 2026-11-23 | SEED-INV-13 also requires an open `task-needs-you` item for every Task waiting on the Human (Feed spec 13.2, ADR-0104): added them for `GROW-0017` and `SUPP-0012`, and `SeedFeedTests.EveryTaskWaitingOnTheHuman_HasAnOpenNeedsYouItem`. |
 | 2026-11-23 | Added SEED-INV-15 (#780): `GROW-0017` and `SUPP-0012` waited in Needs You with no entry that moved them there, so their Accept was refused. Each now carries `To Do → In Progress`, the gate line and `In Progress → Needs You` by its assignee. `SeedGatedAcceptTests` accepts every such Task through `TaskService`. |
 | 2026-11-24 | Added SEED-INV-16: `GROW-0017` and `SUPP-0012` now name an Action ("Publish the pricing page", "Email the apology to the 212 affected customers"), logged as `action set: ...` before the move into Needs You, because both leave the Team and an Accept with no Action moved them to Done as if nothing more were to happen. SEED-INV-15 now reads "the latest move into or out of Needs You" (ADR-0061 amendment). |
+| 2026-11-27 | The school-feed brief (Huddle-Marketing `deliverables/school-feed-seed/seed-brief.md`). Home and Family: Nia joins as `finance-tracker` and Hattie owns school mail (SEED-HOME-2, -8, §9.4); three school emails and a consent PDF in `Kids and School/raw/` and Hattie's `School-Feed.md` (SEED-HOME-10, new `Writing/SeedPdfs.cs`); Mia's allergy is tree nuts, a Team fact (SEED-HOME-6); `HOME-0004` waits in Needs You on its Action; new `HOME-0019`, `HOME-0020`, `Trip-Budget.md`, `Boiler-Repair-Quotes.md`, and the chats `Meals this week` and `Weekend away` (SEED-HOME-5). Storefront: the gift-card merge `STOR-0005` with review `-0006`, test `-0007` and follow-ups `-0004`, `-0008`; the old `STOR-0004` to `-0008` became `-0014` to `-0018`; a `Gift cards` chat with a PDF upload, a `Payments` fact and release notes in `outputs/` (SEED-DEV-3, -7, -8, new SEED-DEV-9). SEED-SC-3, -9 and the "What no scenario seeds yet" Process row changed to match; a transcript may now hold 5 to 17 Messages. |
