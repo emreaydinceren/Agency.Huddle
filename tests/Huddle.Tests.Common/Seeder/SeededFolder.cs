@@ -32,10 +32,10 @@ internal sealed class SeededFolder : IDisposable
     internal IOptions<TeamOptions> Options() =>
         Microsoft.Extensions.Options.Options.Create(new TeamOptions { DataDir = this.DataDir, HumanName = this.Summary.Plan.HumanName });
 
-    /// <summary>Seeds the default scenario into a new temp folder.</summary>
+    /// <summary>Seeds <c>software-co</c>, the scenario that covers every feature, into a new temp folder.</summary>
     /// <param name="ct">Cancels the seeding.</param>
     /// <returns>The seeded folder.</returns>
-    internal static Task<SeededFolder> CreateAsync(CancellationToken ct) => CreateAsync(ScenarioCatalog.DefaultName, ct);
+    internal static Task<SeededFolder> CreateAsync(CancellationToken ct) => CreateAsync(SoftwareCoScenario.ScenarioName, ct);
 
     /// <summary>Seeds the named scenario into a new temp folder.</summary>
     /// <param name="scenarioName">The scenario's name, as <see cref="ScenarioCatalog"/> lists it.</param>

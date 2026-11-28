@@ -181,7 +181,10 @@ internal sealed class SoftwareCoScenario : IScenario
         """;
 
     /// <inheritdoc/>
-    public string Name => "software-co";
+    public string Name => ScenarioName;
+
+    /// <summary>The name used on the command line.</summary>
+    internal const string ScenarioName = "software-co";
 
     /// <inheritdoc/>
     public string Description => "A software company and a family: Platform, Growth, Support, Home and Family and the agent development Team Storefront (14 Projects, shared Agents, Team Rooms, Sprints and Requests), plus empty-state Teams Sandbox and Records, and an archived Team, Project and chats to restore.";

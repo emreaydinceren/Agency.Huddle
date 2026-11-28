@@ -43,8 +43,10 @@
                            (with -Seed: <SeedRoot>\data).
       -Seed                Run on the data set built by src/Huddle.Seeder.
                            Default: off (runs on -DataDir).
+      -Scenario <name>     Seeder scenario -Seed builds when none is found.
+                           Default: school-feed.
       -SeedRoot <path>     Seed root -Seed reads.
-                           Default: <system drive>:\seeds\huddle\software-co.
+                           Default: <system drive>:\seeds\huddle\<Scenario>.
       -Clean               Delete everything in the data folder first (zero state).
                            No prompt, cannot be undone. Default: off (deletes nothing).
       -CleanOnly           Do -Clean's deletion, then exit.
@@ -119,9 +121,13 @@
     -Clean: rebuild the seed with `dotnet run --project src/Huddle.Seeder` instead.
     Default: off - the app runs on -DataDir.
 
+.PARAMETER Scenario
+    The seeder scenario -Seed builds when no seed is found, such as software-co (every
+    feature) or uat. Default: school-feed, the seeder's own default.
+
 .PARAMETER SeedRoot
     The seed root -Seed reads. Its data folder is <SeedRoot>\data.
-    Default: <system drive>:\seeds\huddle\software-co, the seeder's own default.
+    Default: <system drive>:\seeds\huddle\<Scenario>, the seeder's own default.
 
 .PARAMETER Clean
     Return the data folder to its zero state before building and starting the app: delete
@@ -178,7 +184,8 @@ param(
     [string]$Configuration = 'Release',
     [string]$DataDir,
     [switch]$Seed,
-    [string]$SeedRoot = (Join-Path ([System.IO.Path]::GetPathRoot($env:SystemRoot)) 'seeds/huddle/software-co'),
+    [string]$Scenario = 'school-feed',
+    [string]$SeedRoot,
     [switch]$Clean,
     [switch]$CleanOnly,
     [switch]$DryRun,
@@ -196,6 +203,10 @@ if ($Seed -and $Clean) {
     Write-Host '-Seed cannot be combined with -Clean or -CleanOnly.' -ForegroundColor Yellow
     Write-Host '   To reset the seed, rebuild it: dotnet run --project src/Huddle.Seeder' -ForegroundColor Gray
     exit 1
+}
+
+if (-not $SeedRoot) {
+    $SeedRoot = Join-Path ([System.IO.Path]::GetPathRoot($env:SystemRoot)) "seeds/huddle/$Scenario"
 }
 
 if ($Seed -and -not $DataDir) {
@@ -292,7 +303,7 @@ if ($Seed) {
             exit 1
         }
 
-        $seedCommand = "dotnet run --project `"$seederProject`" -- --root `"$SeedRoot`""
+        $seedCommand = "dotnet run --project `"$seederProject`" -- --scenario $Scenario --root `"$SeedRoot`""
     }
 }
 
@@ -523,7 +534,7 @@ if ($seedCommand) {
 
     Push-Location $scriptDir
     try {
-        dotnet run --project $seederProject -- --root $SeedRoot
+        dotnet run --project $seederProject -- --scenario $Scenario --root $SeedRoot
         $seedExitCode = $LASTEXITCODE
     } finally {
         Pop-Location

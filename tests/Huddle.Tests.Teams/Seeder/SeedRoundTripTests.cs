@@ -467,7 +467,7 @@ public sealed class SeedRoundTripTests
         await File.WriteAllTextAsync(stray, "left over from an earlier run", ct);
         string firstUserId = seed.Summary.Ids.UserIds["Grace"];
 
-        SeedSummary second = await SeedRunner.RunAsync(new SeedRequest(ScenarioCatalog.All[0], seed.Root, SeededFolder.Today), [], ct);
+        SeedSummary second = await SeedRunner.RunAsync(new SeedRequest(new SoftwareCoScenario(), seed.Root, SeededFolder.Today), [], ct);
 
         Assert.False(File.Exists(stray));
         Assert.NotEqual(firstUserId, second.Ids.UserIds["Grace"]);

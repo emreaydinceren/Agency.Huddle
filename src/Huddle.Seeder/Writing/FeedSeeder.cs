@@ -52,6 +52,11 @@ internal static class FeedSeeder
             if (plan.Feed.Count > 0)
             {
                 WriteFeed(plan, dataDir, ids, options, seedTime);
+            }
+
+            // Only a Feed that tells the Helper's story gets its usage and failures; another scenario's Helper stays clean.
+            if (plan.Feed.Any(static i => string.Equals(i.Target, SoftwareCoFeed.HelperId, StringComparison.Ordinal)))
+            {
                 WriteHelperState(options, seedTime, clock);
             }
 

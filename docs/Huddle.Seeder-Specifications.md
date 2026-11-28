@@ -73,7 +73,7 @@ dotnet run --project src\Huddle.Seeder -- --scenario software-co --today 2026-10
 
 | Id | Requirement | Pinned by |
 | --- | --- | --- |
-| SEED-CLI-1 | Options are `--scenario <name>` (case-insensitive; default `software-co`), `--root <folder>` (default `<system drive>\seeds\huddle\<scenario>`) and `--today yyyy-MM-dd` (default: today's UTC date). | `SeedCliTests.Parse_NoArguments_UsesDefaults`, `Parse_AllOptions_AreApplied` |
+| SEED-CLI-1 | Options are `--scenario <name>` (case-insensitive; default `school-feed`), `--root <folder>` (default `<system drive>\seeds\huddle\<scenario>`) and `--today yyyy-MM-dd` (default: today's UTC date). | `SeedCliTests.Parse_NoArguments_UsesDefaults`, `Parse_AllOptions_AreApplied` |
 | SEED-CLI-2 | Exit codes: `0` success or help, `1` refused or failed run, `2` bad arguments: an unknown option, an unknown scenario, a missing value, or a malformed date. | `Parse_BadInput_ReturnsExitCodeTwo`, `Run_RefusedRoot_ExitsOneAndLeavesTheFolderAlone` |
 | SEED-CLI-3 | `-h`, `--help` and `/?` print usage. Usage says the root is wiped and lists every scenario with its one-line description. | `Parse_Help_ExitsZeroAndMentionsTheWipe` |
 | SEED-CLI-4 | A successful run prints the counts it seeded, the path of `manifest.md`, and a launch command that runs Huddle on the mock adapter. | `Run_FreshRoot_SeedsAndPrintsTheLaunchCommand` |
@@ -200,8 +200,21 @@ They are what turns the seeder red when the app changes underneath it.
 
 | Name | Default | What it is for |
 | --- | --- | --- |
-| `software-co` | Yes | **Feature coverage.** A small software company that exercises every seeded feature, so a manual tester finds each one with realistic content. |
+| `school-feed` | Yes | **The demo.** Only the two Teams the school-feed brief tells its stories with, Home and Family (§9) and Storefront (§9A), so the sidebar, the Feed and every screenshot show nothing else. Default since 2026-11-27. |
+| `software-co` | No | **Feature coverage.** A small software company that exercises every seeded feature, so a manual tester finds each one with realistic content. The tests seed it (`SeededFolder.CreateAsync`). |
 | `uat` | No | **Manual-test cast.** Agents Ada and Bo on the mock adapter, each with an empty one-to-one Room. Used by the manual-test lane `P-LAUNCH-UAT`. |
+
+### `school-feed`
+
+It reuses the two Teams' parts of `software-co` as they are (`SoftwareCoHome`, `SoftwareCoHomeNotes`,
+`SoftwareCoStorefront`, `SoftwareCoStorefrontNotes`), so a change to either Team shows in both scenarios.
+
+| Id | Requirement | Pinned by `SchoolFeedScenarioTests.` |
+| --- | --- | --- |
+| SEED-SF-1 | It is the default and the first scenario help lists; `software-co` stays reachable by name. `run.ps1 -Seed` builds it into `<system drive>\seeds\huddle\school-feed`, and `-Scenario software-co` picks the other. | `Catalog_DefaultsToSchoolFeed`, `SeedCliTests.Parse_NoArguments_UsesDefaults` |
+| SEED-SF-2 | The live Teams are exactly Home and Family and Storefront, nothing is archived, and the eleven Agents, every Task, Room and radar item belong to one of them. | `Plan_HoldsOnlyTheTwoTeams` |
+| SEED-SF-3 | Every name it uses, as a Room Member or sender, a Feed actor, a radar Agent or a Job owner, is one of its Agents or the Human. Its Jobs are the household's four from SEED-SC-19; its radar is the two Home and Family items of `software-co`'s; its Views are the two Teams' Views plus `My open work` and `Waiting on you`. | `Plan_NamesOnlyItsOwnCast` |
+| SEED-SF-4 | No Feed item is about the Needs Human Helper, so the seeder leaves the Helper with no usage and no status; only a plan whose Feed names it gets the failing day `software-co` describes. | `Seed_LeavesTheHelperClean` |
 
 ### `software-co`
 
@@ -445,6 +458,7 @@ are relative to `src/Huddle.Seeder/` unless they start with `tests/`. Checked ag
 | `SeedRunner.cs` | The write order ([§5](#5-what-a-run-writes)). `WriteFolders` calls `TeamFileWriter` for each Team |
 | `Model/*.cs` | One record per kind of seeded thing; `SeedPlan` gathers them |
 | `Scenarios/ScenarioCatalog.cs` | The registered scenarios and the default |
+| `Scenarios/SchoolFeedScenario.cs` | The default scenario: Home and Family and Storefront only, from their `software-co` parts |
 | `Scenarios/SoftwareCoScenario.cs` | `software-co`: its description, `ViewsJson`, and how the parts below join into one `SeedPlan` |
 | `Scenarios/SoftwareCoAgents.cs` | The nine Agents (with `Gender` and `AvatarFile`) and the one Skill |
 | `Scenarios/SoftwareCoLibrary.cs` | Teams and Projects, the original notes and memory, images, uploads, Task uploads, doc history |
@@ -469,7 +483,7 @@ are relative to `src/Huddle.Seeder/` unless they start with `tests/`. Checked ag
 | `Writing/ManifestWriter.cs` | `manifest.md`, plus the helpers tests use: `Overdue`, `Blocked`, `LinksByNote`, `IsFinished` |
 | `Writing/SeedIo.cs` | Text writes (UTF-8, LF, final newline) and `Resolve` for `/` paths |
 | `Writing/SeedPdfs.cs` | `OnePage(title, lines)`: a valid one-page A4 PDF with no library, for a seeded form or upload |
-| `tests/Huddle.Tests.Common/Seeder/SeededFolder.cs` | Seeds the default scenario into a temp folder on the fixed date 2026-09-29 |
+| `tests/Huddle.Tests.Common/Seeder/SeededFolder.cs` | Seeds `software-co` (or a named scenario) into a temp folder on the fixed date 2026-09-29 |
 | `tests/Huddle.Tests.Domain/Seeder/` | Every test this page names |
 
 ### A.2 Recipes
@@ -600,3 +614,4 @@ The seeder tests take a few seconds; the whole suite takes several minutes. Buil
 | 2026-11-23 | Added SEED-INV-15 (#780): `GROW-0017` and `SUPP-0012` waited in Needs You with no entry that moved them there, so their Accept was refused. Each now carries `To Do → In Progress`, the gate line and `In Progress → Needs You` by its assignee. `SeedGatedAcceptTests` accepts every such Task through `TaskService`. |
 | 2026-11-24 | Added SEED-INV-16: `GROW-0017` and `SUPP-0012` now name an Action ("Publish the pricing page", "Email the apology to the 212 affected customers"), logged as `action set: ...` before the move into Needs You, because both leave the Team and an Accept with no Action moved them to Done as if nothing more were to happen. SEED-INV-15 now reads "the latest move into or out of Needs You" (ADR-0061 amendment). |
 | 2026-11-27 | The school-feed brief (Huddle-Marketing `deliverables/school-feed-seed/seed-brief.md`). Home and Family: Nia joins as `finance-tracker` and Hattie owns school mail (SEED-HOME-2, -8, §9.4); three school emails and a consent PDF in `Kids and School/raw/` and Hattie's `School-Feed.md` (SEED-HOME-10, new `Writing/SeedPdfs.cs`); Mia's allergy is tree nuts, a Team fact (SEED-HOME-6); `HOME-0004` waits in Needs You on its Action; new `HOME-0019`, `HOME-0020`, `Trip-Budget.md`, `Boiler-Repair-Quotes.md`, and the chats `Meals this week` and `Weekend away` (SEED-HOME-5). Storefront: the gift-card merge `STOR-0005` with review `-0006`, test `-0007` and follow-ups `-0004`, `-0008`; the old `STOR-0004` to `-0008` became `-0014` to `-0018`; a `Gift cards` chat with a PDF upload, a `Payments` fact and release notes in `outputs/` (SEED-DEV-3, -7, -8, new SEED-DEV-9). SEED-SC-3, -9 and the "What no scenario seeds yet" Process row changed to match; a transcript may now hold 5 to 17 Messages. |
+| 2026-11-27 | Added the `school-feed` scenario (SEED-SF-1 to -4) and made it the default: Home and Family and Storefront only, reusing their `software-co` parts. `SeededFolder.CreateAsync` now names `software-co`, which the tests keep seeding; `run.ps1` gained `-Scenario` and its default seed root follows it. The Helper's failing day is written only when the Feed names the Helper. |

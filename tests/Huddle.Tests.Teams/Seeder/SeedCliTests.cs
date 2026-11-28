@@ -17,9 +17,9 @@ public sealed class SeedCliTests
         Assert.Null(message);
         Assert.Equal(0, exitCode);
         Assert.NotNull(request);
-        Assert.Equal("software-co", request.Scenario.Name);
+        Assert.Equal("school-feed", request.Scenario.Name);
         Assert.Equal(new DateOnly(2026, 9, 29), request.Today);
-        Assert.Equal(SeedCli.DefaultRoot("software-co"), request.Root);
+        Assert.Equal(SeedCli.DefaultRoot("school-feed"), request.Root);
     }
 
     /// <summary>SEED-CLI-1: Every option overrides its default.</summary>
@@ -98,7 +98,7 @@ public sealed class SeedCliTests
             Assert.Equal(0, exit);
             Assert.Equal(string.Empty, error.ToString());
             // contains-ok: console output, not markup: the summary line sits among the launch command lines, so only the counts are pinned.
-            Assert.Contains("Seeded 20 Agents, 7 Teams, 86 Tasks", output.ToString(), StringComparison.Ordinal);
+            Assert.Contains("Seeded 11 Agents, 2 Teams, 38 Tasks", output.ToString(), StringComparison.Ordinal);
             Assert.Contains("--Team:Acp:Adapters:0:Args:0=--mock", output.ToString(), StringComparison.Ordinal);
             Assert.Contains("--Team:DemoAgent:Enabled=false", output.ToString(), StringComparison.Ordinal);
         }

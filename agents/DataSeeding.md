@@ -35,7 +35,10 @@ entity means to a user, read [the user guide](../docs/Huddle.UserGuide.md).
 >
 > It writes the files described below and creates `team.db` and the Room transcripts through
 > Huddle's own `ITeamDirectory` and `IChatStore`, so the phases that need the web UI (3, 5 and 6)
-> disappear. The root defaults to `C:\seeds\huddle\software-co` and is deleted first, including
+> disappear. The default scenario is `school-feed`: only Home and Family and Storefront, the two Teams
+> the marketing brief uses. `--scenario software-co` (or `./run.ps1 -Seed -Scenario software-co`) builds
+> the full company described below, which is what the tests seed. The root defaults to
+> `C:\seeds\huddle\<scenario>` and is deleted first, including
 > `team.db`; it is refused unless it is empty, absent or holds the `.huddle-seed` marker, and drive
 > roots, the repository and the user profile are always refused. Dates are offsets from the run
 > date (`--today yyyy-MM-dd` pins them). It also writes `manifest.md` and prints the launch command.
