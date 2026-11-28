@@ -93,11 +93,12 @@ and any editor can open them.
 
 ### Catch up over coffee
 
-The Feed opens with **Worth knowing**: the dates and news your Agents think you
-should keep in mind, picked up from mail and files without being asked. Below it
-is what they did while you were away, and the bell only rings for what needs you.
+Each Team's page opens on its own Feed, with **Worth knowing** first: the dates
+and news your Agents think you should keep in mind, picked up from mail and files
+without being asked. Below it is what they did while you were away. A Project's
+Feed narrows it to that goal, and the bell only rings for what needs you.
 
-![The Feed for the Home and Family Team: Worth knowing at the top, with a consent form due tomorrow and a bin day that moved, then the Tasks Hattie created from the school emails](tour/screens/feed--nordic-light.png)
+![The Home and Family Team's own Feed: Worth knowing at the top, with the consent form due tomorrow and the museum-trip pick-up under Coming up, and a bin day that moved under Heads-up](tour/screens/feed--nordic-light.png)
 
 <details>
 <summary>And decide how much waits for you</summary>

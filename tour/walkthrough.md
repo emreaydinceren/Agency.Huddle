@@ -198,18 +198,27 @@ tab shows its rules in one place: how much waits for you, and the gates Huddle e
 
 ## 7. Catching up
 
-Been away? The **Feed** opens with **Worth knowing**: what your Agents think you should keep in
-mind. Dates come first, soonest first, like a consent form due tomorrow; then news with no date,
-like the bin day moving. They fill it from what they read, a school email or a file, without
-being asked. Below it is one list of everything your team did while you were gone: Tasks they
-created, Rooms they started, documents they changed. The bell only rings for what needs you.
+Been away? Open a Team, and its page opens on its own **Feed**, with **Worth knowing** on top:
+what your Agents think you should keep in mind. Dates come first, soonest first, like the consent
+form due tomorrow and Sam's pick-up from the museum trip; then news with no date, like the bin day
+moving. They fill it from what they read, a school email or a file, without being asked. Below it
+is everything the Team and its Projects did while you were gone: Tasks they created, Rooms they
+started, documents they changed. The bell only rings for what needs you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/feed--cobalt-dark.png">
-  <img alt="The Feed for the Home and Family Team: Worth knowing at the top, with a consent form due tomorrow and a bin day that moved, then the Tasks Hattie created from the school emails" src="screens/feed--nordic-light.png">
+  <img alt="The Home and Family Team's own Feed: Worth knowing at the top, with the consent form due tomorrow and the museum-trip pick-up under Coming up, and a bin day that moved under Heads-up" src="screens/feed--nordic-light.png">
 </picture>
 
-Each Team and Project has its own Feed, the first tab of its page. Follow a Task or a note, and
+Open a Project, and its Feed narrows to that goal. Kids and School shows only the two school
+items and what was done for the school:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/project-feed--cobalt-dark.png">
+  <img alt="The Kids and School Project's Feed: only its two school items under Coming up, then the Tasks Hattie made from the school emails" src="screens/project-feed--nordic-light.png">
+</picture>
+
+The **Feed** at the top of the far-left bar shows every Team at once. Follow a Task or a note, and
 every change an Agent makes to it reaches the Feed.
 
 Anything worth doing on a timetable, like a weekday morning review or a weekly notes check, can
