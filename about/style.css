@@ -47,7 +47,7 @@ code{font:.86em var(--mono);background:color-mix(in srgb,var(--blue) 12%,transpa
 .lede{font-size:1.22rem;color:var(--mut);max-width:32em;margin-bottom:1.8em}
 .hero-copy>*{animation:up .9s var(--ease) both}
 .hero-copy>.pickwrap{animation-delay:.3s}.hero-copy>.lede{animation-delay:.15s}.hero-copy>.byo{animation-delay:.22s}
-.byo{display:inline-block;max-width:34em;margin:-.4em 0 2em;padding:.7em 1.2em;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;background:var(--sf);font-size:1.02rem;color:var(--mut)}.byo b{color:var(--ink)}
+.byo{display:inline-block;max-width:34em;margin:-.4em 0 2em;padding:.7em 1.2em;border:1px solid color-mix(in srgb,var(--green) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--green) 5%,var(--sf));font-size:1.02rem;color:var(--mut)}.byo b{color:var(--ink)}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}
 .hero-art svg{width:100%;max-height:78vh;overflow:visible}
 svg text{font-family:var(--ui);fill:var(--ink)}
@@ -94,7 +94,7 @@ html:not(.js) .ag [data-for=dev]{display:none}
 .js .step:not(.cur){opacity:.25}
 .step p{font-size:1.18rem;color:var(--mut);max-width:30em}
 .step .q{font-family:var(--read);font-size:1.5rem;line-height:1.35;color:var(--hot)}
-.note,.step .note{font-size:.95rem;color:var(--mut);border-left:3px solid var(--line);padding-left:14px}
+.note,.step .note{font-size:.95rem;color:var(--mut)}
 .card{background:var(--sf);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);position:relative}
 .js [data-from]{transition:opacity .6s var(--ease),transform .6s var(--ease),background-color .5s,color .5s,border-color .5s}
 .js li[data-from]:not(.on),.js .msg:not(.on),.js .tag:not(.on){opacity:0;transform:translateY(16px)}
@@ -111,7 +111,7 @@ html:not(.js) .ag [data-for=dev]{display:none}
 .room-h{display:flex;gap:12px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
 .pill{border:1px solid var(--line);border-radius:999px;font-size:.78rem;padding:1px 10px}
 .ex{margin-left:auto;font-size:.78rem;color:var(--mut)}
-.msg{display:flex;gap:14px;padding:14px 24px;border-left:4px solid transparent}
+.msg{display:flex;gap:14px;padding:14px 24px;border-radius:10px}
 .msg p{margin:2px 0 0;font-size:1rem;line-height:1.5}
 .msg small{color:var(--mut)}.msg.hot{color:inherit}
 .av{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--ui)}
@@ -212,8 +212,11 @@ footer .big{font:500 clamp(2rem,5vw,4.2rem)/1.15 var(--read);letter-spacing:-.02
 body{font-size:17px}
 .nav{gap:10px;padding:9px 12px}.brand span,.nav .btn{display:none}.nav .switch{margin-left:auto}.nav .switch button{padding:6px 11px;font-size:13px}
 .switch.big button{padding:12px 8px;font-size:.9rem}
-.hero,.why{grid-template-columns:minmax(0,1fr)}.hero{padding-top:100px}.hero-art svg{max-height:52vh}
-.kview{padding:8px}.kb{width:780px;height:330px;transition:transform .9s var(--ease);transform:translateX(calc((780px - 100vw + 54px)*-1*min(1,var(--p,0)*1.34)))}.kcard{top:calc(38px + var(--r)*104px);min-height:98px;padding:5px 8px;gap:1px}.kcard em{font-size:.6rem;padding:1px 4px}
+.hero,.why{grid-template-columns:minmax(0,1fr)}.hero{padding-top:100px}.hero-art{padding-inline:22px}.hero-art svg{max-height:52vh}
+/* The diagram draws at about half size on a phone: its words grow so they still read at ~12px.
+   Each bubble grows around its tail, so it keeps pointing at its Agent. */
+.hero-art .lbl{font-size:23px}.hero-art .nm{font-size:25px}.talk .say>*{transform-origin:0 32px;scale:1.25}
+.kview{padding:8px}.kb{width:780px;height:330px;transition:transform .9s var(--ease);transform:translateX(calc((780px - 100vw + 54px)*-1*min(1,var(--p,0)*1.34)))}.kcard{top:calc(38px + var(--r)*104px);min-height:98px;padding:5px 8px;gap:1px}.kcard em{font-size:.7rem;padding:1px 4px}
 .scene,.scene.flip,.scene.tour,.scene.board{display:block;padding:0}
 .stage{top:52px;height:54svh;z-index:2;background:var(--bg);padding:14px 18px;border-bottom:1px solid var(--line);overflow:hidden}
 .stage>*{max-height:100%}
@@ -221,8 +224,8 @@ body{font-size:17px}
 .loop-art,.pipe{height:100%}
 .pile{padding:12px}.pile ul{gap:4px}.pile li{font-size:.76rem;padding:3px 12px}.pile li:nth-child(odd){margin-left:8px}.cap{margin:0 0 4px}
 .tag{right:4px;top:-10px;padding:5px 12px;font-size:.85rem}
-.room{padding-bottom:4px}.room-h{padding:5px 14px;font-size:.85rem}.msg{padding:4px 12px;gap:9px}.msg p{font-size:.76rem;line-height:1.35}.msg b,.msg small{font-size:.8rem}.av{flex-basis:30px;height:30px;font-size:11px}
-.strip{padding:4px 8px 4px}.strip li{font-size:.68rem}.term{font-size:.8rem}.term li{padding:4px 8px}
+.room{padding-bottom:4px}.room-h{padding:5px 14px;font-size:.85rem}.msg{padding:6px 12px;gap:9px}.msg p{font-size:.76rem;line-height:1.35}.msg b,.msg small{font-size:.8rem}.av{flex-basis:30px;height:30px;font-size:11px}
+.strip{padding:4px 8px 4px}.strip li{font-size:.72rem}.term{font-size:.8rem}.term li{padding:4px 8px}
 .grid,.grid.three{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.js .reveal,.js .frame img{transform:none}.js .reveal{opacity:1}.pulses,.motion{display:none}}
@@ -247,9 +250,14 @@ html:not(.js) .frame img+img{margin-top:14px}
 @media(max-width:860px){html:not(.js) .scene{padding:6vh 0}html:not(.js) .scene:before{padding:0 22px}html:not(.js) .stage{height:auto;border:0;overflow:visible}html:not(.js) .step{padding:1.4rem 22px}html:not(.js) .kview{overflow-x:auto}html:not(.js) .kb{transform:none}}
 
 /* Why, questions and next steps */
-.alts{list-style:none;margin:1.4em 0;padding:0;display:grid;gap:8px}.alts li{border-left:3px solid var(--hot);padding-left:14px;color:var(--mut)}.alts b{color:var(--ink);font-weight:600}
+.alts{list-style:none;margin:1.4em 0;padding:0;display:grid;gap:8px}.alts li{position:relative;padding-left:26px;color:var(--mut)}.alts li:before{content:"";position:absolute;left:0;top:.8em;width:14px;height:2px;border-radius:1px;background:var(--hot)}.alts b{color:var(--ink);font-weight:600}
 .turn{font:500 1.5rem/1.3 var(--read);color:var(--green);margin:1.2em 0 0}.turn+.pts{margin-top:1em}
-.faq{padding:6vh clamp(20px,6vw,100px) 14vh}.grid.two{grid-template-columns:1fr 1fr}
+.faq{padding:6vh clamp(20px,5vw,80px) 14vh}
+/* The questions and the limits share the column of the section before them, and read as open
+   columns divided by a rule: they are answers to scan, not things to pick. */
+.faq,.limits{padding-inline:max(clamp(20px,5vw,80px),(100% - 1160px)/2)}
+.faq .grid,.limits .grid{column-gap:clamp(28px,4vw,56px);row-gap:44px}
+.faq .grid article,.limits .grid article{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:22px 0 0;box-shadow:none}.grid.two{grid-template-columns:1fr 1fr}
 .next{margin-top:2.4em}.nextsteps{max-width:62em;margin:0;padding-left:1.3em;display:grid;gap:8px;color:var(--mut)}.nextsteps b{color:var(--ink)}
 .answer span{max-width:34em;margin:auto}.answer .r{margin-top:.8em;font-size:.92em}@media(min-width:861px){.js .platebox{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:44px;max-width:1120px;margin:34px auto;align-items:start;text-align:left}.js .platebox .chips{margin:0}.js .chipgroup>div{justify-content:flex-start}.js .platebox .answer{position:sticky;top:110px;background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:28px 30px;box-shadow:var(--sh)}.js .platebox .answer strong{font-size:clamp(2rem,3.4vw,2.9rem)}.js .platebox .answer span{margin-inline:0}}
 @media(max-width:860px){.grid.two{grid-template-columns:minmax(0,1fr)}}
@@ -280,7 +288,7 @@ html:not(.js) .why [data-for]:before,html:not(.js) .faq [data-for]:before{conten
 .ask i,.btns span,.seg i{font-style:normal;font-size:.88rem;border:1px solid var(--line);border-radius:999px;padding:4px 14px}
 .fu{display:flex;gap:10px;align-items:center;margin:10px 24px;font-size:.9rem;color:var(--mut)}.fu u{margin-left:auto}
 .pick{position:absolute;left:82px;top:130px;background:var(--sf);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);display:grid;min-width:170px;padding:6px;z-index:1}.pick span{padding:5px 12px;border-radius:8px;font-size:.92rem}
-.filecard .bar{font-size:.85rem}.md{border:0;background:none;margin:0;padding:14px 18px;font-size:.92rem;line-height:1.6}.md .ln{display:block;border-left:3px solid transparent;padding-left:10px;margin-left:-13px;border-radius:0 6px 6px 0;transition:background-color .5s,color .5s}
+.filecard .bar{font-size:.85rem}.md{border:0;background:none;margin:0;padding:14px 18px;font-size:.92rem;line-height:1.6}.md .ln{display:block;padding-left:10px;margin-left:-10px;border-radius:6px;transition:background-color .5s,color .5s}
 .js .md .ln.hot:not(.on){background:none!important;border-color:transparent!important;color:inherit}
 .dec{padding:18px 24px 6px}.dec small{color:var(--mut)}.act{font-weight:600;font-size:1.1rem;margin:.1em 0 1em}
 .proof{list-style:none;margin:6px 0 0;padding:0}.proof li{padding:7px 0 7px 34px;position:relative}.proof li:before{content:"";position:absolute;left:0;top:10px;width:20px;height:20px;border:2px solid var(--line);border-radius:50%;transition:background-color .5s,border-color .5s}.proof li.on:before,html:not(.js) .proof li:before{background:var(--green);border-color:var(--green)}.proof li:after{content:"✓";position:absolute;left:5px;top:7px;font-size:.8rem;color:var(--on);opacity:0;transition:opacity .4s}.proof li.on:after,html:not(.js) .proof li:after{opacity:1}
@@ -387,7 +395,7 @@ html:not(.js) .wpre{display:none}
 .wfirst{display:block;margin-top:8px;color:var(--green);font-weight:600;font-size:.86rem}
 @media(max-width:860px){
 .wls{gap:4px;padding:8px 12px 2px}.wl{padding:4px 10px;grid-template-columns:24px minmax(0,1fr);column-gap:8px}.wl b{font-size:.8rem}.wl small{font-size:.68rem}.wnum{width:22px;height:22px;font-size:.7rem}
-.wpan{padding:4px 12px 2px;min-height:0}.wpp{padding:2px 0;font-size:.74rem;gap:8px}.wpp .av{flex-basis:26px;height:26px}.wpp .av .ico{width:16px;height:16px}.wpp em{font-size:.66rem;padding:1px 8px}
+.wpan{padding:4px 12px 2px;min-height:0}.wpp{padding:2px 0;font-size:.74rem;gap:8px}.wpp .av{flex-basis:26px;height:26px}.wpp .av .ico{width:16px;height:16px}.wpp em{font-size:.7rem;padding:1px 8px}
 .wtug{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);padding:3px 0;gap:6px}.wtug span{font-size:.7rem;padding:4px 8px}
 .wask{font-size:.74rem;margin:2px 0 4px}.wans span{font-size:.72rem;padding:4px 8px}.wfirst{font-size:.7rem;margin-top:4px}
 }
@@ -397,3 +405,8 @@ html:not(.js) .wpre{display:none}
 .wcase ol{padding:2px 16px 8px}.wcase li{grid-template-columns:34px minmax(0,1fr);column-gap:10px;padding:10px 0}.wcase .av{flex-basis:34px;height:34px}
 }
 .wintro{max-width:980px;margin:auto}.wintro h2{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.12}.wintro .g{display:block}.wintro .lede{margin:1em auto 0;max-width:42em}
+
+/* The narrowest phones: the top switch has to fit beside the logo. */
+@media(max-width:380px){.nav{gap:8px;padding-inline:10px}.nav .switch button{padding:6px 8px;font-size:12px}}
+/* High contrast: Windows drops our fills, so the switched-on states draw in system colours. */
+@media(forced-colors:active){.tog,.proof li:before,.strip li:after,.dot:before{forced-color-adjust:none;border:2px solid CanvasText;background:Canvas}.tog:after{forced-color-adjust:none;background:CanvasText}.tog.on,.proof li.on:before,.strip li.on:after,.dot:before{background:Highlight;border-color:Highlight}.hot{outline:2px solid Highlight;outline-offset:1px}}
