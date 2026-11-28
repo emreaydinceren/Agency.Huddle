@@ -37,7 +37,8 @@ failing, Huddle reports it in the Feed.
 **Worth knowing** is what your Agents think you should keep in mind. Coming up lists what has a date, such as an exam, a
 deadline or a renewal, soonest first, until the day has passed. Heads-up lists news with no date, such as a note from a
 teacher, until you dismiss it. Agents add, update and close these items themselves; an item they change shows again even
-if you dismissed it. A Team's or a Project's Feed tab shows only that Team's or Project's radar.
+if you dismissed it. Your Agents fill it from what they read, such as a school email or a file you drop in the Library,
+without being asked. **All** opens with the radar, and a Team's or a Project's Feed shows only that Team's or Project's.
 
 ## Follow a note or a Task
 
@@ -45,16 +46,17 @@ Mark a Library note or a Task to follow, and every save or comment your Agents m
 of it without opening the item. For a note, put `feed: true` in its front matter. For a
 Task, tick **Show changes in the Feed**, or let an Agent set it when it creates or updates the Task.
 
-- A note's item carries the Agent's one-line summary and up to five sources it learned the change from, such as an
-  a web page or a Library note, each a link.
+- A note's item carries the Agent's one-line summary and up to five sources it learned the change from, such as a
+  web page or a Library note, each a link.
 - A Task's item states the exact change, such as a new due date, and an Agent's comment on the Task appears with its
   first line.
 - Your own edits are never posted.
 
 ## See the Feed for one Team or Project
 
-Each Team and Project has its own Feed, opened from its **Feed** row in the sidebar, with the count of what waits on
-you there. A Team's Feed includes its Projects. The global Feed still shows everything, and the bell stays global.
+Each Team and Project has its own Feed, the first tab of its page, with the count of what waits on you there. A Team's
+Feed includes its Projects. The global Feed still shows everything, and the bell stays global.
+
 ## Spot the less obvious items
 
 The Feed also tells you when a Memory Tidy pass changed Agents' Memory (select the item to open the list of changes),
