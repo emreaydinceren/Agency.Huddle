@@ -369,7 +369,7 @@ internal static class PromptCatalog
     /// <summary>Builds slices 33 to 39 in catalog order, which keeps <see cref="BuildAll"/> within the method length limit.</summary>
     /// <returns>The prompt definitions of those slices, in catalog order.</returns>
     private static PromptDefinition[] BuildParts33To39() =>
-        [.. BuildPart33(), .. BuildPart33Help(), .. BuildPart34(), .. BuildPart35(), .. BuildPart36(), .. BuildPart37(), .. BuildPart38(), .. BuildPart39()];
+        [.. BuildPart33(), .. BuildPart33Help(), .. BuildPart34(), .. BuildPart35(), .. BuildPart36(), .. BuildPart37Chief(), .. BuildPart37ChiefUpdate(), .. BuildPart37(), .. BuildPart38(), .. BuildPart39()];
 
     /// <summary>Builds the <c>turn.huddleMemory*</c> prompts: the block that tells a running Agent a Huddle-wide fact changed.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
@@ -2724,6 +2724,69 @@ internal static class PromptCatalog
             Timing: PromptTiming.Live),
     ];
 
+    /// <summary>Builds <c>skillPrompt.askChiefInstall</c>, the request Huddle posts to the Chief of Staff (ADR-0110).</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildPart37Chief() =>
+    [
+        new PromptDefinition(
+            Key: "skillPrompt.askChiefInstall",
+            Label: "Ask Chief of Staff to Install (message)",
+            HelperText:
+                "The Message Ask Chief of Staff to Install posts, as you, in your Room with the Chief of Staff. Must keep {{skillName}}, {{skillFolder}} and {{registryPath}}.",
+            Default:
+                """
+                Check this Skill with your install-skill Skill. Don't download anything yet.
+
+                - Skill: {{skillName}}
+                - Catalog: {{catalogId}}, at {{catalogPath}}
+                - Origin: {{origin}}
+                - Skill folder: {{skillFolder}}
+                - Registry file: {{registryPath}}
+                - InstallSkillPack.md: {{installFile}}
+
+                Before downloading anything, tell me the commit, the Skill's size and its licence, then wait for my yes. Only after my yes, fetch exactly the commit in the origin and set this Skill's "path" in that catalog file.
+                """,
+            Placeholders: ["{{skillName}}", "{{catalogId}}", "{{catalogPath}}", "{{origin}}", "{{skillFolder}}", "{{registryPath}}", "{{installFile}}"],
+            RequiredPlaceholders: ["{{skillName}}", "{{skillFolder}}", "{{registryPath}}"],
+            Timing: PromptTiming.Live),
+    ];
+
+    /// <summary>Builds <c>skillPrompt.askChiefUpdate</c>, the update check Huddle posts to the Chief of Staff (ADR-0110).</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildPart37ChiefUpdate() =>
+    [
+        new PromptDefinition(
+            Key: "skillPrompt.askChiefUpdate",
+            Label: "Ask Chief of Staff to check for updates (message)",
+            HelperText:
+                "The Message Ask Chief of Staff to check for updates posts, as you, in your Room with the Chief of Staff. Must keep {{sourceId}}, {{downloadedSkills}} and {{registryPath}}.",
+            Default:
+                """
+                Check these downloaded Skills for updates with your install-skill Skill. Don't change or download anything yet.
+
+                - Source: {{sourceId}}
+                - Registry file: {{registryPath}}
+                - InstallSkillPack.md: {{installFile}}
+
+                Downloaded Skills, each with the "sha256" its catalog entry has now:
+
+                {{downloadedSkills}}
+
+                For each Skill, compare the commit in its origin with the latest commit in the Source: has that Skill's folder changed? If none has, say so and stop. If some have, tell me which Skills, the new commit and any licence change, then wait for my yes.
+
+                Only after my yes, for each changed Skill:
+
+                1. Replace its folder with the one from git at the new commit, byte for byte, keeping no old file.
+                2. In each catalog file that lists it, set its "origin" to the new commit, and its "license" if that changed. A Pack that gives this Skill its own origin gets the new commit and a new version.
+                3. Run the validate command from InstallSkillPack.md on the catalog file. For an entry with a "sha256", it now prints ERROR S010 with "its content hash is" and a value: that is expected. Set "sha256" to that value and validate again until that error is gone. A WARN S010 line is a different check. An entry with no "sha256" gets none.
+
+                Then set the new commit and fetchedAt in the Source's source.json. Leave the "origin" and "sha256" of every other entry as they are, downloaded or not: the two only ever change together.
+                """,
+            Placeholders: ["{{sourceId}}", "{{downloadedSkills}}", "{{registryPath}}", "{{installFile}}"],
+            RequiredPlaceholders: ["{{sourceId}}", "{{downloadedSkills}}", "{{registryPath}}"],
+            Timing: PromptTiming.Live),
+    ];
+
     /// <summary>Builds one contiguous slice of the catalog, from <c>skillPrompt.fetchSkill</c> to <c>skillPrompt.needsSetup</c>.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
     private static PromptDefinition[] BuildPart37() =>
@@ -3710,7 +3773,7 @@ internal static class PromptCatalog
                       ]
                     }
 
-                Catalog, <id>.skillcatalog.json: schemaVersion, id (equals the file name), title, source, skills[]. Each entry has name, description, publisher, origin (pinned to a commit), license, category, subCategory, requires ([]) and path, as in the Pack example. Names are unique in the catalog.
+                Catalog, <id>.skillcatalog.json: schemaVersion, id (equals the file name), title, source, skills[]. Each entry has name, description, publisher, origin (pinned to a commit), license, category, subCategory, requires ([]) and path, as in the Pack example, and may have sha256: the content hash of its folder at that commit. Huddle marks the Skill Broken when the folder differs from it (S010). Names are unique in the catalog.
 
                 ## 5. The SKILLS.md tables
 
@@ -3768,9 +3831,10 @@ internal static class PromptCatalog
 
                 Check for updates
                 1. For each Source: read NOTES.md, fetch, compare with source.json's commit. If it has not moved, change nothing.
-                2. If it moved: re-read the manifest, rewrite only the Packs and catalogs whose Skills changed, keep each Pack id, change its version and each origin to the new commit, and update source.json (commit, fetchedAt), the rows' Last updated and NOTES.md.
-                3. Record a deprecation, withdrawal or move in source.json. Delete nothing.
-                4. Run validate. Report each Source: changed or not.
+                2. If it moved: re-read the manifest, rewrite only the Packs and catalogs whose Skills changed, keep each Pack id, change its version and each origin to the new commit (for a catalog entry with a sha256, follow step 3), and update source.json (commit, fetchedAt), the rows' Last updated and NOTES.md.
+                3. A catalog entry with a sha256 pins its folder's content, so its origin and sha256 only change together. If you have downloaded the Skill: replace its folder byte for byte from git at the new commit, keeping no old file, set the origin, then run validate on the catalog file. Its ERROR S010 line says "its content hash is" and a value: put that in sha256 and validate again until the error is gone. If you have not downloaded it, leave its origin and sha256 as they are.
+                4. Record a deprecation, withdrawal or move in source.json. Delete nothing.
+                5. Run validate. Report each Source: changed or not.
 
                 Fix a problem
                 1. Read the findings the Human pasted and run validate on the row's path to see the current ones.

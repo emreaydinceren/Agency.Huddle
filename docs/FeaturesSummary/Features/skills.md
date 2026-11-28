@@ -20,6 +20,7 @@ set of Skills for a role. For step-by-step help, see the
 | `wrap-up` | Proposing what a session produced |
 | `brain-check` | Finding drift and filing it as Tasks |
 | `browser-check` | Driving a web page in a browser to verify a Task. A Development Team's QA engineer and manager hold it |
+| `install-skill` | Fetching or updating a Skill you ask for, asking you first. The Chief of Staff holds it |
 
 Assign a Skill on an Agent's card. You can override a built-in Skill file by file and restore it later.
 
@@ -57,6 +58,11 @@ Start with what the user can now do. One bullet per change.
 > Huddle never downloads Skills itself. Your AI tool, such as Claude Code or Codex, fetches them and adds a
 > pointer to Huddle's `SKILLS.md` list.
 
+For a recommended Skill, you can ask your Chief of Staff instead. The **Recommended** tab of **Settings > Skills**
+lists the Skills in your catalogs by where they come from, and **Ask Chief of Staff to Install** sends the request.
+**Ask Chief of Staff to check for updates** does the same for the Skills you already downloaded from a Source.
+The Chief of Staff is told to say what it would change and to wait for your yes.
+
 **Copy prompt** gives the tool what it needs.
 
 Huddle then checks every file and shows each Skill's state in **Settings > Skills**, such as **Not
@@ -66,7 +72,7 @@ downloaded**, **Update available** or **Broken**. Whatever passes the checks is 
 
 *The Skills tab, with its search box, State filter, Show hidden switch and a Not downloaded state.*
 
-The same page has three tabs: **Skills**, **Packs** and **Sources**. Choosing a Pack gives an Agent all
+The same page has four tabs: **Recommended**, **Skills**, **Packs** and **Sources**. Choosing a Pack gives an Agent all
 its Skills with one chip.
 
 ## Good to know
@@ -137,10 +143,11 @@ An installed Skill keeps a `.source.json` file recording where it came from. Its
 repository and licence, and a **modified locally** chip if the folder changed since the copy. Your own Skills show
 "Yours", and shipped ones show "Built in".
 
-### The three tabs
+### The four tabs
 
 | Tab | What's there |
 | --- | --- |
+| **Recommended** | Catalog Skills by Source, each with its description and **Ask Chief of Staff to Install**; a Source's **Ask Chief of Staff to check for updates** |
 | **Skills** | Every Skill with its description, origin, state and the Agents using it. Search by name, filter by **State**, or turn on **Show hidden**. **Reload** rereads everything, and **Problems** lists what failed |
 | **Packs** | A card per Pack with its version, state, Source, Skill count and roles. **Details** shows each Skill's licence and warnings. **Check for updates** opens a prompt for your AI tool. **Hide** leaves a Pack out of lists, and Agents keep it |
 | **Sources** | One row per Source and catalog. A Source can be a GitHub repository, another Git server or a local folder. **Change…** picks another Skill Sources folder, which you can share with another Huddle |

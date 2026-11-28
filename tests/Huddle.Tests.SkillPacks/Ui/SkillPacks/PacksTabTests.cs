@@ -122,12 +122,13 @@ public sealed class PacksTabTests : IDisposable
         this.fixture.Host.Settings.SetSeen([]);
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
+        ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/settings/skills?view=skills");
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
         Assert.NotNull(cut.Find("tr:has([data-skill='docx'])").QuerySelector(".skill-state-chip-new"));
         Assert.Contains("skill:docx", this.fixture.Host.Registry.Current.NewKeys);
 
-        await cut.InvokeAsync(() => cut.FindAll(".mud-tab")[1].ClickAsync());
+        await cut.InvokeAsync(() => cut.FindAll(".mud-tab")[2].ClickAsync());
 
         Assert.DoesNotContain("skill:docx", this.fixture.Host.Registry.Current.NewKeys);
         Assert.Contains("skill:docx", this.fixture.Host.Settings.Seen ?? []);

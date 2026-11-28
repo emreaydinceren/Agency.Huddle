@@ -2023,7 +2023,7 @@ fakes for the stores):
 | `InstallAppendixTests` | Appendices A–D in order, the caps and their exact "N more" lines, cell escaping |
 | `InstallContextFileTests` | The JSON has every §7.2 field, is uncapped, carries `suggestedPacks`, nulls for built-ins, `appTools` sorted |
 | `RoleListerTests` | The union of custom roles, pool jobs and team-type roles, sorted and de-duplicated |
-| `InstallBodyDefaultTests` | Eleven numbered sections; the raw default is at most 9,600 bytes, and the rendered fixed part (body plus the generated `{{checkHints}}` table, appendices excluded) at most 20,480 with 260-character paths ([Appendix C](#appendix-c--default-prompt-texts)); an override missing a required placeholder is rejected |
+| `InstallBodyDefaultTests` | Eleven numbered sections; the raw default is at most 10,240 bytes, and the rendered fixed part (body plus the generated `{{checkHints}}` table, appendices excluded) at most 20,480 with 260-character paths ([Appendix C](#appendix-c--default-prompt-texts)); an override missing a required placeholder is rejected |
 
 ---
 
@@ -2195,6 +2195,7 @@ the catalog defaults and records the values it was given):
 
 Settings › Skills (`G3` today, a single `SkillsPanel` table) becomes three tabs, **Skills**,
 **Packs** and **Sources** (`G4a`), over one `SkillRegistry` snapshot ([§6.5](#65-skillregistry-and-registrywatcher)).
+A fourth, **Recommended**, comes first ([§6.9.14](#6914-the-recommended-tab)).
 It draws what the registry resolved and writes almost nothing itself:
 
 | It reads | It writes |
@@ -2240,7 +2241,7 @@ control follows the house defaults: `Size.Small` buttons and chips, `Variant.Out
 
 | Component | Draws | MudBlazor / house parts | Parameters | Subscribes to |
 | --- | --- | --- | --- | --- |
-| `SkillsPanel` (rewritten, `Components/Settings/`) | `G4`, `G4a` | `MudTabs` (three `MudTabPanel`s, `KeepPanelsAlive="false"`; the Skills and Packs headers carry a `MudBadge` with the count of **New** items on that tab, the Sources header none) | none. Reads `?view=skills\|packs\|sources` (default `skills`) | `SkillRegistry.Changed`, `SkillStore.SkillsChanged`, `SkillSourcesSettings.Changed`; each through `RendererDispatch.RunAsync(this.InvokeAsync, …)`; unsubscribes in `Dispose` |
+| `SkillsPanel` (rewritten, `Components/Settings/`) | `G4`, `G4a` | `MudTabs` (four `MudTabPanel`s, `KeepPanelsAlive="false"`; the Skills and Packs headers carry a `MudBadge` with the count of **New** items on that tab, the Recommended and Sources headers none) | none. Reads `?view=recommended\|skills\|packs\|sources` (default `recommended`) | `SkillRegistry.Changed`, `SkillStore.SkillsChanged`, `SkillSourcesSettings.Changed`; each through `RendererDispatch.RunAsync(this.InvokeAsync, …)`; unsubscribes in `Dispose` |
 | `SkillsTab` | The Skills list | `SettingsIntro`, `SearchField` (`Compact`), a `TaskFilterChip` "State: All ⌄", a `MudSwitch` "Show hidden", `MudDataGrid<SkillRow>` (read-only, `Hover`, `Dense`, no column options, no paging: about 300 rows), `ProblemList` | `Revision` | none; the host passes `Revision` |
 | `PacksTab` | `G4b`, `G4c`, `G4d` | `SettingsIntro`, `PackBar`, a `MudStack` of `PackCard`s, `PackEmptyState` | `Revision`, `Highlight` (string, a pack id to flash) | none |
 | `PackBar` | `G4b` | `MudToolBar Dense Gutters="false"` with `.toolbar-hairline`; three `MudButton`s; a status `MudText Typo.caption` | `Revision` | none |
@@ -2679,7 +2680,7 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 
 | Test class | Pins |
 | --- | --- |
-| `SkillsPanelTests` | Three tabs render in order Skills, Packs, Sources; `?view=packs` selects Packs; an unknown `view` selects Skills; A `SkillRegistry.Changed` raised off the UI thread repaints the open tab; `Dispose` unsubscribes all three events; A tab header badge counts that tab's **New** items; the section-menu badge (`G2a`) counts Broken rows plus `SkillStore.Issues`; zero shows no badge |
+| `SkillsPanelTests` | Four tabs render in order Recommended, Skills, Packs, Sources; `?view=packs` selects Packs; an unknown `view` selects Recommended; A `SkillRegistry.Changed` raised off the UI thread repaints the open tab; `Dispose` unsubscribes all three events; A tab header badge counts that tab's **New** items; the section-menu badge (`G2a`) counts Broken rows plus `SkillStore.Issues`; zero shows no badge |
 | `SkillStateChipsTests` | Every `ItemState` (including `New` and `InUse`) renders its text, `status-chip-{colour}` class and icon from `SkillStateText`, and none is colour-only; `InUse` shows "In use by 2" and a state of `UpdateAvailable` with holders shows both chips; A state's sentence is in the tooltip and the chip is keyboard focusable |
 | `SkillStateTextTests` | Every `ItemState` value has chip text and a one-sentence explanation ending in a full stop |
 | `PackCardTests` | Title, version, Source, Skill count, roles, updated date via `HumanDate`, and chips render; roles past three show "+N"; A `Broken` card shows the composed cause line and **Copy fix prompt**, not **Review update**; An `UpdateAvailable` card shows **Review update**; `NotDownloaded` names the missing Skills in text; The **⋯** menu order is Details, Review update, Copy fix prompt, Hide, Show in Library, divider, Remove; Remove from Agents appears only for `Withdrawn` with holders |
@@ -2697,6 +2698,79 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 | `GuidanceTextTests` | Each intro is three to five sentences, defines its word first, contains "never", and is followed by **Learn more**; no intro contains a link or a `.md` path; Every control in the button table has a non-empty sentence; every `CheckCatalog.All` code composes with its fix hint and the code last; No intro, state sentence or button sentence contains "simply", "just" or "easy" |
 | `SkillsHelpDialogTests` | **Learn more** on each tab and on the empty state opens `SkillsHelpDialog` with that tab's text and a Close button, and navigates nowhere |
 | `SkillsHelpTextTests` | Every paragraph of `SkillGuide.HelpFor(view)` occurs word for word in the matching subsection of `docs/Huddle.UserGuide.md`; no help text exceeds 250 words |
+
+#### 6.9.14 The Recommended tab
+
+Added by [ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md). It is the first
+tab of `SkillsPanel` and the default for a missing or unknown `?view=`, so the section is now
+**Recommended**, **Skills**, **Packs**, **Sources** (`?view=recommended|skills|packs|sources`). The tab
+header carries no badge. The three tabs of [§6.9.3](#693-the-three-tabs) are unchanged.
+
+| Block | Holds |
+| --- | --- |
+| Intro | `SettingsIntro` with `SkillGuide.RecommendedIntro` and **Learn more** (`HelpFor("recommended")`) |
+| Downloads | `StoredAt` "Downloads stored at": `{Skill Sources folder}/downloads` |
+| No Chief of Staff | A warning `Notice`; every Ask button is disabled |
+| Source heading | The Source id and, when at least one Skill of its catalogs is downloaded, **Ask Chief of Staff to check for updates**: one button a Source, none a Skill |
+| Sources | Every readable catalog of `Current.Resolved.Catalogs` (a duplicate id is left out), grouped by its `Source` id in ordinal order, catalogs by title |
+| Catalog | A collapsed `MudExpansionPanel`, "{title} (N Skills)". Its Skills are rendered only while it is open |
+| Skill | A pill with the display name, its description in a tooltip and the accessible name; then **Downloaded** (a folder for it is on disk), or **Withdrawn** (the Source's status), or **Ask Chief of Staff to Install**. A hidden Skill is left out |
+| Empty | `EmptyState` "No catalogs yet" |
+
+**Ask Chief of Staff to Install.** The Chief of Staff is the Persona whose `Builtin` marker is
+`BuiltinAgent.ChiefOfStaffMarker`. The click builds the Prompt `skillPrompt.askChiefInstall` through
+`SkillPromptBuilder.AskChiefInstall`, finds or creates the direct Room with the Chief
+(`ChatService.EnsureRoomForAsync`), posts the text as the Human (`HumanPost`), and opens the Room. A
+click while one request is being sent does nothing. A refusal or a Chief that is not connected yet is
+shown in a snackbar and nothing is navigated.
+
+The Prompt gives the Skill's name, the catalog id and file path, the `origin`, the Skill folder
+(`{Skill Sources}/downloads`), the registry file (`SKILLS.md`) and the path of `InstallSkillPack.md`.
+Its placeholders are `{{skillName}}`, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}`,
+`{{skillFolder}}`, `{{registryPath}}` and `{{installFile}}`; `{{skillName}}`, `{{skillFolder}}` and
+`{{registryPath}}` are required.
+
+The Room draws the Message as Markdown, so the default lists one field an item, and the builder fills
+every path (and an `origin` that is not a web address) as a quoted path in a code span, `` `"C:\…"` ``.
+A bare path, or a code span holding only a path, would be drawn as a link showing the file's name.
+
+The default asks for nothing to be downloaded yet: the Chief of Staff is to tell the commit, the
+Skill's size and its licence, wait for the Human's yes, and only then fetch the commit in the origin
+and set the Skill's `path` in the catalog. Its built-in `install-skill` Skill says the same. Huddle
+itself writes nothing and opens no network connection; the watcher picks the change up.
+
+**Ask Chief of Staff to check for updates.** It takes the same click path with the Prompt
+`skillPrompt.askChiefUpdate` (`SkillPromptBuilder.AskChiefUpdate`). A Skill is downloaded here when
+the folder its catalog entry's origin resolves to exists, also when it differs from the pinned
+`sha256`; a hidden Skill counts. The Prompt gives the Source id, the registry file,
+`InstallSkillPack.md` and, for each downloaded Skill, its name, catalog file, pinned origin,
+folder and the `sha256` that catalog entry has now, or that it has none, so the Chief of Staff does
+not read it out of the catalog file. A Skill two catalogs list appears once for each, with that
+entry's own values. Its placeholders are `{{sourceId}}`, `{{downloadedSkills}}`,
+`{{registryPath}}` and `{{installFile}}`; the first three are required.
+
+The default asks the Chief of Staff to compare each pinned commit with the latest and to change and
+download nothing: when no listed folder changed it says so and stops; otherwise it tells the changed
+Skills, the new commit and any licence change and waits for the Human's yes. Only then does it
+replace those folders byte for byte from git, set the origins, set each `sha256` and update
+`source.json`.
+
+**Moving a pin.** A catalog entry's `origin`, its folder's content and its `sha256` move together:
+new files under an old `sha256` make the Skill Broken (`S010`). The new value needs no extra tool:
+with the new files in place and the old `sha256` still written, `huddle-packs validate` on the
+catalog file prints the folder's content hash in its `ERROR S010` line (a `WARN S010` line is the
+shell-command check of [§6.3](#63-the-checks), a different one). An entry whose Skill is not
+downloaded keeps both values, which stay true of the older commit. The same rule is in section 9,
+"Check for updates", of `InstallSkillPack.md`. A copy an Agent holds then shows **Update available**,
+and the Skills tab offers **Review update**, with or without a Pack.
+
+A pin taken this way records what was fetched. It still catches a later edit of the folder, but not a
+download that was already wrong, so the folder must come from git at the commit in the origin.
+
+Tests: `RecommendedTabTests` (grouping, collapsed panels, pills and buttons, Downloaded, Withdrawn,
+hidden, empty state, no Chief, post and navigate, double click, Chief not connected, the update
+button and its request), `SkillPromptBuilderTests`, `SkillsPanelTests`, `CatalogSkillUpdateTests`,
+`Validate_StalePin_PrintsTheHashThatMakesItPass` and `Resolve_FilesAndOriginUpdatedButPinNot_IsBroken`.
 
 ### 6.10 Agent card, role form and Build a team
 
@@ -4750,7 +4824,7 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | `NOTES.md` | 16 KB (`O004` warns) | `O004` |
 | Findings in a fix prompt | 20, 300 characters each | `SkillPromptBuilder.Fix` |
 | Appendix rows in `InstallSkillPack.md` | A 200, B 300, C 100, D 100; the context file has no cap | `InstallFileWriter` |
-| Install file body | 9,600 bytes raw; 20,480 bytes for the rendered fixed part with 260-character paths | `InstallBodyDefaultTests` |
+| Install file body | 10,240 bytes raw; 20,480 bytes for the rendered fixed part with 260-character paths | `InstallBodyDefaultTests` |
 | Watchers | 32, then the 30-second poll | `RegistryWatcher` |
 
 ---
@@ -4951,7 +5025,7 @@ afterthought.
 | P11 | **Skill store and provenance** ([§6.3](#63-the-checks), [§6.6](#66-skillcopier-and-sourcejson), [§7.2](#72-schemas)): `SkillStore.ScanDisk` skips folders starting with `.`; ignores `tools:` where `.source.json` exists; `SkillProvenance` gains `schemaVersion`, `source`, `origin`, `copiedFrom`; `SkillProvenanceLine` shows the Source and **Source removed**; `SkillOrigin` | P1 | `ScanDisk_DotFolders_AreSkipped` †, `All_FolderWithSourceJson_IgnoresToolsLine` †, `All_FolderWithoutSourceJson_IsYours` †, `Provenance_NewFile_IsReadByOldReaderShape`, `Provenance_OldFile_ReadsWithNewFieldsNull`, `SkillProvenanceLineTests`: a copy whose Source no longer exists shows **Source removed** | Tests green; every existing `SkillStoreTests` still green |
 | P12 | **Registry service and watcher** ([§6.5](#65-skillregistry-and-registrywatcher), [§8.5](#85-watching-pointers), [§9](#9-incremental-vs-full-processing), [§10](#10-background-workers--async-components)): `SkillRegistry`, `RegistryWatcher`, watch roots, the 32 cap, polling, scope merging, the `seen` baseline, holders, `BuildCheckContext`, start-up order, DI registration (`RegistryWatcher` before `BuiltinAgentSeeder`); the `SnapshotBuilder` helper for UI tests. Aligns §6.5 start-up step 2.2 with §6.6 (restore `.trash` before the sweep) and §10 with §6.13 (the watcher calls the move) | P5, P6, P7, P8, P10, P11 | `SkillRegistryTests` (the 17 in §6.5), `RegistryWatcherTests`: `WatchRoots_33Roots_CreatesAtMost32AndPollsTheRest` †, `WatchRoots_NestedRoots_Collapse` †, `WatchRoots_NetworkRoot_IsPolled` †, `Watcher_Error_MovesRootToPollingAndFullReread` †, `Poll_PathAppearsLater_TriggersRebuild` †, `Rebuild_Throws_KeepsPreviousSnapshot` †, `Rebuild_BurstOfScopes_MergesIntoOneFollowUp` †, `Rebuild_SkillsMdDeleted_PublishesR001AndNoRows` †, `StartAsync_DirMissing_CreatesIt` †, `StartAsync_SkillSourcesDirOnMissingDrive_EmptySnapshotAndSourcesTabNamesFolder` †. `ServiceCollectionExtensionsTests`: `AddTeamServices_RegistryWatcherStartsBeforePersonaSupervisor` | Tests green; a `FakeTimeProvider` drives the 500 ms, 2 s and 30 s rules with no sleep; a manual run with 50 downloaded Skills meets the §11 numbers |
 | P13 | **Copier** ([§6.6](#66-skillcopier-and-sourcejson), [§8.6](#86-reading-and-copying-while-the-ai-tool-writes)): `SkillCopier`, `ISkillCopier` (`CopyAsync`, `EnsureAvailableAsync`), the swap, retries, `.source.json` writing, the start-up repair of `.trash` | P12 | The 21 tests of §6.6, then `CopyAsync_DiskFullDuringCopy_ReportsIoAndRemovesStaging` † and `StartAsync_TrashHoldsSkillAndFolderMissing_RestoresItBeforeSweep` † | Tests green; the copier takes no `HttpClient` (reflection test shared with the move) |
-| P14 | **Install files** ([§6.7](#67-installskillpackmd-and-the-context-file)): `InstallFileWriter` (hosted, after the watcher), the front matter, the body from `installSkillPack.body`, appendices A to D with their caps, the context file, coalescing, retry | P12, P8, P15 (prompt key) | `InstallFileWriterTests`, `InstallAppendixTests`, `InstallContextFileTests` and `InstallBodyDefaultTests` (§6.7) | Tests green; registration order test green; the default body is at most 9,600 bytes raw and the rendered fixed part at most 20,480 |
+| P14 | **Install files** ([§6.7](#67-installskillpackmd-and-the-context-file)): `InstallFileWriter` (hosted, after the watcher), the front matter, the body from `installSkillPack.body`, appendices A to D with their caps, the context file, coalescing, retry | P12, P8, P15 (prompt key) | `InstallFileWriterTests`, `InstallAppendixTests`, `InstallContextFileTests` and `InstallBodyDefaultTests` (§6.7) | Tests green; registration order test green; the default body is at most 10,240 bytes raw and the rendered fixed part at most 20,480 |
 | P15 | **Prompts** ([§6.8](#68-prompts-the-human-pastes), [Appendix C](#appendix-c--default-prompt-texts)): the seven `PromptDefinition`s, `prompts.default.json` (regenerate with `agents/scripts/Regenerate-PromptDefaults.ps1`), `PromptFieldFactory.GroupOrder`, `SkillPromptBuilder`, `PathFormats`, `PathFormat`, `PathFormatChoice` | P1 | `SkillPromptBuilderTests` and `PathFormatsTests` (the 28 in §6.8); `PromptCatalogTests.All_HasExpectedPromptCount` 95 to 102; `PromptDefaultsFileTests`; `Prompt_BodyOverrideMissingValidateCommand_IsRejected` | Tests green; `PromptGoldenTests` do not move |
 | P16 | **The move** ([§6.13](#613-the-move)): `SkillSourcesMove`, `IMoveFiles`, `LegacyCatalogReader`, `LegacyPackReader`, `CatalogSplitter`, `MoveStaging`, `MoveNotes`, `MoveReportStore`; the golden files. Announce nothing: all inside `Huddle.App` | P5, P6, P7, P10, P11 | Every class of §6.13 in order: `MoveDetectionTests`, `MoveCrashSafetyTests`, `CatalogSplitTests`, `ShippedPackRowsTests`, `UserPacksMoveTests`, `ImportedSkillsMoveTests`, `MoveBoundaryTests`, `MoveOutputChecksTests`, `MoveReportTests`, `SkillsMdGoldenTests`. Plus `RunAsync_SkillsMdDeletedByHand_RunsAgain` †, `RunAsync_OtherHuddleWinsRace_DiscardsStaging` †, `RunAsync_ExistingCatalogWithPaths_KeepsPathsOnRerun` † | Tests green; `Move_FullFixture_ProducesNoErrorFindings`; the golden `SKILLS.expected.md` reviewed by a person, not just accepted |
 | P17 | **Read-only Library root** ([§6.11](#611-the-skill-sources-library-root)): `LibraryRoot.ReadOnly`, `LibraryRootKind.SkillSources`, `LibraryPath.ReadOnly`, resolver, `LibraryProtection`, every writer in `LibraryFileService`, `LibraryRoots.DefaultDocument`, `LibraryHiddenFolders`, `LibraryPanel` caption | P10 | `LibraryRootStoreSkillSourcesTests`, `LibraryPathResolverReadOnlyTests`, `LibraryFileServiceReadOnlyTests`, `LibraryProtectionTests`, `LibraryExplorerSkillSourcesTests`, `LibraryPanelTests` (updated) | Tests green; the review checklist grep of §6.11.3 has every hit either Huddle's own write or guarded |
@@ -5216,8 +5290,9 @@ one [§8.6](#86-reading-and-copying-while-the-ai-tool-writes) calls "§2"). Sect
 hint) generated from `CheckCatalog.All`, the one source of fix hints ([§6.3](#63-the-checks)), so
 the body holds no hint table of its own.
 
-Size, stated for the rendered file. The text with the placeholders left in is at most 9,600
-bytes (a test pins it; today about 9,590). The generated table adds about 7.7 KB (46 codes, each with its check and fix hint), and the path values
+Size, stated for the rendered file. The text with the placeholders left in is at most 10,240
+bytes (a test pins it; today about 10,200; the limit was 9,600 until the pinned-`sha256` update steps
+of ADR-0110 were added). The generated table adds about 7.7 KB (46 codes, each with its check and fix hint), and the path values
 add about 0.4 KB with ordinary paths and 1.4 KB with 260-character ones. So the fixed part of
 `InstallSkillPack.md` (body plus table, appendices excluded) is about 18 KB rendered, and a
 second test pins **20,480 bytes (20 KB)** for it with 260-character paths and the full catalog. Section 9 adds a fifth
@@ -5288,8 +5363,9 @@ to the Agent's consult_when line. skills: each has a name and either "path" or "
 
 Catalog, <id>.skillcatalog.json: schemaVersion, id (equals the file name), title, source,
 skills[]. Each entry has name, description, publisher, origin (pinned to a commit), license,
-category, subCategory, requires ([]) and path, as in the Pack example. Names are unique in the
-catalog.
+category, subCategory, requires ([]) and path, as in the Pack example, and may have sha256: the
+content hash of its folder at that commit. Huddle marks the Skill Broken when the folder differs
+from it (S010). Names are unique in the catalog.
 
 ## 5. The SKILLS.md tables
 
@@ -5364,10 +5440,16 @@ Check for updates
 1. For each Source: read NOTES.md, fetch, compare with source.json's commit. If it has not
    moved, change nothing.
 2. If it moved: re-read the manifest, rewrite only the Packs and catalogs whose Skills changed,
-   keep each Pack id, change its version and each origin to the new commit, and update
-   source.json (commit, fetchedAt), the rows' Last updated and NOTES.md.
-3. Record a deprecation, withdrawal or move in source.json. Delete nothing.
-4. Run validate. Report each Source: changed or not.
+   keep each Pack id, change its version and each origin to the new commit (for a catalog entry
+   with a sha256, follow step 3), and update source.json (commit, fetchedAt), the rows' Last
+   updated and NOTES.md.
+3. A catalog entry with a sha256 pins its folder's content, so its origin and sha256 only change
+   together. If you have downloaded the Skill: replace its folder byte for byte from git at the
+   new commit, keeping no old file, set the origin, then run validate on the catalog file. Its
+   ERROR S010 line says "its content hash is" and a value: put that in sha256 and validate again
+   until the error is gone. If you have not downloaded it, leave its origin and sha256 as they are.
+4. Record a deprecation, withdrawal or move in source.json. Delete nothing.
+5. Run validate. Report each Source: changed or not.
 
 Fix a problem
 1. Read the findings the Human pasted and run validate on the row's path to see the current ones.

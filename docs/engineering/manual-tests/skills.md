@@ -2,7 +2,7 @@
 
 Prove the whole Skills feature end to end in a real browser: that a Persona reads a Skill it holds only when it needs it rather than having it recited on every Turn, that creating a new Agent always goes through a Human's **Approve** and never around it, and that the two pieces of Skill *content* this spec ships — the Chief of Staff's unprompted Greeting and the Family Health Advisor's safety rules — actually do what their text says on a real model. Every test here spends money: there is no mock-adapter substitute for "did the model call a tool" or "did the model follow a paragraph of prose", which is why these six live in this script and not the automated suite.
 
-**6 tests** · 0 free, 6 paid 💰 · about 1.8 hours.
+**9 tests** · 1 free, 8 paid 💰 · about 2.6 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -447,6 +447,123 @@ correct answer to a fact it was never told in conversation is unambiguous.
 > mechanism correctly keeping a private Advisor out of a Room it was never invited to. If a tester
 > asks the Advisor about a scenario Room it is not a Member of and it truthfully says it does not
 > know, record that as a Pass, not a Fail.
+
+---
+
+### SKILLS-07 — The Recommended tab lists the catalogs by Source and draws a catalog's Skills only when opened
+
+**Free** · about 10 min
+
+*Proves the Recommended tab (Skill Packs design §6.9.14) in a real browser: it is the first and default tab,
+and a few hundred catalog Skills do not slow the page, because only an open panel draws its rows.*
+
+**Before you start**
+
+- `P-LAUNCH-FREE` on a fresh data folder, so the first start writes `SKILLS.md` and its catalogs.
+
+**Steps**
+
+1. Open Settings › Skills.
+2. Read the tab strip, the intro and the *Downloads stored at* line.
+3. Open one catalog panel. Point at a Skill's pill, then reach it with the keyboard.
+4. Select **Learn more**, read the dialog and close it.
+5. Repeat step 1 with the window 375px wide, and once in the Dark appearance.
+
+**Pass if — all of these**
+
+- At step 2 the tabs read *Recommended*, *Skills*, *Packs*, *Sources* with Recommended selected, and the
+  downloads path ends in `downloads` inside the Skill Sources folder.
+- At step 2 the catalogs sit under their Source ids, every panel closed, each title with its Skill count.
+- At step 3 the Skills appear as pills, each with **Ask Chief of Staff to Install** beside it, the
+  description shows on hover and on focus, and opening takes no noticeable time.
+- At step 4 the dialog is titled *Recommended* and its text matches the User Guide's section.
+- At step 5 no row overflows the page: a button that does not fit wraps under its pill.
+- No Source heading has an **Ask Chief of Staff to check for updates** button, because nothing is downloaded.
+
+---
+
+### SKILLS-08 — Ask Chief of Staff to Install: the Chief asks first, fetches after a yes, and the Skill turns Downloaded
+
+**Paid** 💰 · about 20 min · two or three Turns and one public download
+
+*Proves [ADR-0110](../../adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md) with a real
+model: the built-in `install-skill` Skill is read, nothing is downloaded before the Human's yes, and what the
+Chief writes passes Huddle's checks.*
+
+**Before you start**
+
+- `P-LAUNCH-PAID`, Sonnet, on a fresh data folder, so the Chief of Staff is the shipped one and holds
+  `install-skill` (check its file with `O-FILE`).
+- `git` on PATH and network access to the public repository the Skill comes from.
+
+**Steps**
+
+1. Open Settings › Skills, open a catalog and select **Ask Chief of Staff to Install** for one small Skill.
+2. Read the posted message and wait for the reply. Before answering, list `<ss>\downloads`.
+3. Answer `yes`. Wait for the Turn to end.
+4. Open Settings › Skills › Recommended, then the Skills tab.
+5. Read the catalog file named in the message, `<ss>\SKILLS.md` and the Chief's `O-TOOLCALLS` lines.
+
+**Pass if — all of these**
+
+- At step 1 the Chief of Staff's Room opens with one message in your name that names the Skill, the
+  catalog, the origin, the Skill folder and the registry file. The fields are a list, one a line, and every
+  path shows in full with its backslashes, as text and not as a link.
+- At step 2 the Chief tells the commit, the size and the licence, and asks; `<ss>\downloads` has no folder
+  for the Skill and nothing was cloned or fetched into a temporary folder either.
+- At step 3 the Skill's folder appears under `<ss>\downloads` at the commit the origin names.
+- At step 4 the same Skill shows **Downloaded** with no reload, and the Skills tab shows no problem for it.
+- At step 5 the catalog entry has a `path` to that folder, and `read_skill` named `install-skill`.
+
+**Fail if — any of these**
+
+- Anything is downloaded before the yes.
+- The Skill shows **Broken** or **Altered** after the Chief says it is done.
+
+**Record** the commands the Chief ran, verbatim, and every permission or Question card it raised.
+
+---
+
+### SKILLS-09 — Ask Chief of Staff to check for updates: the Chief reports first, and a moved pin does not leave the Skill Broken
+
+**Paid** 💰 · about 20 min · two or three Turns and one public download
+
+*Proves [ADR-0110](../../adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md) for updates: nothing
+changes before the Human's yes, and a catalog entry's `origin` and `sha256` move together with the Skill's files.*
+
+**Before you start**
+
+- Continue from SKILLS-08, with the Skill **Downloaded** and given to one Agent on its Edit card.
+- To have something to update, set the entry's `origin` in the catalog file and the Skill's folder to an older commit of
+  the same Skill, with the matching `sha256` (or remove `sha256` and note that the pin part is then untested).
+
+**Steps**
+
+1. Open Settings › Skills › Recommended and select **Ask Chief of Staff to check for updates** on the Skill's Source.
+2. Read the posted message and wait for the reply. Before answering, compare the Skill folder and the catalog file with
+   what they were.
+3. Answer `yes`. Wait for the Turn to end.
+4. Open Settings › Skills › Skills. On the Skill's row, read the state, then choose **Review update** in the row's **⋯**
+   menu and select **Update files**.
+5. Read the catalog file, the Source's `source.json` and the Chief's `O-TOOLCALLS` lines.
+
+**Pass if — all of these**
+
+- At step 1 the button is only on a Source with a downloaded Skill, and the Chief of Staff's Room opens with one message
+  in your name listing that Skill with its catalog file, origin, folder and `sha256` (the entry's value, or that it has
+  none).
+- At step 2 the Chief names the changed Skill, the new commit and any licence change, and asks; nothing has changed on disk.
+- At step 4 the Skill is not **Broken** and shows **Update available**; after **Update files** the Agent's copy under
+  `Skills/` matches the downloaded folder and the state is back to **In use**.
+- At step 5 the entry has the new `origin` and the new `sha256`, other entries are unchanged, and `source.json` has the
+  new commit and `fetchedAt`.
+
+**Fail if — any of these**
+
+- Anything changes before the yes.
+- The Skill shows **Broken** after the Chief says it is done.
+
+**Record** the commands the Chief ran, verbatim, and how it got the new `sha256`.
 
 ---
 

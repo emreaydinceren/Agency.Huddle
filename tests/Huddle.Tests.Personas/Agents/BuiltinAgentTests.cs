@@ -22,7 +22,7 @@ public sealed class BuiltinAgentTests
         Assert.True(parsed, error);
         Assert.NotNull(identity);
         Assert.Equal(BuiltinAgent.ChiefOfStaffMarker, identity.Builtin);
-        Assert.Equal(["team-building", "team-rollup", "ingest", "wrap-up", "brain-check", "huddle-guide"], identity.Skills);
+        Assert.Equal(["team-building", "team-rollup", "ingest", "wrap-up", "brain-check", "huddle-guide", "install-skill"], identity.Skills);
     }
 
     /// <summary>The built-in Chief of Staff reads its <c>huddle-guide</c> Skill before answering about Huddle itself, never guesses a button's name, and greets the Human with an offer to help them find their way around Huddle.</summary>
@@ -33,6 +33,15 @@ public sealed class BuiltinAgentTests
 
         Assert.Contains("read your huddle-guide Skill before answering, and never guess the name of a button", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
         Assert.Contains("Greet a new Human in one Message that ends with one question. Say in one sentence that you can help them find their way around Huddle and answer questions about it.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
+    }
+
+    /// <summary>ADR-0110: the built-in Chief of Staff is told to read its install-skill Skill when the Human asks to install, add or update a Skill.</summary>
+    [Fact]
+    public void ChiefOfStaff_ReadsInstallSkillWhenAskedToInstallASkill()
+    {
+        string text = string.Join(' ', BuiltinAgent.DefaultText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains("When the Human asks you to install, add or update a Skill, read your install-skill Skill first and follow it.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
     }
 
     /// <summary>RS §6.11 (RS-T13): the built-in Chief of Staff's own text teaches keeping one memory file per piece of work it coordinates, conditioned on having a memory folder at all (D31 correction 20).</summary>

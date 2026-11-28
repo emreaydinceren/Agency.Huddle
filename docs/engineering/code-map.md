@@ -395,6 +395,7 @@ order decides per Token, independently.
 | `Teams/RetroVerifier.cs` | The register rows the next retro must check against later evidence (RT-7), and which are due. |
 | `Skills/SkillProvenance.cs` | The `.source.json` record written beside a copied Skill (Source, origin, `copiedFrom`, commit, folder hash, time), read back for provenance and local-edit detection. |
 | `Skills/Defaults/huddle-guide/SKILL.md` | The Chief of Staff's guide Skill: a row per User Guide page. The pages are not in `src`: `Huddle.App.csproj` embeds `docs/Huddle.UserGuide.md` and `docs/UserGuide/*.md` as that Skill's files, and `HuddleGuideSkillTests` fails when a page has no row. |
+| `Skills/Defaults/install-skill/SKILL.md` | The Chief of Staff's Skill for fetching a Skill the Human asks for, after their yes (ADR-0110). |
 | `Teams/TeamOnboarding.cs`, `Teams/ChatOnboardingPoster.cs` | Posts the manager's onboarding prompt as the Human, once, into the manager's one-to-one scoped to the Team (`PostToTeamOneToOneAsync`, the Room the Team page's Message opens; issue #574): the Team card then records `onboarded: true`. `IOnboardingPoster` also has `PostToTeamAsync`, the Team Room post that cadence uses, which falls back to the root-only `PostAsync` (ADR-0052). |
 | `Tasks/RequestFields.cs` | The Request keys of an ordinary Task file, and the `RequestKind` (bug, feature, feedback, question) and `TriageState` enums. ADR-0040. |
 | `Tasks/RequestLifecycle.cs` | The Request state machine: `Apply` decides each transition from the current state and an event, and is pure. |
@@ -441,7 +442,7 @@ an AI tool writes `SKILLS.md` and its files, and this folder reads, watches and 
 | `SkillCopier.cs`, `SkillCopyFolders.cs` | `ISkillCopier`: copies one Skill from its pointer into `Skills/<name>/` through `.staging`, swaps the old copy into `.trash`, writes `.source.json`, and re-checks the folder (an App Tool in `tools:` fails it). |
 | `PackUpdater.cs` | Applies an accepted update: copies the changed Skills, then rewrites the holders' membership. |
 | `InstallFileWriter.cs`, `RoleLister.cs` | Writes `InstallSkillPack.md` and `install-context.json` at start-up and on change (once a second at most); `RoleLister` is the union of Roles its appendix lists. |
-| `SkillPromptBuilder.cs`, `PathFormats.cs` | The six prompts the Human copies into an AI tool, built from the `skillPrompt.*` Prompts; the three path forms (`PathFormatChoice`) the Copy path menu offers. |
+| `SkillPromptBuilder.cs`, `PathFormats.cs` | The six prompts the Human copies into an AI tool and the request the Recommended tab posts to the Chief of Staff (`AskChiefInstall`), built from the `skillPrompt.*` Prompts; the three path forms (`PathFormatChoice`) the Copy path menu offers. |
 | `SkillSourcesSettings.cs` | `skill-sources.json`: the folder override and the `seen` keys; resolves the Skill Sources folder. |
 | `SkillsMdWriter.cs` | The only code that edits `SKILLS.md`: removes a row's lines, through a temporary file, retrying once. |
 | `SkillSourcesRemover.cs` | Remove and hide: a Pack (with what to do for its holders), a catalog, a whole Source; refuses anything outside the Skill Sources folder. |
@@ -465,7 +466,8 @@ thin and the wording is tested without rendering:
 
 | Path | Responsibility |
 | --- | --- |
-| `SkillsTab.razor`, `PacksTab.razor`, `SourcesTab.razor` | The three tabs, each with its intro and **Learn more**. The Skills grid virtualises only above 500 rows. |
+| `RecommendedTab.razor` | The first and default tab: catalog Skills by Source, and **Ask Chief of Staff to Install**, which posts the request as the Human in the Chief's Room; a Source with a downloaded Skill also has **Ask Chief of Staff to check for updates** (`SkillSources/ChiefUpdateSkill.cs`, `SkillPromptBuilder.AskChiefUpdate`) (`G4g`). |
+| `SkillsTab.razor`, `PacksTab.razor`, `SourcesTab.razor` | The other three tabs, each with its intro and **Learn more**. The Skills grid virtualises only above 500 rows. |
 | `PackBar.razor`, `PackCard.razor`, `PackEmptyState.razor`, `PackDetailsDialog.razor` | The Packs tab's filter bar, one card, the empty state and the details dialog. |
 | `SourceRow.razor`, `SkillSourcesFolderDialog.razor` | One Source on the Sources tab; changing the Skill Sources folder. |
 | `AddWithAiDialog.razor`, `CopyPathMenu.razor` | **Add with your AI tool**: the prompt, where `InstallSkillPack.md` is, and the path forms. |

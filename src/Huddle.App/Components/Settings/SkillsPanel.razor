@@ -1,14 +1,14 @@
 @*
-    Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): three tabs, Skills, Packs and Sources, over one SkillRegistry
-    snapshot. It draws what the registry resolved and writes almost nothing itself. ?view=skills|packs|sources picks the tab
-    (an unknown or missing view is Skills).
+    Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): four tabs, Recommended, Skills, Packs and Sources, over one
+    SkillRegistry snapshot. It draws what the registry resolved and writes almost nothing itself.
+    ?view=recommended|skills|packs|sources picks the tab (an unknown or missing view is Recommended).
 
     The parts take only plain values, because Razor components are public types and the registry's are internal: each reads
     SkillRegistry itself, and this host passes Revision, which it bumps on every SkillRegistry.Changed,
     SkillStore.SkillsChanged and SkillSourcesSettings.Changed, so a part redraws when its picture changed. The three events
     arrive on a thread-pool thread and are marshalled through RendererDispatch, as the old panel's SkillsChanged was.
 
-    Each tab header with New items carries a badge with their count; the Sources header carries none, and a tab label never
+    Each tab header with New items carries a badge with their count; the Recommended and Sources headers carry none, and a tab label never
     shows problems (the section menu's badge does). Leaving the Skills or Packs tab, by switching tabs or leaving the page,
     marks the keys that tab listed as seen, so a row that arrives while the tab is open stays New until then.
 *@
@@ -25,6 +25,9 @@
 
 <MudTabs ActivePanelIndex="@this.active" ActivePanelIndexChanged="this.OnTabChanged" KeepPanelsAlive="false" Elevation="0"
          ApplyEffectsToContainer="true" TabPanelsClass="pt-3" Class="skills-panel-tabs">
+    <MudTabPanel Text="Recommended" Class="skills-panel-tab skills-panel-tab-recommended">
+        <RecommendedTab Revision="@this.revision" />
+    </MudTabPanel>
     <MudTabPanel Text="Skills" BadgeData="@Badge(this.NewSkillCount)" BadgeColor="Color.Info" Class="skills-panel-tab skills-panel-tab-skills">
         <SkillsTab @ref="this.skillsTab" Revision="@this.revision" />
     </MudTabPanel>
@@ -38,7 +41,7 @@
 
 @code {
     /// <summary>The <c>view</c> values, in tab order.</summary>
-    private static readonly string[] Views = ["skills", "packs", "sources"];
+    private static readonly string[] Views = ["recommended", "skills", "packs", "sources"];
 
     private int active;
     private long revision;
@@ -86,13 +89,13 @@
         this.active = index;
     }
 
-    /// <summary>Marks the keys the left tab listed as seen; Sources has none.</summary>
+    /// <summary>Marks the keys the left tab listed as seen; Recommended and Sources have none.</summary>
     private void MarkLeftTabSeen(int index)
     {
         IReadOnlyList<string> keys = index switch
         {
-            0 => this.skillsTab?.ListedKeys ?? [],
-            1 => this.packsTab?.ListedKeys ?? [],
+            1 => this.skillsTab?.ListedKeys ?? [],
+            2 => this.packsTab?.ListedKeys ?? [],
             _ => [],
         };
         if (keys.Count > 0)

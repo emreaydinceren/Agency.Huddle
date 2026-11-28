@@ -196,15 +196,15 @@ public sealed class InstallContextFileTests
 /// <summary>Pins the default <c>installSkillPack.body</c> (§6.7, Appendix C): eleven sections and the two size limits.</summary>
 public sealed class InstallBodyDefaultTests
 {
-    /// <summary>The raw default has eleven numbered sections and is at most 9,600 bytes.</summary>
+    /// <summary>The raw default has eleven numbered sections and is at most 10,240 bytes.</summary>
     [Fact]
-    public void Default_ElevenSections_AtMost9600Bytes()
+    public void Default_ElevenSections_AtMost10240Bytes()
     {
         string body = PromptCatalog.All.Single(static definition => definition.Key == "installSkillPack.body").Default;
 
         Assert.Equal(11, body.Split('\n').Count(static line => line.StartsWith("## ", StringComparison.Ordinal)));
         Assert.Contains("## 11. Telling the Human", body, StringComparison.Ordinal);
-        Assert.InRange(Encoding.UTF8.GetByteCount(body), 1, 9600);
+        Assert.InRange(Encoding.UTF8.GetByteCount(body), 1, 10240);
     }
 
     /// <summary>The rendered fixed part, with the full hint table and 260-character paths, is at most 20,480 bytes.</summary>

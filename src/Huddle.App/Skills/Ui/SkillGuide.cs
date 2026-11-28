@@ -4,6 +4,14 @@ namespace Agency.Huddle.App.Skills.Ui;
 /// button and menu item carries. UI text, not model-facing text (ADR-0007).</summary>
 internal static class SkillGuide
 {
+    /// <summary>The Recommended tab's intro, before <b>Learn more</b>.</summary>
+    public const string RecommendedIntro =
+        "A recommended Skill is one that a catalog lists, shown here under the Source it comes from. "
+        + "Open a catalog to see its Skills, and point at a name to read what it does. "
+        + "Ask Chief of Staff to Install sends your request to your Chief of Staff, who is told to say what it would download and wait for your yes. "
+        + "Once a Source has a downloaded Skill, you can also ask it to check that Source for updates. "
+        + "Huddle itself never downloads Skills; the Chief of Staff does, with its own tools.";
+
     /// <summary>The Skills tab's intro, before <b>Learn more</b>.</summary>
     public const string SkillsIntro =
         "A Skill is a folder of instructions that an Agent reads when its work calls for it. "
@@ -32,7 +40,9 @@ internal static class SkillGuide
     /// caption under the row.</summary>
     public static IReadOnlyDictionary<string, string> ButtonSentences { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Add with your AI tool"] = "Opens a prompt to paste into Claude Code, Codex or another AI tool, which fetches the Skills and adds them to SKILLS.md.",
+        ["Ask Chief of Staff to Install"] = "Sends a request for this Skill to your Chief of Staff and opens that Room.",
+        ["Ask Chief of Staff to check for updates"] = "Asks your Chief of Staff to look for newer versions of this Source's downloaded Skills and opens that Room.",
+        ["Add with your AI tool"] ="Opens a prompt to paste into Claude Code, Codex or another AI tool, which fetches the Skills and adds them to SKILLS.md.",
         ["Check for updates"] = "Opens a prompt that asks your AI tool to look for newer versions of the Sources you pick. Huddle itself never goes online.",
         ["Reload"] = "Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.",
         ["Import skill"] = "Opens a prompt that asks your AI tool to fetch a single Skill from a link or folder.",
@@ -61,7 +71,7 @@ internal static class SkillGuide
     };
 
     /// <summary>The help views, in tab order, with the dialog title of each.</summary>
-    public static IReadOnlyList<(string View, string Title)> HelpViews { get; } = [("skills", "Skills"), ("packs", "Packs"), ("sources", "Sources")];
+    public static IReadOnlyList<(string View, string Title)> HelpViews { get; } = [("recommended", "Recommended"), ("skills", "Skills"),("packs", "Packs"), ("sources", "Sources")];
 
     /// <summary>The Markdown <c>SkillsHelpDialog</c> shows for a tab (§6.9.12): the body of the matching subsection of the
     /// User Guide, word for word, so the two cannot drift (<c>SkillsHelpTextTests</c> checks it). An unknown view is Skills.</summary>
@@ -69,6 +79,11 @@ internal static class SkillGuide
     {
         return view?.ToLowerInvariant() switch
         {
+            "recommended" => $"""
+                {RecommendedIntro}
+
+                Each catalog is a panel under its Source. A Skill already on this computer says **Downloaded** instead of showing the button, one from a withdrawn Source says **Withdrawn**, and a Skill you hid is left out. Installing a Skill does not give it to any Agent: you do that on the Agent's Edit card.
+                """,
             "packs" => $"""
                 {PacksIntro}
 

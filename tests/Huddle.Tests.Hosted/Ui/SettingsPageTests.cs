@@ -518,7 +518,7 @@ public sealed class SettingsPageTests
         await using var factory = new TeamWebApplicationFactory();
         using var client = factory.CreateClient();
 
-        var html = await client.GetStringAsync("/settings/skills", ct);
+        var html = await client.GetStringAsync("/settings/skills?view=skills", ct);
 
         Assert.Contains(">Team building<", html, StringComparison.Ordinal); // contains-ok: rendered markup text
         Assert.Contains(">Built in<", html, StringComparison.Ordinal); // contains-ok: rendered markup text
@@ -546,6 +546,7 @@ public sealed class SettingsPageTests
             Xunit.TestContext.Current.CancellationToken);
 
         await using var ctx = NewContext(factory);
+        ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/settings/skills?view=skills");
         var cut = ctx.RenderWithPopovers(builder =>
         {
             builder.OpenComponent<Settings>(0);
@@ -591,7 +592,7 @@ public sealed class SettingsPageTests
             ct);
 
         using var client = factory.CreateClient();
-        var html = await client.GetStringAsync("/settings/skills", ct);
+        var html = await client.GetStringAsync("/settings/skills?view=skills", ct);
 
         Assert.Contains(
             HtmlEncoder.Default.Encode("SKILL.md is missing required field 'description'."),

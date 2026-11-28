@@ -899,6 +899,9 @@ Skills: the Chief of Staff, team-building, and the Family Health Advisor — [ar
 | [SKILLS-04](skills.md#skills-04--over-the-limit-approve-creates-nothing-and-the-message-says-why) |  | Active |  |  |
 | [SKILLS-05](skills.md#skills-05--the-greeting-on-a--clean-install-and-no-second-greeting-on-restart) |  | Active |  |  |
 | [SKILLS-06](skills.md#skills-06--the-family-health-advisors-safety-behaviour) |  | Active |  |  |
+| [SKILLS-07](skills.md#skills-07--the-recommended-tab-lists-the-catalogs-by-source-and-draws-a-catalogs-skills-only-when-opened) |  | Active |  |  |
+| [SKILLS-08](skills.md#skills-08--ask-chief-of-staff-to-install-the-chief-asks-first-fetches-after-a-yes-and-the-skill-turns-downloaded) |  | Active |  |  |
+| [SKILLS-09](skills.md#skills-09--ask-chief-of-staff-to-check-for-updates-the-chief-reports-first-and-a-moved-pin-does-not-leave-the-skill-broken) | 💰 | Pass |  | 2026-11-28, uncommitted `feat/ask-chief-to-install-skill`. Reports first, changes nothing before the yes, `origin` and `sha256` move together. Its first report wrongly said there was no `sha256`. Sonnet |
 
 ## skill-packs
 

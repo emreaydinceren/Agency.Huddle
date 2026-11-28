@@ -165,6 +165,23 @@ public sealed class RegistryResolverTests
             finding.Message);
     }
 
+    /// <summary>Updating a Skill's files and its origin to a newer commit while leaving the old <c>sha256</c> breaks the Skill
+    /// (S010): an update has to move all three together.</summary>
+    [Fact]
+    public void Resolve_FilesAndOriginUpdatedButPinNot_IsBroken()
+    {
+        RegistryFixture fixture = new();
+        string folder = fixture.CloneSkill("docx");
+        string entry = PinnedEntry(folder, PinnedHashOf("Body.\n"))
+            .Replace("0123456789abcdef0123456789abcdef01234567", new string('1', 40), StringComparison.Ordinal);
+        fixture.SkillFolder(folder, body: "New body.").Source().Catalog("shipped", entry);
+
+        CheckResult result = fixture.Check();
+
+        Assert.Equal(ItemCheckState.Broken, result.StateOf("skill:docx"));
+        _ = Assert.Single(result.Findings, static item => item.Code == "S010");
+    }
+
     /// <summary>A file that differs from the pin only by CRLF against LF is accepted: a Windows git checkout or a download may change the endings.</summary>
     [Fact]
     public void Resolve_PinnedHashDiffersOnlyByLineEndings_IsPresent()

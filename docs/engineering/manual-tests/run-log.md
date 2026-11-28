@@ -4512,6 +4512,28 @@ File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-06--the-famil
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### SKILLS-07 — The Recommended tab lists the catalogs by Source and draws a catalog's Skills only when opened
+
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-07--the-recommended-tab-lists-the-catalogs-by-source-and-draws-a-catalogs-skills-only-when-opened)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### SKILLS-08 — Ask Chief of Staff to Install: the Chief asks first, fetches after a yes, and the Skill turns Downloaded
+
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-08--ask-chief-of-staff-to-install-the-chief-asks-first-fetches-after-a-yes-and-the-skill-turns-downloaded)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### SKILLS-09 — Ask Chief of Staff to check for updates: the Chief reports first, and a moved pin does not leave the Skill Broken
+
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-09--ask-chief-of-staff-to-check-for-updates-the-chief-reports-first-and-a-moved-pin-does-not-leave-the-skill-broken)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-28 | Pass | uncommitted `feat/ask-chief-to-install-skill` | | Sonnet, USD 0.50 for both paths. **Nothing moved:** at pin `683bc88` the Chief compared the folder's tree hash with head `e4bb5d9`, said no update, changed nothing. **Moved:** pin set to `ef74077`, with a marker line, an `OLD-ONLY.txt` and a matching `sha256` standing in for the old folder. It named the one changed line in `LICENSE.txt`, asked, and changed nothing before `yes`. After it: folder byte-identical to upstream, extra file gone, `origin` and `sha256` moved together, `source.json` got `commit` and `fetchedAt`, `Errors=0`; **Update available**, then **Review update** updated the Agent's copy. Commands (the tool log truncates them): `git diff` between the commits in a scratch clone, `sed -i` on the catalog's `sha256`, taken from the `S010` line. **Finding:** its first report said the entry had no `sha256` (it had read the entry with `grep -A8`, one line short). Validate's `S010` made it correct this after the `yes`. Seen on the way, outside this test: saving a newly ticked Skill left the Agent **Degraded** ("Skill 'brand-guidelines' does not exist") until **Restart**. |
+
 ## Skill Packs: SKILLS.md, the AI tool, updates, the move and shared folders
 
 ### SKILLPACKS-01 — A real AI tool adds a Pack, and Huddle shows it without a reload

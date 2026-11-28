@@ -171,7 +171,7 @@ Renaming yourself moves your avatar and Tasks with you. PRs: #200.
 **3.8 The Chief of Staff.** A built-in Agent that helps assemble a Team: it proposes Agents and
 nothing is created until the Human approves. Its card has **Reset to default** instead of
 **Remove**. It carries the `team-building`, `team-rollup`, `ingest`, `wrap-up`,
-`brain-check` and `huddle-guide` Skills, summarises digests and declined Requests, and answers
+`brain-check`, `huddle-guide` and `install-skill` Skills, summarises digests and declined Requests, and answers
 questions about Huddle itself from the User Guide.
 
 It is also the front door for quick captures. A Team's fact goes to that Team's Memory
@@ -731,17 +731,20 @@ goldfish mode reads "Goldfish review by" its name. PRs: #220, then #255, #371, #
 ## 14. Skills and Skill Packs
 
 **14.1 Skills.** A Skill is a folder of Markdown instructions (`Skills/<name>/SKILL.md`) that an
-Agent reads on demand with `read_skill`. It is assigned on the Agent's card. Ten ship built
+Agent reads on demand with `read_skill`. It is assigned on the Agent's card. Eleven ship built
 in: `team-building`, `team-rollup`, `team-management`, `request-confirmation`, `retrospective`, `ingest`, `wrap-up`,
-`brain-check`, `browser-check` and `huddle-guide` (the User Guide, for the Chief of Staff). `request-confirmation` is held by every role that verifies,
+`brain-check`, `browser-check`, `huddle-guide` (the User Guide, for the Chief of Staff) and `install-skill` (fetching
+a Skill the Human asks for, for the Chief of Staff). `request-confirmation` is held by every role that verifies,
 and `browser-check` by a Development Team's QA Engineer and manager. A built-in Skill can be
 overridden file by file and restored. PRs: #71, then #136, #335, #553, #589.
 
 **14.2 Skill Packs fetched by your AI tool.** Huddle never downloads Skills itself. The user's AI
 tool (Claude Code, Codex) fetches them and adds pointers to `SKILLS.md` in the Skill Sources
 folder; Huddle checks every file and shows the state (Ready, Not downloaded, Update
-available, Needs setup, Broken). **Settings > Skills** has three tabs: **Skills**, **Packs**
-(named sets of Skills for roles, added to an Agent with one chip) and **Sources**. Each Skill
+available, Needs setup, Broken). **Settings > Skills** has four tabs: **Recommended**, **Skills**, **Packs**
+(named sets of Skills for roles, added to an Agent with one chip) and **Sources**. **Recommended** lists catalog
+Skills by Source, and the Human can ask the Chief of Staff to install one or to check a Source's downloaded Skills for
+updates. Each Skill
 records its provenance in `.source.json`. **Copy prompt** hands the AI tool what it needs and
 asks for a byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
 Skill's folder, so a fetched Skill that differs from the pinned commit is Broken with the
