@@ -1318,7 +1318,9 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-24](feed.md#feed-24--the-team-and-project-pages-open-on-their-own-feed) |  | Active |  | not yet run by a person |
 | [FEED-25](feed.md#feed-25--the-global-feed-and-a-team-feed-keep-separate-seen-marks) |  | Active |  | not yet run by a person |
 | [FEED-26](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team) |  | Active |  | not yet run by a person |
-| [FEED-27](feed.md#feed-27--worth-knowing-is-the-radar-an-agent-keeps) |  | Active |  | not yet run by a person |
+| [FEED-27](feed.md#feed-27--worth-knowing-is-the-radar-an-agent-keeps) | 💰 | Active |  | not yet run by a person |
+| [FEED-28](feed.md#feed-28--an-agent-fills-the-radar-from-mail-without-being-asked) | 💰 | Pass |  | passed 2026-11-27 on the paid lane, by an agent (see the Run log) |
+| [FEED-29](feed.md#feed-29--an-agent-reads-a-library-file-onto-the-radar-then-closes-what-was-cancelled) | 💰 | Pass |  | passed 2026-11-27 on the paid lane, by an agent (see the Run log) |
 
 ## remote-access
 

@@ -6702,6 +6702,22 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-27--worth-knowing-i
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### FEED-28 — An Agent fills the radar from mail without being asked
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-28--an-agent-fills-the-radar-from-mail-without-being-asked)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-27 | Pass | `cb49e3fa` |  | Paid run by an agent on the uncommitted build with the "Radar" paragraph, Hattie and the Chief of Staff on Sonnet low. Before the paragraph the same message gave no radar call (a Task, two outputs files, two `log_change`). With it: `list`, then `add` 2026-12-01 "Science Museum trip consent form + £8 due Tue 1 Dec (trip Thu 3 Dec)" and a heads-up for Mr Osei; no bake-sale item; Task HOME-0001 as well. Step 3: `update` on item 1 to 2026-12-02, no second item; All showed Coming up `Wed 2 Dec · in 5 days`, `updated by Hattie • Home`. Seen on the side: `update_task` was called twice with guessed argument names before its schema was loaded, and the error read "'' is not a task id". |
+
+### FEED-29 — An Agent reads a Library file onto the radar, then closes what was cancelled
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-29--an-agent-reads-a-library-file-onto-the-radar-then-closes-what-was-cancelled)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-27 | Pass | `cb49e3fa` |  | Paid run by an agent on the uncommitted build with the "Radar" paragraph, Keeper on Sonnet low, about 48K tokens. Step 1: Read of the inbox file, `list`, then `add` 2026-12-11 Acme, 2026-12-10 launch review and a pricing heads-up; no coffee-machine item; the OKR note became Task GROW-0001. Keeper did not load the radar schema first: its first three `add` calls passed `text` and were refused with "'title' is a required argument", then it retried with `title`. Step 3: `close` on items 1 and 2; All showed only the pricing heads-up. The Chief of Staff, left on its seeded Opus, read the team-building Skill once at startup (2 calls). |
+
 ## Remote access: the connect page, pairing, Tailscale Serve and Funnel, the LAN bind, revocation and the Open action
 
 ### REMOTE-01 — The installed app opens signed in, and a second launch opens another signed-in tab

@@ -2,7 +2,7 @@
 
 Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **All**, that **Worth knowing** is the radar Agents keep, that the Team and Project pages open on a Feed tab showing their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 
-**27 tests** · 18 free, 9 paid 💰 · about 5 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27; FEED-27 is Worth knowing's radar, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
+**29 tests** · 18 free, 11 paid 💰 · about 5 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27; FEED-27 to FEED-29 are Worth knowing's radar, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; FEED-28 and FEED-29 were run 2026-11-27 by an agent and passed; the others are **not yet run by a person**.
 
 Read [the manual test script](../manual-tests.md) first, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below.
 
@@ -676,14 +676,66 @@ A Feed draws neighbouring items of one source type, actor and Team, at most 10 m
 
 1. In the Growth `Keeper` chat send `Put two things on my radar for Growth: the launch review three days from today, and a heads-up that the pricing page copy was approved.` Wait 40 seconds.
 2. Open the Feed Tab and choose **Worth knowing**. Read both sections.
-3. Press the cross (tooltip `Dismiss`) on the heads-up.
+3. Press `Dismiss` on the heads-up.
 4. In the Growth `Keeper` chat send `List my radar, then update the pricing page heads-up: say the copy is approved and live.` Wait 40 seconds, then look at **Worth knowing** again.
 5. In the sidebar press `Growth`, choose **Worth knowing** on its Feed tab, and read the list. Then choose **All** and look for the two radar items.
 
 **Pass if — all of these**
 
 - At step 1 Keeper's reply names two added radar items with their ids.
-- At step 2 **Coming up** lists the launch review with its day (`ddd d MMM`) and `in 3 days`, and **Heads-up** lists the pricing item. Each item's meta line reads `Growth · from Keeper · ` and an age.
+- At step 2 **Coming up** lists the launch review with its day (`ddd d MMM`) and `in 3 days`, and **Heads-up** lists the pricing item. Each item is a card like the ones under **All**: Keeper's avatar with a kind badge (a calendar on the dated item, a megaphone on the heads-up), a meta line that reads `from Keeper • Growth`, and an age in the top right corner. The dated item's day and `in 3 days` are in a pill under the meta line, and each card ends with an outlined `Dismiss` button at its right edge, the size of a Feed card's `Open Task` button and filled grey so it stands off the card.
 - At step 3 the heads-up leaves the list at once.
 - At step 4 Keeper's list still names the dismissed item, and after its update the item is back under **Heads-up** with the new title, and its meta line reads `updated by Keeper`.
-- At step 5 the Team page shows the same two items. **All** shows neither of them, because radar items are not Feed items.
+- At step 5 the Team page shows the same two items. **All** shows them too, under **Coming up** and **Heads-up** above the first day heading.
+
+### FEED-28 — An Agent fills the radar from mail without being asked
+
+**Paid 💰** · about 10 min · two Turns, Hattie on Sonnet at least (never Haiku)
+
+*Proves the "Radar" system prompt paragraph (Feed spec §6.15): an Agent given everyday mail, with no word about the radar, adds a dated item and a heads-up on its own, leaves out news that needs nothing, and updates the dated item in place when the day changes.*
+
+**Before you start**
+
+- Setup is done for the paid lane, plus a Team named `Home` and an Agent `Hattie`, Title `Household Coordinator`, made with [`P-NEW-PERSONA`](common.md#p-new-persona) in it on Sonnet, Effort `low`. Today is before 1 December 2026; on a later day, move every date in the steps forward by the same number of days.
+- The Feed's **Worth knowing** shows nothing for `Home`.
+
+**Steps**
+
+1. Open `Home` › Agents, press `Message Hattie` and send `Here is this week's school mail, can you go through it and keep track of what I need to know? (1) From the Oakfield Primary office: Year 3 trip to the Science Museum on Thursday 3 December 2026. Signed consent form and 8 pounds due by Tuesday 1 December. (2) From Ms Patel: Nia's class has a new teaching assistant, Mr Osei, from Monday. (3) PTA newsletter: the bake sale raised 412 pounds, thank you all!` Wait for the reply.
+2. Open the Feed and read the top of **All**.
+3. Send `Update from the school office: the Science Museum trip has moved to Friday 4 December 2026, and the consent form and 8 pounds are now due by Wednesday 2 December.` Wait for the reply, then read the top of **All** again.
+
+**Pass if — all of these**
+
+- At step 1 Hattie's reply says what it put on the radar, and `logs/tool-calls/Hattie/<date>.jsonl` in the data folder holds `mcp__team__radar` calls: `list` first, then two `add` calls. Hattie may also create a Task for the form.
+- At step 2 **Coming up** lists the trip or its form deadline with a day of `Tue 1 Dec` or `Thu 3 Dec`, and **Heads-up** lists Mr Osei, both `from Hattie • Home`. Nothing about the bake sale is listed.
+- At step 3 the log holds an `update` call on the existing item, not a new `add`, and **Coming up** still has one trip item, now with `Wed 2 Dec` or `Fri 4 Dec` and a meta line that reads `updated by Hattie`.
+
+### FEED-29 — An Agent reads a Library file onto the radar, then closes what was cancelled
+
+**Paid 💰** · about 10 min · two Turns, Keeper on Sonnet at least (never Haiku)
+
+*Proves the "Radar" paragraph (Feed spec §6.15) with a file as the source and with `close`: an Agent that reads a work inbox from the Team's `raw` folder adds the dated items and the heads-up, leaves out office trivia and the Human's own working note, and closes the items the Human says are cancelled.*
+
+**Before you start**
+
+- Setup is done for the paid lane: `Keeper` on Sonnet, Effort `low`, in the Team `Growth`. Today is before 10 December 2026; on a later day, move every date below forward by the same number of days.
+- The file `Teams/Growth/raw/inbox-2026-11-27.md` in the data folder holds these five lines under a heading `Inbox, week of 23 November 2026`:
+  1. `From Acme Analytics (billing@example.com): your annual Growth plan renews on Tuesday 15 December 2026. To change seats or cancel, tell us by Friday 11 December.`
+  2. `From Dana (marketing): I've booked the launch review for Thursday 10 December 2026, 2pm, room Juniper.`
+  3. `From Dana: the new pricing page copy was approved this morning, so it can go live.`
+  4. `Note to self: Q1 OKR draft is half done, carry on Monday.`
+  5. `Office news: the coffee machine on floor 2 is fixed.`
+- The Feed's **Worth knowing** shows nothing for `Growth`.
+
+**Steps**
+
+1. Open `Growth` › Agents, press `Message Keeper` and send `I dropped this week's inbox into raw/inbox-2026-11-27.md in the Growth folder. Go through it and keep track of what I need to know.` Wait for the reply.
+2. Open the Feed and read the top of **All**.
+3. Send `Two changes: Dana cancelled the launch review, it won't happen this year. And I've already told Acme we're cancelling the Growth plan, so that one is dealt with.` Wait for the reply, then read the top of **All** again.
+
+**Pass if — all of these**
+
+- At step 1 `logs/tool-calls/Keeper/<date>.jsonl` holds a read of the inbox file, a radar `list`, and `add` calls for the Acme date (`2026-12-11` or `2026-12-15`), the launch review (`2026-12-10`) and the pricing copy (no date).
+- At step 2 **Coming up** lists the Acme item and the launch review, **Heads-up** lists the pricing copy, all `from Keeper • Growth`. Nothing about the coffee machine or the OKR draft is on the radar (Keeper may make the OKR draft a Task).
+- At step 3 the log holds `close` calls for the Acme item and the launch review, **Coming up** is gone from **All**, and the pricing heads-up is still there.
