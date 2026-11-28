@@ -55,6 +55,28 @@ internal static class TeamFileWriter
             {
                 EnsureScope(SeedIo.Resolve(dataDir, $"Archive/{team.Name}/{project}"));
             }
+
+            WriteProjectColours(team, dataDir);
+        }
+    }
+
+    /// <summary>
+    /// Gives each Project of <paramref name="team"/> its own avatar colour in <c>_project.md</c> (SEED-AV-7). The colours are spread
+    /// within the Team, so a Project added to one Team never repaints another's, and archived Projects take the colours after the
+    /// live ones.
+    /// </summary>
+    private static void WriteProjectColours(SeedTeam team, string dataDir)
+    {
+        string[] folders =
+        [
+            .. team.Projects.Select(p => $"Teams/{team.Name}/{p}"),
+            .. team.ArchivedProjects.Select(p => $"Archive/{team.Name}/{p}"),
+        ];
+        IReadOnlyList<string> colours = AvatarWriter.Spread(folders.Length);
+        for (int index = 0; index < folders.Length; index++)
+        {
+            ProjectFile file = new(new Avatar(Label: null, Image: null, Background: colours[index]), Notes: string.Empty);
+            SeedIo.WriteText(SeedIo.Resolve(dataDir, $"{folders[index]}/{TeamPaths.ProjectFileName}"), file.Compose());
         }
     }
 
