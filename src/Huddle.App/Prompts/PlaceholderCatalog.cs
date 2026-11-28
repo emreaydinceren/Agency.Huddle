@@ -107,6 +107,7 @@ internal static class PlaceholderCatalog
         ["{{proposer}}"] = "Who proposed the change.",
         ["{{purposeLine}}"] = "A line saying what the Team is for, when it has one.",
         ["{{quote}}"] = "The file's own words.",
+        ["{{radarTool}}"] = "The exact name of the radar tool, for this session.",
         ["{{readSkillTool}}"] = "The exact name of the tool that reads a Skill, for this session.",
         ["{{reasons}}"] = "One sentence per Task that has to wait, each from the Task's own next step.",
         ["{{registryPath}}"] = "Where the Skills registry is on disk.",

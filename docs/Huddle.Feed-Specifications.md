@@ -900,8 +900,10 @@ Human's radar: what Agents think the Human should keep in mind. It is not a list
 - **Dismiss** takes an item off the radar. An Agent's `update` puts a dismissed item back, because something about it
   changed; `close` removes it for good.
 - **Where.** The Worth knowing choice of the Feed Tab, of the Notifications panel and of the Team and Project Feed tabs
-  shows the radar in place of Feed items, for the same scopes as the view (§6.14). It carries no count and no
-  Notification. Empty, it says "Nothing on your radar" with "What your Agents think you should know, and what is
+  shows the radar in place of Feed items, for the same scopes as the view (§6.14). **All** on the Feed Tab and on the
+  Team and Project Feed tabs also leads with it: Coming up and Heads-up sit above the day headings, narrowed by the Agent
+  filter to the items that Agent added or last changed, and say nothing when empty (added 2026-11-27). It carries no
+  count and no Notification. Empty, it says "Nothing on your radar" with "What your Agents think you should know, and what is
   coming up, appears here."
 - **Stored** in `team.db`, table `radar_items`, edited in place, unlike a Feed item. A radar change posts no Feed item.
 
@@ -928,6 +930,12 @@ change and comment count with Tasks, a note's change with Documents).
   `log_change` a summary that stands on its own, with sources. The tool descriptions of `create_task`, `update_task`,
   `add_comment` and `log_change` each gain a sentence, and the Second Brain defaults stop saying that every dated thing
   is a Task (a meeting or a deadline is a note with a date in its front matter).
+- **Teaching Agents the radar.** A second paragraph, "Radar" (`systemPrompt.radar`), follows "Following items" whenever
+  the session offers `radar`, and names the tool as offered. It tells an Agent to put on the radar what the Human will
+  want to know from a message, an email, a note or a web page: a day coming up as `add` with its date, news with no day
+  as `add` without one, `list` first so one thing is one item, `update` when it changes, `close` when it is no longer
+  true, and a radar item beside a Task when a dated thing also has work. It exists because an Adapter can defer the
+  tool's own description: a real Agent given school mail and no paragraph never called the tool (FEED-28).
 
 ## 7. Interface copy
 

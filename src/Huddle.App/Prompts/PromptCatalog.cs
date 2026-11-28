@@ -45,7 +45,7 @@ internal static class PromptCatalog
     [
         ..BuildPart01(),
         ..BuildPart02(),
-        ..BuildPart03(),
+        ..BuildPart03(), ..BuildPartRadar(),
         ..BuildPart54(),
         ..BuildNeedsYou(),
         ..BuildBrowser(),
@@ -631,6 +631,27 @@ internal static class PromptCatalog
                 """,
             Placeholders: ["{{createTaskTool}}", "{{updateTaskTool}}", "{{logChangeTool}}", "{{addCommentTool}}"],
             RequiredPlaceholders: ["{{createTaskTool}}", "{{updateTaskTool}}", "{{logChangeTool}}", "{{addCommentTool}}"],
+            Timing: PromptTiming.NextSession),
+    ];
+
+    /// <summary>Builds the slice after <see cref="BuildPart03"/>: <c>systemPrompt.radar</c>, which follows the Following items paragraph.</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildPartRadar() =>
+    [
+        new PromptDefinition(
+            Key: "systemPrompt.radar",
+            Label: "Radar",
+            HelperText:
+                "One paragraph, after the following-items paragraph, telling an Agent to keep the Human's radar (Coming up " +
+                "and Heads-up in the Feed) with the radar tool. It exists because an Adapter can defer a tool's own " +
+                "description: a real Agent given school mail made a Task and a note and never called the tool. Only " +
+                "sent when the session offers the tool. Must keep {{radarTool}}: the tool's exact, prefixed name is substituted in.",
+            Default:
+                """
+                The Human has a radar, shown as Coming up and Heads-up at the top of their Feed: what they should keep in mind without having to ask. Whenever you learn something the Human will want to know, from a message, an email, a note or a web page, put it there with {{radarTool}}. A day coming up, such as a trip, an exam, a deadline, a renewal or an appointment, is command 'add' with a short 'title', an optional 'detail' and its 'date' as YYYY-MM-DD; news with no day, such as a new teacher or a change in plans, is 'add' with no 'date'. Give the 'team' and 'project' it belongs to. Call 'list' first so one thing is one item, and when something changes, such as a new day, 'update' its item by 'id' rather than adding another. Something with a day and work to do, such as a form to return by Tuesday, gets a radar item as well as a Task. When an item is no longer true, 'close' it by 'id'. Leave out your own working notes and progress on Tasks.
+                """,
+            Placeholders: ["{{radarTool}}"],
+            RequiredPlaceholders: ["{{radarTool}}"],
             Timing: PromptTiming.NextSession),
     ];
 
