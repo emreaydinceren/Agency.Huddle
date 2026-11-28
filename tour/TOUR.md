@@ -187,8 +187,9 @@ Huddle itself is open source (Apache 2.0) and works on Windows and on Apple Sili
 
 **Show:** `screens/team-room.png`
 
-**Shows:** the Home and Family Team's Room: four Agents (Hattie, Theo, Ravi and Iris) and the
-person, talking through the week, with blue Task chips such as `HOME-0004` in the Messages.
+**Shows:** the Home and Family Team's Room: five Agents (Hattie, Iris, Nia, Ravi and Theo) and
+the person. Hattie files three school emails, Iris spots that the museum trip is on the travel
+day, and Sam takes the pick-up, with Task chips such as `HOME-0019` in the Messages.
 
 **If they ask:**
 
@@ -228,7 +229,7 @@ select. **No project** holds the Team's work that belongs to no Project.
 **Show:** `screens/board.png`, then `screens/task.png`
 
 **Shows:** the household board in columns from Backlog to Done, one card blocked by another; then
-one Task open, with its status, owner, due date and Timeline.
+the consent form, `HOME-0001`, open beside the list: yours, due tomorrow, with its description.
 
 **If they ask:**
 
@@ -287,8 +288,9 @@ repository; its Huddle folders hold the Team's notes, status reports and Tasks.
 
 **Show:** `screens/library.png`
 
-**Shows:** the Library: one Team's folders (`raw`, `memory`, `outputs`, `AGENTS.md`) and a note
-open, with its outline and the notes it links to.
+**Shows:** the Library: the Kids and School folder unfolded to `raw`, `memory` and `outputs`, and
+Hattie's `School-Feed.md` open from `outputs`: the week's dates, forms and who's doing what, with
+its "Read when" line and its outline.
 
 **If they ask:**
 
@@ -317,11 +319,12 @@ or a maintenance mode where every fix starts with a failing test.
 Be honest about one limit: the gates catch an Agent's ordinary mistakes; they are not a security
 boundary. For a hard guarantee, protect your main branch on your git server too.
 
-**Show:** `screens/build-team.png`, then `screens/dev-team.png`, `screens/dev-room.png` and
-`screens/dev-task.png`
+**Show:** `screens/build-team.png`, then `screens/dev-team.png`, `screens/process.png`,
+`screens/dev-room.png` and `screens/dev-task.png`
 
 **Shows:** the Build a team page with the kinds of team as cards; then a Development Team's page
-with its roster and roles; its Room, where the manager splits a request into Tasks and the
+with its roster and roles; its Process tab, with how much waits for you and the rules Huddle
+enforces, such as QA evidence before done; its Room, where the manager splits a request into Tasks and the
 developer, reviewer and QA report back; and one Task's Timeline with the Evidence: the test
 command and its exit code.
 
@@ -336,16 +339,28 @@ command and its exit code.
 
 ## Beat 7: Catching up
 
-**Say:** Been away? The **Feed** is one list of everything your team did while you were gone:
-Tasks they created, Rooms they started, documents they changed. The bell rings only for what
-needs you. And anything worth doing on a timetable, like a weekday morning review or a weekly
+**Say:** Been away? The **Feed** opens with **Worth knowing**: what your Agents think you
+should keep in mind. Under **Coming up** are the dates, soonest first, like the consent form due
+tomorrow; under **Heads-up**, news with no date, like the bin day moving. They fill it from what
+they read, a school email or a file, without being asked. Below it is one list of everything your
+team did while you were gone: Tasks they created, Rooms they started, documents they changed.
+The bell rings only for what needs you. And anything worth doing on a timetable, like a weekday morning review or a weekly
 notes check, can be a scheduled Job; the Chief of Staff offers them and sets each one up only if
 you say yes.
 
 **Show:** `screens/feed.png`
 
-**Shows:** the Feed: who did what, with chips for the Task, Room or document, and the ones waiting
-for you marked.
+**Shows:** the Feed for Home and Family: **Worth knowing** at the top, with the consent form
+under Coming up and the bin day under Heads-up; then who did what, with chips for the Task, Room
+or document, and the ones waiting for you marked.
+
+**If they ask:**
+
+- *"Can I see just one Team?"* Yes. Each Team and Project has its own Feed, the first tab of its
+  page.
+- *"Will it tell me when a note changes?"* Follow it: put `feed: true` in a note's front matter,
+  or tick **Show changes in the Feed** on a Task, and every change an Agent makes to it reaches
+  the Feed. Your own edits are never posted.
 
 ## Beat 8: Staying in control
 

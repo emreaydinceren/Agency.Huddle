@@ -55,7 +55,7 @@ async function clickText(page, text) {
 const SHOTS = [
   { file: 'team-room.png', url: () => `/rooms/${teamRoomId('Home and Family')}` },
   { file: 'board.png', url: '/tasks/home-board' },
-  { file: 'task.png', url: '/tasks/item/HOME-0007' },
+  { file: 'task.png', url: '/tasks/item/HOME-0001' },
   {
     // The merge Task's card open on its decision, at the top of the window.
     file: 'needs-you.png',
@@ -69,9 +69,9 @@ const SHOTS = [
     },
   },
   {
-    // The note open, and its Team's folder unfolded in the tree so raw, memory and outputs show.
+    // Hattie's school feed open, and its Project's folder unfolded in the tree so raw, memory and outputs show.
     file: 'library.png',
-    url: '/library?root=teams&path=Home%20and%20Family%2FFamily-Calendar.md',
+    url: '/library?root=teams&path=Home%20and%20Family%2FKids%20and%20School%2Foutputs%2FSchool-Feed.md',
     step: async (page) => {
       const tree = page.locator('.library-tree-node-name');
       if (!(await tree.getByText('raw', { exact: true }).first().isVisible())) {
@@ -81,7 +81,8 @@ const SHOTS = [
     },
   },
   { file: 'build-team.png', url: '/teams/build' },
-  { file: 'dev-team.png', url: '/teams/Storefront' },
+  { file: 'dev-team.png', url: '/teams/Storefront/members' },
+  { file: 'process.png', url: '/teams/Storefront/process' },
   { file: 'dev-room.png', url: () => `/rooms/${teamRoomId('Storefront')}` },
   {
     // The Task panel scrolled down to its Timeline's Evidence lines.

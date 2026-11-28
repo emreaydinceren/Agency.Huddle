@@ -40,6 +40,11 @@ working: its tool calls, file edits and running cost appear as it goes.
 - **Teach a procedure once.** Skills are reusable instructions an Agent reads
   when it needs them. Write your own or import one from a catalog, with its
   source and licence shown before you install.
+- **Catch up in the Feed.** The Feed lists what your Agents did, for everything
+  or for one Team or Project. It opens with **Worth knowing**, a radar your
+  Agents keep: the dates coming up and the news they read in mail or a file,
+  without being asked. Follow a Task or a note, and every change an Agent makes
+  to it reaches the Feed.
 - **Stay in charge.** A **Needs you** list shows which Rooms are waiting on a
   decision, and a Room's budget stops Agents from talking in circles until you
   speak.
