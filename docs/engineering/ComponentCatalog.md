@@ -259,6 +259,14 @@ function, not the enum's `ToString()`, and sit in a `span` as the Feed's do.
 The chips here are `StatusChip` and `Chip`. A Feed line is built from avatar, text and these
 chips in `Components/Feed/`.
 
+The card itself is `FeedCardShell` (`Components/Feed/FeedCardShell.razor`, 2 sites: `FeedCard` and
+`RadarList`). It draws the outlined surface, the unseen bar, the 40px avatar slot with the kind
+badge, the main column and the right column, and its stylesheet owns the summary, the meta line,
+the Team chip, the pills and the age. Key parameters: `Kind`, `Class`, `Unseen`, `BadgeName`,
+`BadgeIcon`, `BadgeLabel`, `AvatarContent`, `Main`, `Side`, `ChildContent`. A new kind of card in
+the Feed fills these slots and reuses the `feed-card-*` classes; do not copy the card's CSS. A radar
+item (`F14c`) is the screenshot's card with a Dismiss cross where the chevron is.
+
 ### Segmented control
 
 ![The Feed header: a Feed title with a green Live chip, a note that you can decide here, then an All and Needs you 12 switch and a team select](../images/components/feed-header-segmented-control.png)
@@ -1255,7 +1263,7 @@ $env:Team__Acp__Adapters__0__Args__0 = '--mock'
 $env:Team__Acp__Adapters__0__UsesToolNamePrefix = 'false'
 $env:Team__DemoAgent__Enabled = 'false'
 $env:Team__Tasks__WakeEnabled = 'false'
-./run.ps1 -Seed -SeedRoot C:\seeds\huddle\catalog -Port 5311 -PipeName huddle-catalog -Configuration Debug
+./run.ps1 -Seed -Scenario software-co -SeedRoot C:\seeds\huddle\catalog -Port 5311 -PipeName huddle-catalog -Configuration Debug
 ```
 
 Then open `http://localhost:5311` in a browser and clip each component at 1:1.

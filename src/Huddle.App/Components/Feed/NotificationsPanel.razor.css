@@ -1,4 +1,9 @@
 /* The Notifications panel in the Right sidebar (Feed spec 6.8): the rows and the "See all activity" row; the Category control is a ChipRadioGroup. */
+/* The radar's cards keep a gutter from the panel's edges; a Feed row brings its own. */
+::deep .radar-list {
+    padding: 0 8px;
+}
+
 ::deep .feed-show-more {
     margin: 4px 8px;
 }

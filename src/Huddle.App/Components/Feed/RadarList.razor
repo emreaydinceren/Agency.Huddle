@@ -1,17 +1,22 @@
 @*
     The Worth knowing list (Feed spec 6.15): what Agents put on the Human's radar. "Coming up" holds the dated items, soonest first, each
     until its day has passed; "Heads-up" holds the undated ones, newest first, each until the Human dismisses it. Dismiss takes an item off
-    the list until an Agent changes it. The list re-reads itself whenever the radar changes.
+    the list until an Agent changes it. The list re-reads itself whenever the radar changes. Each item is drawn in the Feed card's shell
+    (FeedCardShell), so it reads like a card of the All and Needs you lists: the filing Agent's avatar with a kind badge, the title, the
+    detail, a meta line with the Team chip, a day pill on a dated item, an outlined, grey-filled Dismiss button at the right, and the age in the corner.
 *@
 @implements IDisposable
 @using System.Globalization
+@using Agency.Huddle.App.Avatars
 @using Agency.Huddle.App.Radar
 @inject RadarStore Store
+@inject AvatarStore Avatars
+@inject ITeamCatalog Catalog
 @inject RadarEvents Events
 @inject TimeProvider Clock
 
 <div class="radar-list">
-    @if (this.items.Count == 0)
+    @if (this.items.Count == 0 && this.ShowEmpty)
     {
         <EmptyState Title="Nothing on your radar" Text="What your Agents think you should know, and what is coming up, appears here." />
     }
@@ -22,13 +27,7 @@
             <div class="radar-heading"><span class="radar-heading-word">Coming up</span><span class="radar-heading-rule" aria-hidden="true"></span></div>
             @foreach (RadarItem item in this.ComingUp)
             {
-                <div class="radar-item" @key="item.Id">
-                    <div class="radar-when">
-                        <span class="radar-when-day">@DayText(item)</span>
-                        <span class="radar-when-soon">@SoonText(item)</span>
-                    </div>
-                    @this.Body(item)
-                </div>
+                @this.Card(item)
             }
         </section>
     }
@@ -39,12 +38,7 @@
             <div class="radar-heading"><span class="radar-heading-word">Heads-up</span><span class="radar-heading-rule" aria-hidden="true"></span></div>
             @foreach (RadarItem item in this.HeadsUps)
             {
-                <div class="radar-item" @key="item.Id">
-                    <div class="radar-when">
-                        <MudIcon Icon="@Icons.Material.Outlined.Campaign" Size="Size.Small" Class="radar-heads-up-icon" />
-                    </div>
-                    @this.Body(item)
-                </div>
+                @this.Card(item)
             }
         </section>
     }
@@ -57,6 +51,14 @@
     [Parameter]
     public IReadOnlyList<string>? Scopes { get; set; }
 
+    /// <summary>Only the items this Agent added or last changed, or <see langword="null"/> for every Agent's.</summary>
+    [Parameter]
+    public string? Agent { get; set; }
+
+    /// <summary>Whether an empty radar says so; All, which shows the radar above its Feed items, turns it off.</summary>
+    [Parameter]
+    public bool ShowEmpty { get; set; } = true;
+
     private List<RadarItem> ComingUp => [.. this.items.Where(static item => !item.IsHeadsUp)];
 
     private List<RadarItem> HeadsUps => [.. this.items.Where(static item => item.IsHeadsUp)];
@@ -65,22 +67,58 @@
     protected override void OnInitialized() => this.Events.Changed += this.OnChanged;
 
     /// <summary>Reads the radar for the scopes given.</summary>
-    protected override void OnParametersSet() => this.items = this.Store.Open(this.Scopes);
+    protected override void OnParametersSet() => this.items = this.Read();
 
     /// <summary>Stops listening.</summary>
     public void Dispose() => this.Events.Changed -= this.OnChanged;
 
-    private RenderFragment Body(RadarItem item) => @<div class="radar-body">
-        <div class="radar-title-row">
-            <span class="radar-title">@item.Title</span>
-            <ActionIconButton Icon="@Icons.Material.Filled.Close" Label="Dismiss" Tooltip="Dismiss" Class="radar-dismiss" OnClick="() => this.Dismiss(item)" />
-        </div>
-        @if (item.Detail is { } detail)
-        {
-            <div class="radar-detail">@detail</div>
-        }
-        <div class="radar-meta">@this.MetaText(item)</div>
-    </div>;
+    /// <summary>One radar item in the Feed card's shell: the filing Agent's avatar with the kind badge, the title, the detail, the meta line, the day pill of a dated item and the Dismiss button, then the age.</summary>
+    private RenderFragment Card(RadarItem item) => @<FeedCardShell @key="item.Id" Kind="radar" Class="radar-item" BadgeName="@(item.IsHeadsUp ? "heads-up" : "date")"
+                                                              BadgeIcon="@(item.IsHeadsUp ? Icons.Material.Filled.Campaign : Icons.Material.Filled.Event)"
+                                                              BadgeLabel="@(item.IsHeadsUp ? "Heads-up" : "Coming up")" data-radar-id="@item.Id">
+        <AvatarContent>
+            <ProfileAvatar Name="@item.CreatedBy" Avatar="this.Avatars.Get(item.CreatedBy)" Size="Size.Medium" Team="@item.Team" />
+        </AvatarContent>
+        <Main>
+            <div class="feed-card-main">
+                <div class="feed-card-summary feed-clamp-3"><span class="feed-card-actor radar-title">@item.Title</span></div>
+                @if (item.Detail is { } detail)
+                {
+                    <div class="feed-card-meta feed-card-detail radar-detail">@detail</div>
+                }
+                <div class="feed-card-meta radar-meta">
+                    <span class="feed-meta-context">@FromText(item)</span>
+                    @if (item.Team is { } team)
+                    {
+                        <span class="feed-meta-sep" aria-hidden="true"> • </span>
+                        <span class="feed-team-chip"><TeamAvatar Team="@team" Avatar="this.Catalog.Find(team)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-avatar" /> <span class="feed-team-name">@team</span></span>
+                        @if (item.Project is { } project)
+                        {
+                            <span class="feed-meta-sep" aria-hidden="true"> • </span>
+                            <span class="radar-project">@project</span>
+                        }
+                    }
+                </div>
+                @if (!item.IsHeadsUp)
+                {
+                    <div class="feed-card-pills">
+                        <span class="feed-pill feed-pill-assigned radar-when">
+                            <MudIcon Icon="@Icons.Material.Filled.Event" Size="Size.Small" />
+                            <span class="radar-when-day">@DayText(item)</span>
+                            <span aria-hidden="true">·</span>
+                            <span class="radar-when-soon">@this.SoonText(item)</span>
+                        </span>
+                    </div>
+                }
+                <div class="feed-card-buttons">
+                    <ActionButton Role="ButtonRole.Secondary" Class="feed-btn radar-dismiss" OnClick="() => this.Dismiss(item)">Dismiss</ActionButton>
+                </div>
+            </div>
+        </Main>
+        <Side>
+            <span class="feed-card-age" title="@FeedTime.Full(ChangedAt(item), this.Clock.LocalTimeZone)">@FeedTime.CardAge(this.Clock.GetUtcNow(), ChangedAt(item))</span>
+        </Side>
+    </FeedCardShell>;
 
     private void Dismiss(RadarItem item) => _ = this.Store.Dismiss(item.Id);
 
@@ -88,8 +126,17 @@
 
     private void Reload()
     {
-        this.items = this.Store.Open(this.Scopes);
+        this.items = this.Read();
         this.StateHasChanged();
+    }
+
+    /// <summary>The open items for the scopes, narrowed to <see cref="Agent"/> when one is set.</summary>
+    private IReadOnlyList<RadarItem> Read()
+    {
+        IReadOnlyList<RadarItem> open = this.Store.Open(this.Scopes);
+        return this.Agent is not { } agent
+            ? open
+            : [.. open.Where(item => string.Equals(item.UpdatedBy ?? item.CreatedBy, agent, StringComparison.OrdinalIgnoreCase))];
     }
 
     private static string DayText(RadarItem item) =>
@@ -111,17 +158,10 @@
         };
     }
 
-    private string MetaText(RadarItem item)
-    {
-        List<string> parts = [];
-        if (item.Team is { } team)
-        {
-            parts.Add(item.Project is { } project ? team + " · " + project : team);
-        }
+    /// <summary>Who the item is from: the Agent that filed it, or the Agent that last changed it once one did.</summary>
+    private static string FromText(RadarItem item) =>
+        item.UpdatedAt is null ? "from " + item.CreatedBy : "updated by " + (item.UpdatedBy ?? item.CreatedBy);
 
-        string who = item.UpdatedBy ?? item.CreatedBy;
-        DateTimeOffset when = item.UpdatedAt ?? item.CreatedAt;
-        parts.Add((item.UpdatedAt is null ? "from " : "updated by ") + who + " · " + FeedTime.Age(this.Clock.GetUtcNow(), when));
-        return string.Join(" · ", parts);
-    }
+    /// <summary>When the item was filed or last changed, which the age in the corner counts from.</summary>
+    private static DateTimeOffset ChangedAt(RadarItem item) => item.UpdatedAt ?? item.CreatedAt;
 }

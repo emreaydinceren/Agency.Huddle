@@ -1,0 +1,77 @@
+@*
+    The shell every card of the Feed Tab wears (Feed spec 6.13): the outlined surface, an optional unseen bar, a 40px avatar with a kind
+    badge on its corner, the main column and the right column that holds the age. FeedCard fills it with a Feed item, RadarList with a
+    radar item. Its stylesheet also owns the look of what the callers put in the main and right columns (the summary, the meta line, the
+    Team chip, the pills and the age), so a card reads the same whoever draws it. It reads no service and holds no state.
+*@
+
+<div class="@this.RootClass" @attributes="this.Attributes">
+    @if (this.Unseen)
+    {
+        <span class="feed-card-bar" aria-hidden="true"></span>
+    }
+    <div class="feed-card-top">
+        <div class="feed-card-avatar">
+            @this.AvatarContent
+            <MudTooltip Text="@this.BadgeLabel" RootClass="feed-card-badge-tip">
+                <span class="@("feed-card-badge feed-badge-" + this.Kind)" data-badge="@this.BadgeName" aria-hidden="true">
+                    <MudIcon Icon="@this.BadgeIcon" Size="Size.Small" />
+                </span>
+            </MudTooltip>
+        </div>
+        @this.Main
+        <div class="feed-card-side">
+            @this.Side
+        </div>
+    </div>
+    @this.ChildContent
+</div>
+
+@code {
+    /// <summary>The kind the card and its badge are coloured by: a Feed category in lower case, or <c>radar</c>. It becomes <c>feed-kind-{Kind}</c> and <c>feed-badge-{Kind}</c>.</summary>
+    [Parameter, EditorRequired]
+    public required string Kind { get; set; }
+
+    /// <summary>More classes for the card's root, after <c>feed-card</c> and the kind class.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>Whether the 3px unseen bar is drawn on the left edge.</summary>
+    [Parameter]
+    public bool Unseen { get; set; }
+
+    /// <summary>The name of the badge, written to <c>data-badge</c>.</summary>
+    [Parameter, EditorRequired]
+    public required string BadgeName { get; set; }
+
+    /// <summary>The Material icon the badge draws.</summary>
+    [Parameter, EditorRequired]
+    public required string BadgeIcon { get; set; }
+
+    /// <summary>The words the badge's tooltip shows.</summary>
+    [Parameter, EditorRequired]
+    public required string BadgeLabel { get; set; }
+
+    /// <summary>The 40px avatar or mark under the badge.</summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment AvatarContent { get; set; }
+
+    /// <summary>The main column: one element with the class <c>feed-card-main</c>, which the caller owns so it can make it a button.</summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment Main { get; set; }
+
+    /// <summary>The right column, top to bottom: the age, then the card's one corner control.</summary>
+    [Parameter]
+    public RenderFragment? Side { get; set; }
+
+    /// <summary>What is drawn under the top row, inside the card.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, written to the card's root (<c>data-feed-id</c>).</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string RootClass =>
+        "feed-card feed-kind-" + this.Kind + (string.IsNullOrEmpty(this.Class) ? string.Empty : " " + this.Class);
+}

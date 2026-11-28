@@ -227,8 +227,8 @@ public sealed partial class NotificationsPanelTests
     }
 
     /// <summary>
-    /// Worth knowing draws the radar item and no Feed row, even with a followed Task's change stored, and queues no seen mark while a
-    /// Notification is still unmarked: a mark could cover a Notification never drawn.
+    /// Worth knowing draws the radar item, as a card with the filing Agent's avatar, and no Feed row, even with a followed Task's change
+    /// stored, and queues no seen mark while a Notification is still unmarked: a mark could cover a Notification never drawn.
     /// </summary>
     [Fact]
     public async Task WorthKnowing_DrawsTheRadar_NotFeedRows_AndQueuesNoMarkSeen()
@@ -245,6 +245,8 @@ public sealed partial class NotificationsPanelTests
         await Choose(cut, "Worth knowing");
 
         cut.WaitForAssertion(() => Assert.Equal("Tardy slip from school", cut.Find(".radar-title").TextContent.Trim()));
+        IElement avatar = Assert.Single(cut.FindAll(".radar-list .feed-card.radar-item .feed-card-avatar .profile-avatar-button"));
+        Assert.Equal("Show Keeper's profile", avatar.GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll(".feed-row"));
         Assert.Empty(host.ApplyQueued());
         Assert.Equal(2, host.Store.UnseenCount());

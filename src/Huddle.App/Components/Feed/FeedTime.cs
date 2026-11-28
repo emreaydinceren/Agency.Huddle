@@ -1,4 +1,5 @@
 using System.Globalization;
+using Agency.Huddle.App.Tasks;
 
 namespace Agency.Huddle.App.Components.Feed;
 
@@ -16,6 +17,18 @@ internal static class FeedTime
     /// <param name="at">When the item happened.</param>
     /// <returns>The age.</returns>
     public static string CardAge(DateTimeOffset now, DateTimeOffset at) => Spell(now - at, " min", " h", " d");
+
+    /// <summary>The full local day and time of an instant, for the tooltip of a card's age: <c>Tue, Oct 13, 2026 13:25</c>.</summary>
+    /// <param name="at">The instant.</param>
+    /// <param name="zone">The Human's time zone.</param>
+    /// <returns>The day and the time.</returns>
+    public static string Full(DateTimeOffset at, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(zone);
+
+        DateTimeOffset local = TimeZoneInfo.ConvertTime(at, zone);
+        return HumanDate.Full(DateOnly.FromDateTime(local.DateTime)) + " " + local.ToString("HH:mm", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>The heading for the day <paramref name="at"/> falls on, by the Human's local days.</summary>
     /// <param name="now">The current time.</param>

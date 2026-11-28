@@ -1,135 +1,15 @@
-/* One card of the Feed Tab (Feed spec 6.13). Colours come from the theme: Edge is --ink-line, Quiet ink the secondary text, Accent the primary. */
-.feed-card {
-    position: relative;
-    margin: 0 0 8px;
-    padding: 12px 12px 12px 16px;
-    overflow: hidden;
-    border: 1px solid var(--ink-line);
-    border-radius: var(--hu-radius-panel);
-    font-size: var(--mud-typography-body2-size);
-    line-height: 1.4;
-    background-color: var(--mud-palette-surface);
-    box-shadow: var(--hu-shadow-card);
-    transition: box-shadow 0.15s ease;
-}
-
-/* The kind bar of Cobalt: 3px in the kind's colour, the same one as the avatar badge. Zero wide in the other Themes. */
-.feed-card::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 12px;
-    bottom: 12px;
-    width: var(--hu-feed-card-kindbar);
-    border-radius: 0 var(--hu-radius-card) var(--hu-radius-card) 0;
-    background: var(--feed-kind, var(--hu-feed-card-kindbar-ink));
-}
-
-.feed-kind-tasks {
-    --feed-kind: var(--mud-palette-primary);
-}
-
-.feed-kind-gates,
-.feed-kind-helpers,
-.feed-kind-devices,
-.feed-kind-needsyou {
-    --feed-kind: var(--mud-palette-warning);
-}
-
-/* An item in the Needs you category (a Notification not yet resolved) takes its Theme's own fill; hover and the unseen overlay still sit on top of it. */
-.feed-card-needsyou {
-    background-color: var(--hu-feed-card-needs-fill);
-}
-
-.feed-kind-documents {
-    --feed-kind: var(--mud-palette-info);
-}
-
-.feed-kind-rooms {
-    --feed-kind: var(--mud-palette-secondary);
-}
-
-.feed-card:hover {
-    border-color: var(--hu-feed-card-hover-line);
-    background-color: var(--hu-feed-card-hover-fill);
-    box-shadow: var(--hu-feed-card-hover-shadow);
-}
-
-.feed-card-expanded,
-.feed-card-expanded:hover {
-    border-color: var(--hu-feed-card-open-line);
-    box-shadow: var(--hu-feed-card-open-shadow);
-}
-
-/* An unseen item's fill is laid over the card colour, so the default (transparent) leaves the card as it is. */
-.feed-card-unseen {
-    background-image: linear-gradient(var(--hu-feed-unseen-background), var(--hu-feed-unseen-background));
-}
-
-.feed-card-unseen .feed-card-summary {
-    font-weight: var(--hu-feed-unseen-weight);
-}
+/* What only a Feed item's card draws (Feed spec 6.13): the clickable body, the Room chip, the chevron and the expanded area. The card's surface, avatar, badge, summary, meta line, pills and age are FeedCardShell's. */
 
 /* ---- surface=paper: Nordic ------------------------------------------------------------------- */
-/* Nordic: an item that waits on you has a cloudberry edge; a handled one is dimmed and flat. */
-:root:has([data-hu-surface="paper"]) .feed-card-waiting {
-    box-shadow: var(--hu-shadow-card), inset 3px 0 0 var(--hu-needs);
-}
-
-:root:has([data-hu-surface="paper"]) .feed-card-waiting .feed-card-age {
-    color: var(--hu-tone-warning-ink);
-    font-weight: 600;
-}
-
-:root:has([data-hu-surface="paper"]) .feed-card-resolved {
-    background-color: color-mix(in srgb, var(--mud-palette-surface) 60%, var(--ink-strip));
-    box-shadow: none;
-}
-
-:root:has([data-hu-surface="paper"]) .feed-card-resolved .feed-card-summary {
-    color: var(--hu-text-subtle);
-}
-
 :root:has([data-hu-surface="paper"]) .feed-card-edge {
     border-top-style: dashed;
     border-color: var(--hu-line-control);
 }
 
-.feed-card-bar {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 3px;
-    background-color: var(--hu-feed-unseen-bar);
-}
-
-.feed-card-resolved .feed-card-avatar,
-.feed-card-resolved .feed-card-summary {
-    opacity: 0.7;
-}
-
-.feed-card-top {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    column-gap: 12px;
-    align-items: start;
-}
-
-.feed-card-avatar {
-    position: relative;
-    width: 40px;
-    height: 40px;
-}
-
-.feed-card-avatar ::deep .mud-avatar,
 .feed-card-mark {
     width: 40px;
     height: 40px;
     font-size: var(--mud-typography-body2-size);
-}
-
-.feed-card-mark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -138,52 +18,7 @@
     color: var(--mud-palette-text-secondary);
 }
 
-/* MudTooltip's root wraps the badge, so the root is what sits on the avatar's corner. */
-.feed-card-avatar ::deep .feed-card-badge-tip {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    display: flex;
-}
-
-.feed-card-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 2px solid var(--mud-palette-surface);
-    box-sizing: content-box;
-    color: var(--mud-palette-primary-text);
-    background-color: var(--mud-palette-primary);
-}
-
-.feed-card-badge ::deep .mud-icon-root {
-    width: 14px;
-    height: 14px;
-}
-
-.feed-badge-gates,
-.feed-badge-helpers,
-.feed-badge-devices,
-.feed-badge-needsyou {
-    color: var(--mud-palette-warning-text);
-    background-color: var(--mud-palette-warning);
-}
-
-.feed-badge-documents {
-    color: var(--mud-palette-info-text);
-    background-color: var(--mud-palette-info);
-}
-
-.feed-badge-rooms {
-    color: var(--mud-palette-secondary-text);
-    background-color: var(--mud-palette-secondary);
-}
-
 .feed-card-main {
-    min-width: 0;
     cursor: pointer;
 }
 
@@ -193,37 +28,8 @@
     border-radius: var(--hu-radius-control);
 }
 
-.feed-clamp-3 {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-}
-
-.feed-card-summary {
-    color: var(--hu-feed-summary-ink);
-}
-
-.feed-card-actor,
-.feed-card-purpose {
-    font-weight: 600;
-    color: var(--mud-palette-text-primary);
-}
-
 /* ---- voice=book: Nordic ---------------------------------------------------------------------- */
-/* Nordic Paper reads in serif: the summary in Literata, the reference chips in the UI face. */
-:root:has([data-hu-voice="book"]) .feed-card-summary {
-    font-family: var(--font-read);
-    font-size: var(--mud-typography-body1-size);
-    line-height: 1.55;
-}
-
-:root:has([data-hu-voice="book"]) .feed-card-summary ::deep .feed-chip {
-    font-family: var(--mud-typography-default-family);
-}
-
-:root:has([data-hu-voice="book"]) .feed-card ::deep .feed-preview-title {
+:root:has([data-hu-voice="book"]) .feed-card-details ::deep .feed-preview-title {
     font-family: var(--font-read);
     font-size: var(--mud-typography-h6-size);
     font-weight: 600;
@@ -243,12 +49,6 @@
     text-decoration: underline;
 }
 
-.feed-card-meta {
-    margin-top: 4px;
-    font-size: var(--mud-typography-caption-size);
-    color: var(--mud-palette-text-secondary);
-}
-
 .feed-card-meta ::deep .feed-meta-chip {
     display: inline-flex;
     align-items: center;
@@ -262,89 +62,6 @@
 .feed-card-meta ::deep .feed-meta-chip .mud-icon-root {
     width: 14px;
     height: 14px;
-}
-
-.feed-team-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-/* The Team's rounded square, drawn at the old monogram's slot rather than at the 24px Small avatar, so the meta line keeps its height. */
-.feed-team-chip ::deep .mud-avatar.feed-team-avatar {
-    width: 18px;
-    height: 18px;
-}
-
-.feed-card-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.feed-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 1px 8px;
-    border: 1px solid currentColor;
-    border-radius: var(--hu-radius-full);
-    font-size: var(--mud-typography-caption-size);
-    white-space: nowrap;
-}
-
-.feed-pill ::deep .mud-icon-root {
-    width: 14px;
-    height: 14px;
-}
-
-.feed-pill-waiting {
-    background: var(--hu-tone-warning-soft);
-    border-color: var(--hu-tone-warning-line);
-    color: var(--hu-tone-warning-ink);
-}
-
-.feed-pill-assigned {
-    background: var(--hu-tone-info-soft);
-    border-color: var(--hu-selected-background-hover);
-    color: var(--hu-tone-info-ink);
-}
-
-.feed-pill-done {
-    background: var(--hu-tone-success-soft);
-    border-color: transparent;
-    color: var(--hu-tone-success-ink);
-}
-
-.feed-card-side {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-}
-
-.feed-card-age {
-    font-size: var(--mud-typography-caption-size);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--mud-palette-text-secondary);
-}
-
-.feed-card-age-unseen {
-    color: var(--hu-accent-ink);
-    font-weight: 600;
-}
-
-.feed-card-age-unseen::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 4px;
-    border-radius: 50%;
-    vertical-align: middle;
-    background: var(--hu-feed-unseen-dot);
 }
 
 .feed-card-chevron {
@@ -407,14 +124,8 @@
     color: var(--mud-palette-success);
 }
 
-.feed-card-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
 
-.feed-card ::deep .feed-preview-deleted {
+.feed-card-details ::deep .feed-preview-deleted {
     padding: 12px;
     border: 1px dashed var(--ink-line);
     border-radius: var(--hu-radius-card);

@@ -7,7 +7,8 @@
     live items through the list's "New items" pill, re-reads the counts when items arrive or change, and marks the Tab seen two seconds
     after it was shown. The cards decide: an expanded ask holds its Task decision or spend cap question and a notice its Dismiss, so
     Needs you draws every item as its own card; nothing here shows or sends message text. Worth knowing is not Feed items: it is the
-    radar (RadarList), what Agents put there for the Human to keep in mind, read for the same scopes. The Team page and the Project page
+    radar (RadarList), what Agents put there for the Human to keep in mind, read for the same scopes; All leads with the same radar
+    above its day headings. The Team page and the Project page
     embed it as their first tab (/teams/{Team}/feed, /teams/{Team}/projects/{Project}/feed): the same list narrowed to that
     scope's items, without the page header or the Team select, with its own seen mark.
 *@
@@ -79,6 +80,12 @@
     }
     else
     {
+        @if (this.category == FeedCategory.All)
+        {
+            @* All leads with the radar's Coming up and Heads-up, above the day headings: they are about what is ahead, so they stay on top rather than sinking by age. *@
+            <RadarList Scopes="this.scopeKeys" Agent="@this.agent" ShowEmpty="false" />
+        }
+
         @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
         {
             <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />

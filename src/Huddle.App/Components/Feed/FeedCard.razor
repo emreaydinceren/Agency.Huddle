@@ -1,5 +1,5 @@
 @*
-    One card of the Feed Tab (Feed spec 6.13): an item, or a group of neighbouring items drawn as one. Collapsed it shows an unseen bar, a
+    One card of the Feed Tab (Feed spec 6.13): an item, or a group of neighbouring items drawn as one, inside FeedCardShell. Collapsed it shows an unseen bar, a
     40px avatar with a kind badge, the summary with its reference chips, a meta line (the context word, the Room chip, the Team chip), a
     status pill for a Notification, the age and a chevron. Expanded, under an Edge line, it shows a read-only preview of the target, the
     decision block of the lead item (a waiting Task's TaskDecisionCard, or a pending spend cap question), the related items under
@@ -29,20 +29,9 @@
 @inject IHumanIdentity Human
 @inject IServiceProvider Services
 
-<div class="@this.RootClass" data-feed-id="@this.Group.Lead.Id">
-    @if (this.Unseen)
-    {
-        <span class="feed-card-bar" aria-hidden="true"></span>
-    }
-    <div class="feed-card-top">
-        <div class="feed-card-avatar">
-            @this.AvatarContent
-            <MudTooltip Text="@this.Badge.Label" RootClass="feed-card-badge-tip">
-                <span class="@("feed-card-badge feed-badge-" + this.Category)" data-badge="@this.Badge.Name" aria-hidden="true">
-                    <MudIcon Icon="@this.Badge.Icon" Size="Size.Small" />
-                </span>
-            </MudTooltip>
-        </div>
+<FeedCardShell Kind="@this.Category" Class="@this.StateClass" Unseen="this.Unseen" BadgeName="@this.Badge.Name" BadgeIcon="@this.Badge.Icon" BadgeLabel="@this.Badge.Label"
+               AvatarContent="this.AvatarContent" data-feed-id="@this.Group.Lead.Id">
+    <Main>
         <div class="feed-card-main" role="button" tabindex="0" @ref="this.main" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle" @onkeydown="this.OnBodyKeyDown">
             <div class="feed-card-summary feed-clamp-3">
                 @if (!this.Line.OmitActor)
@@ -126,13 +115,14 @@
                 </div>
             }
         </div>
-        <div class="feed-card-side">
-            <span class="@this.AgeClass" title="@this.FullTime">@FeedTime.CardAge(this.Clock.GetUtcNow(), this.Group.Lead.At)</span>
-            <button type="button" class="feed-card-chevron" aria-label="Show details" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle">
-                <MudIcon Icon="@(this.Expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
-            </button>
-        </div>
-    </div>
+    </Main>
+    <Side>
+        <span class="@this.AgeClass" title="@this.FullTime">@FeedTime.CardAge(this.Clock.GetUtcNow(), this.Group.Lead.At)</span>
+        <button type="button" class="feed-card-chevron" aria-label="Show details" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle">
+            <MudIcon Icon="@(this.Expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+        </button>
+    </Side>
+    <ChildContent>
 
     @if (this.showMembers)
     {
@@ -239,7 +229,8 @@
             }
         </div>
     }
-</div>
+    </ChildContent>
+</FeedCardShell>
 
 @code {
     private FeedTarget target = new(FeedTargetKind.None, string.Empty);
@@ -296,26 +287,19 @@
     /// <summary>The Name the avatar store knows this card's actor by: the Human's own Name for the Human, whose card says "You".</summary>
     private string AvatarOwner => FeedCardText.AvatarOwner(this.Lead.Actor, this.Human.Name);
 
-    private string RootClass =>
-        "feed-card feed-kind-" + this.Category
-        + (this.Unseen ? " feed-card-unseen" : string.Empty)
+    /// <summary>The state classes of the card's root, after the shell's own <c>feed-card</c> and kind class.</summary>
+    private string StateClass =>
+        ((this.Unseen ? " feed-card-unseen" : string.Empty)
         + (this.Expanded ? " feed-card-expanded" : string.Empty)
         + (this.Lead.Notify && !this.Group.AnyUnresolved ? " feed-card-resolved" : string.Empty)
         + (this.Lead.Notify && this.Group.AnyUnresolved ? " feed-card-needsyou" : string.Empty)
-        + (this.Pill is { Kind: FeedPillKind.Waiting } ? " feed-card-waiting" : string.Empty);
+        + (this.Pill is { Kind: FeedPillKind.Waiting } ? " feed-card-waiting" : string.Empty)).TrimStart();
 
     private string AgeClass => this.Unseen ? "feed-card-age feed-card-age-unseen" : "feed-card-age";
 
     private FeedPill? Pill => FeedCardText.PillOf(this.Lead, this.Clock.GetUtcNow(), this.Clock.LocalTimeZone, this.task?.DueDate);
 
-    private string FullTime
-    {
-        get
-        {
-            DateTimeOffset local = TimeZoneInfo.ConvertTime(this.Lead.At, this.Clock.LocalTimeZone);
-            return HumanDate.Full(DateOnly.FromDateTime(local.DateTime)) + " " + local.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        }
-    }
+    private string FullTime => FeedTime.Full(this.Lead.At, this.Clock.LocalTimeZone);
 
     /// <summary>The trailing purpose of the line in 600. A context that only repeats the Team ("in Growth") is left to the Team chip.</summary>
     private string? Purpose => this.Line.Context is { Length: > 0 } context && !context.StartsWith("in ", StringComparison.Ordinal) ? context : null;

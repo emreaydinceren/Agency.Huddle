@@ -623,7 +623,8 @@ Feed — one stored history of what Agents and Huddle did, `docs/Huddle.Feed-Spe
 | `Components/Feed/FeedSummary.cs`, `FeedTime.cs`, `FeedGrouping.cs` and their records | The interface copy, ages, day headings and the grouping of neighbouring items; pure. |
 | `Radar/RadarModule.cs`, `RadarStore.cs`, `RadarItem.cs`, `RadarEvents.cs` | Worth knowing's radar (spec §6.15, ADR-0109), a Feature Module: the `radar_items` table in `team.db`, its open read (not closed, not dismissed, undated or from today on; dated soonest first, then heads-ups newest first), and the hub `RadarList` repaints on. An update clears a dismissal. |
 | `Radar/RadarTool.cs` | The `radar` tool every Agent is offered: add, list, update, close. Resolves the Team and Project against the catalog into a Feed scope key (`FeedScopes.KeyOf`), and refuses a past day. |
-| `Components/Feed/RadarList.razor` | Draws the radar under Worth knowing in `FeedPage` and `NotificationsPanel` (`F14`), narrowed to the view's scope keys, with Dismiss on each item. |
+| `Components/Feed/RadarList.razor` | Draws the radar under Worth knowing in `FeedPage` and `NotificationsPanel` (`F14`), narrowed to the view's scope keys, each item a card in `FeedCardShell` with the filing Agent's avatar and Dismiss in the corner. |
+| `Components/Feed/FeedCardShell.razor` | The shell of a Feed card (`F10`): surface, unseen bar, 40px avatar slot with the kind badge, main and right columns. Its stylesheet owns the summary, meta line, Team chip, pills and age, so `FeedCard` and `RadarList` draw the same card. Reads no service. |
 
 Helpers — background agents that make one stateless judgement and let Huddle apply the Verdict, `docs/Huddle.Helpers-Specifications.md`. Paths are relative to `src/Huddle.App`:
 

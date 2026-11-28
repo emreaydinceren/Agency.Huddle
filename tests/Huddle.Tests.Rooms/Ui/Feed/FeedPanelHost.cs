@@ -1,7 +1,9 @@
 using Agency.Huddle.App;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Radar;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.Tests.Acp.Fakes;
+using Agency.Huddle.Tests.Teams;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -74,6 +76,7 @@ internal sealed class FeedPanelHost : IDisposable
         services.AddSingleton(this.Radar);
         services.AddSingleton(this.RadarEvents);
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ITeamCatalog>(new FakeTeamCatalog());
     }
 
     /// <summary>Posts a Notification that a Task needs the Human: unresolved until <see cref="Resolve"/>.</summary>
