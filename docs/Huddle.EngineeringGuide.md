@@ -476,7 +476,9 @@ Skill Packs and are not sent to a model as such: `installSkillPack.body`, the fi
 `InstallSkillPack.md`, and the six prompts the Human copies into an AI tool —
 `skillPrompt.add`, `skillPrompt.findForRole`, `skillPrompt.update`, `skillPrompt.fix`,
 `skillPrompt.fetchSkill` and `skillPrompt.needsSetup` (`SkillPromptBuilder`). They are Prompts so
-the Human can reword them on Settings › Prompts like any other. The same holds for
+the Human can reword them on Settings › Prompts like any other. `skillPrompt.askChiefInstall` and
+`skillPrompt.askChiefUpdate` are sent to a model: the Recommended tab posts them as the Human to the
+Chief of Staff ([ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)). The same holds for
 `welcomePrompt.onboarding`, the prompt the Welcome page copies for the Human's AI assistant
 (`OnboardingPrompt`; [Huddle.Welcome-Specifications.md](Huddle.Welcome-Specifications.md) section 8).
 

@@ -1,7 +1,15 @@
+using Agency.Huddle.App.Acp;
+using Agency.Huddle.App.Agents;
+using Agency.Huddle.App.Data;
+using Agency.Huddle.App.Questions;
+using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
+using Agency.Huddle.Tests.Factories;
 using Agency.Huddle.Tests.SkillPacks.RegistryService;
+using Agency.Huddle.Tests.Teams;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -21,6 +29,9 @@ internal static class SkillsTestServices
         services.AddSingleton(factory.Services.GetRequiredService<SkillSourcesRemover>());
         services.AddSingleton(factory.Services.GetRequiredService<PackUpdater>());
         services.AddSingleton(factory.Services.GetRequiredService<SkillPromptBuilder>());
+        services.AddSingleton(factory.Services.GetRequiredService<PersonaStore>());
+        services.AddSingleton(factory.Services.GetRequiredService<ChatService>());
+        services.AddSingleton(factory.Services.GetRequiredService<ITeamDirectory>());
         services.AddScoped<PathFormatChoice>();
     }
 
@@ -39,6 +50,32 @@ internal static class SkillsTestServices
         services.AddSingleton<SkillStore>(host.Skills);
         services.AddSingleton(new SkillPromptBuilder(new Agency.Huddle.Tests.SkillPacks.Prompts.RecordingPromptSource(), installFile ?? new FixedInstallFile(Path.Combine(host.Settings.DataDir, "InstallSkillPack.md"))));
         services.AddScoped<PathFormatChoice>();
+        AddChat(services, host);
+    }
+
+    /// <summary>The real chat stores over the host's data folder, built only when something resolves them: what the
+    /// Recommended tab posts through. The directory is not initialised.</summary>
+    private static void AddChat(IServiceCollection services, RegistryHost host)
+    {
+        services.AddSingleton(_ => host.Options.CreateDirectory());
+        services.AddSingleton<ITeamDirectory>(static provider => provider.GetRequiredService<SqliteTeamDirectory>());
+        services.AddSingleton<IChatStore>(_ => new FileChatStore(host.Options, NullLogger<FileChatStore>.Instance));
+        services.AddSingleton(static provider =>
+        {
+            RoomEvents events = new(NullLogger<RoomEvents>.Instance);
+            return new ChatService(
+                provider.GetRequiredService<ITeamDirectory>(),
+                provider.GetRequiredService<IChatStore>(),
+                events,
+                new FakeMentionAliasSource(),
+                TestOptions.Create(),
+                new ProposalStore(events),
+                new QuestionStore(events),
+                NullLogger<ChatService>.Instance)
+            {
+                TeamCatalog = new FakeTeamCatalog(),
+            };
+        });
     }
 
     /// <summary>An install file at a fixed path.</summary>

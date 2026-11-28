@@ -9,9 +9,10 @@ namespace Agency.Huddle.Tests.Ui.SkillPacks;
 /// control, every check code composing with its hint and the code last, and no "simply", "just" or "easy".</summary>
 public sealed partial class GuidanceTextTests
 {
-    /// <summary>The three intros with the word each must define first.</summary>
+    /// <summary>The four intros with the word each must define first.</summary>
     public static TheoryData<string, string> Intros => new()
     {
+        { SkillGuide.RecommendedIntro, "A recommended Skill is" },
         { SkillGuide.SkillsIntro, "A Skill is" },
         { SkillGuide.PacksIntro, "A Pack is" },
         { SkillGuide.SourcesIntro, "A Source is" },
@@ -82,7 +83,7 @@ public sealed partial class GuidanceTextTests
     public void NoText_SaysSimplyJustOrEasy()
     {
         IEnumerable<string> texts = [
-            SkillGuide.SkillsIntro, SkillGuide.PacksIntro, SkillGuide.SourcesIntro,
+            SkillGuide.RecommendedIntro, SkillGuide.SkillsIntro, SkillGuide.PacksIntro, SkillGuide.SourcesIntro,
             .. Enum.GetValues<ItemState>().Select(static state => SkillStateText.For(state).Sentence),
             SkillStateText.Hidden.Sentence, SkillStateText.ModifiedLocally.Sentence,
             .. SkillGuide.ButtonSentences.Values];

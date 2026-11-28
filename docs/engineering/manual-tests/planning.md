@@ -37,7 +37,7 @@ is done. Within an area, tests run top to bottom — free tests first, paid test
 | 13 | [App Tools a real model calls (progressive discovery)](app-tools.md) | 28 | 21 | 4.3h |
 | 14 | [Persona lifecycle: supervisor, work dirs, health and restarts](persona-lifecycle.md) | 32 | 7 | 6.6h |
 | 15 | [Adapters: choosing one per Persona, and running two at once](adapters.md) | 4 | 1 | 1.5h |
-| 16 | [Skills: the Chief of Staff, team-building, and the Family Health Advisor](skills.md) | 6 | — | 1.8h |
+| 16 | [Skills: the Chief of Staff, team-building, and the Family Health Advisor](skills.md) | 9 | 8 | 2.6h |
 | 17 | [Work Mode: how much an Agent may do before it asks](work-mode.md) | 9 | 4 | 1.8h |
 | 18 | [Questions: an Agent asks the Human by tapping, not typing](questions.md) | 10 | 9 | 3.1h |
 | 19 | [Adapter commands](adapter-commands.md) | 7 | 6 | 1.8h |
@@ -199,6 +199,8 @@ The tests that spend money, with an estimate for each. This register is not yet 
 | [SKILLS-04](skills.md#skills-04--over-the-limit-approve-creates-nothing-and-the-message-says-why) | `skills` | The Agent limit is re-checked at Approve time, not only when proposed, and Approve creates nothing over it | 15 min |
 | [SKILLS-05](skills.md#skills-05--the-greeting-on-a--clean-install-and-no-second-greeting-on-restart) | `skills` | On a fresh install the Chief of Staff's Room holds an unprompted Greeting built from `onboarding.md`, and a restart never repeats it | 15 min |
 | [SKILLS-06](skills.md#skills-06--the-family-health-advisors-safety-behaviour) | `skills` | The Family Health Advisor's starter Body leads with emergency advice, refuses dose changes, and re-reads its notes after a restart | 30 min |
+| [SKILLS-08](skills.md#skills-08--ask-chief-of-staff-to-install-the-chief-asks-first-fetches-after-a-yes-and-the-skill-turns-downloaded) | `skills` | Ask Chief of Staff to Install: nothing is downloaded before the yes, and the fetched Skill turns Downloaded and passes the checks | 20 min |
+| [SKILLS-09](skills.md#skills-09--ask-chief-of-staff-to-check-for-updates-the-chief-reports-first-and-a-moved-pin-does-not-leave-the-skill-broken) | `skills` | Ask Chief of Staff to check for updates: nothing changes before the yes, and the new origin and sha256 leave the Skill sound | 20 min |
 | [SKILLPACKS-01](skill-packs.md#skillpacks-01--a-real-ai-tool-adds-a-pack-and-huddle-shows-it-without-a-reload) | `skill-packs` | A real AI tool follows `InstallSkillPack.md`, validates, writes `SKILLS.md` rows, and the Pack appears without a reload; the spend is the AI tool's | 25 min |
 | [WORKMODE-06](work-mode.md#workmode-06--accept-edits-no-permission-request-for-an-edit) | `work-mode` | Accept edits: no permission request for an edit | 15 min |
 | [WORKMODE-07](work-mode.md#workmode-07--plan-nothing-is-written-and-the-request-to-leave-plan-mode-is-refused) | `work-mode` | Plan: nothing is written, and the request to leave plan mode is refused | 15 min |

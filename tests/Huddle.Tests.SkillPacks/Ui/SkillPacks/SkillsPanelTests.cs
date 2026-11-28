@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins <see cref="SkillsPanel"/> (Skill Packs spec §6.9.1, §6.9.2): the three tabs and <c>?view=</c>, repainting on
+/// <summary>Pins <see cref="SkillsPanel"/> (Skill Packs spec §6.9.1, §6.9.2): the four tabs and <c>?view=</c>, repainting on
 /// a snapshot raised off the UI thread, unsubscribing, the New badges, and the section badge's count.</summary>
 public sealed class SkillsPanelTests : IDisposable
 {
@@ -20,7 +20,7 @@ public sealed class SkillsPanelTests : IDisposable
         this.fixture.Dispose();
     }
 
-    /// <summary>The three tabs render in order Skills, Packs, Sources.</summary>
+    /// <summary>The four tabs render in order Recommended, Skills, Packs, Sources.</summary>
     [Fact]
     public async Task Tabs_RenderInOrder()
     {
@@ -29,14 +29,16 @@ public sealed class SkillsPanelTests : IDisposable
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
-        Assert.Equal(["Skills", "Packs", "Sources"], cut.FindAll(".mud-tab").Select(static tab => tab.TextContent.Trim()));
+        Assert.Equal(["Recommended", "Skills", "Packs", "Sources"], cut.FindAll(".mud-tab").Select(static tab => tab.TextContent.Trim()));
     }
 
-    /// <summary><c>?view=packs</c> selects Packs; an unknown view selects Skills.</summary>
+    /// <summary><c>?view=packs</c> selects Packs; an unknown or missing view selects Recommended.</summary>
     [Theory]
+    [InlineData("recommended", "Recommended")]
+    [InlineData("skills", "Skills")]
     [InlineData("packs", "Packs")]
-    [InlineData("nonsense", "Skills")]
-    [InlineData(null, "Skills")]
+    [InlineData("nonsense", "Recommended")]
+    [InlineData(null, "Recommended")]
     public async Task View_SelectsTheTab(string? view, string expected)
     {
         await this.fixture.SeedAsync();
@@ -54,6 +56,7 @@ public sealed class SkillsPanelTests : IDisposable
     {
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/settings/skills?view=skills");
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
         Assert.Empty(cut.FindAll("[data-skill='late']"));
 
@@ -62,6 +65,22 @@ public sealed class SkillsPanelTests : IDisposable
         await Task.Run(this.fixture.Host.ReadAsync, Xunit.TestContext.Current.CancellationToken);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-skill='late']")));
+    }
+
+    /// <summary>The default Recommended tab repaints too, so a catalog that arrives appears without a reload.</summary>
+    [Fact]
+    public async Task RegistryChanged_RepaintsTheRecommendedTab()
+    {
+        await this.fixture.SeedAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
+        Assert.Empty(cut.FindAll(".recommended-catalog[data-catalog='late']"));
+
+        string catalog = this.fixture.Host.Catalog("late", ["late"]);
+        this.fixture.Host.SkillsMd(["packs/documents.skillpack.json"], [catalog]);
+        await Task.Run(this.fixture.Host.ReadAsync, Xunit.TestContext.Current.CancellationToken);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".recommended-catalog[data-catalog='late']")));
     }
 
     /// <summary><c>Dispose</c> unsubscribes from all three events.</summary>
@@ -98,9 +117,10 @@ public sealed class SkillsPanelTests : IDisposable
 
         Assert.Equal(1, newSkills);
         Assert.Equal(2, newRows);
-        Assert.Equal(newSkills.ToString(System.Globalization.CultureInfo.InvariantCulture), cut.FindAll(".mud-tab")[0].QuerySelector(".mud-badge")?.TextContent.Trim());
-        Assert.Equal(newRows.ToString(System.Globalization.CultureInfo.InvariantCulture), cut.FindAll(".mud-tab")[1].QuerySelector(".mud-badge")?.TextContent.Trim());
-        Assert.Null(cut.FindAll(".mud-tab")[2].QuerySelector(".mud-badge"));
+        Assert.Equal(newSkills.ToString(System.Globalization.CultureInfo.InvariantCulture), cut.FindAll(".mud-tab")[1].QuerySelector(".mud-badge")?.TextContent.Trim());
+        Assert.Equal(newRows.ToString(System.Globalization.CultureInfo.InvariantCulture), cut.FindAll(".mud-tab")[2].QuerySelector(".mud-badge")?.TextContent.Trim());
+        Assert.Null(cut.FindAll(".mud-tab")[0].QuerySelector(".mud-badge"));
+        Assert.Null(cut.FindAll(".mud-tab")[3].QuerySelector(".mud-badge"));
     }
 
     /// <summary>The section badge counts Broken rows plus SkillStore issues; with neither it is zero.</summary>

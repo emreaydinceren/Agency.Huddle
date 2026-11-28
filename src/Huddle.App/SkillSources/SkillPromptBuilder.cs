@@ -11,6 +11,9 @@ namespace Agency.Huddle.App.SkillSources;
 /// talks to nothing.</summary>
 internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstallFileLocation installFile)
 {
+    /// <summary>The folder under the Skill Sources folder that the Chief of Staff downloads Skills into (ADR-0110).</summary>
+    public const string DownloadsFolderName = "downloads";
+
     private const int MaxWhere = 500;
     private const int MaxPurpose = 300;
     private const int MaxProblems = 20;
@@ -85,6 +88,79 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         });
     }
 
+    /// <summary><b>Ask Chief of Staff to Install</b>: the Message posted for the Chief, with the two settings the
+    /// install-skill Skill asks for (ADR-0110). Downloads go in <c>downloads</c> under the Skill Sources folder. The Message
+    /// is drawn as Markdown in the Room, so each path is filled in as <see cref="ShownPath"/> writes it.</summary>
+    public string AskChiefInstall(string skillName, string catalogId, string catalogPath, string? origin, string skillSourcesDir, string registryPath)
+    {
+        ArgumentNullException.ThrowIfNull(skillName);
+        ArgumentNullException.ThrowIfNull(catalogId);
+        ArgumentNullException.ThrowIfNull(catalogPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillSourcesDir);
+        ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
+        return this.Render("skillPrompt.askChiefInstall", PathFormat.Windows, new()
+        {
+            ["{{skillName}}"] = OneLine(skillName, MaxPurpose),
+            ["{{catalogId}}"] = OneLine(catalogId, MaxPurpose),
+            ["{{catalogPath}}"] = ShownPath(OneLine(catalogPath, MaxWhere)),
+            ["{{origin}}"] = ShownOrigin(origin),
+            ["{{skillFolder}}"] = ShownPath(Path.Combine(skillSourcesDir, DownloadsFolderName)),
+            ["{{registryPath}}"] = ShownPath(registryPath),
+            ["{{installFile}}"] = ShownPath(this.InstallFilePath(PathFormat.Windows)),
+        });
+    }
+
+    /// <summary><b>Ask Chief of Staff to check for updates</b>: the Message posted for the Chief with one Source's downloaded
+    /// Skills (ADR-0110). Each Skill is a nested list, and paths are filled in as <see cref="ShownPath"/> writes them.</summary>
+    public string AskChiefUpdate(string sourceId, IReadOnlyList<ChiefUpdateSkill> skills, string registryPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
+        ArgumentNullException.ThrowIfNull(skills);
+        ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
+        return this.Render("skillPrompt.askChiefUpdate", PathFormat.Windows, new()
+        {
+            ["{{sourceId}}"] = OneLine(sourceId, MaxPurpose),
+            ["{{downloadedSkills}}"] = string.Join('\n', skills.Select(UpdateLines)),
+            ["{{registryPath}}"] = ShownPath(registryPath),
+            ["{{installFile}}"] = ShownPath(this.InstallFilePath(PathFormat.Windows)),
+        });
+    }
+
+    /// <summary>One Skill of the update check: its name, then its catalog file, origin, folder and <c>sha256</c>.</summary>
+    private static string UpdateLines(ChiefUpdateSkill skill)
+    {
+        return string.Join('\n',
+            $"- {OneLine(skill.Name, MaxPurpose)}",
+            $"  - Catalog file: {ShownPath(OneLine(skill.CatalogPath, MaxWhere))}",
+            $"  - Origin: {ShownOrigin(skill.Origin)}",
+            $"  - Folder: {ShownPath(OneLine(skill.Folder, MaxWhere))}",
+            $"  - sha256: {ShownSha256(skill.Sha256)}");
+    }
+
+    /// <summary>The <c>sha256</c> line's value: the entry's own in a code span, or that the entry has none, so the Chief of
+    /// Staff does not have to find it in the catalog file.</summary>
+    private static string ShownSha256(string? sha256) =>
+        sha256 is null ? "none (the catalog entry has no \"sha256\")" : $"`{OneLine(sha256, MaxWhere)}`";
+
+    /// <summary>A path for a chat Message: quoted, inside a code span. The chat renderer shows a bare path, or a code span
+    /// holding exactly a path, as a link with only the file's name; the quotes keep the whole path on screen as text, and
+    /// the code span keeps Markdown from eating its backslashes.</summary>
+    private static string ShownPath(string path) => $"`\"{path}\"`";
+
+    /// <summary>The <c>origin</c> line's value: a web address as it is, a folder as <see cref="ShownPath"/>.</summary>
+    private static string ShownOrigin(string? origin)
+    {
+        if (string.IsNullOrWhiteSpace(origin))
+        {
+            return "(unknown)";
+        }
+
+        string line = OneLine(origin, MaxWhere);
+        return line.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || line.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            ? line
+            : ShownPath(line);
+    }
+
     /// <summary><b>Copy prompt</b> on a Needs setup draft in Build a team.</summary>
     public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing, PathFormat format = PathFormat.Windows)
     {
@@ -156,11 +232,12 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         return text.ToString().TrimEnd('\n');
     }
 
-    /// <summary>Renders a key with the install file filled in, then tidies the result.</summary>
+    /// <summary>Renders a key with the install file filled in, unless <paramref name="values"/> already holds it, then tidies
+    /// the result.</summary>
     private string Render(string key, PathFormat format, Dictionary<string, string> values)
     {
         string path = this.InstallFilePath(format);
-        values["{{installFile}}"] = path.Any(char.IsWhiteSpace) ? $"\"{path}\"" : path;
+        _ = values.TryAdd("{{installFile}}", path.Any(char.IsWhiteSpace) ? $"\"{path}\"" : path);
         return Tidy(prompts.Render(key, values));
     }
 

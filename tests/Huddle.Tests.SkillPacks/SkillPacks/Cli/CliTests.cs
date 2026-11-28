@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Agency.Huddle.Packs;
 using Agency.Huddle.SkillPacks;
 using Agency.Huddle.SkillPacks.Checking;
@@ -318,6 +319,40 @@ public sealed class ValidateTests
         Assert.StartsWith("Path not found:", firstError, StringComparison.Ordinal);
         Assert.Equal(2, secondExit);
         Assert.StartsWith("No row in SKILLS.md points at or under", secondError, StringComparison.Ordinal);
+    }
+
+    /// <summary>The update route for a pinned catalog entry: validating the catalog file prints the folder's new content hash
+    /// in S010, and pinning exactly that value makes the next run clean. The Chief of Staff is told to take the value from
+    /// here, so no other tool is needed.</summary>
+    [Fact]
+    public void Validate_StalePin_PrintsTheHashThatMakesItPass()
+    {
+        RegistryFixture fixture = new();
+        string folder = fixture.CloneSkill("docx");
+        fixture.SkillFolder(folder, body: "New body.").Source();
+        fixture.Files.Add(Path.Combine(folder, "run.py"), "print(1)\r\nprint(2)\r\n");
+        string stale = new('a', 64);
+        fixture.Catalog("shipped", PinnedDocx(folder, stale));
+        string[] validate = ["validate", Path.Combine("catalogs", "shipped.skillcatalog.json")];
+
+        (int staleExit, string staleOutput, _) = PacksRunner.Run(fixture, validate);
+        Match printed = Regex.Match(staleOutput, "its content hash is ([0-9a-f]{64}), the catalog pins", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        fixture.Files.Add(Path.Combine(fixture.Dir, "catalogs", "shipped.skillcatalog.json"), $$"""
+            { "schemaVersion": 1, "id": "shipped", "source": "local/test", "skills": {{PinnedDocx(folder, printed.Groups[1].Value)}} }
+            """);
+        (int freshExit, string freshOutput, _) = PacksRunner.RunRaw(fixture.Files, ["--data-dir", PacksRunner.DataDir, .. validate]);
+
+        Assert.Equal(1, staleExit);
+        Assert.Single(PacksRunner.Lines(staleOutput), static line => line.StartsWith("ERROR  S010", StringComparison.Ordinal));
+        Assert.True(printed.Success, staleOutput);
+        Assert.Equal(0, freshExit);
+        Assert.DoesNotContain(PacksRunner.Lines(freshOutput), static line => line.StartsWith("ERROR  S010", StringComparison.Ordinal));
+    }
+
+    /// <summary>A one-entry catalog list for <c>docx</c> with the given <c>sha256</c>.</summary>
+    private static string PinnedDocx(string folder, string sha256)
+    {
+        return $$"""[{ "name": "docx", "description": "Word", "origin": "https://github.com/o/r/tree/1111111111111111111111111111111111111111/skills/docx", "path": "{{folder.Replace("\\", "\\\\", StringComparison.Ordinal)}}", "sha256": "{{sha256}}" }]""";
     }
 
     /// <summary>A context written by another Huddle version adds X002 to every run.</summary>

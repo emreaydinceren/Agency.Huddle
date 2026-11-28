@@ -8,6 +8,10 @@ date: 2026-10-17
 > **Partly supersedes** [ADR-0043](0043-imported-skills-are-pinned-by-commit-and-hash.md). Pinning, hashing and the
 > checks stay; the download goes. **Amends** [ADR-0027](0027-the-library-sees-only-configured-roots.md) with one
 > read-only root. The full design is in [Huddle.SkillPacks-Specifications.md](../Huddle.SkillPacks-Specifications.md).
+>
+> **Amended by [ADR-0110](0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md):** the built-in Chief of
+> Staff may also fetch a Skill, with its own tools, when the Human asks and says yes. Huddle itself still makes no
+> network call.
 
 ## The problem
 

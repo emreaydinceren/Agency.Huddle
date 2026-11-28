@@ -149,6 +149,7 @@ public sealed class SkillProvenanceLineTests
         await using MudBunitContext ctx = new();
         SkillsTestServices.AddFromHost(ctx.Services, host);
         ctx.Services.AddSingleton(store);
+        ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/settings/skills?view=skills");
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 

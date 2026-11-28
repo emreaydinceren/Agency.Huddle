@@ -24,9 +24,10 @@ public sealed partial class SkillsHelpTests : IDisposable
     /// <summary>Learn more on each tab opens the help titled with the tab, showing its text and a Close button, and the
     /// address does not change.</summary>
     [Theory]
-    [InlineData(0, "skills", "Skills")]
-    [InlineData(1, "packs", "Packs")]
-    [InlineData(2, "sources", "Sources")]
+    [InlineData(0, "recommended", "Recommended")]
+    [InlineData(1, "skills", "Skills")]
+    [InlineData(2, "packs", "Packs")]
+    [InlineData(3, "sources", "Sources")]
     public async Task LearnMore_OpensThatTabsHelp_NavigatesNowhere(int tab, string view, string title)
     {
         await this.fixture.SeedAsync();
@@ -71,6 +72,7 @@ public sealed partial class SkillsHelpTests : IDisposable
     /// <summary>Every paragraph of each help text occurs word for word in the matching User Guide subsection, and no help
     /// text exceeds 250 words.</summary>
     [Theory]
+    [InlineData("recommended", "The Recommended tab")]
     [InlineData("skills", "The Skills tab")]
     [InlineData("packs", "The Packs tab")]
     [InlineData("sources", "The Sources tab")]

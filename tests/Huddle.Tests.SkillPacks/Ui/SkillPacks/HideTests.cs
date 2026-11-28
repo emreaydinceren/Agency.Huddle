@@ -2,6 +2,8 @@ using Agency.Huddle.App.Components.Settings.Skills;
 using Agency.Huddle.App.SkillSources;
 using Bunit;
 using Bunit.Rendering;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
@@ -66,6 +68,7 @@ public sealed class HideTests : IDisposable
     /// <summary>Renders the snackbar provider and the Skills section, which repaints on a new registry snapshot.</summary>
     private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx)
     {
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/settings/skills?view=skills");
         return ctx.RenderWithPopovers(static builder =>
         {
             builder.OpenComponent<MudSnackbarProvider>(0);

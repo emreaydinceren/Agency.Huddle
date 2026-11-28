@@ -1,9 +1,14 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Prompts;
+using Agency.Huddle.App.Services;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.SkillPacks.Checking;
 using Agency.Huddle.SkillPacks.Resolving;
+using Agency.Huddle.Tests.Library;
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 
 namespace Agency.Huddle.Tests.SkillPacks.Prompts;
 
@@ -111,6 +116,152 @@ public sealed partial class SkillPromptBuilderTests
         Assert.Contains("Origin: (unknown)", prompt, StringComparison.Ordinal);
     }
 
+    /// <summary>The request to the Chief of Staff names the Skill, its catalog and origin, and gives both settings the
+    /// install-skill Skill asks for: the downloads folder under Skill Sources, and the registry file (ADR-0110).</summary>
+    [Fact]
+    public void AskChiefInstall_NamesTheSkillAndGivesBothSettings()
+    {
+        string sources = Path.Combine(AppContext.BaseDirectory, "SkillSources");
+        string registry = Path.Combine(sources, "SKILLS.md");
+        string catalog = Path.Combine(sources, "catalogs", "anthropics-skills.skillcatalog.json");
+
+        string prompt = Builder().AskChiefInstall("docx", "anthropics-skills", catalog, "https://github.com/anthropics/skills/tree/abc/skills/docx", sources, registry);
+
+        Assert.Equal(
+            [
+                "Check this Skill with your install-skill Skill. Don't download anything yet.",
+                string.Empty,
+                "- Skill: docx",
+                $"- Catalog: anthropics-skills, at `\"{catalog}\"`",
+                "- Origin: https://github.com/anthropics/skills/tree/abc/skills/docx",
+                $"- Skill folder: `\"{Path.Combine(sources, "downloads")}\"`",
+                $"- Registry file: `\"{registry}\"`",
+                $"- InstallSkillPack.md: `\"{InstallFile}\"`",
+                string.Empty,
+                "Before downloading anything, tell me the commit, the Skill's size and its licence, then wait for my yes. "
+                    + "Only after my yes, fetch exactly the commit in the origin and set this Skill's \"path\" in that catalog file.",
+            ],
+            prompt.Split('\n'));
+    }
+
+    /// <summary>Drawn as chat draws it, with a Library that would link every path, the request is a list with one field an
+    /// item, and every Windows path is on screen in full, backslashes and spaces kept, with no link (ADR-0110).</summary>
+    [Fact]
+    public void AskChiefInstall_RenderedAsChat_ListsTheFieldsWithFullPaths()
+    {
+        const string Sources = @"C:\Huddle Data\.huddle\_x\SkillSources";
+        const string Catalog = Sources + @"\catalogs\anthropics-skills.skillcatalog.json";
+        const string Registry = Sources + @"\SKILLS.md";
+        const string Origin = "https://github.com/anthropics/skills/tree/abc/skills/docx";
+        FakeLibraryNoteResolver library = new(resolvePath: static path => new LibraryReference("skill-sources", "x.md", Exists: true));
+        string prompt = Builder().AskChiefInstall("docx", "anthropics-skills", Catalog, Origin, Sources, Registry);
+
+        string html = MarkdownRenderer.ToHtml(prompt, tasks: null, library: (ILibraryReferenceResolver)library);
+
+        using IHtmlDocument document = new HtmlParser().ParseDocument(html);
+        Assert.Equal(
+            [
+                "Skill: docx",
+                $"Catalog: anthropics-skills, at \"{Catalog}\"",
+                $"Origin: {Origin}",
+                $"Skill folder: \"{Path.Combine(Sources, "downloads")}\"",
+                $"Registry file: \"{Registry}\"",
+                $"InstallSkillPack.md: \"{InstallFile}\"",
+            ],
+            document.QuerySelectorAll("li").Select(static item => item.TextContent.Trim()));
+        Assert.Empty(document.QuerySelectorAll("a.library-ref"));
+    }
+
+    /// <summary>A catalog entry with no origin says so in the request instead of leaving the line empty.</summary>
+    [Fact]
+    public void AskChiefInstall_NoOrigin_SaysUnknown()
+    {
+        string prompt = Builder().AskChiefInstall("docx", "c", "p", null, AppContext.BaseDirectory, "r");
+
+        Assert.Contains("- Origin: (unknown)", prompt.Split('\n'));
+    }
+
+    /// <summary>An origin that is a folder, not a web address, is shown in full like the other paths.</summary>
+    [Fact]
+    public void AskChiefInstall_FolderOrigin_IsShownAsAPath()
+    {
+        string prompt = Builder().AskChiefInstall("docx", "c", "p", @"E:\Clones\docx", AppContext.BaseDirectory, "r");
+
+        Assert.Contains($"- Origin: `\"{@"E:\Clones\docx"}\"`", prompt.Split('\n'));
+    }
+
+    /// <summary>The update request names the Source and each downloaded Skill with its catalog file, pinned origin, folder
+    /// and the entry's <c>sha256</c> or that it has none, says to compare and wait for a yes, and says how to get the new
+    /// <c>sha256</c> (ADR-0110).</summary>
+    [Fact]
+    public void AskChiefUpdate_ListsEachSkillAndSaysHowToPinAgain()
+    {
+        string sources = Path.Combine(AppContext.BaseDirectory, "SkillSources");
+        string registry = Path.Combine(sources, "SKILLS.md");
+        string catalog = Path.Combine(sources, "catalogs", "extra.skillcatalog.json");
+        string alpha = Path.Combine(sources, "downloads", "alpha");
+        const string Origin = "https://github.com/o/r/tree/abc/skills/alpha";
+
+        string pin = new('a', 64);
+
+        string prompt = Builder().AskChiefUpdate("github.com/o/r", [new("alpha", catalog, Origin, alpha, pin), new("beta", catalog, @"E:\Clones\beta", alpha, null)], registry);
+
+        Assert.Equal(
+            [
+                "Check these downloaded Skills for updates with your install-skill Skill. Don't change or download anything yet.",
+                string.Empty,
+                "- Source: github.com/o/r",
+                $"- Registry file: `\"{registry}\"`",
+                $"- InstallSkillPack.md: `\"{InstallFile}\"`",
+                string.Empty,
+                "Downloaded Skills, each with the \"sha256\" its catalog entry has now:",
+                string.Empty,
+                "- alpha",
+                $"  - Catalog file: `\"{catalog}\"`",
+                $"  - Origin: {Origin}",
+                $"  - Folder: `\"{alpha}\"`",
+                $"  - sha256: `{pin}`",
+                "- beta",
+                $"  - Catalog file: `\"{catalog}\"`",
+                $"  - Origin: `\"{@"E:\Clones\beta"}\"`",
+                $"  - Folder: `\"{alpha}\"`",
+                "  - sha256: none (the catalog entry has no \"sha256\")",
+                string.Empty,
+                "For each Skill, compare the commit in its origin with the latest commit in the Source: has that Skill's folder changed? "
+                    + "If none has, say so and stop. If some have, tell me which Skills, the new commit and any licence change, then wait for my yes.",
+                string.Empty,
+                "Only after my yes, for each changed Skill:",
+                string.Empty,
+                "1. Replace its folder with the one from git at the new commit, byte for byte, keeping no old file.",
+                "2. In each catalog file that lists it, set its \"origin\" to the new commit, and its \"license\" if that changed. A Pack that gives this Skill its own origin gets the new commit and a new version.",
+                "3. Run the validate command from InstallSkillPack.md on the catalog file. For an entry with a \"sha256\", it now prints ERROR S010 with \"its content hash is\" and a value: that is expected. "
+                    + "Set \"sha256\" to that value and validate again until that error is gone. A WARN S010 line is a different check. An entry with no \"sha256\" gets none.",
+                string.Empty,
+                "Then set the new commit and fetchedAt in the Source's source.json. Leave the \"origin\" and \"sha256\" of every other entry as they are, downloaded or not: the two only ever change together.",
+            ],
+            prompt.Split('\n'));
+    }
+
+    /// <summary>Drawn as chat draws it, each Skill of the update request keeps its own fields, with full paths and no link.</summary>
+    [Fact]
+    public void AskChiefUpdate_RenderedAsChat_NestsEachSkillsFieldsWithFullPaths()
+    {
+        const string Sources = @"C:\Huddle Data\.huddle\_x\SkillSources";
+        const string Catalog = Sources + @"\catalogs\extra.skillcatalog.json";
+        const string Folder = Sources + @"\downloads\alpha";
+        FakeLibraryNoteResolver library = new(resolvePath: static path => new LibraryReference("skill-sources", "x.md", Exists: true));
+        string pin = new('a', 64);
+        string prompt = Builder().AskChiefUpdate("local/test", [new("alpha", Catalog, "https://github.com/o/r/tree/abc/skills/alpha", Folder, pin)], Sources + @"\SKILLS.md");
+
+        string html = MarkdownRenderer.ToHtml(prompt, tasks: null, library: (ILibraryReferenceResolver)library);
+
+        using IHtmlDocument document = new HtmlParser().ParseDocument(html);
+        Assert.Equal(
+            [$"Catalog file: \"{Catalog}\"", "Origin: https://github.com/o/r/tree/abc/skills/alpha", $"Folder: \"{Folder}\"", $"sha256: {pin}"],
+            document.QuerySelectorAll("li li").Select(static item => item.TextContent.Trim()));
+        Assert.Empty(document.QuerySelectorAll("a.library-ref"));
+    }
+
     /// <summary>Needs setup writes one line per missing Pack or Skill.</summary>
     [Fact]
     public void NeedsSetup_MissingRule()
@@ -151,11 +302,11 @@ public sealed partial class SkillPromptBuilderTests
         });
     }
 
-    /// <summary>The seven keys are in prompts.default.json and sit in the two new Settings groups.</summary>
+    /// <summary>The eight keys are in prompts.default.json and sit in the two new Settings groups.</summary>
     [Fact]
     public void Defaults_InDefaultsFileAndGrouped()
     {
-        string[] keys = ["installSkillPack.body", "skillPrompt.add", "skillPrompt.findForRole", "skillPrompt.update", "skillPrompt.fix", "skillPrompt.fetchSkill", "skillPrompt.needsSetup"];
+        string[] keys = ["installSkillPack.body", "skillPrompt.add", "skillPrompt.findForRole", "skillPrompt.update", "skillPrompt.fix", "skillPrompt.fetchSkill", "skillPrompt.needsSetup", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate"];
         string file = Path.Combine(AppContext.BaseDirectory, "prompts.default.json");
         using JsonDocument defaults = JsonDocument.Parse(File.ReadAllText(file));
 

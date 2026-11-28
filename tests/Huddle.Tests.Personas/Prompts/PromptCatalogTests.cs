@@ -48,11 +48,13 @@ public sealed partial class PromptCatalogTests
     /// Count was 245: plus <c>tool.createProject.description</c> (ADR-0106).
     /// Count now 246: plus <c>systemPrompt.worthKnowing</c> (Feed scopes, WP-15).
     /// Count now 248: plus <c>systemPrompt.radar</c> (Feed spec §6.15), after <c>tool.radar.description</c>.
+    /// Count now 249: plus <c>skillPrompt.askChiefInstall</c> (ADR-0110).
+    /// Count now 250: plus <c>skillPrompt.askChiefUpdate</c> (ADR-0110).
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(248, PromptCatalog.All.Count);
+        Assert.Equal(250, PromptCatalog.All.Count);
     }
 
     /// <summary>

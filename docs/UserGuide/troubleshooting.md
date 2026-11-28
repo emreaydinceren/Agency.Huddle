@@ -18,7 +18,7 @@ Find the symptom you see; the right column says why and what to do.
 | A Team still appears after I removed everyone | Removing members never deletes the folder. The Team shows **No Agents**. |
 | A membership change was undone | An Agent Edit card that was open during the change saved its old text. Re-add the member. |
 | Delete in the Library says the Recycle Bin isn't available | The file is on a network or removable drive. Delete it in your file manager. |
-| A new Skill doesn't show | Check **Settings › Skills › Problems**. The `name` must match the folder name. |
+| A new Skill doesn't show | Check **Settings › Skills**: the **Skills** tab, under **Problems**. The `name` must match the folder name. |
 | A Team type I wrote is missing from the Team type list | Check **Settings › Team Types › Problems** for the file and reason, fix it, then select **Reload**. |
 | **Approve & hire** is disabled | The team details are not complete, the roster has no Agent, or it holds more Agents than a Team may; the hint beside the button says which. |
 | A hire says a Team is full, or that agent processes are running | A hire limit was reached; see [Hire limits](hiring.md#hire-limits). |
