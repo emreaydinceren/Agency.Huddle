@@ -566,7 +566,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Paid 💰** · about 15 min · one short Turn, Keeper on Sonnet at least (never Haiku)
 
-*Proves the followed-note card: the note's name, then ": " and the summary, and the sources on the meta line, where a web link and a Library link open in the places they should.*
+*Proves the followed-note card: the note's name as its title, then a line with the Name, the verb and the summary, and the sources on the meta line, where a web link and a Library link open in the places they should.*
 
 **Before you start**
 
@@ -581,7 +581,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Pass if — all of these**
 
-- At step 2 the summary reads the note's name, then `: `, then `Added the Globex line`. The meta line shows two sources as links.
+- At step 2 the card's first line is the note's name (`pricing-plan.md`) and nothing else. Under it, in smaller grey text, one line reads `Keeper edited: Added the Globex line`, with Keeper named once on the card. The meta line, under that line, shows two sources as links.
 - At step 3 the web link opens in a new browser tab and the Feed Tab stays where it was.
 - At step 4 the Library link opens a Huddle Tab showing `pricing-sheet.md`, and no new browser tab opens.
 

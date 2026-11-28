@@ -362,6 +362,21 @@ public sealed class FeedItemRowTests
         Assert.Equal(1, text.Split("Nova").Length - 1);
     }
 
+    /// <summary>A followed note's row reads the document, then the actor's Name, verb and summary, and the Name appears once.</summary>
+    [Fact]
+    public void Row_NoteChanged_DocumentThenNameVerbSummary()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "Platform/API v2/Rate-Limiting.md", "edited", "Documented the burst size", []), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        string text = Words(cut.Find(".feed-row-summary").TextContent);
+        Assert.Equal("Platform/API v2/Rate-Limiting.md · Nova edited: Documented the burst size", text);
+        Assert.Equal(1, text.Split("Nova").Length - 1);
+    }
+
     /// <summary>A change row stored before the sentence existed still reads with its terse line.</summary>
     [Fact]
     public void Row_TaskChangedWithoutSentence_ReadsTheTerseLine()

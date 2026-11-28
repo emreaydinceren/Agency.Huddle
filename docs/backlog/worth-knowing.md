@@ -147,7 +147,8 @@ items at once.
 
 ```text
 WORTH KNOWING
-  Nova  Parent-teacher conference: time confirmed, Tue 4:40pm, online      2h
+  Parent-teacher-conference.md                                             2h
+        Nova edited: Time confirmed, Tue 4:40pm, online
         School · you, Nov 15
 ```
 

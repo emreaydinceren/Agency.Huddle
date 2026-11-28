@@ -104,10 +104,28 @@ public sealed class FeedPresentationTests
 
         FeedSummaryLine line = FeedSummary.Of(item);
 
-        Assert.Equal("a.md: Time confirmed", Flatten(line));
+        Assert.Equal("a.md", Flatten(line));
+        Assert.True(line.OmitActor);
+        Assert.Equal("Nova edited: Time confirmed", line.Detail);
         Assert.Equal(FeedSegmentKind.Document, line.Segments[0].Kind);
         Assert.Equal("C:/lib/a.md", line.Segments[0].TargetId);
         Assert.Equal(new FeedTarget(FeedTargetKind.Document, "C:/lib/a.md"), FeedTarget.Of(item));
+    }
+
+    /// <summary>Each kind of note change has its own past-tense verb, an unknown kind reads as an edit, and an empty summary ends the line with "it" and no colon.</summary>
+    [Theory]
+    [InlineData("created", "Nova created: S", "Nova created it")]
+    [InlineData("edited", "Nova edited: S", "Nova edited it")]
+    [InlineData("reviewed", "Nova reviewed: S", "Nova reviewed it")]
+    [InlineData("objected", "Nova objected: S", "Nova objected to it")]
+    [InlineData("edit", "Nova edited: S", "Nova edited it")]
+    public void Of_NoteChangedKind_ReadsAsItsVerb(string kind, string withSummary, string withoutSummary)
+    {
+        FeedItem full = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", kind, "S", []));
+        FeedItem empty = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", kind, string.Empty, []));
+
+        Assert.Equal(withSummary, FeedSummary.Of(full).Detail);
+        Assert.Equal(withoutSummary, FeedSummary.Of(empty).Detail);
     }
 
     /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>

@@ -174,8 +174,9 @@ public sealed class FeedCardTests
         IRenderedComponent<FeedCard> collapsed = Render(ctx, item);
         IRenderedComponent<FeedCard> expanded = Render(ctx, item, expanded: true);
 
-        Assert.Equal("Nova plan.md : Time confirmed", Words(collapsed.Find(".feed-card-summary").TextContent));
-        Assert.Equal("Library • teacher's email", Words(collapsed.Find(".feed-card-meta").TextContent));
+        Assert.Equal("plan.md", Words(collapsed.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova edited: Time confirmed", Words(collapsed.Find(".feed-card-detail").TextContent));
+        Assert.Equal("Library • teacher's email", Words(collapsed.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         IElement chip = Assert.Single(collapsed.FindAll(".feed-card-meta .src a"));
         Assert.Equal("https://example.com/mail/1", chip.GetAttribute("href"));
         Assert.Equal("_blank", chip.GetAttribute("target"));
@@ -203,8 +204,61 @@ public sealed class FeedCardTests
         IElement link = Assert.Single(card.FindAll(".feed-card-sources a"));
         Assert.Equal("/library?root=vault&path=a.md", link.GetAttribute("href"));
         Assert.Null(link.GetAttribute("target"));
-        Assert.Equal("Library • the plan", Words(card.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Library • the plan", Words(card.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Empty(card.FindAll("a[href^='javascript']"));
+    }
+
+    /// <summary>A followed note's card leads with the document alone, says who did what in a secondary line, and keeps its sources after that line; the Name appears once.</summary>
+    [Fact]
+    public async Task Card_NoteChanged_TitleIsTheDocumentAndNameVerbSummaryTheSecondary()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem item = FeedTestData.Item(FeedSourceType.NoteChanged, PayloadFor(FeedSourceType.NoteChanged));
+
+        IRenderedComponent<FeedCard> card = Render(ctx, item);
+
+        Assert.Equal("plan.md", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova edited: Time confirmed", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Equal(1, Words(card.Find(".feed-card-main").TextContent).Split("Nova").Length - 1);
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        Assert.True(markup.IndexOf("Nova edited: Time confirmed", StringComparison.Ordinal) < markup.IndexOf("teacher's email", StringComparison.Ordinal), "the sources come after the detail line");
+        Assert.Equal(1, markup.Split("Time confirmed").Length - 1);
+        Assert.Equal(1, markup.Split("teacher's email").Length - 1);
+    }
+
+    /// <summary>A note change with no summary reads "Name verb it", with no colon.</summary>
+    [Fact]
+    public async Task Card_NoteChangedWithoutSummary_ReadsNameVerbIt()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem item = FeedTestData.Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/none/plan.md", "Notes", "plan.md", "created", string.Empty, []));
+
+        IRenderedComponent<FeedCard> card = Render(ctx, item);
+
+        Assert.Equal("Nova created it", Words(card.Find(".feed-card-detail").TextContent));
+    }
+
+    /// <summary>A group of one actor's note changes draws the lead document, then the "more documents" button, then the lead's detail line.</summary>
+    [Fact]
+    public async Task Card_GroupedNoteChanges_TitleThenMoreButtonThenDetailLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem lead = FeedTestData.Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/none/plan.md", "Notes", "plan.md", "edited", "Time confirmed", []), at: Now, id: 2);
+        FeedItem other = FeedTestData.Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/none/other.md", "Notes", "other.md", "edited", "Moved the date", []), at: Now.AddMinutes(-1), id: 1);
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters => parameters.Add(c => c.Group, new FeedGroup([lead, other])));
+
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        int title = markup.IndexOf("plan.md", StringComparison.Ordinal);
+        int more = markup.IndexOf("feed-card-more", StringComparison.Ordinal);
+        int line = markup.IndexOf("Nova edited: Time confirmed", StringComparison.Ordinal);
+        Assert.True(title >= 0, "the title is drawn");
+        Assert.True(title < more, "the title comes before the more button");
+        Assert.True(more < line, "the more button comes before the detail line");
+        Assert.DoesNotContain("Moved the date", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
     }
 
     /// <summary>Each kind of item wears its own badge on the avatar.</summary>

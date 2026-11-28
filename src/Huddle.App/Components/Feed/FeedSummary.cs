@@ -23,7 +23,7 @@ internal static class FeedSummary
         return item.Payload switch
         {
             TaskCreatedPayload p => new([Text("created "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
-            NoteChangedPayload p => new([new(FeedSegmentKind.Document, p.RelativePath, p.Path), Text(": " + p.Summary)], null),
+            NoteChangedPayload p => NoteChanged(item.Actor.Name, p),
             TaskChangedPayload p => TaskChanged(item.Actor.Name, p),
             TaskCommentedPayload p => new([TaskChip(p.Id, p.Title)], InTeam(p.Team), OmitActor: true, Detail: item.Actor.Name + " commented: " + p.FirstLine),
             TaskGatePayload p => TaskGate(p),
@@ -230,6 +230,20 @@ internal static class FeedSummary
             FeedSourceType.RoomJob => new([Text("ran a scheduled Job for you in "), room], null),
             _ => new([room, Text(" reached its Budget")], null, OmitActor: false),
         };
+    }
+
+    /// <summary>A followed note's card: the document alone as the title and, under it, <c>Marcus edited: &lt;summary&gt;</c>, or <c>Marcus edited it</c> when there is no summary.</summary>
+    private static FeedSummaryLine NoteChanged(string actor, NoteChangedPayload p)
+    {
+        string verb = DocumentVerb(p.Kind);
+        string detail = actor + " " + verb + " it";
+        if (p.Summary.Length > 0)
+        {
+            // "objected to" takes its object; before a colon it reads "objected".
+            detail = actor + " " + (verb == "objected to" ? "objected" : verb) + ": " + p.Summary;
+        }
+
+        return new([new(FeedSegmentKind.Document, p.RelativePath, p.Path)], null, OmitActor: true, Detail: detail);
     }
 
     private static string DocumentVerb(string kind) => kind switch

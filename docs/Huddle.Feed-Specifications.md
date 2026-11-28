@@ -927,6 +927,13 @@ The `task-commented` card has the same layout as the `task-changed` card: the Ta
 in Quiet ink with the Name and the comment's first line. The payload is unchanged (`FirstLine`), so items stored
 earlier read the same way, and the Name is drawn once.
 
+The `note-changed` card has the same layout: the document as the title, then a second line in Quiet ink,
+`<Name> <verb>: <summary>`, then the sources. The verb comes from the payload's `Kind` (`created`, `edited`, `reviewed`,
+`objected`; any other reads `edited`), for example `Marcus edited: Documented the burst size`. With no summary the line
+is `<Name> <verb> it` (`Marcus objected to it`), with no colon. The payload is unchanged, so earlier items read the
+same way, and the Name is drawn once. The `document-changed` card of a note that is not followed keeps its own
+shape, `<Name> edited {Document}`.
+
 | Source type | Summary (chips in braces) | Status line (Notifications only) |
 | --- | --- | --- |
 | `task-gate-on` | `turned on Requires your acceptance for {Task}`; with an Action, `set the Action "<action>" on {Task}`; by a Helper, followed by `· <reason>` | by a Helper: `Asked <hh:mm> · you can turn it off on the Task`, or with an Action (which locks the gate on, #452) `Asked <hh:mm> · accept or decline it on the Task`; otherwise — |
@@ -942,7 +949,7 @@ earlier read the same way, and the Name is drawn once.
 | `room-joined` | `<member> joined {Room}` | — |
 | `room-archived` | `archived {Room}` | — |
 | `document-changed` | `created`, `edited`, `reviewed` or `objected to` `{Document}` · `<summary>` when there is one | — |
-| `note-changed` | `{Document}: <summary>`; the meta line then lists the sources as links (at most five), and the expanded card lists them again | — |
+| `note-changed` | `{Document}`, then a second line in Quiet ink: `<Name> <verb>: <summary>` (see below); the meta line then lists the sources as links (at most five), and the expanded card lists them again | — |
 | `helper-paused` | `paused {Helper}: its daily cap of <n> calls is reached` · `Agents' Tasks are not judged until you continue or the day ends` (actor: Huddle) | `Paused <hh:mm> · Continue is on the Helper's card` |
 | `helper-failing` | `{Helper} failed <n> times in a row` · `<last error>` (actor: Huddle) | `Since <hh:mm> · Tasks are not being judged` |
 | `memory-tidied` | `{Memory Tidy} tidied 4 topic files and dropped 2 in 3 Memory folders` (actor: Huddle; the counts are `MemoryTidyCounts.Sentence`) | `open the list to see what changed`; when the pass stopped early, `It stopped before it had looked at every folder.`; on the first pass that changed anything, `It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers.` A click opens the pass's `changes.md` in the Library ([Memory Tidy](Huddle.MemoryTidy-Specifications.md) §6.13, [ADR-0095](adr/0095-a-helper-tidies-memory-weekly-and-huddle-keeps-a-copy.md)) |
