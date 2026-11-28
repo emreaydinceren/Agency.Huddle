@@ -62,7 +62,7 @@ public sealed class FeedCardTests
         Assert.Empty(seen.FindAll(".feed-card-age-unseen"));
     }
 
-    /// <summary>A change without a sentence keeps its terse summary line, and a comment's summary line is the Task's title alone.</summary>
+    /// <summary>A change without a sentence and a comment both have the Task's title alone as their summary line.</summary>
     [Fact]
     public async Task Card_FollowedTaskItems_ShowTheirSummaryLine()
     {
@@ -74,7 +74,7 @@ public sealed class FeedCardTests
         string changedText = Words(Render(ctx, changed).Find(".feed-card-summary").TextContent);
         string commentedText = Words(Render(ctx, commented).Find(".feed-card-summary").TextContent);
 
-        Assert.Equal("Nova GRO-1 Pay the invoice: due → Mon Nov 23", changedText);
+        Assert.Equal("GRO-1 Pay the invoice", changedText);
         Assert.Equal("GRO-1 Pay the invoice", commentedText);
     }
 
@@ -149,7 +149,7 @@ public sealed class FeedCardTests
         Assert.DoesNotContain("priority", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
     }
 
-    /// <summary>A change item stored before the sentence existed has only the terse line, and its card still shows it after the title.</summary>
+    /// <summary>A change item stored before the sentence existed has only the terse line, and its card shows it under the title.</summary>
     [Fact]
     public async Task Card_TaskChangedStoredWithoutSentence_StillShowsTheTerseLine()
     {
@@ -159,8 +159,8 @@ public sealed class FeedCardTests
 
         IRenderedComponent<FeedCard> card = Render(ctx, old);
 
-        Assert.Equal("Nova GRO-1 Pay the invoice: tags: +onboarding", Words(card.Find(".feed-card-summary").TextContent));
-        Assert.Empty(card.FindAll(".feed-card-detail"));
+        Assert.Equal("GRO-1 Pay the invoice", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova changed it: tags: +onboarding", Words(card.Find(".feed-card-detail").TextContent));
     }
 
     /// <summary>A followed note's card shows each source as a link chip in the summary, and its expanded card lists them as links too.</summary>
@@ -322,7 +322,7 @@ public sealed class FeedCardTests
 
         IRenderedComponent<FeedCard> card = Render(ctx, NeedsYouItem());
 
-        Assert.Equal("Tasks • GR Growth", Words(card.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Tasks • GR Growth", Words(card.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Equal("GR", card.Find(".feed-team-chip .mud-avatar.avatar-square").TextContent.Trim());
     }
 
@@ -353,8 +353,8 @@ public sealed class FeedCardTests
         IRenderedComponent<FeedCard> joined = Render(ctx, FeedTestData.Item(FeedSourceType.RoomJoined, new RoomJoinedPayload("room-1", "Home and Family", "Home and Family", "Sakura")));
         IRenderedComponent<FeedCard> created = Render(ctx, FeedTestData.Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("room-2", "Grace, Alan", "Platform", ["Grace", "Alan"])));
 
-        Assert.Equal("Room • HF Home and Family", Words(joined.Find(".feed-card-meta").TextContent));
-        Assert.Equal("Room • PL Platform", Words(created.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Room • HF Home and Family", Words(joined.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
+        Assert.Equal("Room • PL Platform", Words(created.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Empty(joined.FindAll(".feed-meta-room"));
         Assert.Contains("M5.7898124", joined.Find(".feed-chip-room svg").InnerHtml, StringComparison.Ordinal);
     }
@@ -369,8 +369,8 @@ public sealed class FeedCardTests
         IRenderedComponent<FeedCard> room = Render(ctx, FeedTestData.Item(FeedSourceType.RoomMention, new RoomWaitPayload("room-1", "Backend", "Support Desk"), notify: true));
         IRenderedComponent<FeedCard> document = Render(ctx, FeedTestData.Item(FeedSourceType.DocumentChanged, PayloadFor(FeedSourceType.DocumentChanged)));
 
-        Assert.Equal("Room • SD Support Desk", Words(room.Find(".feed-card-meta").TextContent));
-        Assert.Equal("Library", Words(document.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Room • SD Support Desk", Words(room.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
+        Assert.Equal("Library", Words(document.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Empty(document.FindAll(".feed-team-chip"));
     }
 
@@ -912,11 +912,11 @@ public sealed class FeedCardTests
         Assert.Empty(card.FindAll(".mud-avatar:not(.avatar-square)")); // the Team chip's rounded square is the only avatar left
         Assert.Empty(card.FindAll(".profile-avatar-button"));
         Assert.NotNull(card.Find(".feed-card-mark .mud-icon-root"));
-        Assert.Equal("Needs Human (Helper)", card.Find(".feed-card-actor").TextContent.Trim());
-        Assert.Equal("Sends a document outside the Team", card.Find(".feed-card-purpose").TextContent.Trim());
+        Assert.Equal("Needs Human (Helper) turned on Requires your acceptance: Sends a document outside the Team", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Empty(card.FindAll(".feed-card-purpose"));
     }
 
-    /// <summary>A Helper item names the Helper in a chip that opens its card.</summary>
+    /// <summary>A Helper item has the Helper as its title, in a chip that opens its card, and says what happened under it.</summary>
     [Fact]
     public async Task Card_HelperPaused_ChipOpensTheHelperCard()
     {
@@ -924,7 +924,10 @@ public sealed class FeedCardTests
         await using MudBunitContext ctx = host.NewContext();
         IRenderedComponent<FeedCard> card = Render(ctx, HelperItem(FeedSourceType.HelperPaused, PayloadFor(FeedSourceType.HelperPaused)));
 
-        Assert.Equal("Huddle", card.Find(".feed-card-actor").TextContent.Trim());
+        Assert.Empty(card.FindAll(".feed-card-actor"));
+        Assert.Equal("Needs Human", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal(Words(FeedSummary.Of(HelperItem(FeedSourceType.HelperPaused, PayloadFor(FeedSourceType.HelperPaused))).Detail ?? string.Empty), Words(card.Find(".feed-card-detail").TextContent));
+        Assert.NotEmpty(card.Find(".feed-card-detail").TextContent.Trim());
         Assert.Equal("Needs Human", Words(card.Find(".feed-chip-helper").TextContent));
         Assert.Equal("Helpers", Words(card.Find(".feed-meta-context").TextContent));
 

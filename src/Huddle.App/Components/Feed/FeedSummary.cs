@@ -20,64 +20,89 @@ internal static class FeedSummary
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return item.Payload switch
-        {
-            TaskCreatedPayload p => new([Text("created "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
-            NoteChangedPayload p => NoteChanged(item.Actor.Name, p),
-            TaskChangedPayload p => TaskChanged(item.Actor.Name, p),
-            TaskCommentedPayload p => new([TaskChip(p.Id, p.Title)], InTeam(p.Team), OmitActor: true, Detail: item.Actor.Name + " commented: " + p.FirstLine),
-            TaskGatePayload p => TaskGate(p),
-            TaskProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: "), TaskChip(p.Id, p.Title), Text(" merges into main without an Accept")], InTeam(p.Team)),
-            SprintProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: Sprint "), Strong(p.Name), Text(" approved without the Human")], InTeam(p.Team)),
-            TaskNeedsYouPayload p => TaskNeedsYou(item.Actor.Kind, p),
-            TaskAssignedPayload p => new([Text("assigned you "), TaskChip(p.Id, p.Title)], null),
-            TaskWakesPausedPayload { RoomId: not null } p => new(
-                [Text("held a hand-off on "), TaskChip(p.Id, p.Title), Text(": its Room is paused")],
-                $"The hand-off to {p.Waiting} waits. Press Continue on the Room's Budget card"),
-            TaskWakesPausedPayload p => new(
-                [Text("paused wake-ups on "), TaskChip(p.Id, p.Title), Text(": Agents changed it too many times")],
-                $"The hand-off to {p.Waiting} waits. Open the Task and press Allow more, or change the Task yourself"),
-            RequestAwaitsPayload p => new([Text("finished the Request "), TaskChip(p.Id, p.Title), Text(" from "), Strong(p.FromTeam)], "only you can confirm it"),
-            GateDecisionPayload p => new([Text("was stopped by a gate moving "), TaskChip(p.Id, p.Title), Text(" to " + p.ToStatus)], p.Message),
-            RoomWaitPayload p => RoomWait(item.SourceType, p),
-            RoomMentionHeldPayload p => new(
-                [Text("held a request to "), Strong(p.Waiting), Text(" in "), RoomChip(p.RoomId, p.RoomName ?? "a Room that was deleted"), Text(": the Room's Budget ran out")],
-                $"Nothing was sent to {p.Waiting}. Continue on the Room's Budget card sends it; after a restart that card is gone, so use Wake {p.Waiting}"),
-            RoomCreatedPayload p => new([Text("created "), RoomChip(p.RoomId, p.RoomName)], Agents(p)),
-            RoomJoinedPayload p => new([Strong(p.Member), Text(" joined "), RoomChip(p.RoomId, p.RoomName)], null, OmitActor: true),
-            RoomArchivedPayload p => new([Text("archived "), RoomChip(p.RoomId, p.RoomName)], null),
-            DocumentChangedPayload p => new([Text(DocumentVerb(p.Kind) + " "), DocumentChip(p)], p.Summary.Length > 0 ? p.Summary : null),
-            HelperPausedPayload p => new(
-                [Text("paused "), HelperChip(p.HelperId, p.Name), Text(string.Create(CultureInfo.InvariantCulture, $": its daily cap of {p.DailyCap + p.Granted} calls is reached"))],
-                "Agents' Tasks are not judged until you continue or the day ends"),
-            HelperFailingPayload p => new(
-                [HelperChip(p.HelperId, p.Name), Text(string.Create(CultureInfo.InvariantCulture, $" failed {p.Failures} times in a row"))],
-                p.LastError.Length > 0 ? p.LastError : null),
-            TeamMemoryNotFiledPayload p => new(
-                [HelperChip(p.HelperId, p.Name), Text(" didn't file "), Strong(p.Proposer), Text("'s proposal for "), Strong(p.Team), Text(": " + p.Reason)],
-                p.Fact,
-                OmitActor: true),
-            AgentsMdChangeSkippedPayload p => new(
-                [HelperChip(p.HelperId, p.Name), Text(" didn't tell Agents about "), Text(p.Path), Text(": " + p.Reason)],
-                null,
-                OmitActor: true),
-            MemoryTidiedPayload p => new([HelperChip(p.HelperId, p.Name), Text(MemoryTidiedText(p))], MemoryTidiedContext(p), OmitActor: true),
-            JobGaveUpPayload p => new([Strong(p.Title), Text(" did not run: " + p.Reason)], null, OmitActor: true),
-            JobFollowUpSetPayload p => new([Strong(p.AgentName), Text(" set a Follow-up in "), RoomChip(p.RoomId, p.RoomName), Text(" for " + p.When)], null, OmitActor: true),
-            PairingRequestedPayload p => new([DeviceChip(p.DeviceName), Text(" wants to use Huddle")], null, OmitActor: true),
-            AdminRequestedPayload p => new([DeviceChip(p.DeviceName), Text(" asks for admin access")], null, OmitActor: true),
-            DevicePairedPayload p => new([DeviceChip(p.DeviceName), Text(" was paired")], null, OmitActor: true),
-            DeviceRevokedPayload p => new([DeviceChip(p.DeviceName), Text(DeviceEnded(p.Action))], null, OmitActor: true),
-            SecondBrainOverCapPayload p => new([Text(p.Message)], null, OmitActor: true),
-            SpendCapReachedPayload p => new([Text(p.Message)], null, OmitActor: true),
-            TeamArchivedPayload p => new([Text(p.Message)], null, OmitActor: true),
-            TeamRenameStuckPayload p => new([Text(p.Message)], null, OmitActor: true),
-            BuiltinAgentUpdatePayload p => new([Text(p.Message)], null, OmitActor: true),
-            AgentConnectorsPayload p => new([Text(p.On ? "You turned on account connectors for " : "You turned off account connectors for "), Strong(p.Name)], null, OmitActor: true),
-            AgentBrowserPayload p => new([Text("You turned "), Strong(p.Name), Text(p.On ? "'s browser on" : "'s browser off")], null, OmitActor: true),
-            _ => new([Text("Something happened")], null, OmitActor: true),
-        };
+        // Every item about one thing reads the same way: that thing alone as the title, and under it a quiet line saying who
+        // did what. Only an item that is a message and nothing else keeps a single line.
+        string who = item.Actor.Kind == FeedActorKind.Human ? "You" : item.Actor.Name;
+        return TaskLine(who, item) ?? RoomLine(who, item) ?? SystemLine(item);
     }
+
+    /// <summary>An item about a Task or a document, or <see langword="null"/> for any other item.</summary>
+    private static FeedSummaryLine? TaskLine(string who, FeedItem item) => item.Payload switch
+    {
+        TaskCreatedPayload p => Titled(TaskChip(p.Id, p.Title), who + " created it", InTeam(p.Team)),
+        NoteChangedPayload p => Titled(new(FeedSegmentKind.Document, p.RelativePath, p.Path), DocumentDetail(who, p.Kind, p.Summary), null),
+        DocumentChangedPayload p => Titled(DocumentChip(p), DocumentDetail(who, p.Kind, p.Summary), null),
+        TaskChangedPayload p => TaskChanged(who, p),
+        TaskCommentedPayload p => Titled(TaskChip(p.Id, p.Title), who + " commented: " + p.FirstLine, InTeam(p.Team)),
+        TaskGatePayload p => TaskGate(who, p),
+        TaskProceededPayload p => Titled(TaskChip(p.Id, p.Title), who + " proceeded under " + p.Scope + " level Run inside the Team: it merges into main without an Accept", InTeam(p.Team)),
+        TaskNeedsYouPayload p => Titled(TaskChip(p.Id, p.Title), NeedsYouDetail(who, item.Actor.Kind), InTeam(p.Team)),
+        TaskAssignedPayload p => Titled(TaskChip(p.Id, p.Title), who + " assigned it to you", null),
+        TaskWakesPausedPayload { RoomId: not null } p => Titled(
+            TaskChip(p.Id, p.Title),
+            $"{who} held a hand-off: its Room is paused. The hand-off to {p.Waiting} waits. Press Continue on the Room's Budget card",
+            null),
+        TaskWakesPausedPayload p => Titled(
+            TaskChip(p.Id, p.Title),
+            $"{who} paused wake-ups: Agents changed it too many times. The hand-off to {p.Waiting} waits. Open the Task and press Allow more, or change the Task yourself",
+            null),
+        RequestAwaitsPayload p => Titled(TaskChip(p.Id, p.Title), who + " finished the Request from " + p.FromTeam + ": only you can confirm it", null),
+        GateDecisionPayload p => Titled(TaskChip(p.Id, p.Title), who + " was stopped by a gate moving it to " + p.ToStatus + WithReason(p.Message), null),
+        _ => null,
+    };
+
+    /// <summary>An item about a Room, a Sprint or a Job, or <see langword="null"/> for any other item.</summary>
+    private static FeedSummaryLine? RoomLine(string who, FeedItem item) => item.Payload switch
+    {
+        SprintProceededPayload p => Titled(Strong("Sprint " + p.Name), who + " proceeded under " + p.Scope + " level Run inside the Team: approved without the Human", InTeam(p.Team)),
+        RoomWaitPayload p => Titled(RoomChip(p.RoomId, p.RoomName ?? "a Room that was deleted"), RoomWaitDetail(who, item.SourceType), null),
+        RoomMentionHeldPayload p => Titled(
+            RoomChip(p.RoomId, p.RoomName ?? "a Room that was deleted"),
+            $"{who} held a request to {p.Waiting}: the Room's Budget ran out. Nothing was sent to {p.Waiting}. Continue on the Room's Budget card sends it; after a restart that card is gone, so use Wake {p.Waiting}",
+            null),
+        RoomCreatedPayload p => Titled(RoomChip(p.RoomId, p.RoomName), who + " created it" + (Agents(p) is { } agents ? " with " + agents : string.Empty), null),
+        RoomJoinedPayload p => Titled(RoomChip(p.RoomId, p.RoomName), p.Member + " joined", null),
+        RoomArchivedPayload p => Titled(RoomChip(p.RoomId, p.RoomName), who + " archived it", null),
+        JobGaveUpPayload p => Titled(Strong(p.Title), "Did not run: " + p.Reason, null),
+        JobFollowUpSetPayload p => Titled(RoomChip(p.RoomId, p.RoomName), p.AgentName + " set a Follow-up for " + p.When, null),
+        _ => null,
+    };
+
+    /// <summary>An item from a Helper, a device or Huddle itself.</summary>
+    private static FeedSummaryLine SystemLine(FeedItem item) => item.Payload switch
+    {
+        HelperPausedPayload p => Titled(
+            HelperChip(p.HelperId, p.Name),
+            string.Create(CultureInfo.InvariantCulture, $"Paused: its daily cap of {p.DailyCap + p.Granted} calls is reached. Agents' Tasks are not judged until you continue or the day ends"),
+            null),
+        HelperFailingPayload p => Titled(
+            HelperChip(p.HelperId, p.Name),
+            string.Create(CultureInfo.InvariantCulture, $"Failed {p.Failures} times in a row") + WithReason(p.LastError),
+            null),
+        TeamMemoryNotFiledPayload p => Titled(
+            HelperChip(p.HelperId, p.Name),
+            "Didn't file " + p.Proposer + "'s proposal for " + p.Team + ": " + p.Reason + (p.Fact.Length > 0 ? ". The proposal: " + p.Fact : string.Empty),
+            null),
+        AgentsMdChangeSkippedPayload p => Titled(HelperChip(p.HelperId, p.Name), "Didn't tell Agents about " + p.Path + ": " + p.Reason, null),
+        MemoryTidiedPayload p => Titled(HelperChip(p.HelperId, p.Name), MemoryTidiedDetail(p), null),
+        PairingRequestedPayload p => Titled(DeviceChip(p.DeviceName), "Wants to use Huddle", null),
+        AdminRequestedPayload p => Titled(DeviceChip(p.DeviceName), "Asks for admin access", null),
+        DevicePairedPayload p => Titled(DeviceChip(p.DeviceName), "Was paired", null),
+        DeviceRevokedPayload p => Titled(DeviceChip(p.DeviceName), DeviceEnded(p.Action), null),
+        AgentConnectorsPayload p => Titled(Strong(p.Name), p.On ? "You turned on account connectors" : "You turned off account connectors", null),
+        AgentBrowserPayload p => Titled(Strong(p.Name), p.On ? "You turned its browser on" : "You turned its browser off", null),
+        SecondBrainOverCapPayload p => new([Text(p.Message)], null, OmitActor: true),
+        SpendCapReachedPayload p => new([Text(p.Message)], null, OmitActor: true),
+        TeamArchivedPayload p => new([Text(p.Message)], null, OmitActor: true),
+        TeamRenameStuckPayload p => new([Text(p.Message)], null, OmitActor: true),
+        BuiltinAgentUpdatePayload p => new([Text(p.Message)], null, OmitActor: true),
+        _ => new([Text("Something happened")], null, OmitActor: true),
+    };
+
+    /// <summary>The one card shape: <paramref name="title"/> alone on the first line, <paramref name="detail"/> under it.</summary>
+    private static FeedSummaryLine Titled(FeedSegment title, string detail, string? context) => new([title], context, OmitActor: true, Detail: detail);
+
+    private static string WithReason(string? reason) => reason is { Length: > 0 } ? ": " + reason : string.Empty;
 
     /// <summary>The status line under a Notification, or <see langword="null"/> for an Activity item.</summary>
     /// <param name="item">The item.</param>
@@ -174,76 +199,69 @@ internal static class FeedSummary
         _ => ("item", "items"),
     };
 
-    /// <summary>What Memory Tidy did, after its name: <c> tidied 4 topic files and dropped 2 in 3 Memory folders</c>; the same words as the pass's list.</summary>
-    private static string MemoryTidiedText(MemoryTidiedPayload p) => " " + new MemoryTidyCounts(p.Tidied, p.Dropped, p.Folders).Sentence();
-
-    private static string? MemoryTidiedContext(MemoryTidiedPayload p)
+    /// <summary>What Memory Tidy did, in the pass's own words (<c>Tidied 4 topic files and dropped 2 in 3 Memory folders.</c>), then any note on the pass.</summary>
+    private static string MemoryTidiedDetail(MemoryTidiedPayload p)
     {
-        string stopped = p.Stopped ? "It stopped before it had looked at every folder." : string.Empty;
-        string first = p.First ? "It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers." : string.Empty;
-        string both = stopped.Length > 0 && first.Length > 0 ? stopped + " " + first : stopped + first;
-        return both.Length > 0 ? both : null;
+        string sentence = new MemoryTidyCounts(p.Tidied, p.Dropped, p.Folders).Sentence();
+        string text = sentence.Length > 0 ? char.ToUpperInvariant(sentence[0]) + sentence[1..] : string.Empty;
+        string stopped = p.Stopped ? " It stopped before it had looked at every folder." : string.Empty;
+        string first = p.First ? " It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers." : string.Empty;
+        return stopped.Length + first.Length > 0 ? text + "." + stopped + first : text;
     }
 
     private static string DeviceEnded(string action) => action switch
     {
-        "removed" => " was removed",
-        "rotated" => " got a new token",
-        _ => " was revoked",
+        "removed" => "Was removed",
+        "rotated" => "Got a new token",
+        _ => "Was revoked",
     };
 
     private static FeedSegment DeviceChip(string name) => new(FeedSegmentKind.Device, name);
 
     /// <summary>The line of a Task waiting in Needs You (Feed spec §13.5): by the Human's own move, by Huddle at startup, by an edit outside Huddle (no name, since an Agent also edits files with its own tools), or by an Agent or Helper as before.</summary>
-    private static FeedSummaryLine TaskNeedsYou(FeedActorKind actor, TaskNeedsYouPayload p) => actor switch
+    private static string NeedsYouDetail(string who, FeedActorKind actor) => actor switch
     {
-        FeedActorKind.Human => new([Text("moved "), TaskChip(p.Id, p.Title), Text(" to Needs you")], InTeam(p.Team)),
-        FeedActorKind.Huddle => new([TaskChip(p.Id, p.Title), Text(" is waiting for your approval")], InTeam(p.Team), OmitActor: true),
-        FeedActorKind.OutsideHuddle => new([TaskChip(p.Id, p.Title), Text(" was moved to Needs you outside Huddle")], InTeam(p.Team), OmitActor: true),
-        _ => new([Text("stopped to wait for your approval on "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
+        FeedActorKind.Human => "You moved it to Needs you",
+        FeedActorKind.Huddle => "It is waiting for your approval",
+        FeedActorKind.OutsideHuddle => "It was moved to Needs you outside Huddle",
+        _ => who + " stopped to wait for your approval",
     };
 
     /// <summary>
     /// A followed Task's change: the Task's title leads and the plain sentence sits under it, with the actor's Name in the sentence alone. An item stored
-    /// before the sentence existed keeps its first line, the Name, the title and the timeline's terse line.
+    /// before the sentence existed keeps the timeline's terse line under the title.
     /// </summary>
-    private static FeedSummaryLine TaskChanged(string actorName, TaskChangedPayload p) => p.Sentence is { Length: > 0 } sentence
-        ? new([TaskChip(p.Id, p.Title)], InTeam(p.Team), OmitActor: true, Detail: actorName + " " + sentence)
-        : new([TaskChip(p.Id, p.Title), Text(": " + p.Summary)], InTeam(p.Team));
+    private static FeedSummaryLine TaskChanged(string who, TaskChangedPayload p) => p.Sentence is { Length: > 0 } sentence
+        ? Titled(TaskChip(p.Id, p.Title), who + " " + sentence, InTeam(p.Team))
+        : Titled(TaskChip(p.Id, p.Title), who + " changed it: " + p.Summary, InTeam(p.Team));
 
-    private static FeedSummaryLine TaskGate(TaskGatePayload p)
+    private static FeedSummaryLine TaskGate(string who, TaskGatePayload p)
     {
-        string? context = p.Reason is { Length: > 0 } reason ? reason : InTeam(p.Team);
-        return p.Action is { Length: > 0 } action
-            ? new([Text("set the Action \"" + action + "\" on "), TaskChip(p.Id, p.Title)], context)
-            : new([Text("turned on Requires your acceptance for "), TaskChip(p.Id, p.Title)], context);
+        string did = p.Action is { Length: > 0 } action ? " set the Action \"" + action + "\"" : " turned on Requires your acceptance";
+        return Titled(TaskChip(p.Id, p.Title), who + did + WithReason(p.Reason), InTeam(p.Team));
     }
 
-    private static FeedSummaryLine RoomWait(FeedSourceType? type, RoomWaitPayload p)
+    private static string RoomWaitDetail(string who, FeedSourceType? type) => type switch
     {
-        FeedSegment room = RoomChip(p.RoomId, p.RoomName ?? "a Room that was deleted");
-        return type switch
-        {
-            FeedSourceType.RoomMention => new([Text("mentioned you in "), room], null),
-            FeedSourceType.RoomQuestion => new([Text("asked you a Question in "), room], null),
-            FeedSourceType.RoomForm => new([Text("is waiting for you to fill in a Form in "), room], null),
-            FeedSourceType.RoomJob => new([Text("ran a scheduled Job for you in "), room], null),
-            _ => new([room, Text(" reached its Budget")], null, OmitActor: false),
-        };
-    }
+        FeedSourceType.RoomMention => who + " mentioned you",
+        FeedSourceType.RoomQuestion => who + " asked you a Question",
+        FeedSourceType.RoomForm => who + " is waiting for you to fill in a Form",
+        FeedSourceType.RoomJob => who + " ran a scheduled Job for you",
+        _ => "It reached its Budget",
+    };
 
-    /// <summary>A followed note's card: the document alone as the title and, under it, <c>Marcus edited: &lt;summary&gt;</c>, or <c>Marcus edited it</c> when there is no summary.</summary>
-    private static FeedSummaryLine NoteChanged(string actor, NoteChangedPayload p)
+    /// <summary>A document's change under its chip: <c>Marcus edited: &lt;summary&gt;</c>, or <c>Marcus edited it</c> when there is no summary.</summary>
+    private static string DocumentDetail(string who, string kind, string summary)
     {
-        string verb = DocumentVerb(p.Kind);
-        string detail = actor + " " + verb + " it";
-        if (p.Summary.Length > 0)
+        string verb = DocumentVerb(kind);
+        if (summary.Length == 0)
         {
-            // "objected to" takes its object; before a colon it reads "objected".
-            detail = actor + " " + (verb == "objected to" ? "objected" : verb) + ": " + p.Summary;
+            return who + " " + verb + " it";
         }
 
-        return new([new(FeedSegmentKind.Document, p.RelativePath, p.Path)], null, OmitActor: true, Detail: detail);
+        // "objected to" takes its object; before a colon it reads "objected".
+        string bare = verb == "objected to" ? "objected" : verb;
+        return who + " " + bare + ": " + summary;
     }
 
     private static string DocumentVerb(string kind) => kind switch
