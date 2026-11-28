@@ -11,7 +11,9 @@
     scene.style.setProperty('--d', (n + 1) / steps.length);
     scene.style.setProperty('--p', n / Math.max(1, steps.length - 1));
     scene.querySelectorAll('[data-pos]').forEach(el => {
-      const [c, r] = el.dataset.pos.split(' ')[n].split(',');
+      // A card given fewer positions than the scene has steps stays where its last one put it.
+      const pos = el.dataset.pos.trim().split(/\s+/);
+      const [c, r] = pos[Math.min(n, pos.length - 1)].split(',');
       el.style.setProperty('--c', c);
       el.style.setProperty('--r', r);
     });
@@ -52,13 +54,14 @@
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
 
   const motion = document.querySelector('.motion');
-  motion.addEventListener('click', () => {
+  motion?.addEventListener('click', () => {
     motion.setAttribute('aria-pressed', root.classList.toggle('paused'));
   });
 
   const answer = document.querySelector('.answer');
   const chips = [...document.querySelectorAll('.chips button')];
   const pick = c => {
+    if (!answer || !c) return;
     chips.forEach(b => b.setAttribute('aria-pressed', b === c));
     answer.querySelector('strong').textContent = c.dataset.t;
     answer.querySelector('.d').textContent = c.dataset.d;
@@ -82,7 +85,7 @@
     root.dataset.path = path;
     document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === path));
     document.querySelectorAll('[data-life]').forEach(t => { t.textContent = t.dataset[path]; });
-    if (answer) pick(chips.find(c => c.dataset.first === path));
+    pick(chips.find(c => c.dataset.first === path) ?? chips[0]);
     // Links to the other page open it on the same story.
     document.querySelectorAll('a[data-keep]').forEach(a => {
       const [file, hash] = a.getAttribute('href').split('#');
@@ -113,13 +116,16 @@
     const b = document.createElement('button');
     b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
     b.setAttribute('aria-live', 'polite');
+    let reset;
     b.addEventListener('click', async () => {
+      // A second click restarts the label's timer instead of an older one cutting it short.
+      clearTimeout(reset);
       try { await navigator.clipboard.writeText(pre.textContent); b.textContent = 'Copied'; }
       catch {
         getSelection().selectAllChildren(pre);
         b.textContent = 'Selected: press Ctrl+C or ⌘C';
       }
-      setTimeout(() => { b.textContent = 'Copy'; }, 2600);
+      reset = setTimeout(() => { b.textContent = 'Copy'; }, 2600);
     });
     pre.after(b);
   });
