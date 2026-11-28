@@ -263,6 +263,31 @@ public sealed class SeedRoundTripTests
         Assert.Equal(colours.Count, colours.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
+    /// <summary>SEED-AV-7: every live Project has a <c>_project.md</c> the app parses, with a palette colour no other Project of its Team has.</summary>
+    [Fact]
+    public async Task Projects_EachHasItsOwnAvatarColourWithinItsTeam()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using SeededFolder seed = await SeededFolder.CreateAsync(ct);
+        HashSet<string> palette = new(AvatarPalette.Colours.Select(static c => c.ToString(MudColorOutputFormats.Hex)), StringComparer.OrdinalIgnoreCase);
+
+        Assert.NotEmpty(seed.Summary.Plan.Teams.SelectMany(t => t.Projects));
+        foreach (SeedTeam team in seed.Summary.Plan.Teams)
+        {
+            List<string> colours = [];
+            foreach (string project in team.Projects)
+            {
+                string path = Path.Combine(seed.DataDir, "Teams", team.Name, project, TeamPaths.ProjectFileName);
+                string? background = ProjectFile.Parse(await File.ReadAllTextAsync(path, ct)).Avatar.Background;
+                Assert.NotNull(background);
+                Assert.Contains(background, palette);
+                colours.Add(background);
+            }
+
+            Assert.Equal(colours.Count, colours.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        }
+    }
+
     /// <summary>
     /// SEED-SC-16, SEED-SC-17: the archive on disk is what <c>ArchiveService</c> leaves. <c>Archive/Legacy Site/_team.md</c> parses
     /// with the roster and exactly the ids of the Team's Rooms, no manager and a colour no live Team has; no <c>Teams/Legacy Site</c>
