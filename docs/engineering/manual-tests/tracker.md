@@ -1311,13 +1311,14 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-17](feed.md#feed-17--a-helper-at-its-cap-reaches-the-feed-once-and-continue-clears-it) | 💰 | Pass |  | passed 2026-11-23 and 2026-11-07, by agents; the cap is set to the calls already used plus one |
 | [FEED-18](feed.md#feed-18--dismiss-ends-a-notice) |  | Pass |  | passed 2026-11-23 on the paid lane, by an agent (see the Run log) |
 | [FEED-19](feed.md#feed-19--following-a-task-from-its-edit-page-sets-whether-its-agent-changes-reach-the-feed) |  | Active |  | not yet run by a person |
-| [FEED-20](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-worth-knowing) |  | Active |  | not yet run by a person |
+| [FEED-20](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-the-feed) |  | Active |  | not yet run by a person |
 | [FEED-21](feed.md#feed-21--an-agent-sets-show-changes-in-the-feed-with-create_task-and-update_task) | 💰 | Active |  | not yet run by a person |
-| [FEED-22](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-worth-knowing) | 💰 | Active |  | not yet run by a person |
+| [FEED-22](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-all) | 💰 | Active |  | not yet run by a person |
 | [FEED-23](feed.md#feed-23--a-followed-note-changed-with-sources-shows-its-summary-and-its-sources-as-links) | 💰 | Active |  | not yet run by a person |
 | [FEED-24](feed.md#feed-24--the-team-and-project-pages-open-on-their-own-feed) |  | Active |  | not yet run by a person |
 | [FEED-25](feed.md#feed-25--the-global-feed-and-a-team-feed-keep-separate-seen-marks) |  | Active |  | not yet run by a person |
 | [FEED-26](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team) |  | Active |  | not yet run by a person |
+| [FEED-27](feed.md#feed-27--worth-knowing-is-the-radar-an-agent-keeps) |  | Active |  | not yet run by a person |
 
 ## remote-access
 

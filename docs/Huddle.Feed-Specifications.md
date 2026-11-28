@@ -2,8 +2,9 @@
 
 **Date:** 2026-10-20 · **Status:** Built 2026-10-20 (slice 1); §13 built 2026-11-23; §6.14 and §6.15 built 2026-11-27 · **Decision record:**
 [ADR-0063](adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md), amended by
-[ADR-0107](adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md) and
-[ADR-0108](adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md); sits beside
+[ADR-0107](adr/0107-every-feed-item-carries-the-scope-it-was-posted-in.md),
+[ADR-0108](adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md) and
+[ADR-0109](adr/0109-worth-knowing-is-a-radar-agents-keep.md); sits beside
 [ADR-0050](adr/0050-needs-you-is-derived-from-room-events-and-held-in-memory.md) and
 [ADR-0061](adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) without
 changing them · **Vocabulary:** [language.md](engineering/language.md) (**Needs You**, **Room**,
@@ -607,12 +608,12 @@ Category, and in Needs you only while it is an unresolved Notification:
 | --- | --- | --- | --- |
 | All | `All` | (absent) | Every item |
 | Needs you | `NeedsYou` | `needs-you` | Any item with `notify = 1` and `resolved_at` null, whichever type; dismissing in the panel does not remove it here. A card the Human decided in this list (Accept, Request changes, Decline) stays in place, still expanded, redrawn as resolved, until the list is loaded again (another filter, or the Tab opened again); a row resolved anywhere else leaves by itself |
-| Tasks | `Tasks` | `tasks` | `task-created`, `task-assigned-to-you`, `request-awaits-you` |
-| Documents | `Documents` | `documents` | `document-changed` |
+| Tasks | `Tasks` | `tasks` | `task-created`, `task-assigned-to-you`, `request-awaits-you`, `task-changed`, `task-commented` |
+| Documents | `Documents` | `documents` | `document-changed`, `note-changed` |
 | Rooms | `Rooms` | `rooms` | `room-mention`, `room-question`, `room-form`, `room-budget`, `room-created`, `room-joined`, `room-archived` |
 | Gates | `Gates` | `gates` | `task-gate-on`, `task-needs-you`, `gate-decision-due` |
 | Helpers | `Helpers` | `helpers` | `helper-paused`, `helper-failing`, `memory-tidied` |
-| Worth knowing | `WorthKnowing` | `worth-knowing` | `task-changed`, `task-commented`, `note-changed` |
+| Worth knowing | `WorthKnowing` | `worth-knowing` | None: it shows the radar (§6.15), not Feed items |
 
 A new source type must be added to exactly one of the six type segments in the same change
 (a unit test walks `FeedSourceType` and fails on an unassigned value). The counts cover the
@@ -880,10 +881,32 @@ asks). The sidebar has no Feed row: the scope row opens its page, and so its Fee
 (amends D-18), and still matches that payload Team for rows written before scopes. A note in a Team's folder is therefore under that Team, which closes OD-4. A Team chosen shows that
 Team's items and its Projects'.
 
-### 6.15 Worth knowing: following a Task or a note
+### 6.15 Worth knowing: the radar, and following a Task or a note
 
-Built 2026-11-27 ([ADR-0108](adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md)). An item
-the Human follows posts every Agent change to a third Category, **Worth knowing**.
+Built 2026-11-27 ([ADR-0109](adr/0109-worth-knowing-is-a-radar-agents-keep.md), amending
+[ADR-0108](adr/0108-a-followed-note-or-task-posts-every-agent-change-to-worth-knowing.md)). **Worth knowing** is the
+Human's radar: what Agents think the Human should keep in mind. It is not a list of past changes.
+
+- **A radar item** is a title (one line, at most 120 characters), an optional detail (at most 500), and either a day or
+  none. With a day it is **coming up** (an exam, a deadline, a renewal); without one it is a **heads-up** (news, such as
+  a note from a teacher). It carries the scope it was added in (§6.14): the Human's own, a Team's or a Project's.
+- **Agents keep it.** One tool, `radar`, offered to every Agent by the `radar` Feature Module, takes a `command`: `add`
+  (title, detail, `date` as `YYYY-MM-DD`, `team`, `project`), `list` (what is on the radar now, optionally for a Team or
+  Project), `update` (an `id` and the fields that changed; an empty `date` makes a heads-up) and `close` (an `id`: no
+  longer true or no longer matters). A Team or Project that does not exist is refused, as is a day in the past.
+- **What shows.** An item shows while it is not closed and not dismissed, and, if it has a day, until that day has passed
+  in the Human's local time. **Coming up** lists the dated items, soonest first, each with its day and "Today",
+  "Tomorrow" or "in N days"; **Heads-up** lists the rest, newest first. Each shows who added or last changed it.
+- **Dismiss** takes an item off the radar. An Agent's `update` puts a dismissed item back, because something about it
+  changed; `close` removes it for good.
+- **Where.** The Worth knowing choice of the Feed Tab, of the Notifications panel and of the Team and Project Feed tabs
+  shows the radar in place of Feed items, for the same scopes as the view (§6.14). It carries no count and no
+  Notification. Empty, it says "Nothing on your radar" with "What your Agents think you should know, and what is
+  coming up, appears here."
+- **Stored** in `team.db`, table `radar_items`, edited in place, unlike a Feed item. A radar change posts no Feed item.
+
+**Following a Task or a note.** An item the Human follows posts every Agent change to the Feed, under **All** (a Task's
+change and comment count with Tasks, a note's change with Documents).
 
 - **Following a Task** is its `feed` flag: `feed: true` in the Task file, a **Show changes in the Feed** checkbox in the
   editor, and a `feed` argument on `create_task` and `update_task`. **Following a note** is `feed: true` in its front
@@ -897,8 +920,8 @@ the Human follows posts every Agent change to a third Category, **Worth knowing*
   Library path), kept in the note's History and shown on the item as links.
 - **Never edited.** Each change is a new item; an expanded card shows the item and the earlier ones about the same
   thing (§6.13).
-- **Activity.** The items are Activity: no Notification, no bell, no count on the segment. The Category has its own
-  address (`?category=worth-knowing`) and combines with the Team and Agent filters.
+- **Activity.** The items are Activity: no Notification, no bell, no count. They are in All, not in Worth knowing,
+  which has its own address (`?category=worth-knowing`) and shows the radar.
 - **Teaching Agents.** A paragraph of the system prompt, "Following items", after "Logging document changes", tells an
   Agent what following means, when to set `feed: true` (a thing it tracks for the Human, not the Team's working notes),
   never to clear a flag the Human set, to correct a followed note in place rather than start a second one, and to give

@@ -5,7 +5,7 @@
     seen: only the ones drawn, never one parked behind the "new items" pill, and only in Needs you and All, because a seen mark covers
     every Notification up to an id. The x on a row dismisses its Notification: in Needs you the row goes at once, in All it stays because
     dismissing hides it from the bell and not from the Feed. The Category choice lives only as long as the panel does. The arrow keys move
-    the Category choice.
+    the Category choice. Worth knowing shows the radar (RadarList) in place of Feed rows.
 *@
 @using Agency.Huddle.App.Components.Layout
 @using Agency.Huddle.App.Feed
@@ -21,17 +21,24 @@
     <ChipRadioGroup T="FeedCategory" Items="FeedCategories.Choices" Value="@this.category" ValueChanged="this.OnCategoryChanged" Label="Category"
                     ItemLabel="FeedCategories.Label" ItemCount="this.CountOf" Class="feed-categories" />
 
-    @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
+    @if (this.category == FeedCategory.WorthKnowing)
     {
-        <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
+        <RadarList />
     }
-
-    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" OnDismiss="this.DismissAsync" OnDismissMany="this.DismissManyAsync"
-              OnNewItemsInserted="this.OnNewItemsInserted" />
-
-    @if (this.Pager.HasMore)
+    else
     {
-        <ActionButton Role="ButtonRole.Quiet" Class="feed-show-more" OnClick="this.ShowMore">Show more</ActionButton>
+        @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
+        {
+            <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
+        }
+
+        <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" OnDismiss="this.DismissAsync" OnDismissMany="this.DismissManyAsync"
+                  OnNewItemsInserted="this.OnNewItemsInserted" />
+
+        @if (this.Pager.HasMore)
+        {
+            <ActionButton Role="ButtonRole.Quiet" Class="feed-show-more" OnClick="this.ShowMore">Show more</ActionButton>
+        }
     }
 
     <NavTabLink Href="@("/feed?category=" + FeedCategories.ToWire(this.category))" TabTitle="Feed" Match="NavLinkMatch.All" Class="feed-see-all">See all activity</NavTabLink>
@@ -54,14 +61,12 @@
     private string EmptyTitle => this.category switch
     {
         FeedCategory.NeedsYou => "Nothing needs you",
-        FeedCategory.WorthKnowing => "Nothing here yet.",
         _ => "Nothing yet",
     };
 
     private string EmptyText => this.category switch
     {
         FeedCategory.NeedsYou => "Asks from your Agents appear here.",
-        FeedCategory.WorthKnowing => "Follow a note or a Task to see Agents' changes to it here.",
         _ => "What your Agents do appears here.",
     };
 
@@ -101,7 +106,7 @@
     /// <summary>
     /// Marks seen up to the highest Notification actually drawn. A seen mark covers every Notification up to its id, which is safe in
     /// Needs you and All, where every Notification below the highest drawn is drawn too. Worth knowing marks nothing, and the guard below
-    /// says so: its items are Activity (notify = 0), so none is a Notification, and a mark from it could cover ones never drawn.
+    /// says so: it draws the radar, not Feed items, so a mark from it could cover Notifications never drawn.
     /// </summary>
     private void MarkShownSeen()
     {

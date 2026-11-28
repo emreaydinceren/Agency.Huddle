@@ -7,5 +7,5 @@ internal static class TaskFeedFollowCopy
     public const string Label = "Show changes in the Feed";
 
     /// <summary>The helper line under the checkbox.</summary>
-    public const string Helper = "Every change an Agent makes to this Task appears under Worth knowing.";
+    public const string Helper = "Every change an Agent makes to this Task appears in your Feed.";
 }

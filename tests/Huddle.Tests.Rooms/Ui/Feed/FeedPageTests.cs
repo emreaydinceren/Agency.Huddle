@@ -414,7 +414,7 @@ public sealed partial class FeedPageTests
     [InlineData("tasks", null, null, "Nothing yet", "What your Agents do appears here.")]
     [InlineData(null, null, "Growth", "Nothing here yet.", "Try another Team.")]
     [InlineData("needs-you", null, null, "Nothing needs you", "Asks from your Agents appear here.")]
-    [InlineData("worth-knowing", null, null, "Nothing here yet.", "Follow a note or a Task to see Agents' changes to it here.")]
+    [InlineData("worth-knowing", null, null, "Nothing on your radar", "What your Agents think you should know, and what is coming up, appears here.")]
     public async Task EmptyStates_NameWhatIsMissing_AndKeepTheHeader(string? category, string? agent, string? team, string title, string text)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);

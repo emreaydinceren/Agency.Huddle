@@ -30,6 +30,6 @@ internal enum FeedCategory
     /// <summary>Upkeep of the Second Brain: a Memory or outputs folder over its cap.</summary>
     SecondBrain,
 
-    /// <summary>Agents' changes to what the Human follows; empty until a source type maps to it.</summary>
+    /// <summary>The radar (spec §6.15): no source type maps to it, because what it shows are radar items, not Feed items.</summary>
     WorthKnowing,
 }

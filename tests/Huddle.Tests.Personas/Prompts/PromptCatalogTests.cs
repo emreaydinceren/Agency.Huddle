@@ -51,7 +51,7 @@ public sealed partial class PromptCatalogTests
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(246, PromptCatalog.All.Count);
+        Assert.Equal(247, PromptCatalog.All.Count);
     }
 
     /// <summary>

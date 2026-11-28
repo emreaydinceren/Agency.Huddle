@@ -1,0 +1,85 @@
+/* The Worth knowing radar (Feed spec 6.15): two groups, each a heading and its items. */
+.radar-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 12px 8px 4px;
+    font-size: var(--mud-typography-caption-size);
+}
+
+.radar-heading-word {
+    font-weight: 600;
+}
+
+.radar-heading-rule {
+    flex: 1 1 auto;
+    align-self: center;
+    height: 1px;
+    background-color: var(--hu-feed-day-rule);
+}
+
+.radar-item {
+    display: flex;
+    gap: 12px;
+    padding: 8px;
+    border-radius: var(--hu-radius-control);
+}
+
+.radar-item:hover {
+    background-color: var(--mud-palette-action-default-hover);
+}
+
+.radar-when {
+    flex: 0 0 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 2px;
+}
+
+.radar-when-day {
+    font-weight: 600;
+    font-size: var(--mud-typography-body2-size);
+}
+
+.radar-when-soon {
+    font-size: var(--mud-typography-caption-size);
+    color: var(--mud-palette-text-secondary);
+}
+
+.radar-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.radar-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.radar-title {
+    flex: 1 1 auto;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.radar-detail {
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.radar-meta {
+    margin-top: 2px;
+    font-size: var(--mud-typography-caption-size);
+    color: var(--mud-palette-text-secondary);
+}
+
+::deep .radar-heads-up-icon {
+    color: var(--mud-palette-text-secondary);
+}
+
+::deep .radar-dismiss {
+    margin: -4px -4px 0 0;
+}

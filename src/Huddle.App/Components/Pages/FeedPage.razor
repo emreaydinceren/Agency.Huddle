@@ -6,7 +6,8 @@
     that remembers its URL remembers its filter, and choosing a filter navigates the Tab. The page pages by id ("Show more"), takes
     live items through the list's "New items" pill, re-reads the counts when items arrive or change, and marks the Tab seen two seconds
     after it was shown. The cards decide: an expanded ask holds its Task decision or spend cap question and a notice its Dismiss, so
-    Needs you draws every item as its own card; nothing here shows or sends message text. The Team page and the Project page
+    Needs you draws every item as its own card; nothing here shows or sends message text. Worth knowing is not Feed items: it is the
+    radar (RadarList), what Agents put there for the Human to keep in mind, read for the same scopes. The Team page and the Project page
     embed it as their first tab (/teams/{Team}/feed, /teams/{Team}/projects/{Project}/feed): the same list narrowed to that
     scope's items, without the page header or the Team select, with its own seen mark.
 *@
@@ -72,20 +73,27 @@
         </div>
     </div>
 
-    @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
+    @if (this.category == FeedCategory.WorthKnowing)
     {
-        <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
+        <RadarList Scopes="this.scopeKeys" />
     }
-
-    <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" OnDecided="this.OnDecided" />
-
-    @if (this.Pager.HasMore)
+    else
     {
-        <ActionButton Role="ButtonRole.Secondary" Class="feed-show-more" OnClick="this.ShowMore">Show more</ActionButton>
-    }
-    else if (this.Pager.Items.Count > 0)
-    {
-        <p class="feed-end">Older entries stay in the Feed. It remembers that you were asked, when, and how it was handled, even after a restart.</p>
+        @if (this.Pager.Items.Count == 0 && !this.Pager.Arrived)
+        {
+            <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
+        }
+
+        <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" OnDecided="this.OnDecided" />
+
+        @if (this.Pager.HasMore)
+        {
+            <ActionButton Role="ButtonRole.Secondary" Class="feed-show-more" OnClick="this.ShowMore">Show more</ActionButton>
+        }
+        else if (this.Pager.Items.Count > 0)
+        {
+            <p class="feed-end">Older entries stay in the Feed. It remembers that you were asked, when, and how it was handled, even after a restart.</p>
+        }
     }
 </MudContainer>
 
@@ -190,7 +198,6 @@
             return this.category switch
             {
                 FeedCategory.NeedsYou => "Nothing needs you",
-                FeedCategory.WorthKnowing => "Nothing here yet.",
                 FeedCategory.All when this.team is null => "Nothing yet",
                 FeedCategory.All when this.IsScoped => "Nothing yet",
                 _ => "Nothing here yet.",
@@ -210,7 +217,6 @@
             return this.category switch
             {
                 FeedCategory.NeedsYou => "Asks from your Agents appear here.",
-                FeedCategory.WorthKnowing => "Follow a note or a Task to see Agents' changes to it here.",
                 FeedCategory.All when this.IsScoped => "What Agents do here appears here.",
                 FeedCategory.All when this.team is null => "What your Agents do appears here.",
                 _ => "Try another Team.",

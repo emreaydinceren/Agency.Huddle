@@ -19,6 +19,21 @@ internal static class SoftwareCoFeed
     /// <summary>The Helper's name as it appears on a Task's timeline.</summary>
     internal const string HelperActor = "Needs Human (Helper)";
 
+    /// <summary>
+    /// Worth knowing's radar: four dated items across the next week and three heads-ups, over three Teams and the Human's own scope,
+    /// in the order an Agent added them (the last heads-up added is the first shown).
+    /// </summary>
+    internal static IReadOnlyList<SeedRadarItem> Radar { get; } =
+    [
+        new("Growth", "Pricing page review", "Maya wants your sign-off before the page is published.", 2, "Maya"),
+        new("Platform", "API v2 freeze", "No breaking changes to the pagination endpoints after this day.", 5, "Marcus"),
+        new(SoftwareCoHome.Team, "School trip form due", "The form needs a parent's signature.", 1, "Hattie"),
+        new(null, "Quarterly planning", null, 0, "Owen"),
+        new("Support", "Renewal emails bounced for two customers", "Dana is checking the addresses with the account owners.", null, "Dana"),
+        new(SoftwareCoHome.Team, "Bin collection moves to Wednesday this week", null, null, "Ravi"),
+        new(null, "Your conference talk was accepted", "The organisers want the final slides two weeks before the event.", null, "Owen"),
+    ];
+
     /// <summary>The Feed items, in no particular order: each says how long ago it happened.</summary>
     internal static IReadOnlyList<SeedFeedItem> All { get; } =
     [

@@ -1,8 +1,8 @@
 # Feed
 
-Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **Worth knowing**, that the Team and Project pages open on a Feed tab showing their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
+Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **All**, that **Worth knowing** is the radar Agents keep, that the Team and Project pages open on a Feed tab showing their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 
-**26 tests** · 18 free, 8 paid 💰 · about 4.7 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
+**27 tests** · 18 free, 9 paid 💰 · about 5 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27; FEED-27 is Worth knowing's radar, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
 
 Read [the manual test script](../manual-tests.md) first, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below.
 
@@ -487,15 +487,15 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Pass if — all of these**
 
 - At step 1 the new, unsaved Task does not show the checkbox.
-- At step 2 the saved Task's edit page shows **Show changes in the Feed**, unticked, with the line `Every change an Agent makes to this Task appears under Worth knowing.` under it.
+- At step 2 the saved Task's edit page shows **Show changes in the Feed**, unticked, with the line `Every change an Agent makes to this Task appears in your Feed.` under it.
 - At step 3 the box is still ticked after the page is opened again, and the change log has a line `Show in Feed turned on`.
 - At step 4 the box is unticked after the page is opened again.
 
-### FEED-20 — Edits the Human makes to a followed Task post nothing to Worth knowing
+### FEED-20 — Edits the Human makes to a followed Task post nothing to the Feed
 
 **Free** · about 8 min
 
-*Proves that only Agents' changes reach Worth knowing: a title edit and a status change the Human makes to a followed Task post nothing new there.*
+*Proves that only Agents' changes to a followed Task reach the Feed: a title edit and a status change the Human makes to it post nothing new under All.*
 
 **Before you start**
 
@@ -503,21 +503,21 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Steps**
 
-1. Open the Feed Tab and choose **Worth knowing**. Note the cards in it, and the `Needs you` count.
+1. Open the Feed Tab and choose **All**. Note the cards in it, and the `Needs you` count.
 2. Open `T19`'s edit page, change its title to `Email the pricing sheet, again` and press Save. Wait 10 seconds.
 3. Open `T19`'s edit page, change its status to another value, and press Save. Wait 10 seconds.
-4. Look at **Worth knowing** again, and at the `Needs you` count.
+4. Look at **All** again, and at the `Needs you` count.
 
 **Pass if — all of these**
 
-- At step 4 the cards in **Worth knowing** are the same as at step 1: none names `T19` and none is new.
+- At step 4 no card in **All** is new since step 1, and none reads `edited` or `moved` for `T19`.
 - The `Needs you` count is unchanged by steps 2 and 3.
 
 ### FEED-21 — An Agent sets Show changes in the Feed with create_task and update_task
 
 **Paid 💰** · about 15 min · three short Turns, Keeper on Sonnet at least (never Haiku)
 
-*Proves the feed argument of create_task and update_task: it sets the same flag as the **Show changes in the Feed** checkbox, so an Agent can follow a Task too, and that a call which changes only that flag posts nothing to Worth knowing.*
+*Proves the feed argument of create_task and update_task: it sets the same flag as the **Show changes in the Feed** checkbox, so an Agent can follow a Task too, and that a call which changes only that flag posts nothing to the Feed.*
 
 **Before you start**
 
@@ -529,20 +529,20 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 2. Open the new Task's edit page. Read **Show changes in the Feed**.
 3. In the Growth `Keeper` chat send `Stop showing the Task you just created in my Feed.` Wait 40 seconds.
 4. Open the same Task's edit page again. Read **Show changes in the Feed**. The Task is now unfollowed.
-5. Open the Feed Tab, choose **Worth knowing**, and note the cards in it. In the Growth `Keeper` chat send `Show the Task Review the launch list in my Feed again. Change nothing else on it.` Wait 40 seconds.
-6. Open the same Task's edit page. Read **Show changes in the Feed**. Then look at **Worth knowing** again.
+5. Open the Feed Tab, choose **All**, and note the cards in it. In the Growth `Keeper` chat send `Show the Task Review the launch list in my Feed again. Change nothing else on it.` Wait 40 seconds.
+6. Open the same Task's edit page. Read **Show changes in the Feed**. Then look at **All** again.
 
 **Pass if — all of these**
 
 - At step 2 the box is ticked, and Keeper's reply names the Task it created.
 - At step 4 the box is unticked, and Keeper's reply names the same Task.
-- At step 6 the box is ticked again, and **Worth knowing** has no new card: Keeper's call changed only the flag, and a change to the flag alone posts nothing.
+- At step 6 the box is ticked again, and **All** has no new card about the Task's content: Keeper's call changed only the flag, and a change to the flag alone posts nothing.
 
-### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under Worth knowing
+### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under All
 
 **Paid 💰** · about 15 min · two short Turns, Keeper on Sonnet at least (never Haiku)
 
-*Proves that each Agent change to a followed Task posts its own item under Worth knowing, and that a comment shows only its first line, cut at 200 characters.*
+*Proves that each Agent change to a followed Task posts its own item under All and not under Worth knowing, and that a comment shows only its first line, cut at 200 characters.*
 
 **Before you start**
 
@@ -550,17 +550,17 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 
 **Steps**
 
-1. Open the Feed Tab and choose **Worth knowing**. Note the cards in it.
+1. Open the Feed Tab and choose **All**. Note the cards in it.
 2. In the Growth `Keeper` chat send `Change the status of T22 to In Progress. Then add a comment on T22 whose first line is one sentence of more than 250 characters about the pricing sheet, and a second line.` Wait 40 seconds.
-3. Look at **Worth knowing**. Read the new cards.
-4. Open the Feed Tab's **All** and find the same two items.
+3. Look at **All**. Read the new cards.
+4. Choose **Worth knowing** and look for the same two items.
 
 **Pass if — all of these**
 
 - At step 3 there is one new card for the status change and one for the comment. Each names `T22` as a chip, and the actor is Keeper.
 - The status card's first line is the Task's title (the `T22` chip) and nothing else. Under it, in smaller grey text, one sentence reads `Keeper moved it from <old status> to In Progress`, with Keeper named once on the card.
 - The comment card's first line is the Task's title (the `T22` chip) and nothing else. Under it, in smaller grey text, one line reads `Keeper commented: ` and then the first line only, cut at 200 characters and followed by `…`. The second line is not shown. Keeper is named once on the card.
-- At step 4 both items are also under **All**, and neither is in **Needs you** unless Keeper asked you something.
+- At step 4 neither item is under **Worth knowing**, which shows only the radar, and neither is in **Needs you** unless Keeper asked you something.
 
 ### FEED-23 — A followed note changed with sources shows its summary and its sources as links
 
@@ -575,7 +575,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Steps**
 
 1. In the Growth `Keeper` chat send `Add a line to $data\Teams\Growth\pricing-plan.md, then call log_change on that file with kind "edited", the summary "Added the Globex line", and two sources: first label "Globex pricing" with url https://example.com/globex-pricing, second label "Pricing sheet" with url $data\Teams\Growth\pricing-sheet.md.` Replace both `$data` by its real value, `C:\seeds\huddle\uat\data` in the default lane, so Keeper gets an absolute path. Wait 40 seconds.
-2. Open the Feed Tab and choose **Worth knowing**. Read the card: its summary line and its meta line.
+2. Open the Feed Tab and choose **All**. Read the card: its summary line and its meta line.
 3. Press the web source. Look at the browser tabs, then close the new tab. (The page may not load if you are offline; the test is only whether it opens in a new tab.)
 4. Go back to the Feed Tab. Press the Library source.
 
@@ -661,3 +661,29 @@ A Feed draws neighbouring items of one source type, actor and Team, at most 10 m
 - At step 2 the address gains `?team=Growth`, the `pricing-plan.md` card is still listed, and the `Needs you` count covers only Growth.
 - At step 3 the card is listed again under `All teams`.
 - At step 4 the address gains `?team=Support` and the list does not show the card.
+
+### FEED-27 — Worth knowing is the radar an Agent keeps
+
+**Paid 💰** · about 15 min · three short Turns, Keeper on Sonnet at least (never Haiku)
+
+*Proves the radar (Feed spec §6.15, ADR-0109): an Agent adds a dated item and a heads-up with the radar tool, Worth knowing lists the dated one under Coming up and the other under Heads-up, Dismiss hides an item, and an Agent's update brings it back.*
+
+**Before you start**
+
+- Setup is done for the paid lane: `Keeper` on Sonnet, Effort `low`, in the Team `Growth`, and the Growth `Keeper` chat is open.
+
+**Steps**
+
+1. In the Growth `Keeper` chat send `Put two things on my radar for Growth: the launch review three days from today, and a heads-up that the pricing page copy was approved.` Wait 40 seconds.
+2. Open the Feed Tab and choose **Worth knowing**. Read both sections.
+3. Press the cross (tooltip `Dismiss`) on the heads-up.
+4. In the Growth `Keeper` chat send `List my radar, then update the pricing page heads-up: say the copy is approved and live.` Wait 40 seconds, then look at **Worth knowing** again.
+5. In the sidebar press `Growth`, choose **Worth knowing** on its Feed tab, and read the list. Then choose **All** and look for the two radar items.
+
+**Pass if — all of these**
+
+- At step 1 Keeper's reply names two added radar items with their ids.
+- At step 2 **Coming up** lists the launch review with its day (`ddd d MMM`) and `in 3 days`, and **Heads-up** lists the pricing item. Each item's meta line reads `Growth · from Keeper · ` and an age.
+- At step 3 the heads-up leaves the list at once.
+- At step 4 Keeper's list still names the dismissed item, and after its update the item is back under **Heads-up** with the new title, and its meta line reads `updated by Keeper`.
+- At step 5 the Team page shows the same two items. **All** shows neither of them, because radar items are not Feed items.

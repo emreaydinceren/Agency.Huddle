@@ -1,0 +1,127 @@
+@*
+    The Worth knowing list (Feed spec 6.15): what Agents put on the Human's radar. "Coming up" holds the dated items, soonest first, each
+    until its day has passed; "Heads-up" holds the undated ones, newest first, each until the Human dismisses it. Dismiss takes an item off
+    the list until an Agent changes it. The list re-reads itself whenever the radar changes.
+*@
+@implements IDisposable
+@using System.Globalization
+@using Agency.Huddle.App.Radar
+@inject RadarStore Store
+@inject RadarEvents Events
+@inject TimeProvider Clock
+
+<div class="radar-list">
+    @if (this.items.Count == 0)
+    {
+        <EmptyState Title="Nothing on your radar" Text="What your Agents think you should know, and what is coming up, appears here." />
+    }
+
+    @if (this.ComingUp.Count > 0)
+    {
+        <section class="radar-group radar-coming-up" aria-label="Coming up">
+            <div class="radar-heading"><span class="radar-heading-word">Coming up</span><span class="radar-heading-rule" aria-hidden="true"></span></div>
+            @foreach (RadarItem item in this.ComingUp)
+            {
+                <div class="radar-item" @key="item.Id">
+                    <div class="radar-when">
+                        <span class="radar-when-day">@DayText(item)</span>
+                        <span class="radar-when-soon">@SoonText(item)</span>
+                    </div>
+                    @this.Body(item)
+                </div>
+            }
+        </section>
+    }
+
+    @if (this.HeadsUps.Count > 0)
+    {
+        <section class="radar-group radar-heads-up" aria-label="Heads-up">
+            <div class="radar-heading"><span class="radar-heading-word">Heads-up</span><span class="radar-heading-rule" aria-hidden="true"></span></div>
+            @foreach (RadarItem item in this.HeadsUps)
+            {
+                <div class="radar-item" @key="item.Id">
+                    <div class="radar-when">
+                        <MudIcon Icon="@Icons.Material.Outlined.Campaign" Size="Size.Small" Class="radar-heads-up-icon" />
+                    </div>
+                    @this.Body(item)
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<RadarItem> items = [];
+
+    /// <summary>The scope keys to show, or <see langword="null"/> for every scope; an empty list shows nothing.</summary>
+    [Parameter]
+    public IReadOnlyList<string>? Scopes { get; set; }
+
+    private List<RadarItem> ComingUp => [.. this.items.Where(static item => !item.IsHeadsUp)];
+
+    private List<RadarItem> HeadsUps => [.. this.items.Where(static item => item.IsHeadsUp)];
+
+    /// <summary>Listens for radar changes.</summary>
+    protected override void OnInitialized() => this.Events.Changed += this.OnChanged;
+
+    /// <summary>Reads the radar for the scopes given.</summary>
+    protected override void OnParametersSet() => this.items = this.Store.Open(this.Scopes);
+
+    /// <summary>Stops listening.</summary>
+    public void Dispose() => this.Events.Changed -= this.OnChanged;
+
+    private RenderFragment Body(RadarItem item) => @<div class="radar-body">
+        <div class="radar-title-row">
+            <span class="radar-title">@item.Title</span>
+            <ActionIconButton Icon="@Icons.Material.Filled.Close" Label="Dismiss" Tooltip="Dismiss" Class="radar-dismiss" OnClick="() => this.Dismiss(item)" />
+        </div>
+        @if (item.Detail is { } detail)
+        {
+            <div class="radar-detail">@detail</div>
+        }
+        <div class="radar-meta">@this.MetaText(item)</div>
+    </div>;
+
+    private void Dismiss(RadarItem item) => _ = this.Store.Dismiss(item.Id);
+
+    private void OnChanged() => _ = RendererDispatch.Repaint(this.InvokeAsync, this.Reload);
+
+    private void Reload()
+    {
+        this.items = this.Store.Open(this.Scopes);
+        this.StateHasChanged();
+    }
+
+    private static string DayText(RadarItem item) =>
+        item.On is { } day ? day.ToString("ddd d MMM", CultureInfo.InvariantCulture) : string.Empty;
+
+    private string SoonText(RadarItem item)
+    {
+        if (item.On is not { } day)
+        {
+            return string.Empty;
+        }
+
+        int days = day.DayNumber - this.Store.Today.DayNumber;
+        return days switch
+        {
+            0 => "Today",
+            1 => "Tomorrow",
+            _ => string.Create(CultureInfo.InvariantCulture, $"in {days} days"),
+        };
+    }
+
+    private string MetaText(RadarItem item)
+    {
+        List<string> parts = [];
+        if (item.Team is { } team)
+        {
+            parts.Add(item.Project is { } project ? team + " · " + project : team);
+        }
+
+        string who = item.UpdatedBy ?? item.CreatedBy;
+        DateTimeOffset when = item.UpdatedAt ?? item.CreatedAt;
+        parts.Add((item.UpdatedAt is null ? "from " : "updated by ") + who + " · " + FeedTime.Age(this.Clock.GetUtcNow(), when));
+        return string.Join(" · ", parts);
+    }
+}

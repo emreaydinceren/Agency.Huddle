@@ -6646,9 +6646,9 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-19--following-a-tas
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### FEED-20 — Edits the Human makes to a followed Task post nothing to Worth knowing
+### FEED-20 — Edits the Human makes to a followed Task post nothing to the Feed
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-worth-knowing)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-the-feed)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6660,9 +6660,9 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-21--an-agent-sets-s
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under Worth knowing
+### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under All
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-worth-knowing)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-all)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6691,6 +6691,13 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-25--the-global-feed
 ### FEED-26 — The global Feed Team select lists the documents changed in a Team
 
 File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-27 — Worth knowing is the radar an Agent keeps
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-27--worth-knowing-is-the-radar-an-agent-keeps)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

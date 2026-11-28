@@ -56,6 +56,9 @@ internal sealed record SeedPlan
     /// <summary>The Feed items; empty stores none.</summary>
     public IReadOnlyList<SeedFeedItem> Feed { get; init; } = [];
 
+    /// <summary>The items on Worth knowing's radar; empty stores none.</summary>
+    public IReadOnlyList<SeedRadarItem> Radar { get; init; } = [];
+
     /// <summary>The Jobs, written to their owners' <c>schedule.md</c>; empty writes none.</summary>
     public IReadOnlyList<SeedJob> Jobs { get; init; } = [];
 

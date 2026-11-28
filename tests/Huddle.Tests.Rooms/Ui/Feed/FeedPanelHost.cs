@@ -1,5 +1,6 @@
 using Agency.Huddle.App;
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Radar;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,7 +28,15 @@ internal sealed class FeedPanelHost : IDisposable
         this.Events = new FeedEvents();
         this.Ids = new Agency.Huddle.App.Data.ScopeIdStore(this.Options);
         this.Scopes = new FeedScopes(this.Ids);
+        this.RadarEvents = new RadarEvents();
+        this.Radar = new RadarStore(this.Options, this.RadarEvents, new ManualTimeProvider(FeedTestData.Now, TimeZoneInfo.Utc));
     }
+
+    /// <summary>The radar Worth knowing shows; its today is the day of <see cref="FeedTestData.Now"/>, in UTC.</summary>
+    internal RadarStore Radar { get; }
+
+    /// <summary>The radar's events hub.</summary>
+    internal RadarEvents RadarEvents { get; }
 
     /// <summary>The data folder holding the host's <c>team.db</c>.</summary>
     public string DataPath => this.dir.Path;
@@ -62,6 +71,8 @@ internal sealed class FeedPanelHost : IDisposable
         services.AddSingleton(this.Events);
         services.AddSingleton(this.Ids);
         services.AddSingleton(this.Scopes);
+        services.AddSingleton(this.Radar);
+        services.AddSingleton(this.RadarEvents);
         services.TryAddSingleton(TimeProvider.System);
     }
 

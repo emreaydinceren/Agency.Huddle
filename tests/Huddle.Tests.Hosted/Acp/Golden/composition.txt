@@ -179,6 +179,8 @@ Singleton Agency.Huddle.App.Prompts.IPromptSource -> factory Agency.Huddle.App.P
 Singleton Agency.Huddle.App.Prompts.PromptStore -> Agency.Huddle.App.Prompts.PromptStore
 Singleton Agency.Huddle.App.Questions.QuestionService -> Agency.Huddle.App.Questions.QuestionService
 Singleton Agency.Huddle.App.Questions.QuestionStore -> factory Agency.Huddle.App.Questions.QuestionStore
+Singleton Agency.Huddle.App.Radar.RadarEvents -> Agency.Huddle.App.Radar.RadarEvents
+Singleton Agency.Huddle.App.Radar.RadarStore -> Agency.Huddle.App.Radar.RadarStore
 Singleton Agency.Huddle.App.References.IReferenceSnapshotter -> Agency.Huddle.App.References.ReferenceSnapshotter
 Singleton Agency.Huddle.App.References.ReferenceExpander -> Agency.Huddle.App.References.ReferenceExpander
 Singleton Agency.Huddle.App.References.ReferenceResolver -> Agency.Huddle.App.References.ReferenceResolver

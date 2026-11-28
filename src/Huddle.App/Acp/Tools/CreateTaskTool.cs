@@ -102,7 +102,7 @@ internal sealed class CreateTaskTool(
             ["feed"] = new JsonObject
             {
                 ["type"] = "boolean",
-                ["description"] = "Show every Agent change to this Task in the Human's Feed, under Worth knowing.",
+                ["description"] = "Show every Agent change to this Task in the Human's Feed.",
             },
             ["action"] = new JsonObject
             {

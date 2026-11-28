@@ -322,9 +322,9 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.MemoryTidied, FeedCategory.Helpers),
             (FeedSourceType.JobGaveUp, FeedCategory.Rooms),
             (FeedSourceType.JobFollowUpSet, FeedCategory.Rooms),
-            (FeedSourceType.TaskChanged, FeedCategory.WorthKnowing),
-            (FeedSourceType.TaskCommented, FeedCategory.WorthKnowing),
-            (FeedSourceType.NoteChanged, FeedCategory.WorthKnowing),
+            (FeedSourceType.TaskChanged, FeedCategory.Tasks),
+            (FeedSourceType.TaskCommented, FeedCategory.Tasks),
+            (FeedSourceType.NoteChanged, FeedCategory.Documents),
         ];
 
         Assert.All(expected, row => Assert.Equal(row.Category, FeedCategories.Of(row.Type)));

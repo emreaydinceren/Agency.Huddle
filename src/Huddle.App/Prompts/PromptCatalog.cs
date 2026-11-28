@@ -621,7 +621,7 @@ internal static class PromptCatalog
                 "{{logChangeTool}} and {{addCommentTool}}: each tool's exact, prefixed name is substituted in.",
             Default:
                 """
-                The Human follows some notes and Tasks: the ones with feed: true in their front matter. Every change an Agent makes to a followed item reaches the Human's Feed, under Worth knowing, so the Human learns it without opening the item.
+                The Human follows some notes and Tasks: the ones with feed: true in their front matter. Every change an Agent makes to a followed item reaches the Human's Feed, so the Human learns it without opening the item.
 
                 When you create a note or a Task that you track for the Human, something they will want to hear about when it changes, such as a meeting, a deadline, a notice or a bill, set feed: true: in the note's front matter, or with feed=true on {{createTaskTool}} or {{updateTaskTool}}. Leave it off for your Team's own working notes and Tasks. Never clear a feed: true the Human set; ask them first. Setting it posts nothing and wakes no one.
 
@@ -3583,6 +3583,19 @@ internal static class PromptCatalog
             Default:
                 """
                 Schedules Jobs: an instruction that runs on a timetable. When a Job runs, Huddle posts its instruction into the Job's own Room and you take a Turn there. Use action 'create' with a title, an instruction and a 'when'; 'list' shows your Jobs; 'update', 'pause', 'resume', 'delete' and 'run_now' take the Job's id. When you tell the Human you will come back to something in a Room, use action 'follow_up' with the Room's 'roomId', a 'title', an 'instruction' and a 'when' such as 'in 30 minutes' or 'once on 2026-11-17 at 09:00': it runs once, in that Room, for you only. You may schedule for yourself; a manager may also schedule for the members of its Team, and the Chief of Staff may also schedule for any other Agent or for the Human, by passing 'target'. Schedule exactly what was approved. If you can't, because of who it is for or when it runs, don't pick something close: say what you can't do and ask. A Job's title must match its schedule.
+                """,
+            Placeholders: [],
+            RequiredPlaceholders: [],
+            Timing: PromptTiming.NextSession),
+        new PromptDefinition(
+            Key: "tool.radar.description",
+            Label: "radar description",
+            HelperText:
+                "The description a model reads for the radar tool, which keeps the things the Human should have on their radar " +
+                "(Worth knowing). Takes no placeholders.",
+            Default:
+                """
+                Keeps the Human's radar: the things they should keep in mind, shown under Worth knowing in the Feed. An item is either coming up (give 'date' as YYYY-MM-DD: an exam, a deadline, a renewal, a trip) or a heads-up with no date (news they should know, such as a note from a teacher or a change in plans). Use command 'add' with a 'title' (one line the Human reads, at most 120 characters), an optional 'detail' (at most 500), an optional 'date', and the 'team' and 'project' it belongs to (leave both out for the Human's own). 'list' shows what is on the radar now, optionally for one 'team' or 'project'; check it before adding, so one thing is one item. 'update' takes the item's 'id' and the fields that changed (an empty 'date' makes it a heads-up); an update shows the item to the Human again even if they dismissed it. 'close' takes the 'id' and removes an item that is no longer true or no longer matters. A dated item leaves the radar by itself once its day has passed; a heads-up stays until the Human dismisses it or you close it. Add only what the Human would want to know without asking, not your own working notes or progress on Tasks.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],

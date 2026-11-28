@@ -3,6 +3,7 @@ using Agency.Huddle.App;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
+using Agency.Huddle.App.Radar;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.Seeder.Model;
 using Agency.Huddle.Seeder.Scenarios;
@@ -39,7 +40,7 @@ internal static class FeedSeeder
     /// <param name="clock">The clock the seed time comes from.</param>
     internal static void Write(SeedPlan plan, string dataDir, DatabaseResult ids, TimeProvider clock)
     {
-        if (plan.Feed.Count == 0)
+        if (plan.Feed.Count == 0 && plan.Radar.Count == 0)
         {
             return;
         }
@@ -48,12 +49,32 @@ internal static class FeedSeeder
         DateTimeOffset seedTime = SeedTime(plan, clock);
         try
         {
-            WriteFeed(plan, dataDir, ids, options, seedTime);
-            WriteHelperState(options, seedTime, clock);
+            if (plan.Feed.Count > 0)
+            {
+                WriteFeed(plan, dataDir, ids, options, seedTime);
+                WriteHelperState(options, seedTime, clock);
+            }
+
+            WriteRadar(plan, options, seedTime);
         }
         finally
         {
             SqliteConnection.ClearPool(new SqliteConnection($"Data Source={Path.Combine(dataDir, "team.db")}"));
+        }
+    }
+
+    /// <summary>
+    /// Stores the radar through Huddle's own <see cref="RadarStore"/>, each item under its Team's Feed scope key, on a clock stopped at the seed
+    /// time, so every day is counted from the plan's today and a pinned <c>--today</c> gives the same list.
+    /// </summary>
+    private static void WriteRadar(SeedPlan plan, IOptions<TeamOptions> options, DateTimeOffset seedTime)
+    {
+        FeedScopes scopes = new(new ScopeIdStore(options));
+        RadarStore store = new(options, new RadarEvents(), new StoppedClock(seedTime));
+        foreach (SeedRadarItem item in plan.Radar)
+        {
+            DateOnly? on = item.DaysFromToday is { } days ? plan.Today.AddDays(days) : null;
+            _ = store.Add(scopes.KeyOf(item.Team, null), item.Team, null, item.Title, item.Detail, on, item.Agent);
         }
     }
 

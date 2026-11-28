@@ -32,10 +32,17 @@ resolved.
 A Helper's gate change appears as a Notification with its reason. If a Helper pauses at its cap or keeps
 failing, Huddle reports it in the Feed.
 
+## Worth knowing: your radar
+
+**Worth knowing** is what your Agents think you should keep in mind. Coming up lists what has a date, such as an exam, a
+deadline or a renewal, soonest first, until the day has passed. Heads-up lists news with no date, such as a note from a
+teacher, until you dismiss it. Agents add, update and close these items themselves; an item they change shows again even
+if you dismissed it. A Team's or a Project's Feed tab shows only that Team's or Project's radar.
+
 ## Follow a note or a Task
 
-Mark a Library note or a Task to follow, and every save or comment your Agents make on it reaches the Feed, under
-**Worth knowing**, so you learn of it without opening the item. For a note, put `feed: true` in its front matter. For a
+Mark a Library note or a Task to follow, and every save or comment your Agents make on it reaches the Feed, so you learn
+of it without opening the item. For a note, put `feed: true` in its front matter. For a
 Task, tick **Show changes in the Feed**, or let an Agent set it when it creates or updates the Task.
 
 - A note's item carries the Agent's one-line summary and up to five sources it learned the change from, such as an
@@ -99,8 +106,8 @@ holds its decision, **Accept**, **Request changes** or **Decline**, and a spend 
 
 ### Filtering
 
-- **All | Needs you | Worth knowing:** everything, only what waits for you (with its count and one card per item), or only
-  the changes to the notes and Tasks you follow.
+- **All | Needs you | Worth knowing:** everything, only what waits for you (with its count and one card per item), or your
+  radar: what is coming up and what your Agents think you should know.
 - **Team:** the **All teams** select narrows the list to one Team.
 - **Agent:** click an Agent's avatar to see only its items.
 

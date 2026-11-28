@@ -14,7 +14,7 @@ namespace Agency.Huddle.Tests.Acp.Tools;
 public sealed class FeedFlagToolTests
 {
     private const string Team = "Platform";
-    private const string FeedDescription = "Show every Agent change to this Task in the Human's Feed, under Worth knowing.";
+    private const string FeedDescription = "Show every Agent change to this Task in the Human's Feed.";
 
     /// <summary>Creates a Task as the Human, with the <c>feed</c> flag set to <paramref name="feed"/>.</summary>
     /// <param name="harness">The harness.</param>

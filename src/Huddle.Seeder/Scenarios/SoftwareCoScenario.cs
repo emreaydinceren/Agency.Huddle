@@ -204,6 +204,7 @@ internal sealed class SoftwareCoScenario : IScenario
         DocHistory = SoftwareCoLibrary.DocHistory,
         Sprints = SoftwareCoTasks.Sprints,
         Feed = [.. SoftwareCoFeed.All, .. SoftwareCoHome.Feed, .. SoftwareCoStorefront.Feed],
+        Radar = SoftwareCoFeed.Radar,
         Jobs = SoftwareCoJobs.All(today),
         JobProblems = SoftwareCoJobs.Problems,
         ViewsJson = ViewsJson,

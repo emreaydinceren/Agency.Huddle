@@ -47,7 +47,7 @@ public sealed class TaskDetailFeedTests
         IRenderedComponent<ContainerFragment> cut = RenderDetail(ctx, task.Id);
 
         Assert.Equal(TaskFeedFollowCopy.Helper, TextOf(cut, ".task-feed-follow-helper"));
-        Assert.Equal("Every change an Agent makes to this Task appears under Worth knowing.", TaskFeedFollowCopy.Helper);
+        Assert.Equal("Every change an Agent makes to this Task appears in your Feed.", TaskFeedFollowCopy.Helper);
     }
 
     /// <summary>A Task that is already followed opens with the box ticked.</summary>

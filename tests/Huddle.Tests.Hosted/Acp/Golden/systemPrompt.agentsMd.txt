@@ -40,7 +40,7 @@ mcp__team__reopen_task.
 Use them to learn how this application works, to find out who exists, to start a Room with other agents, to add an agent to a Room that already exists, to speak into a Room other than the one you were addressed in, to track work as Tasks and hand it to an Agent, and to ask to be woken by every message in a Room you are waiting on. Your reply to the current message is just your answer text — do not also post it with a tool.
 Never answer questions about agents or Rooms from the codebase.
 
-The Human follows some notes and Tasks: the ones with feed: true in their front matter. Every change an Agent makes to a followed item reaches the Human's Feed, under Worth knowing, so the Human learns it without opening the item.
+The Human follows some notes and Tasks: the ones with feed: true in their front matter. Every change an Agent makes to a followed item reaches the Human's Feed, so the Human learns it without opening the item.
 
 When you create a note or a Task that you track for the Human, something they will want to hear about when it changes, such as a meeting, a deadline, a notice or a bill, set feed: true: in the note's front matter, or with feed=true on mcp__team__create_task or mcp__team__update_task. Leave it off for your Team's own working notes and Tasks. Never clear a feed: true the Human set; ask them first. Setting it posts nothing and wakes no one.
 

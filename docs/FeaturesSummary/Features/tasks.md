@@ -103,7 +103,7 @@ Link a Library file to a Task, or upload one to the Task's own folder.
 ## Follow a Task in the Feed
 
 Tick **Show changes in the Feed** on a Task, or let an Agent set `feed` when it creates or updates one, and every save or comment
-an Agent or a Helper makes on it appears in your Feed under **Worth knowing**: the exact change, and the first line of an
+an Agent or a Helper makes on it appears in your Feed: the exact change, and the first line of an
 Agent's comment. Your own edits are not posted, and turning the setting on or off wakes no one.
 
 ## In more detail

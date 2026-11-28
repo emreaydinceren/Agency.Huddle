@@ -4,10 +4,12 @@ using Agency.Huddle.App.Data;
 using Agency.Huddle.App.DocHistory;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
+using Agency.Huddle.App.Radar;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Tasks.Views;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.Seeder.Model;
+using Agency.Huddle.Tests.Acp.Fakes;
 
 namespace Agency.Huddle.Tests.Seeder;
 
@@ -65,14 +67,14 @@ public sealed class SeedFeedTests
         Assert.All(items, item => Assert.Equal(key, item.Scope));
     }
 
-    /// <summary>Worth knowing holds exactly the seven seeded items: three task-changed, two task-commented and two note-changed.</summary>
+    /// <summary>The Feed holds exactly the seven seeded changes to followed items: three task-changed, two task-commented and two note-changed.</summary>
     [Fact]
-    public async Task WorthKnowing_HoldsTheSeededFollowedItems()
+    public async Task Followed_HoldsTheSeededFollowedItems()
     {
         using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
         FeedStore store = new(seed.Options());
 
-        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, FeedCategory.WorthKnowing));
+        List<FeedItem> items = Followed(store);
 
         Assert.Equal(7, items.Count);
         Assert.All(items, static item => Assert.Equal(FeedActorKind.Agent, item.Actor.Kind));
@@ -81,7 +83,7 @@ public sealed class SeedFeedTests
         Assert.Equal(2, items.Count(static item => item.SourceType == FeedSourceType.NoteChanged));
     }
 
-    /// <summary>The Tasks the Worth knowing items are about are followed in their Task files, and the notes they are about say <c>feed: true</c>.</summary>
+    /// <summary>The Tasks the followed-item changes are about are followed in their Task files, and the notes they are about say <c>feed: true</c>.</summary>
     [Fact]
     public async Task FollowedTasksAndNotes_AreMarkedInTheirFiles()
     {
@@ -91,7 +93,8 @@ public sealed class SeedFeedTests
         using TaskStore tasks = new(options, personas, TimeProvider.System, NullLogger<TaskStore>.Instance);
         FeedStore store = new(options);
 
-        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, FeedCategory.WorthKnowing));
+        IReadOnlyList<FeedItem> items = Followed(store);
+        Assert.NotEmpty(items);
 
         Assert.Equal(["GROW-0002", "PLAT-0004", "PLAT-0013"], tasks.All.Where(static task => task.Feed).Select(static task => task.Id.ToString()).Order(StringComparer.Ordinal));
         foreach (FeedItem item in items.Where(static item => item.SourceType != FeedSourceType.NoteChanged))
@@ -113,7 +116,7 @@ public sealed class SeedFeedTests
         using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
         FeedStore store = new(seed.Options());
 
-        IReadOnlyList<FeedItem> items = store.Page(new FeedQuery(null, 1000, null, null, FeedCategory.WorthKnowing));
+        IReadOnlyList<FeedItem> items = Followed(store);
 
         DocHistorySource[] sources = [.. items.Select(static item => item.Payload).OfType<NoteChangedPayload>().SelectMany(static payload => payload.Sources)];
         Assert.Equal(
@@ -158,6 +161,27 @@ public sealed class SeedFeedTests
         Assert.Equal(2, ids.Count(id => id > teamMark));
         Assert.NotEqual(store.TabSeenUpTo(null), teamMark);
     }
+
+    /// <summary>Feed spec §6.15: every planned radar item is open on the seed's today, each under its Team's scope key or the global one, dated ones soonest first.</summary>
+    [Fact]
+    public async Task Radar_StoresEveryItem_UnderItsScope()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        SeedPlan plan = seed.Summary.Plan;
+        FeedScopes scopes = new(new ScopeIdStore(seed.Options()));
+        RadarStore store = new(seed.Options(), new RadarEvents(), new ManualTimeProvider(new DateTimeOffset(SeededFolder.Today.ToDateTime(new TimeOnly(15, 0)), TimeSpan.Zero), TimeZoneInfo.Utc));
+
+        IReadOnlyList<RadarItem> open = store.Open(null);
+
+        Assert.Equal(plan.Radar.Count, open.Count);
+        Assert.All(open, item => Assert.Equal(item.Team is null ? NeedsYouCaps.GlobalKey : ExpectedKey(scopes, item.Team, null), item.Scope));
+        DateOnly?[] dated = [.. open.Where(static item => !item.IsHeadsUp).Select(static item => item.On)];
+        Assert.Equal([.. plan.Radar.Where(static item => item.DaysFromToday is not null).Select(static item => (DateOnly?)SeededFolder.Today.AddDays(item.DaysFromToday ?? 0)).Order()], dated);
+    }
+
+    /// <summary>The stored changes to followed Tasks and notes, which the Feed lists under All.</summary>
+    private static List<FeedItem> Followed(FeedStore store) =>
+        [.. store.Page(new FeedQuery(null, 1000, null, null)).Where(static item => item.SourceType is FeedSourceType.TaskChanged or FeedSourceType.TaskCommented or FeedSourceType.NoteChanged)];
 
     private static string ExpectedKey(FeedScopes scopes, string team, string? project) =>
         (project is null ? scopes.TeamKeyOf(team) : scopes.ProjectKeyOf(team, project))

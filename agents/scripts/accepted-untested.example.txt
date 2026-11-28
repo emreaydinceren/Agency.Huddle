@@ -12,3 +12,4 @@ src/Huddle.App/Tasks/TaskPresence.cs|Acp.PersonaStatusResolver.Resolve(bool, Acp
 src/Huddle.App/Tasks/TaskService.cs|canonicalTeam|a nameof argument
 src/Huddle.App/Tasks/TaskStore.cs|MaxVersionHistory|a nameof argument
 src/Huddle.App/Tasks/Views/ViewStore.cs|WatcherDebounceMilliseconds|a nameof argument
+src/Huddle.App/Radar/RadarStore.cs|scope IN ({string.Join(|a SQL fragment of parameter names, never shown; RadarStoreTests.Open_Scopes_FilterByKey pins what it selects

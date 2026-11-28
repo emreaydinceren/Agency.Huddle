@@ -202,7 +202,7 @@ public sealed partial class NotificationsPanelTests
         });
     }
 
-    /// <summary>Worth knowing items are Activity (notify = 0), so viewing the segment queues no seen mark, and its empty state is worded.</summary>
+    /// <summary>Worth knowing draws the radar, not Feed items, so viewing the segment queues no seen mark, and its empty state is worded.</summary>
     [Fact]
     public async Task WorthKnowing_DoesNotMarkSeen()
     {
@@ -219,20 +219,19 @@ public sealed partial class NotificationsPanelTests
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("Nothing here yet.", cut.Find("[role='status']").TextContent.Trim());
-            Assert.Equal("Follow a note or a Task to see Agents' changes to it here.", cut.Find(".empty-state-text").TextContent.Trim());
+            Assert.Equal("Nothing on your radar", cut.Find("[role='status']").TextContent.Trim());
+            Assert.Equal("What your Agents think you should know, and what is coming up, appears here.", cut.Find(".empty-state-text").TextContent.Trim());
         });
         Assert.Empty(host.ApplyQueued());
         Assert.Equal("Worth knowing", ChipLabels(cut)[2]);
     }
 
     /// <summary>
-    /// With a followed Task's change drawn under Worth knowing and a Notification not yet marked, no seen mark is queued: it could cover a
-    /// Notification never drawn. The drawn item is posted as a Notification on purpose: no producer does that today, and only such an item
-    /// gives a seen mark something to cover, so the guard is what holds it back.
+    /// Worth knowing draws the radar item and no Feed row, even with a followed Task's change stored, and queues no seen mark while a
+    /// Notification is still unmarked: a mark could cover a Notification never drawn.
     /// </summary>
     [Fact]
-    public async Task WorthKnowing_WithTaskChangedDrawn_AndUnmarkedNotification_QueuesNoMarkSeen()
+    public async Task WorthKnowing_DrawsTheRadar_NotFeedRows_AndQueuesNoMarkSeen()
     {
         using FeedPanelHost host = new();
         using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
@@ -241,11 +240,12 @@ public sealed partial class NotificationsPanelTests
         _ = host.ApplyQueued();
         _ = host.PostTaskChanged(1, notify: true);
         _ = host.PostNeedsYou(2);
+        _ = host.Radar.Add("global", null, null, "Tardy slip from school", null, null, "Keeper");
 
         await Choose(cut, "Worth knowing");
-        await cut.InvokeAsync(host.Events.RaiseItemsChanged);
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".feed-row")));
+        cut.WaitForAssertion(() => Assert.Equal("Tardy slip from school", cut.Find(".radar-title").TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".feed-row"));
         Assert.Empty(host.ApplyQueued());
         Assert.Equal(2, host.Store.UnseenCount());
     }
