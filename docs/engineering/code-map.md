@@ -339,7 +339,7 @@ order decides per Token, independently.
 | `Teams/TeamCatalog.cs` | Builds and holds one immutable snapshot of Teams, rebuilt on `PersonaStore.PersonasChanged` and `TaskStore.IndexChanged` events. Swaps the snapshot in before raising `Changed`. No lock: a reader always sees a whole snapshot. |
 | `Teams/TeamSummary.cs` | One Team as the pages see it: Name (the display spelling), HasMembers, and the read-only list of Projects. Names compare ignoring case. |
 | `Teams/TeamPageFeatures.cs` | Which optional features the installation has on; decides which tabs exist on Team pages. |
-| `Teams/TeamPageTab.cs` | A tab of a Team or Project page: Members, Files, Process, Manager Playbook, Agent Playbook or Details. |
+| `Teams/TeamPageTab.cs` | A tab of a Team or Project page: Feed (the first and default, the scope's embedded `FeedPage`), Members, Files, Process, Manager Playbook, Agent Playbook or Details. |
 | `Teams/TeamPageTabs.cs` | Determines which tabs appear based on enabled features, and resolves URL segments to tabs. |
 | `Teams/ITeamMembership.cs` | Adds a Persona to a Team or removes it, by rewriting only the `teams` field of the Persona's definition. |
 | `Teams/TeamMembership.cs` | Implementation: reads the Persona, edits its YAML, saves it through `PersonaStore.Update`, which keeps the Model and Effort and raises `PersonasChanged`; it also passes `persona.WorkMode`, because `Update` has no default for it and a membership edit would otherwise wipe it. Serialises the whole read-modify-write. |

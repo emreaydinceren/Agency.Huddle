@@ -44,6 +44,7 @@ public sealed class TeamSpendTests
         await using MudBunitContext ctx = new();
         ctx.Services.AddSingleton<ITeamCatalog>(catalog);
         ctx.Services.AddSingleton(TestOptions.Create());
+        ctx.ComponentFactories.AddStub<FeedPage>();
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();
@@ -63,6 +64,7 @@ public sealed class TeamSpendTests
         await using MudBunitContext ctx = new();
         ctx.Services.AddSingleton<ITeamCatalog>(catalog);
         ctx.Services.AddSingleton(TestOptions.Create());
+        ctx.ComponentFactories.AddStub<FeedPage>();
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();

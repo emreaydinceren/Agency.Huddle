@@ -51,6 +51,9 @@ public sealed partial class FeedPageTests
             builder.AddAttribute(3, nameof(FeedPage.Team), team);
             builder.AddAttribute(4, nameof(FeedPage.ScopeTeam), scopeTeam);
             builder.AddAttribute(5, nameof(FeedPage.ScopeProject), scopeProject);
+
+            // A scoped Feed only ever appears as the Team or Project page's Feed tab, which embeds it.
+            builder.AddAttribute(6, nameof(FeedPage.Embedded), scopeTeam is not null);
             builder.CloseComponent();
         };
         if (page is not null)

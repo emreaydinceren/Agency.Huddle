@@ -47,11 +47,11 @@ public sealed class TeamRecordsTests
         Assert.Null(result.Problem);
     }
 
-    /// <summary>TeamPageTab enum members are Members, Files, Process, ManagerPlaybook, AgentPlaybook and Details.</summary>
+    /// <summary>TeamPageTab enum members are Feed, Members, Files, Process, ManagerPlaybook, AgentPlaybook and Details.</summary>
     [Fact]
-    public void TeamPageTab_Members_AreMembersFilesProcessManagerAgentPlaybooksDetails()
+    public void TeamPageTab_Members_AreFeedMembersFilesProcessManagerAgentPlaybooksDetails()
     {
-        string[] expected = ["Members", "Files", "Process","ManagerPlaybook", "AgentPlaybook", "Details"];
+        string[] expected = ["Feed", "Members", "Files", "Process","ManagerPlaybook", "AgentPlaybook", "Details"];
         string[] actual = Enum.GetNames<TeamPageTab>();
 
         Assert.Equal(expected, actual);

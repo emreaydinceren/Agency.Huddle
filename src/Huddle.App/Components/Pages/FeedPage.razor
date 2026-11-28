@@ -1,6 +1,4 @@
 @page "/feed"
-@page "/teams/{ScopeTeam}/feed"
-@page "/teams/{ScopeTeam}/projects/{ScopeProject}/feed"
 @*
     The Feed Tab (Feed spec 6.9): what Agents and Huddle did, newest first, as cards under day headings. The header is the owner's
     wireframe: the title with a Live chip, the read-only note, then the filter bar - the Category control with its counts, the
@@ -8,9 +6,9 @@
     that remembers its URL remembers its filter, and choosing a filter navigates the Tab. The page pages by id ("Show more"), takes
     live items through the list's "New items" pill, re-reads the counts when items arrive or change, and marks the Tab seen two seconds
     after it was shown. The cards decide: an expanded ask holds its Task decision or spend cap question and a notice its Dismiss, so
-    Needs you draws every item as its own card; nothing here shows or sends message text. At /teams/{Team}/feed and
-    /teams/{Team}/projects/{Project}/feed it is the same page narrowed to that scope's items, with the Team select hidden, its own
-    Tab, and its own seen mark.
+    Needs you draws every item as its own card; nothing here shows or sends message text. The Team page and the Project page
+    embed it as their first tab (/teams/{Team}/feed, /teams/{Team}/projects/{Project}/feed): the same list narrowed to that
+    scope's items, without the page header or the Team select, with its own seen mark.
 *@
 @implements IDisposable
 @using Agency.Huddle.App.Avatars
@@ -29,16 +27,19 @@
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="page-reading pa-4 feed-page">
-    <PageHeader Title="@this.Heading" Subtitle="What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.">
-        <TitleTrailing>
-            <span class="feed-live-wrap">
-                <Chip T="string" Look="ChipLook.Status" Color="Color.Success" Class="feed-live-chip">
-                    <span class="feed-live-dot" aria-hidden="true"></span>Live
-                </Chip>
-            </span>
-        </TitleTrailing>
-    </PageHeader>
+<MudContainer MaxWidth="MaxWidth.Large" Class="@(this.Embedded ? "feed-page feed-page-embedded ma-0 pa-0" : "page-reading pa-4 feed-page")">
+    @if (!this.Embedded)
+    {
+        <PageHeader Title="Feed" Subtitle="What Agents and Huddle did, newest first. Each line links to the Task, Room or document it's about.">
+            <TitleTrailing>
+                <span class="feed-live-wrap">
+                    <Chip T="string" Look="ChipLook.Status" Color="Color.Success" Class="feed-live-chip">
+                        <span class="feed-live-dot" aria-hidden="true"></span>Live
+                    </Chip>
+                </span>
+            </TitleTrailing>
+        </PageHeader>
+    }
 
     <div class="feed-readonly">
         <MudIcon Icon="@Icons.Material.Outlined.Visibility" Size="Size.Small" />
@@ -123,28 +124,19 @@
     [Parameter]
     public string? Team { get; set; }
 
-    /// <summary>The Team whose own Feed this is, from <c>/teams/{ScopeTeam}/feed</c>; named so it does not bind <c>?team=</c>.</summary>
+    /// <summary>The Team whose own Feed this is, set by the Team page's Feed tab; named so it does not bind <c>?team=</c>.</summary>
     [Parameter]
     public string? ScopeTeam { get; set; }
 
-    /// <summary>The Project whose own Feed this is, from <c>/teams/{ScopeTeam}/projects/{ScopeProject}/feed</c>.</summary>
+    /// <summary>The Project whose own Feed this is, set by the Project page's Feed tab.</summary>
     [Parameter]
     public string? ScopeProject { get; set; }
 
+    /// <summary>Whether the list is a tab of the Team or Project page, which draws its own header: the page header is left out.</summary>
+    [Parameter]
+    public bool Embedded { get; set; }
+
     private bool IsScoped => !string.IsNullOrWhiteSpace(this.ScopeTeam);
-
-    private string Heading
-    {
-        get
-        {
-            if (!this.IsScoped)
-            {
-                return "Feed";
-            }
-
-            return string.IsNullOrWhiteSpace(this.ScopeProject) ? $"{this.ScopeTeam} · Feed" : $"{this.ScopeTeam} / {this.ScopeProject} · Feed";
-        }
-    }
 
     /// <summary>The scope keys the list reads: the view's own, the Team filter's when the global Feed has one, otherwise <see langword="null"/> for every scope.</summary>
     private IReadOnlyList<string>? ComputeScopes()

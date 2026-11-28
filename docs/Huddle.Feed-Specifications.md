@@ -865,10 +865,13 @@ An item keeps the scope it was posted with: a Task moved to another Team leaves 
 
 **Three views of one list.** The global Feed (`/feed`) shows every item. A Team's Feed (`/teams/{Team}/feed`) shows the
 Team's items and its Projects'. A Project's Feed (`/teams/{Team}/projects/{Project}/feed`) shows that Project's.
-All three are the Feed Tab of §6.9 narrowed by scope, so Categories, grouping and cards are the same, and each has its
-own Tab address. The bell, its count and the Notifications panel stay global (ADR-0104: the Needs you list is the one
-complete list of asks). The sidebar has a **Feed** row beside Rooms, Tasks and the Library in a Team's and a Project's
-section, carrying that scope's Needs you count.
+All three are the Feed Tab of §6.9 narrowed by scope, so Categories, grouping, the Agent chip and cards are the same.
+A Team's and a Project's Feed are the **Feed tab** of the Team page and of the Project page, their first and default
+tab (owner, 2026-11-27; [Team pages spec §6.6](Huddle.TeamPages-Specifications.md#66-team-page-and-project-page)):
+`FeedPage` drawn with `Embedded`, so it has no header of its own and the page's header and tab strip stand above it.
+`/teams/{Team}` opens on it, and the `/feed` addresses are that tab's, opening in the Team's or the Project's own Tab.
+The bell, its count and the Notifications panel stay global (ADR-0104: the Needs you list is the one complete list of
+asks). The sidebar has no Feed row: the scope row opens its page, and so its Feed.
 
 **One seen mark for each view.** `feed_state` keeps the mark under `tab_seen_up_to` for the global Feed, and under
 `tab_seen_up_to:<scope key>` for a Team or Project view. Reading one view does not move another's mark.

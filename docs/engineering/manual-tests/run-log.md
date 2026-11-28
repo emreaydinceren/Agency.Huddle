@@ -6676,7 +6676,7 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-23--a-followed-note
 
 ### FEED-24 — The Team and Project Feeds show their own items, and the Feed row in the sidebar counts Needs you
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-24--the-team-and-project-feeds-show-their-own-items-and-the-feed-row-in-the-sidebar-counts-needs-you)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-24--the-team-and-project-pages-open-on-their-own-feed)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |

@@ -40,26 +40,13 @@ public sealed class TabKeysFeedTests
         Assert.Equal("Growth Team", page.Parameters["Team"]);
     }
 
-    /// <summary>A Team's Feed opens as its own Tab, keyed by the lower-cased Team and not the Team page's key.</summary>
+    /// <summary>A Team's or a Project's Feed is a tab of its page, so its address opens in the page's own Tab, with any filter.</summary>
     [Fact]
-    public void Describe_TeamFeed_HasOwnKey()
+    public void Describe_ScopedFeed_IsThePagesTab()
     {
-        TabDescriptor descriptor = TabKeys.Describe("/teams/School/feed");
-
-        Assert.Equal("team-feed:school", descriptor.Key);
-        Assert.Equal("School Feed", descriptor.Title);
-        Assert.Equal("feed", descriptor.Icon);
-    }
-
-    /// <summary>A Project's Feed opens as its own Tab, keyed by the lower-cased Team and Project and not the Project page's key.</summary>
-    [Fact]
-    public void Describe_ProjectFeed_HasOwnKey()
-    {
-        TabDescriptor descriptor = TabKeys.Describe("/teams/School/projects/Science%20fair/feed");
-
-        Assert.Equal("project-feed:school/science fair", descriptor.Key);
-        Assert.Equal("Science fair Feed", descriptor.Title);
-        Assert.Equal("feed", descriptor.Icon);
+        Assert.Equal("team:school", TabKeys.Describe("/teams/School/feed").Key);
+        Assert.Equal("team:school", TabKeys.Describe("/teams/School/feed?category=needs-you").Key);
+        Assert.Equal("project:school/science fair", TabKeys.Describe("/teams/School/projects/Science%20fair/feed").Key);
     }
 
     /// <summary>The Team page's other addresses keep the Team and Project keys they had.</summary>
@@ -72,25 +59,23 @@ public sealed class TabKeysFeedTests
         Assert.Equal("project:school/science fair", TabKeys.Describe("/teams/School/projects/Science%20fair/files").Key);
     }
 
-    /// <summary>The Tab router sends /teams/X/feed and the Project form to the Feed page with the scope parameters, and /teams/X/files stays the Team page.</summary>
+    /// <summary>The Tab router sends /teams/X/feed and the Project form to the Team page with the "feed" tab, which draws the scope's Feed.</summary>
     [Fact]
-    public void Resolve_ScopedFeedAddresses_ReachFeedPageNotTeamPage()
+    public void Resolve_ScopedFeedAddresses_ReachTheTeamPagesFeedTab()
     {
         TabPageRoutes app = new(typeof(Agency.Huddle.App.ServiceCollectionExtensions).Assembly);
 
         TabPage? team = app.Resolve("/teams/Growth%20Team/feed");
         TabPage? project = app.Resolve("/teams/Growth/projects/Launch%20Plan/feed");
-        TabPage? files = app.Resolve("/teams/Growth/files");
 
         Assert.NotNull(team);
-        Assert.Equal(typeof(Agency.Huddle.App.Components.Pages.FeedPage), team.Component);
-        Assert.Equal("Growth Team", team.Parameters["ScopeTeam"]);
+        Assert.Equal(typeof(Agency.Huddle.App.Components.Pages.TeamPage), team.Component);
+        Assert.Equal("Growth Team", team.Parameters["Team"]);
+        Assert.Equal("feed", team.Parameters["Tab"]);
         Assert.NotNull(project);
-        Assert.Equal(typeof(Agency.Huddle.App.Components.Pages.FeedPage), project.Component);
-        Assert.Equal("Growth", project.Parameters["ScopeTeam"]);
-        Assert.Equal("Launch Plan", project.Parameters["ScopeProject"]);
-        Assert.NotNull(files);
-        Assert.NotEqual(typeof(Agency.Huddle.App.Components.Pages.FeedPage), files.Component);
+        Assert.Equal(typeof(Agency.Huddle.App.Components.Pages.TeamPage), project.Component);
+        Assert.Equal("Launch Plan", project.Parameters["Project"]);
+        Assert.Equal("feed", project.Parameters["Tab"]);
     }
 
     /// <summary>No page answers <c>/needs-you</c> any more: the Needs You page and its route are gone, the Feed's Needs you category replaces it.</summary>

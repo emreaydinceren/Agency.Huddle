@@ -1315,7 +1315,7 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-21](feed.md#feed-21--an-agent-sets-show-changes-in-the-feed-with-create_task-and-update_task) | 💰 | Active |  | not yet run by a person |
 | [FEED-22](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-worth-knowing) | 💰 | Active |  | not yet run by a person |
 | [FEED-23](feed.md#feed-23--a-followed-note-changed-with-sources-shows-its-summary-and-its-sources-as-links) | 💰 | Active |  | not yet run by a person |
-| [FEED-24](feed.md#feed-24--the-team-and-project-feeds-show-their-own-items-and-the-feed-row-in-the-sidebar-counts-needs-you) |  | Active |  | not yet run by a person |
+| [FEED-24](feed.md#feed-24--the-team-and-project-pages-open-on-their-own-feed) |  | Active |  | not yet run by a person |
 | [FEED-25](feed.md#feed-25--the-global-feed-and-a-team-feed-keep-separate-seen-marks) |  | Active |  | not yet run by a person |
 | [FEED-26](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team) |  | Active |  | not yet run by a person |
 

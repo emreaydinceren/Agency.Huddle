@@ -25,7 +25,7 @@ public sealed partial class FeedPageTests
         IRenderedComponent<ContainerFragment> cut = Render(ctx, scopeTeam: "Growth");
 
         Assert.Equal([inProject.Id, own.Id], CardIds(cut));
-        Assert.Equal("Growth · Feed", Text(cut.Find("h1")));
+        Assert.Empty(cut.FindAll("h1"));
         Assert.Empty(cut.FindAll(".feed-team-select"));
     }
 
@@ -42,7 +42,7 @@ public sealed partial class FeedPageTests
         IRenderedComponent<ContainerFragment> cut = Render(ctx, scopeTeam: "Growth", scopeProject: "Launch");
 
         Assert.Equal([inProject.Id], CardIds(cut));
-        Assert.Equal("Growth / Launch · Feed", Text(cut.Find("h1")));
+        Assert.Empty(cut.FindAll("h1"));
         Assert.Empty(cut.FindAll(".feed-team-select"));
     }
 

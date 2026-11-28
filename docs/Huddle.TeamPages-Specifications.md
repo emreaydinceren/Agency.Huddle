@@ -668,6 +668,13 @@ because membership alone is useful. *New project* needs Team folders, so it is h
 > with a `_team.md`. `/teams/<Team>/projects/<Project>/files` shows the Project's files under its
 > header with no tab strip. The *Files and Tasks are turned off* alert is gone. Where this section,
 > §6.9, §12 (E-12, E-13) and the use cases say otherwise, they record the original design.
+>
+> **Amended (2026-11-27).** Both pages open on a **Feed** tab, first and default, with the segment
+> `feed`: the scope's own Feed ([Feed spec §6.14](Huddle.Feed-Specifications.md#614-scope-a-feed-for-each-team-and-project)),
+> embedded, with no header of its own. The Team page's tabs are Feed, Members, Library, Process,
+> Manager playbook, Agent playbook and Details, as each feature allows. A Project page's are Feed,
+> then Process for a Team with a `_team.md`, so every Project page has a tab strip except its
+> `/files` address. An unknown or disabled `{Tab}` falls back to Feed. The sidebar has no Feed row.
 
 **Routes.** There is one component, `Components/Pages/TeamPage.razor`:
 

@@ -430,6 +430,7 @@ public sealed class ArchiveTeamUiTests
             options.Library.Enabled = true;
             options.Tasks.Enabled = true;
         });
+        ctx.ComponentFactories.AddStub<FeedPage>();
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamDetails>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();

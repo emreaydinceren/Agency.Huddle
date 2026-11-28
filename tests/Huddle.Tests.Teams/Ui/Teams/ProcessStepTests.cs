@@ -122,6 +122,7 @@ public sealed class ProcessStepTests
         ctx.Services.AddSingleton<ITeamCatalog>(new FakeTeamCatalog { Teams = [new TeamSummary(Team, [], ["Nova"], true)] });
         ctx.Services.AddSingleton(TestOptions.Create());
         ArrangeTwoGates(ctx, dir);
+        ctx.ComponentFactories.AddStub<FeedPage>();
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
         ctx.ComponentFactories.AddStub<TeamSpend>();
@@ -129,7 +130,7 @@ public sealed class ProcessStepTests
 
         IRenderedComponent<TeamPage> cut = ctx.Render<TeamPage>(p => p.Add(x => x.Team, Team).Add(x => x.Tab, "process"));
 
-        Assert.Equal(["Agents", "Library", "Process", "Manager playbook", "Agent playbook", "Details"], cut.FindAll(".team-page-tabs .mud-tab").Select(static header => header.TextContent.Trim()).ToList());
+        Assert.Equal(["Feed", "Agents", "Library", "Process", "Manager playbook", "Agent playbook", "Details"], cut.FindAll(".team-page-tabs .mud-tab").Select(static header => header.TextContent.Trim()).ToList());
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll("div.process-tab-gate").Count));
     }
 

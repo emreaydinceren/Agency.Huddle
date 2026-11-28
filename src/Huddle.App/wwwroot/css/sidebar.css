@@ -399,13 +399,6 @@
     border-top: 1px solid var(--ink-line);
 }
 
-/* The Feed row has no header, so it carries the section hairline itself and does not read as one more scope row. */
-.teams-nav-host .teams-nav-section-feed {
-    margin: 8px var(--nav-inset) 0;
-    padding-top: 4px;
-    border-top: 1px solid var(--ink-line);
-}
-
 .teams-nav-host .teams-nav-section-title,
 .library-sidebar-title {
     flex: 1 1 auto;

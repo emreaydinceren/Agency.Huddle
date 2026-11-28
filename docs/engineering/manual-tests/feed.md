@@ -1,6 +1,6 @@
 # Feed
 
-Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **Worth knowing**, that the Team and Project Feeds and the sidebar's Feed row show their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
+Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **Worth knowing**, that the Team and Project pages open on a Feed tab showing their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 
 **26 tests** · 18 free, 8 paid 💰 · about 4.7 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; the others are **not yet run by a person**.
 
@@ -585,11 +585,11 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 3 the web link opens in a new browser tab and the Feed Tab stays where it was.
 - At step 4 the Library link opens a Huddle Tab showing `pricing-sheet.md`, and no new browser tab opens.
 
-### FEED-24 — The Team and Project Feeds show their own items, and the Feed row in the sidebar counts Needs you
+### FEED-24 — The Team and Project pages open on their own Feed
 
-**Free** · about 12 min
+**Free** · about 10 min
 
-*Proves the scope of /teams/{Team}/feed and /teams/{Team}/projects/{Project}/feed, and the sidebar's Feed row with its count, which is hidden at 0 and absent under No project.*
+*Proves that a Team's and a Project's Feed is the first and default tab of its page, scoped to that Team or Project, and that the sidebar has no Feed row.*
 
 **Before you start**
 
@@ -598,23 +598,17 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Steps**
 
 1. Change `T24b`'s `assignee:` line to `<Human>` in its file and save, wait 5 seconds, then do the same for `T24a`. (Setup step 4 says how to find the file.)
-2. Open `/teams/Growth/feed` and choose `Needs you`. Read the list, and look for the Team select. Choose `All` and read the list again.
-3. Open `/teams/Growth/projects/Launch/feed` and choose `Needs you`. Read the list.
-4. In the sidebar, with the `Growth` row selected, read the Team's Feed row.
-5. Press `Launch` under PROJECTS. Read the Feed row.
-6. Press `No project`. Look for a Feed row.
-7. Press the `Growth` row again so the Team scope is selected. Change `T24a`'s `assignee:` to `Ada` and save. Read the Feed row.
-8. Press `Launch`. Change `T24b`'s `assignee:` to `Ada` and save. Read the Feed row. Then press the `Growth` row and read its Feed row.
+2. In the sidebar press the `Growth` row. Read the tab strip, the address bar and the page under it. Choose `Needs you` and read the list, and look for the Team select. Choose `All` and read the list again.
+3. Press `Launch` under PROJECTS. Read the tab strip and choose `Needs you`. Read the list.
+4. Look under the selected scope in the sidebar, for `Growth` and then for `Launch`, for a row named `Feed`.
+5. On the `Growth` page press the `Agents` tab, then the `Feed` tab. Read the address bar each time.
 
 **Pass if — all of these**
 
-- At step 2 `Needs you` lists two cards, one naming `T24a` and one naming `T24b`, and no Team select is shown on the page. Under `All` the two `assigned you` items, which share an actor and a Team, draw as one card naming `T24a` with a button `and 1 more Task`.
-- At step 3 only the `T24b` card is listed; `T24a` is not.
-- At step 4 the Feed row sits above Rooms and shows `2`: a Team's Feed row counts its Projects too.
-- At step 5 the Feed row shows `1`.
-- At step 6 no Feed row is drawn.
-- At step 7 the Feed row, under the Team scope, shows `1`.
-- At step 8 the Feed row under `Launch` has no count, and the Feed row under the Team scope has no count. Both rows are still in the sidebar.
+- At step 2 the page opens on its first tab, `Feed`, which is selected, at `/teams/Growth`; the page's own header is the Team's, and the Feed draws no second `Feed` heading. `Needs you` lists two cards, one naming `T24a` and one naming `T24b`, and no Team select is shown. Under `All` the two `assigned you` items, which share an actor and a Team, draw as one card naming `T24a` with a button `and 1 more Task`.
+- At step 3 the Project page's tabs start with `Feed`, which is selected, and `Needs you` lists only the `T24b` card; `T24a` is not.
+- At step 4 there is no `Feed` row in the sidebar for either scope.
+- At step 5 the address reads `/teams/Growth/members`, then `/teams/Growth/feed`, and the Feed is back in the same Huddle Tab.
 
 ### FEED-25 — The global Feed and a Team Feed keep separate seen marks
 

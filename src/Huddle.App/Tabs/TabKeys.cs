@@ -51,13 +51,11 @@ internal static class TabKeys
             ["rooms", var roomId, ..] => new($"room:{roomId}", "Room", "chat"),
             ["teams", "build"] => new("team-build", "Build a team", "team"),
             ["teams", var team, "projects", var project, "tasks", var view] => new($"project-tasks:{Lower(team)}/{Lower(project)}/{view}", view, "tasks"),
-            ["teams", var team, "projects", var project, "feed"] => new($"project-feed:{Lower(team)}/{Lower(project)}", $"{project} Feed", "feed"),
             ["teams", var team, "projects", var project, ..] => new($"project:{Lower(team)}/{Lower(project)}", project, "project"),
             // Under the Team's "team-tasks:" prefix, so archiving the Team closes it with the Team's other Views.
             ["teams", var team, "no-project", "files"] => new(NoProjectFilesKey(team), "No project", "library"),
             ["teams", var team, "no-project", "tasks", var view] => new($"team-tasks:{Lower(team)}/no-project/{view}", view, "tasks"),
             ["teams", var team, "tasks", var view] => new($"team-tasks:{Lower(team)}/{view}", view, "tasks"),
-            ["teams", var team, "feed"] => new($"team-feed:{Lower(team)}", $"{team} Feed", "feed"),
             ["teams", var team, ..] => new($"team:{Lower(team)}", team, "team"),
             ["tasks"] => new("tasks", "Tasks", "tasks"),
             ["tasks", "new"] => new("task-new", "New task", "tasks"),

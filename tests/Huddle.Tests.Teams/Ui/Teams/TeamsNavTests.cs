@@ -81,20 +81,17 @@ public sealed class TeamsNavTests
             "/teams/Business",
             "/teams/Business/projects/2025%20Taxes%20Project",
             "/teams/Business/projects/Marketing",
-            "/teams/Business/feed",
             "/teams/Business/tasks/all-tasks",
             "/teams/Business/tasks/my-tasks",
             "/teams/Business/files",
             "/teams/Sales%20%26%20Ops",
             "/teams/Sales%20%26%20Ops",
-            "/teams/Sales%20%26%20Ops/feed",
             "/teams/Sales%20%26%20Ops/tasks/all-tasks",
             "/teams/Sales%20%26%20Ops/tasks/my-tasks",
             "/teams/Sales%20%26%20Ops/files",
             "/teams/Lab%20%232",
             "/teams/Lab%20%232",
             "/teams/Lab%20%232/projects/Item%20%231",
-            "/teams/Lab%20%232/feed",
             "/teams/Lab%20%232/tasks/all-tasks",
             "/teams/Lab%20%232/tasks/my-tasks",
             "/teams/Lab%20%232/files",
@@ -233,7 +230,6 @@ public sealed class TeamsNavTests
         [
             "/teams/Lab%20%232",
             "/teams/Lab%20%232/projects/Item%20%231",
-            "/teams/Lab%20%232/feed",
             "/teams/Lab%20%232/tasks/all-tasks",
             "/teams/Lab%20%232/tasks/my-tasks",
             "/teams/Lab%20%232/files",
@@ -256,7 +252,7 @@ public sealed class TeamsNavTests
 
         cut.WaitForAssertion(() => Assert.Equal("Nothing in Business yet", cut.Find(".empty-state .empty-state-title").TextContent.Trim()));
         string?[] hrefs = [.. cut.FindAll(".teams-nav a[href]").Select(static a => a.GetAttribute("href"))];
-        Assert.Equal(["/teams/Business", "/teams/Business/feed"], hrefs);
+        Assert.Equal(["/teams/Business"], hrefs);
         IElement card = Assert.Single(cut.FindAll(".teams-nav-scope-row"));
         Assert.Equal("team", card.GetAttribute("data-scope"));
         Assert.NotNull(card.QuerySelector(".teams-nav-switcher-button"));
@@ -1462,7 +1458,6 @@ public sealed class TeamsNavTests
                 "/teams/Business",
                 "/teams/Business",
                 "/teams/Business/projects/Marketing",
-                "/teams/Business/feed",
                 "/rooms/teamroom",
                 "/rooms/older",
                 "/rooms/newer",
@@ -1472,7 +1467,6 @@ public sealed class TeamsNavTests
                 "/teams/Business/files",
                 "/teams/Sales",
                 "/teams/Sales",
-                "/teams/Sales/feed",
                 "/rooms/other",
                 "/teams/Sales/tasks/all-tasks",
                 "/teams/Sales/tasks/my-tasks",
@@ -1499,7 +1493,7 @@ public sealed class TeamsNavTests
             string[] titles = ["Projects", "Rooms", "Tasks", "Library"];
             Assert.Equal(titles, SectionTitles(cut));
             string[] kinds = [.. cut.FindAll(".teams-nav-section").Select(section => section.GetAttribute("data-section") ?? string.Empty)];
-            string[] expectedKinds = ["projects", "feed", "rooms", "tasks", "library"];
+            string[] expectedKinds = ["projects", "rooms", "tasks", "library"];
             Assert.Equal(expectedKinds, kinds);
             string?[] rooms = ["/rooms/teamroom"];
             Assert.Equal(rooms, SectionHrefs(cut, "rooms"));
@@ -1508,7 +1502,6 @@ public sealed class TeamsNavTests
             string?[] library = ["/teams/Business/files"];
             Assert.Equal(library, SectionHrefs(cut, "library"));
             Assert.Empty(cut.FindAll(".teams-nav-section .teams-nav-folder"));
-            Assert.Equal("teams-nav-section teams-nav-section-feed", Section(cut, "feed").GetAttribute("class"));
             Assert.Equal("teams-nav-section teams-nav-section-rooms", Section(cut, "rooms").GetAttribute("class"));
             Assert.Equal("teams-nav-section teams-nav-section-tasks", Section(cut, "tasks").GetAttribute("class"));
             Assert.Equal("teams-nav-section teams-nav-section-library", Section(cut, "library").GetAttribute("class"));
@@ -2401,44 +2394,30 @@ public sealed class TeamsNavTests
         Assert.Equal(["Business", "Research"], LinkTexts(cut));
     }
 
-    /// <summary>The Feed row leads the selected Team's sections, links to the Team's Feed and shows the Team's Needs you count, Projects' asks included.</summary>
+    /// <summary>The sidebar has no Feed row, for a Team or a Project, even with asks waiting: the Feed is the first tab of the Team and Project pages.</summary>
     [Fact]
-    public async Task FeedRow_ShowsScopeNeedsYouCount()
+    public async Task Sidebar_HasNoFeedRow_EvenWithAsks()
     {
         FakeTeamCatalog catalog = new() { Teams = [Team("Business", projects: ["Marketing"])] };
         await using MudBunitContext ctx = NewContext(catalog, stored: BusinessOnly);
         PostNeedsYou(ctx, team: "Business", project: null, id: "T-1");
         PostNeedsYou(ctx, team: "Business", project: "Marketing", id: "T-2");
 
-        IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Business");
+        IRenderedComponent<ContainerFragment> team = RenderShortcut(ctx, "Business");
+        WaitForSections(team);
+        Assert.Empty(team.FindAll("[data-section='feed']"));
+        Assert.Empty(team.FindAll("a[href$='/feed']"));
 
-        cut.WaitForAssertion(() =>
-        {
-            AngleSharp.Dom.IElement row = cut.Find("[data-section='feed']");
-            Assert.Equal("/teams/Business/feed", row.QuerySelector("a")?.GetAttribute("href"));
-            Assert.Equal("2", row.QuerySelector(".teams-nav-scope-count")?.TextContent.Trim());
-            Assert.Equal("2 items need you", row.QuerySelector(".teams-nav-scope-count")?.GetAttribute("title"));
-            Assert.Equal(["feed", "rooms"], cut.FindAll("[data-section]").Select(static section => section.GetAttribute("data-section")).Where(static name => name is "feed" or "rooms").ToArray());
-        });
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/Business/projects/Marketing");
+        team.WaitForAssertion(() => Assert.Equal("project", team.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope")));
+        Assert.Empty(team.FindAll("[data-section='feed']"));
+        Assert.Empty(team.FindAll("a[href$='/feed']"));
     }
 
-    /// <summary>With no asks in the scope the Feed row is drawn and carries no count.</summary>
-    [Fact]
-    public async Task FeedRow_NoAsks_ShowsNoCount()
-    {
-        FakeTeamCatalog catalog = new() { Teams = [Team("Quiet")] };
-        await using MudBunitContext ctx = NewContext(catalog, stored: """["quiet"]""");
-        PostNeedsYou(ctx, team: "Other", project: null, id: "T-1");
-
-        IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Quiet");
-
-        cut.WaitForAssertion(() =>
-        {
-            AngleSharp.Dom.IElement row = cut.Find("[data-section='feed']");
-            Assert.Equal("/teams/Quiet/feed", row.QuerySelector("a")?.GetAttribute("href"));
-            Assert.Null(row.QuerySelector(".teams-nav-scope-count"));
-        });
-    }
+    /// <summary>Waits until the selected scope's sections are drawn, so an absent row is absent and not merely not drawn yet.</summary>
+    /// <param name="cut">The rendered nav.</param>
+    private static void WaitForSections(IRenderedComponent<ContainerFragment> cut) =>
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-section='rooms']")));
 
     /// <summary>On a Feed address the scope row stays selected: a Project's Feed selects the Project, a Team's Feed the Team.</summary>
     [Fact]
@@ -2451,55 +2430,11 @@ public sealed class TeamsNavTests
 
         IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Business");
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("/teams/Business/projects/Marketing/feed", cut.Find("[data-section='feed'] a").GetAttribute("href"));
-            Assert.Equal("project", cut.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope"));
-        });
+        cut.WaitForAssertion(() => Assert.Equal("project", cut.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope")));
 
         await cut.InvokeAsync(() => nav.NavigateTo("/teams/Business/feed"));
 
         cut.WaitForAssertion(() => Assert.Equal("team", cut.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope")));
-    }
-
-    /// <summary>A new ask arriving while the nav is drawn raises the count, and a resolved one lowers it.</summary>
-    [Fact]
-    public async Task FeedRow_NewAsk_UpdatesCount()
-    {
-        FakeTeamCatalog catalog = new() { Teams = [Team("Business")] };
-        await using MudBunitContext ctx = NewContext(catalog, stored: BusinessOnly);
-        IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Business");
-        cut.WaitForAssertion(() => Assert.Null(cut.Find("[data-section='feed']").QuerySelector(".teams-nav-scope-count")));
-
-        PostNeedsYou(ctx, team: "Business", project: null, id: "T-1");
-        ctx.Services.GetRequiredService<FeedEvents>().RaiseItemsAdded([]);
-
-        cut.WaitForAssertion(() => Assert.Equal("1", cut.Find("[data-section='feed'] .teams-nav-scope-count").TextContent.Trim()));
-
-        _ = ctx.Services.GetRequiredService<FeedStore>().Apply([new ResolveCommand("T-1", FeedSourceType.TaskNeedsYou, FeedAt)]);
-        ctx.Services.GetRequiredService<FeedEvents>().RaiseItemsChanged();
-
-        cut.WaitForAssertion(() => Assert.Null(cut.Find("[data-section='feed']").QuerySelector(".teams-nav-scope-count")));
-    }
-
-    /// <summary>A Project's Feed row counts only that Project's asks, not the Team's own.</summary>
-    [Fact]
-    public async Task FeedRow_ProjectScope_CountsOnlyTheProjectsAsks()
-    {
-        FakeTeamCatalog catalog = new() { Teams = [Team("Business", projects: ["Marketing"])] };
-        await using MudBunitContext ctx = NewContext(catalog, stored: BusinessOnly);
-        PostNeedsYou(ctx, team: "Business", project: null, id: "T-1");
-        PostNeedsYou(ctx, team: "Business", project: "Marketing", id: "T-2");
-        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/Business/projects/Marketing");
-
-        IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Business");
-
-        cut.WaitForAssertion(() =>
-        {
-            AngleSharp.Dom.IElement row = cut.Find("[data-section='feed']");
-            Assert.Equal("/teams/Business/projects/Marketing/feed", row.QuerySelector("a")?.GetAttribute("href"));
-            Assert.Equal("1", row.QuerySelector(".teams-nav-scope-count")?.TextContent.Trim());
-        });
     }
 
     private static readonly DateTimeOffset FeedAt = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);

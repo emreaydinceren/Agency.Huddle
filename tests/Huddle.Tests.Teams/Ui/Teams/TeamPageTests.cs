@@ -60,18 +60,36 @@ public sealed class TeamPageTests
         FakeTeamCatalog catalog = Catalog();
         await using MudBunitContext ctx = NewContext(catalog);
 
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", tab: "members");
 
         Assert.Equal("Business", cut.FindComponent<Stub<TeamRoster>>().Instance.Parameters.Get(p => p.Team));
         Assert.Empty(cut.FindAll(AlertSelector));
     }
 
-    /// <summary>A Team page offers exactly the tabs of Spec §6.6 for the Library flag, in order, and renders only the default tab's component.</summary>
+    /// <summary>The Feed tab draws the scope's own Feed, embedded: the Team's on a Team page, the Project's on a Project page.</summary>
+    /// <param name="project">The Project route value, or <see langword="null"/> for a Team page.</param>
+    /// <param name="expectedProject">The Project the Feed is scoped to: the catalog's spelling, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("marketing PROJECT", "Marketing Project")]
+    public async Task FeedTab_DrawsTheScopesOwnFeed_Embedded(string? project, string? expectedProject)
+    {
+        await using MudBunitContext ctx = NewContext(Catalog());
+
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "business", project);
+
+        Stub<FeedPage> feed = cut.FindComponent<Stub<FeedPage>>().Instance;
+        Assert.Equal("Business", feed.Parameters.Get(p => p.ScopeTeam));
+        Assert.Equal(expectedProject, feed.Parameters.Get(p => p.ScopeProject));
+        Assert.True(feed.Parameters.Get(p => p.Embedded));
+    }
+
+    /// <summary>A Team page offers exactly the tabs of Spec §6.6 for the Library flag, in order, Feed first, and renders only the default Feed tab's component.</summary>
     /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
     /// <param name="expectedHeaders">The tab headers, comma-joined.</param>
     [Theory]
-    [InlineData(true, "Agents,Library,Manager playbook,Agent playbook,Details")]
-    [InlineData(false, "Agents,Manager playbook,Agent playbook,Details")]
+    [InlineData(true, "Feed,Agents,Library,Manager playbook,Agent playbook,Details")]
+    [InlineData(false, "Feed,Agents,Manager playbook,Agent playbook,Details")]
     public async Task Tabs_FollowTheLibraryFlag_AndOnlyTheDefaultTabRenders(bool libraryEnabled, string expectedHeaders)
     {
         await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled);
@@ -79,10 +97,10 @@ public sealed class TeamPageTests
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
 
         Assert.Equal(expectedHeaders, string.Join(',', TabHeaders(cut)));
-        Assert.Equal([nameof(TeamRoster)], RenderedTabs(cut));
+        Assert.Equal([nameof(FeedPage)], RenderedTabs(cut));
     }
 
-    /// <summary>A Project page of a Team with no process has no tab rail and no notice, only its header, whatever the route's old segment says.</summary>
+    /// <summary>A Project page of a Team with no process has one tab, Feed, and no notice, whatever the route's old segment says.</summary>
     /// <param name="tab">The <c>Tab</c> route value.</param>
     /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
     [Theory]
@@ -90,16 +108,16 @@ public sealed class TeamPageTests
     [InlineData("tasks", true)]
     [InlineData("nonsense", true)]
     [InlineData("files", false)]
-    public async Task ProjectPage_WithoutProcess_HasOnlyItsHeader(string? tab, bool libraryEnabled)
+    public async Task ProjectPage_WithoutProcess_HasOnlyItsFeedTab(string? tab, bool libraryEnabled)
     {
         await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled);
 
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", "Marketing Project", tab);
 
         Assert.Equal("Marketing Project", cut.Find("h1").TextContent.Trim());
-        Assert.Empty(cut.FindAll(".team-page-tabs"));
+        Assert.Equal(["Feed"], TabHeaders(cut));
         Assert.Empty(cut.FindAll(".team-page-notice"));
-        Assert.Empty(RenderedTabs(cut));
+        Assert.Equal([nameof(FeedPage)], RenderedTabs(cut));
     }
 
     /// <summary>
@@ -129,10 +147,11 @@ public sealed class TeamPageTests
     /// <param name="libraryEnabled"><c>Library:Enabled</c>.</param>
     /// <param name="expectedStub">The one tab component that renders.</param>
     [Theory]
-    [InlineData("nonsense", true, nameof(TeamRoster))]
-    [InlineData("tasks", true, nameof(TeamRoster))]
+    [InlineData("nonsense", true, nameof(FeedPage))]
+    [InlineData("tasks", true, nameof(FeedPage))]
     [InlineData("FILES", true, nameof(TeamFilesTab))]
-    [InlineData("files", false, nameof(TeamRoster))]
+    [InlineData("files", false, nameof(FeedPage))]
+    [InlineData("Members", true, nameof(TeamRoster))]
     public async Task Tab_UnknownOrDisabled_FallsBackToTheDefault(string tab, bool libraryEnabled, string expectedStub)
     {
         await using MudBunitContext ctx = NewContext(Catalog(), libraryEnabled);
@@ -167,7 +186,7 @@ public sealed class TeamPageTests
     {
         await using MudBunitContext ctx = NewContext(Catalog());
 
-        IRenderedComponent<TeamPage> members = RenderPage(ctx, "business");
+        IRenderedComponent<TeamPage> members = RenderPage(ctx, "business", tab: "members");
         Assert.Equal("Business", members.FindComponent<Stub<TeamRoster>>().Instance.Parameters.Get(p => p.Team));
 
         IRenderedComponent<TeamPage> files = RenderPage(ctx, "business", "marketing PROJECT", "files");
@@ -194,12 +213,13 @@ public sealed class TeamPageTests
     /// <param name="headerIndex">The header clicked.</param>
     /// <param name="expectedPath">The path navigated to.</param>
     [Theory]
-    [InlineData("Business", null, 1, "/teams/Business/files")]
-    [InlineData("Business", null, 2, "/teams/Business/manager-playbook")]
-    [InlineData("Business", null, 3, "/teams/Business/agent-playbook")]
-    [InlineData("Business", null, 4, "/teams/Business/details")]
-    [InlineData("Business", "files", 0, "/teams/Business/members")]
-    [InlineData("Sales & Ops", null, 1, "/teams/Sales%20%26%20Ops/files")]
+    [InlineData("Business", null, 1, "/teams/Business/members")]
+    [InlineData("Business", null, 2, "/teams/Business/files")]
+    [InlineData("Business", null, 3, "/teams/Business/manager-playbook")]
+    [InlineData("Business", null, 4, "/teams/Business/agent-playbook")]
+    [InlineData("Business", null, 5, "/teams/Business/details")]
+    [InlineData("Business", "files", 0, "/teams/Business/feed")]
+    [InlineData("Sales & Ops", null, 2, "/teams/Sales%20%26%20Ops/files")]
     public async Task TabClick_NavigatesToTheEscapedTabRoute_AndTheRouteStaysTheDriver(
         string team,
         string? startTab,
@@ -223,7 +243,7 @@ public sealed class TeamPageTests
     {
         await using MudBunitContext ctx = NewContext(Catalog());
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
-        Assert.Equal([nameof(TeamRoster)], RenderedTabs(cut));
+        Assert.Equal([nameof(FeedPage)], RenderedTabs(cut));
 
         cut.Render(p => p.Add(x => x.Tab, "files"));
 
@@ -244,7 +264,7 @@ public sealed class TeamPageTests
         ctx.ComponentFactories.AddStub<ProcessTab>();
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", tab: tab);
         BunitNavigationManager navigation = (BunitNavigationManager)ctx.Services.GetRequiredService<NavigationManager>();
-        Assert.Equal("Agents,Library,Process,Manager playbook,Agent playbook,Details", string.Join(',', TabHeaders(cut)));
+        Assert.Equal("Feed,Agents,Library,Process,Manager playbook,Agent playbook,Details", string.Join(',', TabHeaders(cut)));
         Assert.Empty(navigation.History);
 
         await ctx.DisposeAsync();
@@ -270,7 +290,7 @@ public sealed class TeamPageTests
         ctx.ComponentFactories.AddStub<ProcessTab>();
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", tab: tab);
         BunitNavigationManager navigation = (BunitNavigationManager)ctx.Services.GetRequiredService<NavigationManager>();
-        Assert.Equal("Agents,Library,Process,Manager playbook,Agent playbook,Details", string.Join(',', TabHeaders(cut)));
+        Assert.Equal("Feed,Agents,Library,Process,Manager playbook,Agent playbook,Details", string.Join(',', TabHeaders(cut)));
         Assert.Empty(navigation.History);
 
         foreach (IRenderedComponent<MudTabPanel> panel in cut.FindComponents<MudTabPanel>())
@@ -376,7 +396,7 @@ public sealed class TeamPageTests
         FakeTeamCatalog catalog = new() { Teams = [Team("Business", members: [], hasFolder: true)] };
         await using MudBunitContext ctx = NewContext(catalog);
 
-        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
+        IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business", tab: "members");
 
         Assert.Equal("Business", cut.FindComponent<Stub<TeamRoster>>().Instance.Parameters.Get(p => p.Team));
         Assert.Empty(cut.FindAll(AlertSelector));
@@ -393,7 +413,7 @@ public sealed class TeamPageTests
 
         Assert.Equal([nameof(TeamFilesTab)], RenderedTabs(cut));
         Assert.Equal("Business", FilesParameters(cut).Get(p => p.Team));
-        Assert.Equal("Agents,Library,Manager playbook,Agent playbook,Details", string.Join(',', TabHeaders(cut)));
+        Assert.Equal("Feed,Agents,Library,Manager playbook,Agent playbook,Details", string.Join(',', TabHeaders(cut)));
         Assert.Empty(cut.FindAll(AlertSelector));
     }
 
@@ -457,7 +477,7 @@ public sealed class TeamPageTests
         catalog.Teams = [Team("Sales & Ops"), Team("Business")];
         catalog.Raise();
 
-        cut.WaitForAssertion(() => Assert.Equal([nameof(TeamRoster)], RenderedTabs(cut)));
+        cut.WaitForAssertion(() => Assert.Equal([nameof(FeedPage)], RenderedTabs(cut)));
         Assert.Empty(cut.FindAll(AlertSelector));
     }
 
@@ -544,7 +564,7 @@ public sealed class TeamPageTests
         Assert.Contains("pa-4", cut.Find(".mud-container").ClassList);
     }
 
-    /// <summary>The tab rail takes its icons from <c>TabIcons</c>, the entity table of design-system.md (UX-008): Agents for Members, Library for Library; Details, which has no entity, takes the Info icon.</summary>
+    /// <summary>The tab rail takes its icons from <c>TabIcons</c>, the entity table of design-system.md (UX-008): Feed for Feed, Agents for Members, Library for Library; Details, which has no entity, takes the Info icon.</summary>
     [Fact]
     public async Task TabRail_IconsComeFromTabIcons()
     {
@@ -553,7 +573,7 @@ public sealed class TeamPageTests
         IRenderedComponent<TeamPage> cut = RenderPage(ctx, "Business");
 
         string?[] icons = [.. cut.FindComponents<MudTabPanel>().Select(panel => panel.Instance.Icon)];
-        Assert.Equal([TabIcons.For("agents"), TabIcons.For("library"), Icons.Material.Outlined.MenuBook, Icons.Material.Outlined.AutoStories, Icons.Material.Outlined.Info], icons);
+        Assert.Equal([TabIcons.For("feed"), TabIcons.For("agents"), TabIcons.For("library"), Icons.Material.Outlined.MenuBook, Icons.Material.Outlined.AutoStories, Icons.Material.Outlined.Info], icons);
     }
 
     /// <summary>The test context: the fake catalog, the Library flag, and the tab components replaced by parameter-capturing stubs.</summary>
@@ -561,6 +581,7 @@ public sealed class TeamPageTests
     {
         MudBunitContext ctx = UiTestHost.Create(services => services.AddSingleton<ITeamCatalog>(catalog))
             .WithTeamOptions(options => options.Library.Enabled = libraryEnabled);
+        ctx.ComponentFactories.AddStub<FeedPage>();
         ctx.ComponentFactories.AddStub<TeamRoster>();
         ctx.ComponentFactories.AddStub<TeamDetails>();
         ctx.ComponentFactories.AddStub<TeamFilesTab>();
@@ -593,6 +614,11 @@ public sealed class TeamPageTests
     private static string[] RenderedTabs(IRenderedComponent<TeamPage> cut)
     {
         List<string> names = [];
+        if (cut.FindComponents<Stub<FeedPage>>().Count > 0)
+        {
+            names.Add(nameof(FeedPage));
+        }
+
         if (cut.FindComponents<Stub<TeamRoster>>().Count > 0)
         {
             names.Add(nameof(TeamRoster));
@@ -851,7 +877,7 @@ public sealed class TeamPageTests
             builder.CloseComponent();
         });
 
-        Assert.Equal(["Process"], cut.FindAll(TabHeaderSelector).Select(static header => header.TextContent.Trim()));
+        Assert.Equal(["Feed", "Process"], cut.FindAll(TabHeaderSelector).Select(static header => header.TextContent.Trim()));
         Assert.Empty(cut.FindAll(".team-project-one-in-progress"));
         Assert.Equal("One Task at a time", cut.Find(".project-process-tab .group-label").TextContent.Trim());
         Assert.Equal(
