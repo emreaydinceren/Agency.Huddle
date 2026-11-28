@@ -740,7 +740,9 @@ skipped.
 #### 13.1 The Team's page, tab by tab (52% → 62%)
 
 Open each tab of the Team's page in turn, one message each, and walk through what is on it. Use
-what the page shows for this Team; the words below are what to say about each part.
+what the page shows for this Team; the words below are what to say about each part. The page opens
+on its **Feed** tab, this Team's own Feed, which step 13.5 covers with the main Feed, so start with
+**Agents**.
 
 | Tab | % | Say |
 | --- | --- | --- |
@@ -989,7 +991,9 @@ Open `/feed`, read it, then:
 > | --- | --- |
 > | **All** | What your Agents and Huddle did, newest first |
 > | ⭐ **Needs you** | Everything waiting for you: questions, Tasks an Agent gave you, and things to approve |
+> | 📅 **Worth knowing** | What your Agents think you should keep in mind: dates coming up, soonest first, and news. They add it from what they read, such as a school email, without being asked |
 >
+> Each Team has its own Feed too, the first tab of its page.
 > When a Task needs your OK, expand its card and choose **Accept**, **Request changes** or **Decline**
 > right there. The card stays, dimmed, so you can see what happened. A question opens the chat where
 > you answer it.
