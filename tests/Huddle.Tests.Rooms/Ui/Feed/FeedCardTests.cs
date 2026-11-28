@@ -62,7 +62,7 @@ public sealed class FeedCardTests
         Assert.Empty(seen.FindAll(".feed-card-age-unseen"));
     }
 
-    /// <summary>A followed Task's change and comment cards show their summary line.</summary>
+    /// <summary>A change without a sentence keeps its terse summary line, and a comment's summary line is the Task's title alone.</summary>
     [Fact]
     public async Task Card_FollowedTaskItems_ShowTheirSummaryLine()
     {
@@ -75,7 +75,43 @@ public sealed class FeedCardTests
         string commentedText = Words(Render(ctx, commented).Find(".feed-card-summary").TextContent);
 
         Assert.Equal("Nova GRO-1 Pay the invoice: due → Mon Nov 23", changedText);
-        Assert.Equal("Nova commented on GRO-1 Pay the invoice: Invoice of Nov 20", commentedText);
+        Assert.Equal("GRO-1 Pay the invoice", commentedText);
+    }
+
+    /// <summary>A followed Task's comment card leads with the Task's title and says the first line in a secondary line; the actor's Name appears once.</summary>
+    [Fact]
+    public async Task Card_TaskCommented_TitleIsTheMainLineAndNameCommentedFirstLineTheSecondary()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem commented = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+
+        IRenderedComponent<FeedCard> card = Render(ctx, commented);
+
+        Assert.Equal("GRO-1 Pay the invoice", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova commented: Invoice of Nov 20", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Equal(1, Words(card.Find(".feed-card-main").TextContent).Split("Nova").Length - 1);
+    }
+
+    /// <summary>A group of one actor's comments on several Tasks draws the lead Task's title, then the "more Tasks" button, then the lead's comment line.</summary>
+    [Fact]
+    public async Task Card_GroupedTaskComments_TitleThenMoreButtonThenCommentLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem lead = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now, id: 2) with { TargetKey = "GRO-1" };
+        FeedItem other = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-2", "Send the plan", "Growth", "Plan is late"), at: Now.AddMinutes(-1), id: 1) with { TargetKey = "GRO-2" };
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters => parameters.Add(c => c.Group, new FeedGroup([lead, other])));
+
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        int title = markup.IndexOf("Pay the invoice", StringComparison.Ordinal);
+        int more = markup.IndexOf("feed-card-more", StringComparison.Ordinal);
+        int line = markup.IndexOf("Nova commented: Invoice of Nov 20", StringComparison.Ordinal);
+        Assert.True(title >= 0, "the title is drawn");
+        Assert.True(title < more, "the title comes before the more button");
+        Assert.True(more < line, "the more button comes before the comment line");
+        Assert.DoesNotContain("Plan is late", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
     }
 
     /// <summary>A followed Task's change card leads with the Task's title and says the change in a secondary line; the actor's Name appears once.</summary>

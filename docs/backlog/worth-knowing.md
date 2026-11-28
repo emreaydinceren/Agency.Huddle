@@ -105,10 +105,12 @@ characters, so "the teacher's Nov 20 email moved it" reaches the Feed beside the
 
 ```text
 WORTH KNOWING
-  Nova  SCH-14 Pay the tutoring invoice: due_date → Mon Nov 23             5h
+  SCH-14 Pay the tutoring invoice                                           5h
+        Nova changed the due date from Fri Nov 20 to Mon Nov 23
         School · Tasks
-  Nova  commented on SCH-14: Invoice of Nov 20, $945, reminders say service is
-        suspended if unpaid                                                 5h
+  SCH-14 Pay the tutoring invoice                                           5h
+        Nova commented: Invoice of Nov 20, $945, reminders say service is
+        suspended if unpaid
         School · Tasks
 ```
 

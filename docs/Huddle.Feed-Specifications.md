@@ -911,6 +911,7 @@ the Human follows posts every Agent change to a third Category, **Worth knowing*
 | --- | --- | --- |
 | `task-created` | `created {Task}` · `in <Team>` | — |
 | `task-changed` | `{Task}` · `in <Team>`, then a second line in Quiet ink: `<Name> <sentence>` (see below); an item stored before the sentence existed reads `<Name> {Task}: <timeline line>` | — |
+| `task-commented` | `{Task}` · `in <Team>`, then a second line in Quiet ink: `<Name> commented: <first line>` | — |
 
 The `task-changed` sentence is built when the item is posted, from the save's field changes, by `TaskChangeSentence`
 (the Task history keeps its terse line). It is the first change in a fixed order (status, title, assignee, priority,
@@ -921,7 +922,13 @@ to Review`, `Grace edited the description`, `Grace renamed it from <old title>`,
 `Grace marked it blocked by PLAT-0005`, `Grace moved it to Growth / Onboarding Revamp`, `Grace turned the human gate
 on`, `Grace set the action: <text>`. The payload carries the sentence without the Name (`Sentence`) beside the timeline
 line (`Summary`), so the Name is drawn once.
-| `task-commented` | `commented on {Task}: <first line>` · `in <Team>` | — |
+
+The `task-commented` card has the same layout as the `task-changed` card: the Task as the title, then a second line
+in Quiet ink with the Name and the comment's first line. The payload is unchanged (`FirstLine`), so items stored
+earlier read the same way, and the Name is drawn once.
+
+| Source type | Summary (chips in braces) | Status line (Notifications only) |
+| --- | --- | --- |
 | `task-gate-on` | `turned on Requires your acceptance for {Task}`; with an Action, `set the Action "<action>" on {Task}`; by a Helper, followed by `· <reason>` | by a Helper: `Asked <hh:mm> · you can turn it off on the Task`, or with an Action (which locks the gate on, #452) `Asked <hh:mm> · accept or decline it on the Task`; otherwise — |
 | `task-needs-you` | `stopped to wait for your approval on {Task}` · `in <Team>` | `Asked <hh:mm> · proof <m>/<n> · waiting for you` |
 | `task-assigned-to-you` | `assigned you {Task}` | `Asked <hh:mm> · waiting for you` |

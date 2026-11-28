@@ -25,7 +25,7 @@ internal static class FeedSummary
             TaskCreatedPayload p => new([Text("created "), TaskChip(p.Id, p.Title)], InTeam(p.Team)),
             NoteChangedPayload p => new([new(FeedSegmentKind.Document, p.RelativePath, p.Path), Text(": " + p.Summary)], null),
             TaskChangedPayload p => TaskChanged(item.Actor.Name, p),
-            TaskCommentedPayload p => new([Text("commented on "), TaskChip(p.Id, p.Title), Text(": " + p.FirstLine)], InTeam(p.Team)),
+            TaskCommentedPayload p => new([TaskChip(p.Id, p.Title)], InTeam(p.Team), OmitActor: true, Detail: item.Actor.Name + " commented: " + p.FirstLine),
             TaskGatePayload p => TaskGate(p),
             TaskProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: "), TaskChip(p.Id, p.Title), Text(" merges into main without an Accept")], InTeam(p.Team)),
             SprintProceededPayload p => new([Text("proceeded under " + p.Scope + " level Run inside the Team: Sprint "), Strong(p.Name), Text(" approved without the Human")], InTeam(p.Team)),

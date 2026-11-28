@@ -77,7 +77,7 @@ public sealed class FeedPresentationTests
         Assert.False(helper.OmitActor);
     }
 
-    /// <summary>A followed Task's change reads as its title and the saved summary; a comment reads as its first line; both open the Task and name their Team.</summary>
+    /// <summary>A followed Task's change reads as its title and the saved summary; a comment reads as its title, with the Name and first line in Detail; both open the Task and name their Team.</summary>
     [Fact]
     public void Of_FollowedTaskItems_ReadAsTheChangeAndTheComment()
     {
@@ -86,7 +86,9 @@ public sealed class FeedPresentationTests
 
         Assert.Equal("Pay the invoice: due → Mon Nov 23", Flatten(FeedSummary.Of(changed)));
         Assert.Equal("in School", FeedSummary.Of(changed).Context);
-        Assert.Equal("commented on Pay the invoice: Invoice of Nov 20", Flatten(FeedSummary.Of(commented)));
+        Assert.Equal("Pay the invoice", Flatten(FeedSummary.Of(commented)));
+        Assert.True(FeedSummary.Of(commented).OmitActor);
+        Assert.Equal("Nova commented: Invoice of Nov 20", FeedSummary.Of(commented).Detail);
         Assert.Null(FeedSummary.Of(commented).Context);
         Assert.Equal(new FeedTarget(FeedTargetKind.Task, "SCH-14"), FeedTarget.Of(changed));
         Assert.Equal(new FeedTarget(FeedTargetKind.Task, "SCH-14"), FeedTarget.Of(commented));
