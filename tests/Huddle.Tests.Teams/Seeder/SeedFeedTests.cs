@@ -162,7 +162,7 @@ public sealed class SeedFeedTests
         Assert.NotEqual(store.TabSeenUpTo(null), teamMark);
     }
 
-    /// <summary>Feed spec §6.15: every planned radar item is open on the seed's today, each under its Team's scope key or the global one, dated ones soonest first.</summary>
+    /// <summary>Feed spec §6.15: every planned radar item is open on the seed's today, each under its Project's, its Team's or the global scope key, dated ones soonest first.</summary>
     [Fact]
     public async Task Radar_StoresEveryItem_UnderItsScope()
     {
@@ -174,7 +174,8 @@ public sealed class SeedFeedTests
         IReadOnlyList<RadarItem> open = store.Open(null);
 
         Assert.Equal(plan.Radar.Count, open.Count);
-        Assert.All(open, item => Assert.Equal(item.Team is null ? NeedsYouCaps.GlobalKey : ExpectedKey(scopes, item.Team, null), item.Scope));
+        Assert.All(open, item => Assert.Equal(item.Team is null ? NeedsYouCaps.GlobalKey : ExpectedKey(scopes, item.Team, item.Project), item.Scope));
+        Assert.Contains(open, static item => item.Project is not null);
         DateOnly?[] dated = [.. open.Where(static item => !item.IsHeadsUp).Select(static item => item.On)];
         Assert.Equal([.. plan.Radar.Where(static item => item.DaysFromToday is not null).Select(static item => (DateOnly?)SeededFolder.Today.AddDays(item.DaysFromToday ?? 0)).Order()], dated);
     }

@@ -69,7 +69,7 @@ internal static class FeedSeeder
     }
 
     /// <summary>
-    /// Stores the radar through Huddle's own <see cref="RadarStore"/>, each item under its Team's Feed scope key, on a clock stopped at the seed
+    /// Stores the radar through Huddle's own <see cref="RadarStore"/>, each item under its Project's or else its Team's Feed scope key, on a clock stopped at the seed
     /// time, so every day is counted from the plan's today and a pinned <c>--today</c> gives the same list.
     /// </summary>
     private static void WriteRadar(SeedPlan plan, IOptions<TeamOptions> options, DateTimeOffset seedTime)
@@ -79,7 +79,7 @@ internal static class FeedSeeder
         foreach (SeedRadarItem item in plan.Radar)
         {
             DateOnly? on = item.DaysFromToday is { } days ? plan.Today.AddDays(days) : null;
-            _ = store.Add(scopes.KeyOf(item.Team, null), item.Team, null, item.Title, item.Detail, on, item.Agent);
+            _ = store.Add(scopes.KeyOf(item.Team, item.Project), item.Team, item.Project, item.Title, item.Detail, on, item.Agent);
         }
     }
 
