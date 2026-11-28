@@ -202,6 +202,19 @@ public sealed class TeamMemoryHelperTests
         Assert.Equal(("Research", "Leo", "I prefer short summaries.", "A personal preference, not a Team fact"), (payload.Team, payload.Proposer, payload.Fact, payload.Reason));
     }
 
+    /// <summary>The record of a proposal that was not filed is keyed by the proposing Team's own scope, not a Project's and not global.</summary>
+    [Fact]
+    public async Task Apply_None_RecordCarriesTheTeamsScope()
+    {
+        using TeamMemoryHarness harness = new();
+        TeamMemoryInput input = harness.Builder.Build(TeamMemoryHarness.Proposal("I prefer short summaries."));
+
+        _ = await harness.ApplyAsync(input, new("none", null, null, null, null, "A personal preference, not a Team fact"));
+
+        FeedMessage posted = Assert.Single(harness.Feed.Posts);
+        Assert.Equal(harness.Scopes.KeyOf("Research", null), posted.Scope);
+    }
+
     /// <summary>A folder outside the proposing Team is refused and nothing is written anywhere (U-6).</summary>
     /// <param name="folder">The folder the Verdict names.</param>
     [Theory]

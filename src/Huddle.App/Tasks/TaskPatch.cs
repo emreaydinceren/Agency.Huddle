@@ -49,6 +49,9 @@ internal sealed record TaskPatch
     /// <summary>The Task's new Human gate flag. <see cref="Optional{T}.Set(T)"/> with <see langword="false"/> clears it.</summary>
     public Optional<bool> HumanGate { get; init; }
 
+    /// <summary>The Task's new Feed flag. <see cref="Optional{T}.Set(T)"/> with <see langword="false"/> clears it.</summary>
+    public Optional<bool> Feed { get; init; }
+
     /// <summary>The Task's new action line. <see cref="Optional{T}.Set(T)"/> with <see langword="null"/> clears it.</summary>
     public Optional<string?> Action { get; init; }
 
@@ -78,7 +81,7 @@ internal sealed record TaskPatch
         this.Title is null && this.Status is null && this.Priority is null &&
         !this.Assignee.IsSet && !this.Parent.IsSet && this.BlockedBy is null &&
         !this.DuplicateOf.IsSet && this.Tags is null && !this.StartDate.IsSet &&
-        !this.DueDate.IsSet && !this.Sprint.IsSet && !this.Rank.IsSet && !this.HumanGate.IsSet && !this.Action.IsSet && this.Description is null && this.Team is null &&
+        !this.DueDate.IsSet && !this.Sprint.IsSet && !this.Rank.IsSet && !this.HumanGate.IsSet && !this.Feed.IsSet && !this.Action.IsSet && this.Description is null && this.Team is null &&
         !this.Project.IsSet && this.Reason is null && !this.ApprovedBy.IsSet && this.ExtraFields is null;
 
     /// <summary>
@@ -168,6 +171,11 @@ internal sealed record TaskPatch
             fields.Add(TaskField.HumanGate);
         }
 
+        if (this.Feed.IsSet)
+        {
+            fields.Add(TaskField.Feed);
+        }
+
         if (this.Action.IsSet)
         {
             fields.Add(TaskField.Action);
@@ -217,6 +225,7 @@ internal sealed record TaskPatch
             Sprint = this.Sprint.IsSet ? this.Sprint.Value : current.Sprint,
             Rank = this.Rank.IsSet ? this.Rank.Value : current.Rank,
             HumanGate = this.HumanGate.IsSet ? this.HumanGate.Value : current.HumanGate,
+            Feed = this.Feed.IsSet ? this.Feed.Value : current.Feed,
             Action = this.Action.IsSet ? this.Action.Value : current.Action,
             Description = this.Description ?? current.Description,
             Location = current.Location with { Team = team, Project = project },

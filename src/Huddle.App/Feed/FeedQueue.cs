@@ -65,9 +65,10 @@ internal sealed class FeedQueue : IFeedPublisher
         _ = this.channel.Writer.TryWrite(new DismissCommand(id, this.timeProvider.GetUtcNow()));
 
     /// <summary>Queues moving the Feed Tab's seen mark forward.</summary>
-    /// <param name="upToId">The highest Feed item id the Tab has shown.</param>
-    internal void MarkTabSeen(long upToId) =>
-        _ = this.channel.Writer.TryWrite(new MarkTabSeenCommand(upToId, this.timeProvider.GetUtcNow()));
+    /// <param name="upToId">The highest Feed item id the view has shown.</param>
+    /// <param name="scope">The scope key of the view, or <see langword="null"/> for the global Feed.</param>
+    internal void MarkTabSeen(long upToId, string? scope = null) =>
+        _ = this.channel.Writer.TryWrite(new MarkTabSeenCommand(upToId, this.timeProvider.GetUtcNow(), scope));
 
     private void LogDropped(FeedCommand command) =>
         this.logger.LogWarning("Feed queue is full; dropped a {CommandType} command.", command.GetType().Name);

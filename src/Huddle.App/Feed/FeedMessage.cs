@@ -6,9 +6,11 @@ namespace Agency.Huddle.App.Feed;
 /// <param name="Actor">Who did it.</param>
 /// <param name="Notify">Whether it is a Notification for the Human.</param>
 /// <param name="Payload">What it says; must be the record <see cref="FeedPayloads.TypeOf"/> names for the source type.</param>
+/// <param name="Scope">The scope key the item is stored under: <c>global</c>, or a Team or Project key from <c>FeedScopes</c>.</param>
 internal sealed record FeedMessage(
     FeedSourceType SourceType,
     string TargetKey,
     FeedActor Actor,
     bool Notify,
-    FeedPayload Payload);
+    FeedPayload Payload,
+    string Scope = Teams.NeedsYouCaps.GlobalKey);

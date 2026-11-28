@@ -45,6 +45,7 @@ public sealed class WakeRelevanceTests
     [InlineData(TaskField.Sprint, false)]
     [InlineData(TaskField.Rank, false)]
     [InlineData(TaskField.HumanGate, false)]
+    [InlineData(TaskField.Feed, false)]
     [InlineData(TaskField.Action, true)]
     [InlineData(TaskField.Description, true)]
     [InlineData(TaskField.Location, true)]
@@ -74,6 +75,7 @@ public sealed class WakeRelevanceTests
             [TaskField.Sprint] = false,
             [TaskField.Rank] = false,
             [TaskField.HumanGate] = false,
+            [TaskField.Feed] = false,
             [TaskField.Action] = true,
             [TaskField.Description] = true,
             [TaskField.Location] = true,

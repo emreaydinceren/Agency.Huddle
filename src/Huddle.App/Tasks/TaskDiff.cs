@@ -35,6 +35,7 @@ internal static class TaskDiff
         { TaskField.Sprint, "sprint" },
         { TaskField.Rank, "rank" },
         { TaskField.HumanGate, "human_gate" },
+        { TaskField.Feed, "feed" },
         { TaskField.Action, "action" },
     };
 
@@ -129,6 +130,7 @@ internal static class TaskDiff
         AddIfDifferent(changes, TaskField.Sprint, before.Sprint?.ToString(), after.Sprint?.ToString());
         AddIfDifferent(changes, TaskField.Rank, before.Rank?.ToString(CultureInfo.InvariantCulture), after.Rank?.ToString(CultureInfo.InvariantCulture));
         AddIfDifferent(changes, TaskField.HumanGate, GateText(before.HumanGate), GateText(after.HumanGate));
+        AddIfDifferent(changes, TaskField.Feed, GateText(before.Feed), GateText(after.Feed));
         AddIfDifferent(changes, TaskField.Action, before.Action, after.Action);
     }
 
@@ -157,6 +159,7 @@ internal static class TaskDiff
         TaskField.Location => $"moved: {change.Old} → {change.New}",
         TaskField.Unknown => $"{change.Old} edited",
         TaskField.HumanGate => change.New is null ? HumanGateOff : "human gate on",
+        TaskField.Feed => change.New is null ? "Show in Feed turned off" : "Show in Feed turned on",
         TaskField.Action => change.New is null ? ActionCleared : $"action set: {change.New}",
         TaskField.BlockedBy or TaskField.Tags => SummariseListChange(change),
         _ => SummariseScalarChange(change),
@@ -206,9 +209,9 @@ internal static class TaskDiff
     private static string[] Split(string? value) =>
         string.IsNullOrEmpty(value) ? [] : value.Split(ListSeparator, StringSplitOptions.None);
 
-    /// <summary>The diff text of the gate flag: "true" when on, null when off (the key is absent).</summary>
-    /// <param name="humanGate">Whether the gate is on.</param>
-    private static string? GateText(bool humanGate) => humanGate ? "true" : null;
+    /// <summary>The diff text of a boolean flag: "true" when on, null when off (the key is absent).</summary>
+    /// <param name="on">Whether the flag is on.</param>
+    private static string? GateText(bool on) => on ? "true" : null;
 
     private static string Dash(string? value) => string.IsNullOrEmpty(value) ? EmDash : value;
 

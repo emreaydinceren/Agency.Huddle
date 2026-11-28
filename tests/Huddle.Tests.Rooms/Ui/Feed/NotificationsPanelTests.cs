@@ -44,7 +44,7 @@ public sealed partial class NotificationsPanelTests
 
         IRenderedComponent<NotificationsPanel> cut = Render(ctx);
 
-        Assert.Equal(["All", "Needs you 2"], ChipLabels(cut));
+        Assert.Equal(["All", "Needs you 2", "Worth knowing"], ChipLabels(cut));
         IElement selected = Assert.Single(cut.FindAll(".mud-chip[aria-checked='true']"));
         Assert.StartsWith("Needs you", Whitespace().Replace(selected.TextContent, " ").Trim(), StringComparison.Ordinal);
         Assert.Equal(2, cut.FindAll(".feed-row").Count);
@@ -200,6 +200,56 @@ public sealed partial class NotificationsPanelTests
             Assert.Equal("Nothing yet", cut.Find("[role='status']").TextContent.Trim());
             Assert.Contains("What your Agents do appears here.", cut.Find(".empty-state").TextContent, StringComparison.Ordinal);
         });
+    }
+
+    /// <summary>Worth knowing draws the radar, not Feed items, so viewing the segment queues no seen mark, and its empty state is worded.</summary>
+    [Fact]
+    public async Task WorthKnowing_DoesNotMarkSeen()
+    {
+        using FeedPanelHost host = new();
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        _ = host.PostTaskCreated(1);
+        await using MudBunitContext ctx = NewContext(host, library);
+        IRenderedComponent<NotificationsPanel> cut = Render(ctx);
+        _ = host.ApplyQueued();
+        _ = host.PostNeedsYou(2);
+
+        await Choose(cut, "Worth knowing");
+        await cut.InvokeAsync(host.Events.RaiseItemsChanged);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("Nothing on your radar", cut.Find("[role='status']").TextContent.Trim());
+            Assert.Equal("What your Agents think you should know, and what is coming up, appears here.", cut.Find(".empty-state-text").TextContent.Trim());
+        });
+        Assert.Empty(host.ApplyQueued());
+        Assert.Equal("Worth knowing", ChipLabels(cut)[2]);
+    }
+
+    /// <summary>
+    /// Worth knowing draws the radar item, as a card with the filing Agent's avatar, and no Feed row, even with a followed Task's change
+    /// stored, and queues no seen mark while a Notification is still unmarked: a mark could cover a Notification never drawn.
+    /// </summary>
+    [Fact]
+    public async Task WorthKnowing_DrawsTheRadar_NotFeedRows_AndQueuesNoMarkSeen()
+    {
+        using FeedPanelHost host = new();
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        await using MudBunitContext ctx = NewContext(host, library);
+        IRenderedComponent<NotificationsPanel> cut = Render(ctx);
+        _ = host.ApplyQueued();
+        _ = host.PostTaskChanged(1, notify: true);
+        _ = host.PostNeedsYou(2);
+        _ = host.Radar.Add("global", null, null, "Tardy slip from school", null, null, "Keeper");
+
+        await Choose(cut, "Worth knowing");
+
+        cut.WaitForAssertion(() => Assert.Equal("Tardy slip from school", cut.Find(".radar-title").TextContent.Trim()));
+        IElement avatar = Assert.Single(cut.FindAll(".radar-list .feed-card.radar-item .feed-card-avatar .profile-avatar-button"));
+        Assert.Equal("Show Keeper's profile", avatar.GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".feed-row"));
+        Assert.Empty(host.ApplyQueued());
+        Assert.Equal(2, host.Store.UnseenCount());
     }
 
     /// <summary>The last row opens the Feed Tab on the panel's Category.</summary>

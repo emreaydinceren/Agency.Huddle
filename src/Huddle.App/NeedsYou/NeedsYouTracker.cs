@@ -3,6 +3,7 @@ using Agency.Huddle.App.Elicitation;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Questions;
 using Agency.Huddle.App.Services;
+using Agency.Huddle.App.Teams;
 
 namespace Agency.Huddle.App.NeedsYou;
 
@@ -28,6 +29,10 @@ internal sealed class NeedsYouTracker
     private readonly ITeamDirectory teamDirectory;
     private readonly ILogger<NeedsYouTracker> logger;
     private readonly TimeProvider timeProvider;
+    private readonly FeedScopes? scopes;
+
+    /// <summary>The Rooms the events have carried, so a Question or Form, whose event names only the Room's id, still finds the Room's Team and Project. A Room's scope never changes.</summary>
+    private readonly Dictionary<string, Room> knownRooms = new(StringComparer.Ordinal);
 
     /// <summary>Creates the tracker and subscribes it to the events it works from.</summary>
     /// <param name="events">The hub whose events drive the tracker.</param>
@@ -37,6 +42,7 @@ internal sealed class NeedsYouTracker
     /// <param name="logger">Receives a failed prune.</param>
     /// <param name="timeProvider">The clock for reasons that carry no time of their own; defaults to the system clock.</param>
     /// <param name="feed">Told when a reason begins or ends (Feed spec §6.5.2); <see langword="null"/> posts nothing.</param>
+    /// <param name="scopes">Keys each item by its Room's Team and Project; <see langword="null"/> keys every item global.</param>
     public NeedsYouTracker(
         RoomEvents events,
         QuestionStore questions,
@@ -44,9 +50,11 @@ internal sealed class NeedsYouTracker
         ITeamDirectory teamDirectory,
         ILogger<NeedsYouTracker> logger,
         TimeProvider? timeProvider = null,
-        IFeedPublisher? feed = null)
+        IFeedPublisher? feed = null,
+        FeedScopes? scopes = null)
     {
         this.feed = feed;
+        this.scopes = scopes;
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(questions);
         ArgumentNullException.ThrowIfNull(forms);
@@ -251,6 +259,32 @@ internal sealed class NeedsYouTracker
         _ = this.PruneAsync();
     }
 
+    /// <summary>Remembers every listed Room, so a Question or Form there is keyed by the Room's Team and Project, and forgets the Rooms the directory no longer lists.</summary>
+    /// <param name="current">Every Room the directory lists.</param>
+    internal void Know(IReadOnlyList<Room> current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+
+        lock (this.gate)
+        {
+            this.KnowLocked(current);
+        }
+    }
+
+    private void KnowLocked(IReadOnlyList<Room> current)
+    {
+        HashSet<string> alive = [.. current.Select(room => room.Id)];
+        foreach (string id in this.knownRooms.Keys.Where(id => !alive.Contains(id)).ToList())
+        {
+            _ = this.knownRooms.Remove(id);
+        }
+
+        foreach (Room room in current)
+        {
+            this.knownRooms[room.Id] = room;
+        }
+    }
+
     /// <summary>Removes every entry whose Room the directory no longer lists.</summary>
     /// <returns>A task that completes when the prune has been applied or has failed and been logged.</returns>
     private async Task PruneAsync()
@@ -262,6 +296,7 @@ internal sealed class NeedsYouTracker
             string[] gone;
             lock (this.gate)
             {
+                this.KnowLocked(current);
                 gone = [.. this.rooms.Keys.Where(id => !alive.Contains(id))];
                 foreach (string id in gone)
                 {
@@ -306,6 +341,11 @@ internal sealed class NeedsYouTracker
                 _ = this.heard.Add(roomId);
             }
 
+            if (room is not null)
+            {
+                this.knownRooms[roomId] = room;
+            }
+
             RoomState state = this.rooms.TryGetValue(roomId, out RoomState? existing) ? existing : new RoomState();
             NeedsYouEntry? before = NeedsYouTracker.ToEntry(roomId, state);
             Dictionary<NeedsYouReason, ReasonInfo> held = new(state.Reasons);
@@ -324,7 +364,7 @@ internal sealed class NeedsYouTracker
             changed = !Equals(before, after);
             if (live)
             {
-                arrived = [.. state.Reasons.Where(pair => !held.ContainsKey(pair.Key)).Select(pair => NeedsYouTracker.ToFeedMessage(roomId, room, pair.Key, pair.Value))];
+                arrived = [.. state.Reasons.Where(pair => !held.ContainsKey(pair.Key)).Select(pair => this.ToFeedMessage(roomId, room, room ?? this.knownRooms.GetValueOrDefault(roomId), pair.Key, pair.Value))];
                 left = [.. held.Keys.Where(reason => !state.Reasons.ContainsKey(reason))];
             }
         }
@@ -391,14 +431,16 @@ internal sealed class NeedsYouTracker
     /// <summary>Builds the Notification for a reason that has just begun. A Budget pause and a Job are Huddle's; the others are the Agent's.</summary>
     /// <param name="roomId">The Room.</param>
     /// <param name="room">The Room, when the event carried it; its Name and Team ride along.</param>
+    /// <param name="scopeRoom">The Room the item's scope is read from: <paramref name="room"/>, or the one the tracker already knows.</param>
     /// <param name="reason">The reason.</param>
     /// <param name="info">Who began it.</param>
-    private static FeedMessage ToFeedMessage(string roomId, Room? room, NeedsYouReason reason, ReasonInfo info) => new(
+    private FeedMessage ToFeedMessage(string roomId, Room? room, Room? scopeRoom, NeedsYouReason reason, ReasonInfo info) => new(
         NeedsYouTracker.SourceTypeOf(reason),
         roomId,
         reason is NeedsYouReason.Budget or NeedsYouReason.Job ? FeedActor.Huddle : new FeedActor(FeedActorKind.Agent, info.By),
         true,
-        new RoomWaitPayload(roomId, room?.Name, room?.Team));
+        new RoomWaitPayload(roomId, room?.Name, room?.Team),
+        this.scopes?.KeyOf(scopeRoom?.Team, scopeRoom?.Project) ?? NeedsYouCaps.GlobalKey);
 
     /// <summary>The entry a Room shows, or <see langword="null"/> when it has no reasons or is dismissed.</summary>
     /// <param name="roomId">The Room's id.</param>

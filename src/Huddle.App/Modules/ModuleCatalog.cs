@@ -1,5 +1,6 @@
 using Agency.Huddle.App.DocHistory;
 using Agency.Huddle.App.FileChanges;
+using Agency.Huddle.App.Radar;
 
 namespace Agency.Huddle.App.Modules;
 
@@ -10,5 +11,5 @@ namespace Agency.Huddle.App.Modules;
 internal static class ModuleCatalog
 {
     /// <summary>Gets the modules, in the order they contribute.</summary>
-    internal static IReadOnlyList<IFeatureModule> All { get; } = [new FileChangesModule(), new DocHistoryModule()];
+    internal static IReadOnlyList<IFeatureModule> All { get; } = [new FileChangesModule(), new DocHistoryModule(), new RadarModule()];
 }

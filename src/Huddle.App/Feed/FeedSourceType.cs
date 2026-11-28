@@ -116,4 +116,13 @@ public enum FeedSourceType
 
     /// <summary>An Agent set a Follow-up in a Room: an Activity item.</summary>
     JobFollowUpSet,
+
+    /// <summary>An Agent or Helper changed a Task the Human follows: an Activity item, in All.</summary>
+    TaskChanged,
+
+    /// <summary>An Agent or Helper commented on a Task the Human follows: an Activity item, in All.</summary>
+    TaskCommented,
+
+    /// <summary>An Agent or Helper changed a note whose front matter says <c>feed: true</c>: an Activity item, in All, in place of <see cref="DocumentChanged"/>.</summary>
+    NoteChanged,
 }

@@ -41,24 +41,24 @@ public sealed class FeedItemRowTests
         FeedActor huddle = FeedActor.Huddle;
         (FeedItem Item, string Summary, string? Status)[] rows =
         [
-            (Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-41", "Draft the pricing page", "Growth", null)), "Nova created GRO-41 Draft the pricing page · in Growth", null),
-            (Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", null)), "Nova turned on Requires your acceptance for GRO-1 T · in Growth", null),
-            (Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", "Publish")), "Nova set the Action \"Publish\" on GRO-1 T · in Growth", null),
-            (Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-2", "T", "Growth", 3, 3), notify: true), "Nova stopped to wait for your approval on GRO-2 T · in Growth", "Asked 12:00 · proof 3/3 · waiting for you"),
-            (Item(FeedSourceType.TaskAssignedToYou, new TaskAssignedPayload("GRO-3", "T", "Growth", null), notify: true), "Nova assigned you GRO-3 T", "Asked 12:00 · waiting for you"),
-            (Item(FeedSourceType.RequestAwaitsYou, new RequestAwaitsPayload("GRO-4", "T", "Growth", "Design", "request"), notify: true), "Nova finished the Request GRO-4 T from Design · only you can confirm it", "Asked 12:00 · waiting for you"),
-            (Item(FeedSourceType.GateDecisionDue, new GateDecisionPayload("GRO-5", "T", "Growth", "g1", "Needs a human", "Review", "Done"), notify: true), "Nova was stopped by a gate moving GRO-5 T to Done · Needs a human", "Asked 12:00 · only you can move it anyway"),
-            (Item(FeedSourceType.RoomMention, new RoomWaitPayload("r1", "Backend", null), notify: true), "Nova mentioned you in Backend", "Asked 12:00 · waiting for you"),
-            (Item(FeedSourceType.RoomQuestion, new RoomWaitPayload("r1", "Backend", null), notify: true), "Nova asked you a Question in Backend", "Asked 12:00 · waiting for you"),
-            (Item(FeedSourceType.RoomForm, new RoomWaitPayload("r1", "Backend", null), notify: true), "Nova is waiting for you to fill in a Form in Backend", "Asked 12:00 · waiting for you"),
-            (Item(FeedSourceType.RoomBudget, new RoomWaitPayload("r1", "Backend", null), notify: true, actor: huddle), "Huddle Backend reached its Budget", "Paused 12:00 · waiting for you to continue or wrap up"),
-            (Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("r1", "Backend", null, ["Nova", "Kai", "Vera"])), "Nova created Backend · 2 Agents", null),
-            (Item(FeedSourceType.RoomJoined, new RoomJoinedPayload("r1", "Backend", null, "Kai")), "Kai joined Backend", null),
-            (Item(FeedSourceType.RoomArchived, new RoomArchivedPayload("r1", "Backend", null)), "Nova archived Backend", null),
-            (Item(FeedSourceType.DocumentChanged, new DocumentChangedPayload(Path.Combine(root, "plan.md"), "Notes", "plan.md", "edited", "Reworded the intro")), "Nova edited plan.md · Reworded the intro", null),
-            (Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", null, "Sends a document outside the Team"), notify: true, actor: new FeedActor(FeedActorKind.Helper, "Needs Human (Helper)")), "Needs Human (Helper) turned on Requires your acceptance for GRO-1 T · Sends a document outside the Team", "Asked 12:00 · you can turn it off on the Task"),
-            (Item(FeedSourceType.HelperPaused, new HelperPausedPayload("NeedsHuman", "Needs Human", 50, 0), notify: true, actor: huddle), "Huddle paused Needs Human: its daily cap of 50 calls is reached · Agents' Tasks are not judged until you continue or the day ends", "Paused 12:00 · Continue is on the Helper's card"),
-            (Item(FeedSourceType.HelperFailing, new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"), notify: true, actor: huddle), "Huddle Needs Human failed 3 times in a row · The adapter isn't signed in", "Since 12:00 · Tasks are not being judged"),
+            (Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-41", "Draft the pricing page", "Growth", null)), "GRO-41 Draft the pricing page · Nova created it · in Growth", null),
+            (Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", null)), "GRO-1 T · Nova turned on Requires your acceptance · in Growth", null),
+            (Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", "Publish")), "GRO-1 T · Nova set the Action \"Publish\" · in Growth", null),
+            (Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-2", "T", "Growth", 3, 3), notify: true), "GRO-2 T · Nova stopped to wait for your approval · in Growth", "Asked 12:00 · proof 3/3 · waiting for you"),
+            (Item(FeedSourceType.TaskAssignedToYou, new TaskAssignedPayload("GRO-3", "T", "Growth", null), notify: true), "GRO-3 T · Nova assigned it to you", "Asked 12:00 · waiting for you"),
+            (Item(FeedSourceType.RequestAwaitsYou, new RequestAwaitsPayload("GRO-4", "T", "Growth", "Design", "request"), notify: true), "GRO-4 T · Nova finished the Request from Design: only you can confirm it", "Asked 12:00 · waiting for you"),
+            (Item(FeedSourceType.GateDecisionDue, new GateDecisionPayload("GRO-5", "T", "Growth", "g1", "Needs a human", "Review", "Done"), notify: true), "GRO-5 T · Nova was stopped by a gate moving it to Done: Needs a human", "Asked 12:00 · only you can move it anyway"),
+            (Item(FeedSourceType.RoomMention, new RoomWaitPayload("r1", "Backend", null), notify: true), "Backend · Nova mentioned you", "Asked 12:00 · waiting for you"),
+            (Item(FeedSourceType.RoomQuestion, new RoomWaitPayload("r1", "Backend", null), notify: true), "Backend · Nova asked you a Question", "Asked 12:00 · waiting for you"),
+            (Item(FeedSourceType.RoomForm, new RoomWaitPayload("r1", "Backend", null), notify: true), "Backend · Nova is waiting for you to fill in a Form", "Asked 12:00 · waiting for you"),
+            (Item(FeedSourceType.RoomBudget, new RoomWaitPayload("r1", "Backend", null), notify: true, actor: huddle), "Backend · It reached its Budget", "Paused 12:00 · waiting for you to continue or wrap up"),
+            (Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("r1", "Backend", null, ["Nova", "Kai", "Vera"])), "Backend · Nova created it with 2 Agents", null),
+            (Item(FeedSourceType.RoomJoined, new RoomJoinedPayload("r1", "Backend", null, "Kai")), "Backend · Kai joined", null),
+            (Item(FeedSourceType.RoomArchived, new RoomArchivedPayload("r1", "Backend", null)), "Backend · Nova archived it", null),
+            (Item(FeedSourceType.DocumentChanged, new DocumentChangedPayload(Path.Combine(root, "plan.md"), "Notes", "plan.md", "edited", "Reworded the intro")), "plan.md · Nova edited: Reworded the intro", null),
+            (Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", null, "Sends a document outside the Team"), notify: true, actor: new FeedActor(FeedActorKind.Helper, "Needs Human (Helper)")), "GRO-1 T · Needs Human (Helper) turned on Requires your acceptance: Sends a document outside the Team · in Growth", "Asked 12:00 · you can turn it off on the Task"),
+            (Item(FeedSourceType.HelperPaused, new HelperPausedPayload("NeedsHuman", "Needs Human", 50, 0), notify: true, actor: huddle), "Needs Human · Paused: its daily cap of 50 calls is reached. Agents' Tasks are not judged until you continue or the day ends", "Paused 12:00 · Continue is on the Helper's card"),
+            (Item(FeedSourceType.HelperFailing, new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"), notify: true, actor: huddle), "Needs Human · Failed 3 times in a row: The adapter isn't signed in", "Since 12:00 · Tasks are not being judged"),
         ];
 
         foreach ((FeedItem item, string summary, string? status) in rows)
@@ -254,7 +254,7 @@ public sealed class FeedItemRowTests
         Assert.Equal("Show Nova's profile", agentRow.Find(".feed-row-avatar button.profile-avatar-button").GetAttribute("aria-label"));
         Assert.Empty(huddleRow.FindAll("button.profile-avatar-button"));
         Assert.Empty(humanRow.FindAll("button.profile-avatar-button"));
-        Assert.Equal("You", Words(humanRow.Find(".feed-row-summary .feed-row-actor").TextContent));
+        Assert.Equal("Backend · You archived it", Words(humanRow.Find(".feed-row-summary").TextContent));
     }
 
     private static FeedItem RoomItem(FeedActor actor) =>
@@ -272,7 +272,7 @@ public sealed class FeedItemRowTests
 
         Assert.Equal("EM", row.Find(".feed-row-avatar .mud-avatar").TextContent.Trim());
         Assert.Empty(row.FindAll("button.profile-avatar-button"));
-        Assert.Equal("You", Words(row.Find(".feed-row-summary .feed-row-actor").TextContent));
+        Assert.Equal("Backend · You archived it", Words(row.Find(".feed-row-summary").TextContent));
     }
 
     /// <summary>The Human's row avatar is the face the Human chose, stored under the Human's Name (the 24px row draws a label, never a picture).</summary>
@@ -330,6 +330,64 @@ public sealed class FeedItemRowTests
         IRenderedComponent<FeedItemRow> cut = this.Render(ctx, items);
 
         Assert.Equal("and 1 more Task", cut.Find("button.feed-row-more").TextContent.Trim());
+    }
+
+    /// <summary>A followed Task's change row reads title, then the sentence, then the Team, and the actor's Name appears once.</summary>
+    [Fact]
+    public void Row_TaskChangedWithSentence_SentenceComesBeforeTheTeam()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding", "added the tag onboarding"), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        string text = Words(cut.Find(".feed-row-summary").TextContent);
+        Assert.Equal("GRO-1 Pay the invoice · Nova added the tag onboarding · in Growth", text);
+        Assert.Equal(1, text.Split("Nova").Length - 1);
+    }
+
+    /// <summary>A followed Task's comment row reads title, then the actor's Name and the first line, then the Team, and the Name appears once.</summary>
+    [Fact]
+    public void Row_TaskCommented_CommentLineComesBeforeTheTeam()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        string text = Words(cut.Find(".feed-row-summary").TextContent);
+        Assert.Equal("GRO-1 Pay the invoice · Nova commented: Invoice of Nov 20 · in Growth", text);
+        Assert.Equal(1, text.Split("Nova").Length - 1);
+    }
+
+    /// <summary>A followed note's row reads the document, then the actor's Name, verb and summary, and the Name appears once.</summary>
+    [Fact]
+    public void Row_NoteChanged_DocumentThenNameVerbSummary()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "Platform/API v2/Rate-Limiting.md", "edited", "Documented the burst size", []), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        string text = Words(cut.Find(".feed-row-summary").TextContent);
+        Assert.Equal("Platform/API v2/Rate-Limiting.md · Nova edited: Documented the burst size", text);
+        Assert.Equal(1, text.Split("Nova").Length - 1);
+    }
+
+    /// <summary>A change row stored before the sentence existed still reads with its terse line.</summary>
+    [Fact]
+    public void Row_TaskChangedWithoutSentence_ReadsTheTerseLine()
+    {
+        using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
+        using MudBunitContext ctx = FeedTestData.NewContext(library);
+        FeedItem item = Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding"), at: Now);
+
+        IRenderedComponent<FeedItemRow> cut = this.Render(ctx, [item]);
+
+        Assert.Equal("GRO-1 Pay the invoice · Nova changed it: tags: +onboarding · in Growth", Words(cut.Find(".feed-row-summary").TextContent));
     }
 
     /// <summary>Clicking the row outside a chip opens the item's target.</summary>

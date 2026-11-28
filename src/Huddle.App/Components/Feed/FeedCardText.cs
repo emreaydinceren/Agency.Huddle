@@ -54,7 +54,7 @@ internal static class FeedCardText
     public static FeedBadge BadgeOf(FeedSourceType? type) => type switch
     {
         FeedSourceType.TaskNeedsYou => new("check", Icons.Material.Filled.Check, "Needs you"),
-        FeedSourceType.DocumentChanged or FeedSourceType.TeamMemoryNotFiled or FeedSourceType.AgentsMdChangeSkipped or FeedSourceType.MemoryTidied => new("document", Icons.Material.Filled.Description, "Document"),
+        FeedSourceType.DocumentChanged or FeedSourceType.NoteChanged or FeedSourceType.TeamMemoryNotFiled or FeedSourceType.AgentsMdChangeSkipped or FeedSourceType.MemoryTidied => new("document", Icons.Material.Filled.Description, "Document"),
         FeedSourceType.TaskAssignedToYou => new("person", Icons.Material.Filled.Person, "Assigned to you"),
         FeedSourceType.RoomBudget or FeedSourceType.HelperPaused or FeedSourceType.TaskWakesPaused or FeedSourceType.RoomMentionHeld => new("gauge", Icons.Material.Filled.Speed, "Limit reached"),
         FeedSourceType.HelperFailing => new("alert", Icons.Material.Outlined.ErrorOutline, "Failing"),
@@ -64,6 +64,8 @@ internal static class FeedCardText
         FeedSourceType.RoomForm => new("form", Icons.Material.Filled.ListAlt, "Form"),
         FeedSourceType.RoomJob or FeedSourceType.JobGaveUp or FeedSourceType.JobFollowUpSet => new("schedule", Icons.Material.Filled.Schedule, "Scheduled job"),
         FeedSourceType.TaskCreated or FeedSourceType.RoomCreated => new("plus", Icons.Material.Filled.Add, "Created"),
+        FeedSourceType.TaskChanged => new("task", Icons.Material.Filled.Task, "Task changed"),
+        FeedSourceType.TaskCommented => new("comment", Icons.Material.Filled.AlternateEmail, "Comment"),
         FeedSourceType.RoomJoined => new("joined", Icons.Material.Filled.GroupAdd, "Joined"),
         FeedSourceType.RoomArchived => new("archived", Icons.Material.Filled.Archive, "Archived"),
         FeedSourceType.RequestAwaitsYou => new("request", Icons.Material.Filled.Inbox, "Request"),

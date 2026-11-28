@@ -100,6 +100,27 @@ internal sealed class ScopeIdStore
         return Scalar(connection, "SELECT team FROM team_ids WHERE id = $a;", teamId);
     }
 
+    /// <summary>The ids of every Project minted under a Team, without minting any.</summary>
+    /// <param name="teamId">A Team id.</param>
+    /// <returns>The Project ids, in no promised order; empty for an id this store never minted.</returns>
+    public IReadOnlyList<string> ProjectIdsOf(string teamId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(teamId);
+
+        using SqliteConnection connection = SqliteTable.Connect(this.connectionString);
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT id FROM project_ids WHERE team_id = $teamId;";
+        _ = command.Parameters.AddWithValue("$teamId", teamId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<string> projectIds = [];
+        while (reader.Read())
+        {
+            projectIds.Add(reader.GetString(0));
+        }
+
+        return projectIds;
+    }
+
     /// <summary>The names of a Project and its Team today.</summary>
     /// <param name="projectId">A Project id.</param>
     /// <returns>The Team's and the Project's names, or <see langword="null"/> for an id this store never minted.</returns>

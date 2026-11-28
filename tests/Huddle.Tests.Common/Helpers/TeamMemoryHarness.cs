@@ -4,6 +4,7 @@ using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Tools;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.DocHistory;
+using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers;
 using Agency.Huddle.App.Helpers.TeamMemory;
 using Agency.Huddle.App.Library;
@@ -58,7 +59,8 @@ internal sealed class TeamMemoryHarness : IDisposable
         this.Budget = new HelperBudget(new HelperUsageStore(this.Options), this.Clock);
         this.Builder = new TeamMemoryInputBuilder(this.Access, this.Paths, new MemoryWarnings(NullLogger<MemoryWarnings>.Instance), NullLogger<TeamMemoryInputBuilder>.Instance);
         this.Trigger = new TeamMemoryTrigger(this.Builder, () => this.dispatcher ?? throw new InvalidOperationException("The dispatcher is built last."), NullLogger<TeamMemoryTrigger>.Instance);
-        this.Helper = new TeamMemoryHelper(this.Paths, this.Writer, recorder, this.Resolver, this.Feed, this.Settings, this.Trigger, NullLogger<TeamMemoryHelper>.Instance);
+        this.Scopes = new FeedScopes(new ScopeIdStore(this.Options));
+        this.Helper = new TeamMemoryHelper(this.Paths, this.Writer, recorder, this.Resolver, this.Feed, this.Settings, this.Trigger, this.Scopes, NullLogger<TeamMemoryHelper>.Instance);
         this.Registry = new HelperRegistry([this.Helper]);
         HelperRunner runner = new(
             this.Process,
@@ -99,6 +101,9 @@ internal sealed class TeamMemoryHarness : IDisposable
 
     /// <summary>Receives every Feed item.</summary>
     public RecordingFeedPublisher Feed { get; } = new();
+
+    /// <summary>The scope keys the Helper stamps on its Feed items.</summary>
+    public FeedScopes Scopes { get; }
 
     /// <summary>The Human's Helper settings.</summary>
     public HelperSettingsStore SettingsStore { get; }

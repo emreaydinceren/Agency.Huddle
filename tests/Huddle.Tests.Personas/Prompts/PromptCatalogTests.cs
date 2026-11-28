@@ -45,12 +45,14 @@ public sealed partial class PromptCatalogTests
     /// <c>systemPrompt.memoryReportedDescription</c> and <c>systemPrompt.memoryReportedOneLine</c> (Memory Tidy spec §6.3), and
     /// <c>systemPrompt.memoryAgentFolderRefusal</c>, <c>systemPrompt.memoryReportedNone</c> and <c>systemPrompt.memoryReportedNoManager</c> (§6.4).
     /// Count was 244: plus <c>turn.selfRenamed</c>, <c>turn.memberRenamed</c> and <c>turn.alias</c> for the Name change notice.
-    /// Count now 245: plus <c>tool.createProject.description</c> (ADR-0106).
+    /// Count was 245: plus <c>tool.createProject.description</c> (ADR-0106).
+    /// Count now 246: plus <c>systemPrompt.worthKnowing</c> (Feed scopes, WP-15).
+    /// Count now 248: plus <c>systemPrompt.radar</c> (Feed spec §6.15), after <c>tool.radar.description</c>.
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(245, PromptCatalog.All.Count);
+        Assert.Equal(248, PromptCatalog.All.Count);
     }
 
     /// <summary>
@@ -986,7 +988,7 @@ public sealed partial class PromptCatalogTests
         Assert.Contains("put those in a Message or in a comment on the Task that Mentions who takes it", help, StringComparison.Ordinal); // contains-ok: pins the prompt term an Agent reads
     }
 
-    private const string SmartWakesFieldSentences = "Changing the assignee, title, description, blocked_by, action, team or project wakes the assignee and the Team's manager, unless that is you. A status change wakes them when work starts, stops, finishes or is reopened; filing away a Task nobody started (Backlog to Cancelled) or relabelling a finished one wakes no one, Backlog to To Do wakes only the assignee, and In Progress to Needs You wakes no one. Rank, priority, tags, dates, sprint, parent, origin, duplicate_of and human_gate are saved without waking anyone.";
+    private const string SmartWakesFieldSentences = "Changing the assignee, title, description, blocked_by, action, team or project wakes the assignee and the Team's manager, unless that is you. A status change wakes them when work starts, stops, finishes or is reopened; filing away a Task nobody started (Backlog to Cancelled) or relabelling a finished one wakes no one, Backlog to To Do wakes only the assignee, and In Progress to Needs You wakes no one. Rank, priority, tags, dates, sprint, parent, origin, duplicate_of, human_gate and feed are saved without waking anyone.";
 
     private const string SmartWakesMentionSentences = "A comment wakes only the Agents it Mentions: write @Name for each one who must act on it. A comment with no Mention wakes no one, not even the assignee.";
 

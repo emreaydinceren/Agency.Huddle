@@ -13,7 +13,8 @@ namespace Agency.Huddle.App.Tasks;
 /// <param name="taskStore">Finds a Task by id.</param>
 /// <param name="levels">Resolves a Task's Needs You level; <see langword="null"/> means Ask me everywhere, so nothing is approved without the Human.</param>
 /// <param name="feed">Receives the one Feed item of an automatic approval; <see langword="null"/> posts nothing.</param>
-internal sealed class SprintApprover(SprintStore sprints, TaskService tasks, TaskStore taskStore, NeedsYouLevels? levels = null, IFeedPublisher? feed = null)
+/// <param name="scopes">Keys that item by the Team the Tasks share; <see langword="null"/> keys it <c>global</c>.</param>
+internal sealed class SprintApprover(SprintStore sprints, TaskService tasks, TaskStore taskStore, NeedsYouLevels? levels = null, IFeedPublisher? feed = null, FeedScopes? scopes = null)
 {
     private const string MissingReason = "no longer exists";
     private const string DoneReason = "already Done";
@@ -90,6 +91,8 @@ internal sealed class SprintApprover(SprintStore sprints, TaskService tasks, Tas
             return null;
         }
 
+        // The key is computed before the Sprint or any Task changes, so a throw leaves nothing half done.
+        string scope = scopes?.KeyOf(SharedTeam(found), null) ?? NeedsYouCaps.GlobalKey;
         Sprint sprint;
         switch (sprints.Create(name))
         {
@@ -113,7 +116,8 @@ internal sealed class SprintApprover(SprintStore sprints, TaskService tasks, Tas
                 sprint.Id.ToString(),
                 FeedActor.Huddle,
                 false,
-                new SprintProceededPayload(sprint.Name, SharedTeam(found), ScopesOf(found, source), additions.Applied.Count)));
+                new SprintProceededPayload(sprint.Name, SharedTeam(found), ScopesOf(found, source), additions.Applied.Count),
+                scope));
         }
 
         return $"Sprint '{sprint.Name}' approved: every Task runs inside the Team, so it needed no Human approval. {Tail(additions)}";

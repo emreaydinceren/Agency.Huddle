@@ -18,6 +18,8 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
         return item.Payload switch
         {
             TaskCreatedPayload p => new(FeedTargetKind.Task, p.Id),
+            TaskChangedPayload p => new(FeedTargetKind.Task, p.Id),
+            TaskCommentedPayload p => new(FeedTargetKind.Task, p.Id),
             TaskGatePayload p => new(FeedTargetKind.Task, p.Id),
             TaskProceededPayload p => new(FeedTargetKind.Task, p.Id),
             TaskNeedsYouPayload p => new(FeedTargetKind.Task, p.Id),
@@ -33,6 +35,7 @@ internal sealed record FeedTarget(FeedTargetKind Kind, string Id)
             JobGaveUpPayload { RoomId: { } roomId } => new(FeedTargetKind.Room, roomId),
             JobFollowUpSetPayload p => new(FeedTargetKind.Room, p.RoomId),
             DocumentChangedPayload p => new(FeedTargetKind.Document, p.Path),
+            NoteChangedPayload p => new(FeedTargetKind.Document, p.Path),
             MemoryTidiedPayload p => new(FeedTargetKind.Document, p.Path),
             HelperPausedPayload p => new(FeedTargetKind.Helper, p.HelperId),
             HelperFailingPayload p => new(FeedTargetKind.Helper, p.HelperId),

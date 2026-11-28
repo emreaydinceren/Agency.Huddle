@@ -159,6 +159,35 @@ internal static class SoftwareCoStorefrontNotes
 
             Anything outside this order is a bug; see [[Accessibility-Checklist]].
             """),
+
+        // ---- Team outputs ----
+        new($"{Root}/outputs/Gift-card-release-notes.md", """
+            ---
+            description: "Read when: asked what gift cards do at checkout, or before planning refunds."
+            ---
+            # Gift-card release notes
+
+            ## What shipped (STOR-0005)
+
+            - A shopper can pay with a gift card, in full or in part; the order summary shows the balance applied.
+            - A spent or expired card is refused with a message that names it.
+
+            ## Fixed before release
+
+            - **Double spend.** Rhys's review found that a card could be spent twice if two orders paid at once. The balance is
+              now checked and spent in one step.
+            - **Phone layout.** Noor found Pay off the screen at phone width. It now stays on screen at 375px.
+
+            ## Tests run
+
+            - `dotnet test --filter Category=GiftCards`, exit 0.
+            - A browser check of `/checkout` at 375px, exit 0.
+            - `dotnet test`, exit 0.
+
+            ## Still open
+
+            - Refunds to a gift card: STOR-0008, Priya to plan.
+            """),
     ];
 
     /// <summary>The Storefront memory: three Team facts, one per Project and two per Agent.</summary>
@@ -168,6 +197,7 @@ internal static class SoftwareCoStorefrontNotes
         new($"{Root}/memory/check-command-is-dotnet-test.md", "The Team's check command is dotnet test; a merge needs a passing run of it in the Task's Evidence.\n"),
         new($"{Root}/memory/merge-needs-accept.md", "A merge into main needs the Human's Accept; put the merge in the Task's Action.\n"),
         new($"{Root}/memory/branch-named-after-task.md", "A branch is named after its Task id, such as feat/STOR-0001-coupon-field.\n"),
+        new($"{Root}/memory/Payments.md", "A gift card's balance is checked and spent in one step, never read first and spent later.\n"),
 
         // ---- Project memory ----
         new($"{Root}/Checkout/memory/coupon-codes-ignore-case.md", "Coupon codes are not case sensitive; SPRING10 and spring10 are the same code.\n"),

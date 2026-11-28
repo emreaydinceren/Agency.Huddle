@@ -54,6 +54,7 @@ internal sealed class NeedsYouStartupScan(
             return;
         }
 
+        tracker.Know(rooms);
         foreach (Room room in rooms)
         {
             if (stoppingToken.IsCancellationRequested)

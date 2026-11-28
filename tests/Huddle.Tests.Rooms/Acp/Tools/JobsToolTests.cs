@@ -342,6 +342,7 @@ public sealed class JobsToolTests : IDisposable
         _ = services.AddSingleton<IHumanIdentity>(new ConfiguredHumanIdentity("You")).AddSingleton<IPromptSource>(new FakePromptSource());
         _ = services.AddSingleton<ITeamCatalog>(this.catalog).AddSingleton(this.options).AddSingleton<TimeProvider>(this.clock);
         _ = services.AddSingleton<Agency.Huddle.App.Feed.IFeedPublisher>(new Agency.Huddle.Tests.Feed.RecordingFeedPublisher()).AddSingleton<ITeamDirectory>(this.directory);
+        _ = services.AddSingleton(new Agency.Huddle.App.Feed.FeedScopes(new ScopeIdStore(this.options)));
         using ServiceProvider provider = services.BuildServiceProvider();
         return ActivatorUtilities.CreateInstance<JobsTool>(provider, persona);
     }

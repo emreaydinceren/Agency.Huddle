@@ -7,4 +7,5 @@ namespace Agency.Huddle.App.Feed;
 /// <param name="Team">Only items about this Team (case-insensitive), or <see langword="null"/>.</param>
 /// <param name="Category">The segment to list.</param>
 /// <param name="ExcludeDismissed">Whether Notifications the Human dismissed are left out, before the limit is applied. The panel's Needs you list sets it.</param>
-internal sealed record FeedQuery(long? BeforeId, int Limit, string? Agent, string? Team, FeedCategory Category = FeedCategory.All, bool ExcludeDismissed = false);
+/// <param name="Scopes">Only items stored under one of these scope keys, or <see langword="null"/> for every scope. An empty list matches nothing.</param>
+internal sealed record FeedQuery(long? BeforeId, int Limit, string? Agent, string? Team, FeedCategory Category = FeedCategory.All, bool ExcludeDismissed = false, IReadOnlyList<string>? Scopes = null);

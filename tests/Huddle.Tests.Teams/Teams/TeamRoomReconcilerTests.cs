@@ -62,6 +62,22 @@ public sealed class TeamRoomReconcilerTests
         Assert.Equal("Marketing", payload.Team);
     }
 
+    /// <summary>The room-created item of a Team Room is keyed by the Team's scope, not global.</summary>
+    [Fact]
+    public async Task Reconcile_CreatingTeamRoom_RoomCreatedCarriesTheTeamsScope()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Fixture f = await Fixture.CreateAsync(["Nova", "Ada"], ct);
+        RecordingFeedPublisher feed = new();
+        TeamRoomReconciler reconciler = f.NewReconciler(feed);
+        f.Catalog.Teams = [Team("Marketing", "Nova", "Ada")];
+
+        await reconciler.ReconcileAsync(ct);
+
+        FeedMessage post = Assert.Single(feed.Posts, message => message.SourceType == FeedSourceType.RoomCreated);
+        Assert.Equal(f.Scopes.KeyOf("Marketing", null), post.Scope);
+    }
+
     /// <summary>A Team that exists only because a Persona label names it (no folder) still gets its Team Room (T2).</summary>
     [Fact]
     public async Task Reconcile_LabelBornTeamWithoutFolder_CreatesTeamRoom()
@@ -511,6 +527,7 @@ public sealed class TeamRoomReconcilerTests
         {
             this.dir = dir;
             this.Directory = directory;
+            this.Scopes = new FeedScopes(new ScopeIdStore(dir.Options()));
             this.Store = dir.CreateChatStore();
             this.Events = new RoomEvents(NullLogger<RoomEvents>.Instance);
             this.Chat = new ChatService(
@@ -529,6 +546,9 @@ public sealed class TeamRoomReconcilerTests
         }
 
         public SqliteTeamDirectory Directory { get; }
+
+        /// <summary>The scope keys the reconciler stamps on its Feed items.</summary>
+        public FeedScopes Scopes { get; }
 
         public FileChatStore Store { get; }
 
@@ -573,7 +593,7 @@ public sealed class TeamRoomReconcilerTests
         /// <summary>A reconciler over the same services that tells <paramref name="feed"/> about the Rooms it creates.</summary>
         /// <param name="feed">The Feed publisher.</param>
         public TeamRoomReconciler NewReconciler(IFeedPublisher feed) =>
-            new(this.Directory, this.Chat, this.Catalog, this.Events, NullLogger<TeamRoomReconciler>.Instance, feed);
+            new(this.Directory, this.Chat, this.Catalog, this.Events, NullLogger<TeamRoomReconciler>.Instance, feed, this.Scopes);
 
         /// <summary>A reconciler over the same services but another catalog and logger.</summary>
         /// <param name="catalog">The catalog it reads.</param>

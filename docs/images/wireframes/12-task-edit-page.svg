@@ -100,6 +100,7 @@
 <rect x="716" y="294" width="404" height="96" rx="4" fill="#fffbeb" stroke="#8b93a1"/><text x="728" y="314" font-size="10" font-weight="600" fill="#1f2430">T10 Human gate (switch, What will happen)</text>
 <rect x="716" y="402" width="404" height="96" rx="4" fill="#fff" stroke="#8b93a1"/><text x="728" y="422" font-size="10" font-weight="600" fill="#1f2430">T11 Proof list</text>
 <rect x="716" y="510" width="404" height="96" rx="4" fill="#fffbeb" stroke="#8b93a1" stroke-dasharray="6 4"/><text x="728" y="530" font-size="10" font-weight="600" fill="#1f2430">T12 Decision card (locked while edits are unsaved)</text>
+<rect x="716" y="618" width="404" height="48" rx="4" fill="#fff" stroke="#8b93a1"/><text x="728" y="638" font-size="10" font-weight="600" fill="#1f2430">T16 Feed follow (Show changes in the Feed)</text>
 
 <!-- narrow inset -->
 <g transform="translate(0 276)">

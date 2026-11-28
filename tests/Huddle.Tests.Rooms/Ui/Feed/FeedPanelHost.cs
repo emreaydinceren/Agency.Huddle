@@ -1,6 +1,9 @@
 using Agency.Huddle.App;
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Radar;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.Tests.Acp.Fakes;
+using Agency.Huddle.Tests.Teams;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -25,7 +28,26 @@ internal sealed class FeedPanelHost : IDisposable
         this.Store = new FeedStore(this.Options);
         this.Queue = new FeedQueue(this.Options, NullLogger<FeedQueue>.Instance, new ManualTimeProvider(FeedTestData.Now, TimeZoneInfo.Utc));
         this.Events = new FeedEvents();
+        this.Ids = new Agency.Huddle.App.Data.ScopeIdStore(this.Options);
+        this.Scopes = new FeedScopes(this.Ids);
+        this.RadarEvents = new RadarEvents();
+        this.Radar = new RadarStore(this.Options, this.RadarEvents, new ManualTimeProvider(FeedTestData.Now, TimeZoneInfo.Utc));
     }
+
+    /// <summary>The radar Worth knowing shows; its today is the day of <see cref="FeedTestData.Now"/>, in UTC.</summary>
+    internal RadarStore Radar { get; }
+
+    /// <summary>The radar's events hub.</summary>
+    internal RadarEvents RadarEvents { get; }
+
+    /// <summary>The data folder holding the host's <c>team.db</c>.</summary>
+    public string DataPath => this.dir.Path;
+
+    /// <summary>The Team and Project ids the scope keys come from.</summary>
+    public Agency.Huddle.App.Data.ScopeIdStore Ids { get; }
+
+    /// <summary>The scope keys over <see cref="Ids"/>.</summary>
+    internal FeedScopes Scopes { get; }
 
     /// <summary>The options the host was built with.</summary>
     public IOptions<TeamOptions> Options { get; }
@@ -49,7 +71,12 @@ internal sealed class FeedPanelHost : IDisposable
         services.AddSingleton(this.Store);
         services.AddSingleton(this.Queue);
         services.AddSingleton(this.Events);
+        services.AddSingleton(this.Ids);
+        services.AddSingleton(this.Scopes);
+        services.AddSingleton(this.Radar);
+        services.AddSingleton(this.RadarEvents);
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ITeamCatalog>(new FakeTeamCatalog());
     }
 
     /// <summary>Posts a Notification that a Task needs the Human: unresolved until <see cref="Resolve"/>.</summary>
@@ -69,6 +96,17 @@ internal sealed class FeedPanelHost : IDisposable
     {
         string id = this.NextId();
         FeedMessage message = new(FeedSourceType.TaskCreated, id, new FeedActor(FeedActorKind.Agent, "Kai"), false, new TaskCreatedPayload(id, "Draft " + id, "Growth", null));
+        return this.Store.Apply([new PostCommand(message, FeedTestData.Now.AddMinutes(-minutesAgo))]).Added.Single();
+    }
+
+    /// <summary>Posts an Activity item that belongs under Worth knowing: an Agent changed a followed Task.</summary>
+    /// <param name="minutesAgo">How long before the fixed now it happened.</param>
+    /// <param name="notify">Whether to store it as a Notification, which no producer does; only a test of a guard needs it.</param>
+    /// <returns>The stored item.</returns>
+    public FeedItem PostTaskChanged(int minutesAgo = 0, bool notify = false)
+    {
+        string id = this.NextId();
+        FeedMessage message = new(FeedSourceType.TaskChanged, id, new FeedActor(FeedActorKind.Agent, "Kai"), notify, new TaskChangedPayload(id, "Draft " + id, "Growth", "due → Mon Nov 23"));
         return this.Store.Apply([new PostCommand(message, FeedTestData.Now.AddMinutes(-minutesAgo))]).Added.Single();
     }
 

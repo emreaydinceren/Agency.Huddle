@@ -647,6 +647,7 @@
         </div>;
     }
 
+
     /// <summary>The LIBRARY section: one Files link to the Library of the Team, of its Project, or of No project (the Team's files outside every Project folder); nothing while the Library is off.</summary>
     /// <param name="team">The Team.</param>
     /// <param name="project">The Project, or <see langword="null"/> for the Team's own Library or No project's.</param>
@@ -1087,7 +1088,8 @@
         }
 
         return string.Equals(segments[2], "tasks", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(segments[2], "files", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(segments[2], "files", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(segments[2], "feed", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The Project the Team's catalog lists <paramref name="room"/> under, or <see langword="null"/> for the Team scope (no Project, or one that is gone).</summary>

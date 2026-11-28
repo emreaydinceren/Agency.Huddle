@@ -1,0 +1,21 @@
+@*
+    Feed scopes W2: the "Show changes in the Feed" checkbox of the Task panel. It never saves: it raises
+    FeedChanged and the Task panel buffers it with its other edits, as TaskHumanGate does.
+*@
+
+<div class="task-feed-follow">
+    @* A checkbox, not a switch: the Task panel buffers the change until Save (the B6 rule). *@
+    <MudCheckBox T="bool" Value="@this.Feed" ValueChanged="@this.FeedChanged"
+                 Color="Color.Primary" Dense="true" Label="@TaskFeedFollowCopy.Label" />
+    <MudText Typo="Typo.caption" Class="d-block mud-text-secondary task-feed-follow-helper">@TaskFeedFollowCopy.Helper</MudText>
+</div>
+
+@code {
+    /// <summary>Whether the Task is followed in the Feed.</summary>
+    [Parameter]
+    public bool Feed { get; set; }
+
+    /// <summary>Raised with the new value when the Human ticks or clears the box.</summary>
+    [Parameter]
+    public EventCallback<bool> FeedChanged { get; set; }
+}

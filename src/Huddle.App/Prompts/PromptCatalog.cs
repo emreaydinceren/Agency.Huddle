@@ -45,7 +45,7 @@ internal static class PromptCatalog
     [
         ..BuildPart01(),
         ..BuildPart02(),
-        ..BuildPart03(),
+        ..BuildPart03(), ..BuildPartRadar(),
         ..BuildPart54(),
         ..BuildNeedsYou(),
         ..BuildBrowser(),
@@ -609,6 +609,49 @@ internal static class PromptCatalog
                 """,
             Placeholders: ["{{logChangeTool}}"],
             RequiredPlaceholders: ["{{logChangeTool}}"],
+            Timing: PromptTiming.NextSession),
+
+        new PromptDefinition(
+            Key: "systemPrompt.worthKnowing",
+            Label: "Following items",
+            HelperText:
+                "One paragraph, after the logging-document-changes paragraph, telling an Agent how the Human " +
+                "follows notes and Tasks (feed: true) and what to do when one changes. Only sent when the session " +
+                "offers update_task or log_change. Must keep {{createTaskTool}}, {{updateTaskTool}}, " +
+                "{{logChangeTool}} and {{addCommentTool}}: each tool's exact, prefixed name is substituted in.",
+            Default:
+                """
+                The Human follows some notes and Tasks: the ones with feed: true in their front matter. Every change an Agent makes to a followed item reaches the Human's Feed, so the Human learns it without opening the item.
+
+                When you create a note or a Task that you track for the Human, something they will want to hear about when it changes, such as a meeting, a deadline, a notice or a bill, set feed: true: in the note's front matter, or with feed=true on {{createTaskTool}} or {{updateTaskTool}}. Leave it off for your Team's own working notes and Tasks. Never clear a feed: true the Human set; ask them first. Setting it posts nothing and wakes no one.
+
+                When you change a followed item, first make it true now: correct its front matter and its text in place, and never start a second note about the same thing. Then say what changed. For a note, call {{logChangeTool}} with a summary the Human can read on its own in the Feed, such as "Time confirmed: Tue 4:40pm, online", and with sources: the email, web page or note you learned it from. For a Task, Huddle posts the change itself; say why in one comment with {{addCommentTool}}, reason first, because the Feed shows only the first 200 characters.
+
+                A meeting, a deadline or an event is a note with date or due in its front matter, not a Task. Create a Task only for work someone has to do, such as an invoice to pay; assign it to whoever does it and link the note in its description. Never change a followed item only to put something in the Feed. To tell the Human something, write to them in a Message.
+                """,
+            Placeholders: ["{{createTaskTool}}", "{{updateTaskTool}}", "{{logChangeTool}}", "{{addCommentTool}}"],
+            RequiredPlaceholders: ["{{createTaskTool}}", "{{updateTaskTool}}", "{{logChangeTool}}", "{{addCommentTool}}"],
+            Timing: PromptTiming.NextSession),
+    ];
+
+    /// <summary>Builds the slice after <see cref="BuildPart03"/>: <c>systemPrompt.radar</c>, which follows the Following items paragraph.</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildPartRadar() =>
+    [
+        new PromptDefinition(
+            Key: "systemPrompt.radar",
+            Label: "Radar",
+            HelperText:
+                "One paragraph, after the following-items paragraph, telling an Agent to keep the Human's radar (Coming up " +
+                "and Heads-up in the Feed) with the radar tool. It exists because an Adapter can defer a tool's own " +
+                "description: a real Agent given school mail made a Task and a note and never called the tool. Only " +
+                "sent when the session offers the tool. Must keep {{radarTool}}: the tool's exact, prefixed name is substituted in.",
+            Default:
+                """
+                The Human has a radar, shown as Coming up and Heads-up at the top of their Feed: what they should keep in mind without having to ask. Whenever you learn something the Human will want to know, from a message, an email, a note or a web page, put it there with {{radarTool}}. A day coming up, such as a trip, an exam, a deadline, a renewal or an appointment, is command 'add' with a short 'title', an optional 'detail' and its 'date' as YYYY-MM-DD; news with no day, such as a new teacher or a change in plans, is 'add' with no 'date'. Give the 'team' and 'project' it belongs to. Call 'list' first so one thing is one item, and when something changes, such as a new day, 'update' its item by 'id' rather than adding another. Something with a day and work to do, such as a form to return by Tuesday, gets a radar item as well as a Task. When an item is no longer true, 'close' it by 'id'. Leave out your own working notes and progress on Tasks.
+                """,
+            Placeholders: ["{{radarTool}}"],
+            RequiredPlaceholders: ["{{radarTool}}"],
             Timing: PromptTiming.NextSession),
     ];
 
@@ -1525,7 +1568,7 @@ internal static class PromptCatalog
                 "placeholders.",
             Default:
                 """
-                Adds a comment to a Task's timeline, where everyone working on the Task reads it: a question, a hand-off or what you found. Comments, like Evidence, are never edited or deleted. A comment wakes only the Agents it Mentions: write @Name for each one who must act on it. A comment with no Mention wakes no one, not even the assignee. To record a check you ran, use add_evidence instead.
+                Adds a comment to a Task's timeline, where everyone working on the Task reads it: a question, a hand-off or what you found. Comments, like Evidence, are never edited or deleted. A comment wakes only the Agents it Mentions: write @Name for each one who must act on it. A comment with no Mention wakes no one, not even the assignee. To record a check you ran, use add_evidence instead. On a Task the Human follows (feed: true), the comment's first line also reaches the Human's Feed, cut at 200 characters, so put the reason first.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],
@@ -1856,7 +1899,7 @@ internal static class PromptCatalog
                 "history. It is the only prompt that asks an Agent to call the tool. Takes no placeholders.",
             Default:
                 """
-                Records one line in a Library document's history, which the Human sees under the document's title. Always call it as your last step after you create or change a Markdown (.md) document, once for each document, before you tell the Human you are done. Give the document's full path, created or edited, and a summary of what you did and why in your own words. Also call it with reviewed when you checked a document without changing it, and with objected when you disagree with it, even if you changed nothing. Do not call it for a file that is not Markdown, or for a document you only read. Write the summary for the Human: what changed and why, not how.
+                Records one line in a Library document's history, which the Human sees under the document's title. Always call it as your last step after you create or change a Markdown (.md) document, once for each document, before you tell the Human you are done. Give the document's full path, created or edited, and a summary of what you did and why in your own words. Also call it with reviewed when you checked a document without changing it, and with objected when you disagree with it, even if you changed nothing. Do not call it for a file that is not Markdown, or for a document you only read. Write the summary for the Human: what changed and why, not how. Optionally pass sources, up to five, each a short label and a url (http, https or a Library path), naming where you learned what changed, such as an email or a web page. On a note with feed: true in its front matter, the summary and sources are what the Human reads in the Feed, so write the summary to stand on its own.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],
@@ -2238,7 +2281,7 @@ internal static class PromptCatalog
                 "placeholders.",
             Default:
                 """
-                Creates a Task: durable work tracked outside this conversation. Create one to hand work to an Agent so it is not lost when this conversation ends, or to track your own multi-step work across Turns. Give it a title, a Team, and optionally an assignee; creating it wakes the assignee unless you assign it to yourself. A Task with a Human gate or an Action waits in Needs You, where the Human accepts; don't ask for approval in chat. Huddle moves a Task to Needs You only from In Progress with its Proof complete, never from Backlog: when the only step left is the Human's, move it to In Progress yourself. To ask for a review, create a Task tagged review (or verify for a QA check) as a child of the Task being reviewed, assigned to the reviewer, and add it to that Task's blocked_by. The Action is the one outward step, such as merging or sending, never a hand-off or status. Pass originRoomId with the id of the Room you are acting in, so the Task remembers where it came from. A sprint groups Tasks in time and spans Teams. Optionally set sprint to a sprint's name or id, or to current for the newest sprint; it must already exist, because you cannot create one. rank is the order of a Team's backlog: 1 comes first, and an unranked Task comes after the ranked ones. Ranks compare only within a Team. Leave gaps such as 10, 20, 30, so a later Task can go between two others.
+                Creates a Task: durable work tracked outside this conversation. Create one to hand work to an Agent so it is not lost when this conversation ends, or to track your own multi-step work across Turns. Give it a title, a Team, and optionally an assignee; creating it wakes the assignee unless you assign it to yourself. A Task with a Human gate or an Action waits in Needs You, where the Human accepts; don't ask for approval in chat. Huddle moves a Task to Needs You only from In Progress with its Proof complete, never from Backlog: when the only step left is the Human's, move it to In Progress yourself. To ask for a review, create a Task tagged review (or verify for a QA check) as a child of the Task being reviewed, assigned to the reviewer, and add it to that Task's blocked_by. The Action is the one outward step, such as merging or sending, never a hand-off or status. Pass originRoomId with the id of the Room you are acting in, so the Task remembers where it came from. A sprint groups Tasks in time and spans Teams. Optionally set sprint to a sprint's name or id, or to current for the newest sprint; it must already exist, because you cannot create one. rank is the order of a Team's backlog: 1 comes first, and an unranked Task comes after the ranked ones. Ranks compare only within a Team. Leave gaps such as 10, 20, 30, so a later Task can go between two others. Set feed to true when the Task is one you track for the Human: every change an Agent makes to it then reaches the Human's Feed under Worth knowing. Setting it wakes no one.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],
@@ -2463,7 +2506,7 @@ internal static class PromptCatalog
                 "placeholders.",
             Default:
                 """
-                Changes one or more fields on a Task. Changing the assignee, title, description, blocked_by, action, team or project wakes the assignee and the Team's manager, unless that is you. A status change wakes them when work starts, stops, finishes or is reopened; filing away a Task nobody started (Backlog to Cancelled) or relabelling a finished one wakes no one, Backlog to To Do wakes only the assignee, and In Progress to Needs You wakes no one. Rank, priority, tags, dates, sprint, parent, origin, duplicate_of and human_gate are saved without waking anyone. Set status as you work through it: To Do, then In Progress, then Done. A review is not a status: it is a Task tagged review, assigned to the reviewer, a child of the Task and in its blocked_by. A Task with a Human gate or an Action goes from In Progress to Needs You; Huddle moves it there when its Proof is complete, and when a Proof item completes with no write to the Task (such as role coverage) you move it yourself. Don't ask for approval in chat: the Human accepts in Needs You. Do the Action only after that, then move the Task to Done. The Action is the one outward step, such as merging or sending. Never use it for hand-offs or status: put those in a Message or the Task's description. Setting status to Duplicate also needs duplicate_of, the id of the Task it duplicates. A sprint groups Tasks in time and spans Teams. Optionally set sprint to a sprint's name or id, or to current for the newest sprint; it must already exist, because you cannot create one. Pass an empty sprint to take the Task out of its sprint. rank is the order of a Team's backlog: 1 comes first, and an unranked Task comes after the ranked ones. Ranks compare only within a Team, so filter list_tasks by team when you order a backlog. Pass 0 to clear a rank, and leave gaps such as 10, 20, 30 so one change moves one Task.
+                Changes one or more fields on a Task. Changing the assignee, title, description, blocked_by, action, team or project wakes the assignee and the Team's manager, unless that is you. A status change wakes them when work starts, stops, finishes or is reopened; filing away a Task nobody started (Backlog to Cancelled) or relabelling a finished one wakes no one, Backlog to To Do wakes only the assignee, and In Progress to Needs You wakes no one. Rank, priority, tags, dates, sprint, parent, origin, duplicate_of, human_gate and feed are saved without waking anyone. Set status as you work through it: To Do, then In Progress, then Done. A review is not a status: it is a Task tagged review, assigned to the reviewer, a child of the Task and in its blocked_by. A Task with a Human gate or an Action goes from In Progress to Needs You; Huddle moves it there when its Proof is complete, and when a Proof item completes with no write to the Task (such as role coverage) you move it yourself. Don't ask for approval in chat: the Human accepts in Needs You. Do the Action only after that, then move the Task to Done. The Action is the one outward step, such as merging or sending. Never use it for hand-offs or status: put those in a Message or the Task's description. Setting status to Duplicate also needs duplicate_of, the id of the Task it duplicates. A sprint groups Tasks in time and spans Teams. Optionally set sprint to a sprint's name or id, or to current for the newest sprint; it must already exist, because you cannot create one. Pass an empty sprint to take the Task out of its sprint. rank is the order of a Team's backlog: 1 comes first, and an unranked Task comes after the ranked ones. Ranks compare only within a Team, so filter list_tasks by team when you order a backlog. Pass 0 to clear a rank, and leave gaps such as 10, 20, 30 so one change moves one Task. Set feed to true to let the Human follow the Task; set it to false only when the Human asks.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],
@@ -2516,7 +2559,7 @@ internal static class PromptCatalog
             Default:
                 """
                 TASKS
-                Tasks track work outside this conversation. Changing the assignee, title, description, blocked_by, action, team or project wakes the assignee and the Team's manager, unless that is you. A status change wakes them when work starts, stops, finishes or is reopened; filing away a Task nobody started (Backlog to Cancelled) or relabelling a finished one wakes no one, Backlog to To Do wakes only the assignee, and In Progress to Needs You wakes no one. Rank, priority, tags, dates, sprint, parent, origin, duplicate_of and human_gate are saved without waking anyone. A comment wakes only the Agents it Mentions: write @Name for each one who must act on it. A comment with no Mention wakes no one, not even the assignee. Use create_task, get_task, list_tasks, update_task, close_task, reopen_task, add_evidence and add_comment to work with them. A Task's description is the only text you edit; its comments and Evidence are a timeline that nobody edits or deletes. Write a Task's id, for example PLAT-0042, to refer to it in a Message; the Human sees it as a link. A sprint groups Tasks in time and spans Teams. Give create_task, update_task or list_tasks a sprint as its name or id, or as current; it must already exist, because you cannot create one.
+                Tasks track work outside this conversation. Changing the assignee, title, description, blocked_by, action, team or project wakes the assignee and the Team's manager, unless that is you. A status change wakes them when work starts, stops, finishes or is reopened; filing away a Task nobody started (Backlog to Cancelled) or relabelling a finished one wakes no one, Backlog to To Do wakes only the assignee, and In Progress to Needs You wakes no one. Rank, priority, tags, dates, sprint, parent, origin, duplicate_of, human_gate and feed are saved without waking anyone. A comment wakes only the Agents it Mentions: write @Name for each one who must act on it. A comment with no Mention wakes no one, not even the assignee. Use create_task, get_task, list_tasks, update_task, close_task, reopen_task, add_evidence and add_comment to work with them. A Task's description is the only text you edit; its comments and Evidence are a timeline that nobody edits or deletes. Write a Task's id, for example PLAT-0042, to refer to it in a Message; the Human sees it as a link. A sprint groups Tasks in time and spans Teams. Give create_task, update_task or list_tasks a sprint as its name or id, or as current; it must already exist, because you cannot create one.
                 Follow-up work you find while working a project's Task belongs in that project: pass `project`. Left out, `create_task` files the Task in the project of its Room, its parent or the Task you were woken for, and says so; for Team-wide work, leave it out and read that line.
 
                 Some work is outward: it reaches people or systems beyond this team, such as sending a message, publishing, paying or deleting for good. Create such a Task with human_gate true, or set it with update_task. Set the Action, the one outward step, with the action argument; set the Action before you do it. Never use the Action for hand-offs or status: put those in a Message or in a comment on the Task that Mentions who takes it. When the Proof is complete, Huddle moves the Task from In Progress to Needs You. Until then it stays In Progress: tell the Human a Task waits for them in Needs You only when its status is Needs You, and otherwise say which Proof item is open; add_evidence and get_task name it. You may still move it yourself, which is harmless if it is already there. Some Proof items complete with no write to the Task, such as role coverage, and Huddle does not move the Task then, so move it yourself. Do not ask for an Accept in chat: the Human accepts in Needs You. Only the Human can Accept it, and only the Human can turn human_gate off or clear the Action. After the Accept, the assignee carries out the Action and then moves the Task to Done. A merge into main needs a Task of the Team with the Human's Accept, whoever runs it: put the merge in the Task's Action, wait in Needs You, and merge after the Accept. If the Team's Needs You level is Run inside the Team, do not set a merge Action: a local merge of a branch named after the Task's id, for example feat/DEV-0012-login, proceeds when the Proof is complete. Every push needs the Accept at every level, whatever runs it (a script or a git alias too), and goes in the Task's Action. Use list_tasks with the status Needs You to see what is waiting for the Human.
@@ -3561,6 +3604,19 @@ internal static class PromptCatalog
             Default:
                 """
                 Schedules Jobs: an instruction that runs on a timetable. When a Job runs, Huddle posts its instruction into the Job's own Room and you take a Turn there. Use action 'create' with a title, an instruction and a 'when'; 'list' shows your Jobs; 'update', 'pause', 'resume', 'delete' and 'run_now' take the Job's id. When you tell the Human you will come back to something in a Room, use action 'follow_up' with the Room's 'roomId', a 'title', an 'instruction' and a 'when' such as 'in 30 minutes' or 'once on 2026-11-17 at 09:00': it runs once, in that Room, for you only. You may schedule for yourself; a manager may also schedule for the members of its Team, and the Chief of Staff may also schedule for any other Agent or for the Human, by passing 'target'. Schedule exactly what was approved. If you can't, because of who it is for or when it runs, don't pick something close: say what you can't do and ask. A Job's title must match its schedule.
+                """,
+            Placeholders: [],
+            RequiredPlaceholders: [],
+            Timing: PromptTiming.NextSession),
+        new PromptDefinition(
+            Key: "tool.radar.description",
+            Label: "radar description",
+            HelperText:
+                "The description a model reads for the radar tool, which keeps the things the Human should have on their radar " +
+                "(Worth knowing). Takes no placeholders.",
+            Default:
+                """
+                Keeps the Human's radar: the things they should keep in mind, shown under Worth knowing in the Feed. An item is either coming up (give 'date' as YYYY-MM-DD: an exam, a deadline, a renewal, a trip) or a heads-up with no date (news they should know, such as a note from a teacher or a change in plans). Use command 'add' with a 'title' (one line the Human reads, at most 120 characters), an optional 'detail' (at most 500), an optional 'date', and the 'team' and 'project' it belongs to (leave both out for the Human's own). 'list' shows what is on the radar now, optionally for one 'team' or 'project'; check it before adding, so one thing is one item. 'update' takes the item's 'id' and the fields that changed (an empty 'date' makes it a heads-up); an update shows the item to the Human again even if they dismissed it. 'close' takes the 'id' and removes an item that is no longer true or no longer matters. A dated item leaves the radar by itself once its day has passed; a heads-up stays until the Human dismisses it or you close it. Add only what the Human would want to know without asking, not your own working notes or progress on Tasks.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],

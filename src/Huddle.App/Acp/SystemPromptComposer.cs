@@ -755,12 +755,53 @@ internal static class SystemPromptComposer
                     new Dictionary<string, string> { ["{{logChangeTool}}"] = logChangeToolName })));
         }
 
+        // Following items (Feed scopes): the same reason again, since the tool descriptions may never reach the model.
+        // Sent when either tool that changes a followed item is offered; a tool that is not offered reads as unavailable.
+        string? updateTaskToolName = toolNames.FirstOrDefault(static name => AppToolNames.Matches(name, "update_task"));
+        if (logChangeToolName is not null || updateTaskToolName is not null)
+        {
+            parts.Add(PromptOf(
+                prompts,
+                "Tool paragraphs",
+                "systemPrompt.worthKnowing",
+                prompts.Render(
+                    "systemPrompt.worthKnowing",
+                    new Dictionary<string, string>
+                    {
+                        ["{{createTaskTool}}"] = FindCreateTaskTool(toolNames) ?? ToolUnavailable,
+                        ["{{updateTaskTool}}"] = updateTaskToolName ?? ToolUnavailable,
+                        ["{{logChangeTool}}"] = logChangeToolName ?? ToolUnavailable,
+                        ["{{addCommentTool}}"] = toolNames.FirstOrDefault(static name => AppToolNames.Matches(name, "add_comment")) ?? ToolUnavailable,
+                    })));
+        }
+
+        AddRadarParagraph(parts, prompts, toolNames);
+
         // The browser rules are in the system prompt, not a Skill: an Agent may never load a Skill, and the
         // rules about credentials and page text must be in context on every Turn. Sent only when the
         // session passes the browser server, so a session without one reads what it read before.
         if (browser)
         {
             parts.Add(PromptOf(prompts, "Tool paragraphs", "systemPrompt.browser", prompts.Render("systemPrompt.browser")));
+        }
+    }
+
+    /// <summary>
+    /// Adds the radar paragraph (Feed spec §6.15) when the session offers <c>radar</c>. Same reason as the paragraphs above: a real
+    /// Agent given school mail with only the tool's description to go on made a Task and a note and never called the tool.
+    /// </summary>
+    /// <param name="parts">The prompt parts so far.</param>
+    /// <param name="prompts">Resolves each prompt's current text.</param>
+    /// <param name="toolNames">The offered tools' names, already prefixed.</param>
+    private static void AddRadarParagraph(List<PromptPart> parts, IPromptSource prompts, IReadOnlyList<string> toolNames)
+    {
+        if (toolNames.FirstOrDefault(static name => AppToolNames.Matches(name, "radar")) is { } radarToolName)
+        {
+            parts.Add(PromptOf(
+                prompts,
+                "Tool paragraphs",
+                "systemPrompt.radar",
+                prompts.Render("systemPrompt.radar", new Dictionary<string, string> { ["{{radarTool}}"] = radarToolName })));
         }
     }
 

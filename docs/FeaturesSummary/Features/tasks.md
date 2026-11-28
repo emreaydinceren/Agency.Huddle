@@ -100,6 +100,12 @@ Link a Library file to a Task, or upload one to the Task's own folder.
 > [!NOTE]
 > **Closing** a Task moves its file to `_closed/`, so nothing is deleted.
 
+## Follow a Task in the Feed
+
+Tick **Show changes in the Feed** on a Task, or let an Agent set `feed` when it creates or updates one, and every save or comment
+an Agent or a Helper makes on it appears in your Feed: the exact change, and the first line of an
+Agent's comment. Your own edits are not posted, and turning the setting on or off wakes no one.
+
 ## In more detail
 
 ### What's in a Task file

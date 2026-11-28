@@ -15,7 +15,7 @@ namespace Agency.Huddle.Tests.Ui;
 /// </summary>
 public sealed class SegmentedControlFitTests
 {
-    /// <summary>More options than any caller has today (the Feed's nine Categories), so the indicator is not capped at nine.</summary>
+    /// <summary>More options than any caller has today (the Feed's three Categories), so the indicator is not capped at nine.</summary>
     private const int ManyOptions = 12;
 
     private static string SegmentedCss() =>
@@ -121,7 +121,7 @@ public sealed class SegmentedControlFitTests
     [Fact]
     public void FeedCategories_AreSeveralOptions()
     {
-        Assert.InRange(FeedCategories.Choices.Count, 2, ManyOptions);
+        Assert.InRange(FeedCategories.Choices.Count, 3, ManyOptions);
     }
 
     /// <summary>

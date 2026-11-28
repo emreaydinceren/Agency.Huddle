@@ -38,7 +38,8 @@ public sealed class TeamPageRouteTests
 
     /// <summary>Each Team route answers 200 with its own prerendered title and opens its default (or named) tab.</summary>
     [Theory]
-    [InlineData("/teams/Business", "Business", "Agents", ".team-roster")]
+    [InlineData("/teams/Business", "Business", "Feed", ".feed-page-embedded")]
+    [InlineData("/teams/Business/members", "Business", "Agents", ".team-roster")]
     [InlineData("/teams/Business/files", "Business", "Library", ".team-files-tab")]
     public async Task Route_Returns200_WithTheTitleAndTheActiveTab(string path, string expectedTitle, string expectedTab, string expectedPanel)
     {
@@ -51,6 +52,21 @@ public sealed class TeamPageRouteTests
         Assert.Equal(expectedTitle, TitleOf(page));
         Assert.Equal(expectedTab, TextOf(page, ActiveTabSelector));
         Assert.Single(page.QuerySelectorAll(expectedPanel));
+    }
+
+    /// <summary>The router gives /teams/Business/feed to the Team page with its Feed tab active: the tab rail and the embedded Feed are both there.</summary>
+    [Fact]
+    public async Task FeedRoute_Returns200_AsTheTeamPagesFeedTab()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        await using TeamWebApplicationFactory factory = new();
+        using HttpClient client = await StartAsync(factory, ct);
+
+        IHtmlDocument page = await GetPageAsync(client, "/teams/Business/feed", ct);
+
+        Assert.Single(page.QuerySelectorAll(".team-page-tabs"));
+        Assert.Equal("Feed", TextOf(page, ActiveTabSelector));
+        Assert.Single(page.QuerySelectorAll(".feed-page-embedded"));
     }
 
     /// <summary>The Team page's prerendered title is <c>Business</c>, the Team's own spelling: the bare page name every page uses.</summary>
@@ -108,7 +124,7 @@ public sealed class TeamPageRouteTests
         IHtmlDocument page = await GetPageAsync(client, "/teams/Sales%20%26%20Ops", ct);
 
         Assert.Equal("Sales & Ops", TitleOf(page));
-        Assert.Equal("Agents", TextOf(page, ActiveTabSelector));
+        Assert.Equal("Feed", TextOf(page, ActiveTabSelector));
     }
 
     /// <summary>E-11: on a Project page the shell's Team crumb carries the escaped label in its href, <c>/teams/Sales%20%26%20Ops</c>.</summary>

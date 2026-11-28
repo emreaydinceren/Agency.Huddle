@@ -18,6 +18,7 @@ internal sealed class TaskFeedPublisher : IDisposable, IHostedService
     private readonly ILogger<TaskFeedPublisher> logger;
     private readonly IRequestConfirmers? confirmers;
     private readonly IProofSource? proofs;
+    private readonly FeedScopes? scopes;
 
     /// <summary>Creates the publisher and subscribes it to the Task events.</summary>
     /// <param name="events">The hub whose Task events it records.</param>
@@ -26,13 +27,15 @@ internal sealed class TaskFeedPublisher : IDisposable, IHostedService
     /// <param name="logger">Reports a Feed failure.</param>
     /// <param name="confirmers">Tells whether a Team has a member who can confirm a Request; <see langword="null"/> means none can.</param>
     /// <param name="proofs">Evaluates a Task's Proof for the count on a Needs You item; <see langword="null"/> means an empty, complete Proof.</param>
+    /// <param name="scopes">Keys each item by its Task's Project or Team; <see langword="null"/> keys every item <c>global</c>.</param>
     public TaskFeedPublisher(
         TaskEvents events,
         IFeedPublisher feed,
         IHumanIdentity human,
         ILogger<TaskFeedPublisher> logger,
         IRequestConfirmers? confirmers = null,
-        IProofSource? proofs = null)
+        IProofSource? proofs = null,
+        FeedScopes? scopes = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(feed);
@@ -45,6 +48,7 @@ internal sealed class TaskFeedPublisher : IDisposable, IHostedService
         this.logger = logger;
         this.confirmers = confirmers;
         this.proofs = proofs;
+        this.scopes = scopes;
         events.TaskChanged += this.OnTaskChanged;
         events.TaskMoveRefused += this.OnTaskMoveRefused;
     }
@@ -72,7 +76,7 @@ internal sealed class TaskFeedPublisher : IDisposable, IHostedService
     {
         try
         {
-            FeedEffects effects = TaskFeedRules.For(change, this.human.Name, team => this.confirmers?.TeamHasConfirmer(team) ?? false, this.ProofOf);
+            FeedEffects effects = TaskFeedRules.For(change, this.ScopeOf(change.After), this.human.Name, team => this.confirmers?.TeamHasConfirmer(team) ?? false, this.ProofOf);
             foreach (FeedMessage message in effects.Posts)
             {
                 this.feed.Post(message);
@@ -98,7 +102,7 @@ internal sealed class TaskFeedPublisher : IDisposable, IHostedService
         {
             string id = move.Current.Id.ToString();
             GateDecisionPayload payload = new(id, move.Current.Title, move.Current.Location.Team, ProcessDocument.ToId(move.Gate), move.Message, move.Current.Status.ToWire(), move.Requested.ToWire());
-            this.feed.Post(new FeedMessage(FeedSourceType.GateDecisionDue, id, new FeedActor(FeedActorKind.Agent, move.Actor.Name), true, payload));
+            this.feed.Post(new FeedMessage(FeedSourceType.GateDecisionDue, id, new FeedActor(FeedActorKind.Agent, move.Actor.Name), true, payload, this.ScopeOf(move.Current)));
         }
         catch (Exception ex)
         {
@@ -106,6 +110,11 @@ internal sealed class TaskFeedPublisher : IDisposable, IHostedService
             this.logger.LogWarning(ex, "The Feed could not record the refused move of Task {TaskId}.", move.Current.Id.ToString());
         }
     }
+
+    /// <summary>The scope key of a Task's Project, or of its Team when it has none; <c>global</c> when no scopes are wired.</summary>
+    /// <param name="task">The Task, as it is now (after a move, at its new location).</param>
+    private string ScopeOf(TaskItem task) =>
+        this.scopes?.KeyOf(task.Location.Team, task.Location.Project) ?? NeedsYouCaps.GlobalKey;
 
     /// <summary>Evaluates a Task's Proof, or returns the empty (complete) Proof when no source is wired.</summary>
     /// <param name="task">The Task.</param>

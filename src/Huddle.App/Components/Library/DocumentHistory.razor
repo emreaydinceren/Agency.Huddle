@@ -39,6 +39,22 @@
                         {
                             <MarkdownView Class="doc-history-summary" Markdown="@entry.Summary" Tasks="@this.Tasks" Library="@this.NoteResolver" From="@this.Path" />
                         }
+                        @if (DocHistoryView.LinkableSources(entry) is { Count: > 0 } sources)
+                        {
+                            <div class="doc-history-sources">
+                                @foreach (DocHistorySource source in sources)
+                                {
+                                    @if (DocHistoryView.IsWebUrl(source.Url))
+                                    {
+                                        <MudLink Class="doc-history-source" Href="@source.Url" Target="_blank" rel="noopener noreferrer">@source.Label</MudLink>
+                                    }
+                                    else
+                                    {
+                                        <MudLink Class="doc-history-source" Href="@source.Url">@source.Label</MudLink>
+                                    }
+                                }
+                            </div>
+                        }
                         <div class="doc-history-when" title="@this.FullTime(entry.At)">
                             <span class="doc-history-day-label">@dayLabel</span>, <span class="doc-history-time">@this.ClockTime(entry.At)</span>
                         </div>

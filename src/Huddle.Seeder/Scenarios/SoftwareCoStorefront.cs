@@ -1,6 +1,7 @@
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Seeder.Model;
+using Agency.Huddle.Seeder.Writing;
 
 namespace Agency.Huddle.Seeder.Scenarios;
 
@@ -25,11 +26,24 @@ internal static class SoftwareCoStorefront
     internal const string EvidenceTask = "STOR-0003";
 
     /// <summary>The Task that is blocked by another.</summary>
-    internal const string BlockedTask = "STOR-0006";
+    internal const string BlockedTask = "STOR-0015";
+
+    /// <summary>The gift-card Task, the Team's second feature, whose merge also waits for the Human's Accept.</summary>
+    internal const string GiftCardTask = "STOR-0005";
+
+    /// <summary>The branch the gift-card Task's Action merges.</summary>
+    internal const string GiftCardBranch = "feat/STOR-0005-gift-cards";
+
+    /// <summary>The Team chat where the gift cards are asked for, questioned and finished.</summary>
+    internal const string GiftCardChat = "chat-storefront-gift-cards";
 
     /// <summary>The branch the Needs You Task's Action merges; named after the Task id, as the <c>accept-before-merge</c> gate asks.</summary>
     internal const string MergeBranch = "feat/STOR-0001-coupon-field";
 
+    /// <summary>One day in minutes, for Feed items placed on the days the Messages describe.</summary>
+    private const int Day = 24 * 60;
+
+    private const string GiftCardSpec = "Gift-card-spec.pdf";
     private const string Human = "You";
     private const string Checkout = "Checkout";
     private const string Accessibility = "Accessibility";
@@ -242,9 +256,75 @@ internal static class SoftwareCoStorefront
                 new(Noor, "dotnet test | exit 0 | note: full check on the branch, 212 passed") { Kind = TimelineEntryKind.Evidence, BeforeLastStatus = true },
             ],
         },
+        // ---- Gift cards, the second feature ----
         new()
         {
-            Id = "STOR-0004", Location = new(Team, Checkout), Title = "Show the order total with VAT at checkout",
+            Id = "STOR-0004", Location = new(Team, Checkout), Title = "Show an order summary",
+            Status = "To Do", Priority = "Medium", Creator = Priya, Assignee = Kenji,
+            Tags = ["feature", "payments"], DueOffset = 7, CreatedDaysAgo = 6, LastTouchedDaysAgo = 6,
+            OriginRoom = GiftCardChat,
+            Body = "Acceptance: the order summary shows the gift card's balance applied, and what is left to pay.",
+        },
+        new()
+        {
+            Id = GiftCardTask, Location = new(Team, Checkout), Title = "Gift cards at checkout",
+            Status = "Needs You", Priority = "High", Creator = Priya, Assignee = Kenji,
+            Tags = ["feature", "payments"], DueOffset = 3, CreatedDaysAgo = 6, LastTouchedDaysAgo = 1,
+            OriginRoom = GiftCardChat,
+            BlockedBy = ["STOR-0006", "STOR-0007"],
+            Action = $"Merge {GiftCardBranch} into main",
+            Body = "Acceptance: a shopper can pay with a gift card, in full or in part, and a spent or expired card is refused. The spec is the gift-card spec in the Team's raw folder.\n\nBranch `" + GiftCardBranch + "`. Refunds to a card are STOR-0008.",
+            ExtraEvents =
+            [
+                new(Kenji, "status: To Do → In Progress"),
+                new(Kenji, "Pay now stays on screen at phone width.") { Kind = TimelineEntryKind.Comment },
+                new(Kenji, "Fixed: a card's balance is now checked and spent in one step.") { Kind = TimelineEntryKind.Comment },
+                new(Kenji, "dotnet test | exit 0") { Kind = TimelineEntryKind.Evidence },
+                new(Kenji, "blocked_by: +STOR-0006, +STOR-0007"),
+                new(Kenji, $"action set: Merge {GiftCardBranch} into main"),
+                new(Kenji, "status: In Progress → Needs You"),
+            ],
+        },
+        new()
+        {
+            Id = "STOR-0006", Location = new(Team, Checkout), Title = "Review the gift-card page",
+            Status = "Done", Priority = "High", Creator = Kenji, Assignee = Rhys, Parent = GiftCardTask, Closed = true,
+            Tags = [ReviewTags.Review], CreatedDaysAgo = 4, LastTouchedDaysAgo = 2,
+            Body = "Review `" + GiftCardBranch + "` against the acceptance line of STOR-0005. Run `dotnet test` and record the run as Evidence.",
+            ExtraEvents =
+            [
+                new(Rhys, "A card can be spent twice if two orders pay at once: the balance is read, then spent later. Check and spend in one step. @Kenji") { Kind = TimelineEntryKind.Comment, BeforeLastStatus = true },
+                new(Rhys, "dotnet test | exit 0 | note: reviewed the fix") { Kind = TimelineEntryKind.Evidence, BeforeLastStatus = true },
+                new(Rhys, "Approved.") { Kind = TimelineEntryKind.Comment, BeforeLastStatus = true },
+            ],
+        },
+        new()
+        {
+            Id = "STOR-0007", Location = new(Team, Checkout), Title = "Test the gift-card page",
+            Status = "Done", Priority = "High", Creator = Kenji, Assignee = Noor, Parent = GiftCardTask, Closed = true,
+            BlockedBy = ["STOR-0006"],
+            Tags = [ReviewTags.Verify], CreatedDaysAgo = 4, LastTouchedDaysAgo = 1,
+            Body = "Check `" + GiftCardBranch + "` against the acceptance line of STOR-0005: a card pays in full or in part, a spent card is refused, and Pay is on screen on a phone.",
+            ExtraEvents =
+            [
+                new(Noor, "dotnet test --filter Category=GiftCards | exit 0") { Kind = TimelineEntryKind.Evidence, BeforeLastStatus = true },
+                new(Noor, "browser-check /checkout at 375px | exit 0 | note: Pay is on screen; a spent card is refused") { Kind = TimelineEntryKind.Evidence, BeforeLastStatus = true },
+                new(Noor, "dotnet test | exit 0") { Kind = TimelineEntryKind.Evidence, BeforeLastStatus = true },
+            ],
+        },
+        new()
+        {
+            Id = "STOR-0008", Location = new(Team, Checkout), Title = "Plan refunds to a gift card",
+            Status = "To Do", Priority = "Medium", Creator = Priya, Assignee = Priya,
+            Tags = ["payments"], DueOffset = 10, CreatedDaysAgo = 3, LastTouchedDaysAgo = 3,
+            OriginRoom = GiftCardChat,
+            Body = "From Rhys's answer in the gift-card chat: a refund doesn't put the money back on the card. Decide how a refund to a gift card works; the spec leaves it open.",
+        },
+
+        // ---- Earlier Checkout work ----
+        new()
+        {
+            Id = "STOR-0014", Location = new(Team, Checkout), Title = "Show the order total with VAT at checkout",
             Status = "In Progress", Priority = "Medium", Creator = Priya, Assignee = Amara,
             Tags = ["feature", "pricing"], DueOffset = 4, CreatedDaysAgo = 8, LastTouchedDaysAgo = 1,
             OriginRoom = TeamRoom,
@@ -252,29 +332,29 @@ internal static class SoftwareCoStorefront
         },
         new()
         {
-            Id = "STOR-0005", Location = new(Team, Checkout), Title = "Fix the delivery date in the order email",
-            Status = "In Progress", Priority = "High", Creator = Priya, Assignee = Kenji,
+            Id = BlockedTask, Location = new(Team, Checkout), Title = "Show shipping options before payment",
+            Status = "To Do", Priority = "Medium", Creator = Priya, Assignee = Amara, BlockedBy = ["STOR-0014"],
+            Tags = ["feature"], DueOffset = 9, CreatedDaysAgo = 6, LastTouchedDaysAgo = 6,
+            Body = "Acceptance: the shopper sees the shipping choices and their prices before the payment step. Waits for the VAT total, which changes the same summary.",
+        },
+        new()
+        {
+            Id = "STOR-0016", Location = new(Team, Checkout), Title = "Fix the delivery date in the order email",
+            Status = "To Do", Priority = "High", Creator = Priya, Assignee = Kenji,
             Tags = ["bug", "email"], DueOffset = 1, CreatedDaysAgo = 3, LastTouchedDaysAgo = 1,
             OriginRoom = TeamRoom,
             Body = "Acceptance: the confirmation email shows the delivery date the shopper chose, not the date the order was placed.",
         },
         new()
         {
-            Id = BlockedTask, Location = new(Team, Checkout), Title = "Show shipping options before payment",
-            Status = "To Do", Priority = "Medium", Creator = Priya, Assignee = Amara, BlockedBy = ["STOR-0004"],
-            Tags = ["feature"], DueOffset = 9, CreatedDaysAgo = 6, LastTouchedDaysAgo = 6,
-            Body = "Acceptance: the shopper sees the shipping choices and their prices before the payment step. Waits for the VAT total, which changes the same summary.",
-        },
-        new()
-        {
-            Id = "STOR-0007", Location = new(Team, Checkout), Title = "Retire the old order-summary component",
+            Id = "STOR-0017", Location = new(Team, Checkout), Title = "Retire the old order-summary component",
             Status = "Backlog", Priority = "Low", Creator = Jonas,
             Tags = ["cleanup"], CreatedDaysAgo = 12, LastTouchedDaysAgo = 12,
             Body = "Acceptance: no page imports the old order summary and its tests are deleted. Nobody has picked this up yet.",
         },
         new()
         {
-            Id = "STOR-0008", Location = new(Team, Checkout), Title = "Add a gift-wrap option",
+            Id = "STOR-0018", Location = new(Team, Checkout), Title = "Add a gift-wrap option",
             Status = "Cancelled", Priority = "Low", Creator = Human, Assignee = Amara, Closed = true,
             Tags = ["feature"], CreatedDaysAgo = 24, LastTouchedDaysAgo = 20,
             Body = "Cancelled: the warehouse cannot wrap orders this quarter.",
@@ -324,7 +404,7 @@ internal static class SoftwareCoStorefront
         new(TeamRoom, Team, [Priya, Jonas, Kenji, Amara, Rhys, Noor], false,
         [
             new(Human, 9, "17:10", "Shoppers keep asking for a coupon code field at checkout. Can the team take it?"),
-            new(Priya, 9, "17:14", "Yes. I broke it into STOR-0001, the coupon field for Kenji, and STOR-0004, the VAT total for Amara. @Jonas, can you check the approach before Kenji starts?"),
+            new(Priya, 9, "17:14", "Yes. I broke it into STOR-0001, the coupon field for Kenji, and STOR-0014, the VAT total for Amara. @Jonas, can you check the approach before Kenji starts?"),
             new(Jonas, 9, "17:30", "Keep the coupon rules in one service, not in the form. The sketch is in {{lib:Teams/Storefront/Checkout/Checkout-Design.md}}."),
             new(Kenji, 6, "19:05", "Branch feat/STOR-0001-coupon-field is up: the field, the coupon service and its tests. dotnet test passes, 212 of 212. @Rhys it is ready, review Task STOR-0002."),
             new(Rhys, 5, "18:20", "Reviewed. One nit on the error text, everything else is fine. Approved on STOR-0002. @Kenji"),
@@ -334,14 +414,53 @@ internal static class SoftwareCoStorefront
             new(Priya, 1, "17:00", "The Proof on STOR-0001 is complete: review Done, QA Done, dotnet test exit 0. It moves to Needs You, and the merge of feat/STOR-0001-coupon-field into main waits for your Accept."),
             new(Human, 1, "17:25", "Thanks. I will look at the diff next."),
         ], Team: Team, IsTeamRoom: true),
+        new(GiftCardChat, "Gift cards", [Priya, Jonas, Kenji, Amara, Rhys, Noor], false,
+        [
+            new(Human, 6, "10:00", "Next: gift cards at checkout. The spec is attached.\n\n{{upload:" + GiftCardSpec + "}}"),
+            new(Priya, 6, "10:04", "Split into STOR-0004 to STOR-0007: the summary, the feature, the review and the test. Kenji builds, Rhys reviews, Noor tests."),
+            new(Human, 3, "15:00", "@all Is the gift-card page ready to ship?"),
+            new(Kenji, 3, "15:01", "Yes. Everything on the Task is built."),
+            new(Rhys, 3, "15:01", "Not yet. A refund doesn't put the money back on the card."),
+            new(Noor, 3, "15:01", "No. On a phone, Pay is off the screen."),
+            new(Kenji, 3, "15:05", "I'd missed both. Back to work on it."),
+            new(Priya, 3, "15:06", "Refunds are their own job: STOR-0008, mine to plan. The phone layout stays on STOR-0005."),
+            new(Kenji, 2, "11:30", "Fixed: a card's balance is now checked and spent in one step. Rhys approved. Moving STOR-0005 to Done."),
+            new(Kenji, 2, "11:31", "Huddle sent it back: Done needs a recorded test run from QA. @Noor yours."),
+            new(Noor, 1, "09:40", "`dotnet test`, exit 0. Recorded on STOR-0007."),
+            new(Priya, 1, "09:45", "Every line of the Definition of Done is ticked. STOR-0005 is in Needs you, for the merge."),
+            new(Human, 1, "09:50", "Thanks, I'll look tonight."),
+        ], Team: Team),
     ];
 
-    /// <summary>The Storefront Feed items (§9A.3): the merge waiting on the Human, and what the manager and the tech lead did.</summary>
+    /// <summary>The gift-card spec the Human attached in the gift-card chat: a one-page PDF, saved under the Team's <c>raw/</c>.</summary>
+    internal static IReadOnlyList<SeedUpload> Uploads { get; } =
+    [
+        new(GiftCardChat, GiftCardSpec, SeedPdfs.OnePage("Gift cards at checkout: spec", [
+            "Balances: a card holds a balance in pounds. Checkout shows it before the shopper pays.",
+            "Partial payment: a card can pay part of an order; the rest is paid by card as usual.",
+            "Expiry: a card expires 24 months after it is bought. An expired card is refused.",
+            "Spending: a card's balance is checked and spent in one step.",
+            "Refunds: to be decided.",
+        ])),
+    ];
+
+    /// <summary>
+    /// The Storefront Feed items (§9A.3): the two merges waiting on the Human, the gate that sent the gift cards back, and what the
+    /// manager and the tech lead did.
+    /// </summary>
     internal static IReadOnlyList<SeedFeedItem> Feed { get; } =
     [
         new(FeedSourceType.TaskNeedsYou, Kenji, FeedActorKind.Agent, MergeTask, 24, Notify: true, Extra: "3/3"),
-        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0004", 44),
-        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0005", 43),
+        new(FeedSourceType.TaskNeedsYou, Priya, FeedActorKind.Agent, GiftCardTask, 30, Notify: true, Extra: "3/3"),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0014", 44),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0016", 43),
         new(FeedSourceType.DocumentChanged, Jonas, FeedActorKind.Agent, $"{Team}/{Checkout}/Checkout-Design.md", 70, Detail: "Added the coupon rules", Extra: "edited"),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0004", (6 * Day) + 296),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, GiftCardTask, (6 * Day) + 295),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0006", (6 * Day) + 294),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0007", (6 * Day) + 293),
+        new(FeedSourceType.TaskCreated, Priya, FeedActorKind.Agent, "STOR-0008", (3 * Day) - 6),
+        new(FeedSourceType.GateDecisionDue, Kenji, FeedActorKind.Agent, GiftCardTask, (2 * Day) + 209, Notify: true, ResolvedMinutesAgo: Day + 320, Detail: "Done needs a passing test run in the Task's Evidence.", Extra: "qa-evidence-before-done"),
+        new(FeedSourceType.DocumentChanged, Priya, FeedActorKind.Agent, $"{Team}/outputs/Gift-card-release-notes.md", Day + 300, Detail: "What shipped with gift cards, and what is still open", Extra: "created"),
     ];
 }

@@ -1,0 +1,43 @@
+/* The Worth knowing radar (Feed spec 6.15): two groups, each a heading and its items. An item is a Feed card (FeedCardShell owns its look); only what the radar adds is here. */
+.radar-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 12px 8px 4px;
+    font-size: var(--mud-typography-caption-size);
+}
+
+.radar-heading-word {
+    font-weight: 600;
+}
+
+.radar-heading-rule {
+    flex: 1 1 auto;
+    align-self: center;
+    height: 1px;
+    background-color: var(--hu-feed-day-rule);
+}
+
+.radar-title {
+    overflow-wrap: anywhere;
+}
+
+/* Dismiss sits at the card's right edge, filled with the Theme's grey so it stands off the card's surface. The selector outranks
+   the surface rules in base.css that give every outlined button the raised ground, which is the card's own colour. */
+.radar-item .feed-card-buttons {
+    justify-content: flex-end;
+}
+
+.radar-list .feed-card-buttons ::deep .radar-dismiss.mud-button-root.mud-button-outlined {
+    background-color: var(--mud-palette-background-gray);
+}
+
+.radar-list .feed-card-buttons ::deep .radar-dismiss.mud-button-root.mud-button-outlined:hover {
+    background-color: color-mix(in srgb, var(--mud-palette-background-gray) 85%, var(--mud-palette-text-primary));
+}
+
+/* An Agent's detail keeps its own line breaks, and is not clamped: the card has no expanded state to read the rest in. */
+.radar-detail {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}

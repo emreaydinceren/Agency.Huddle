@@ -177,6 +177,10 @@
                                  Icon="@TabIcon(current)">
                         @switch (current)
                         {
+                            case TeamPageTab.Feed:
+                                @* The scope's own Feed, the page's first and default tab: the Team's items and its Projects', or the Project's. *@
+                                <FeedPage Embedded="true" ScopeTeam="@summary.Name" ScopeProject="@project" />
+                                break;
                             case TeamPageTab.Members:
                                 <TeamRoster Team="@summary.Name" />
                                 break;
@@ -323,6 +327,7 @@
     /// <summary>A tab's icon: the entity icons of TabIcons for Members and Files; the others have no entity of their own.</summary>
     private static string TabIcon(TeamPageTab tab) => tab switch
     {
+        TeamPageTab.Feed => TabIcons.For("feed"),
         TeamPageTab.Members => TabIcons.For("agents"),
         TeamPageTab.Files => TabIcons.For("library"),
         TeamPageTab.Process => Icons.Material.Outlined.AccountTree,
@@ -499,23 +504,25 @@
     /// </summary>
     private Task OnTabInteraction(TabInteractionEventArgs args)
     {
-        // A Project has at most one tab, so there is nowhere for a click on its rail to go.
         TeamSummary? summary = this.Catalog.Find(this.Team);
-        if (summary is null || !string.IsNullOrWhiteSpace(this.Project))
+        bool isProject = !string.IsNullOrWhiteSpace(this.Project);
+        string? project = summary is not null && isProject ? this.FindProject(summary) : null;
+        if (summary is null || (isProject && project is null))
         {
             return Task.CompletedTask;
         }
 
         TeamPageFeatures features = this.Features();
-        IReadOnlyList<TeamPageTab> available = TeamPageTabs.Available(isProject: false, features);
+        IReadOnlyList<TeamPageTab> available = TeamPageTabs.Available(isProject, features);
         int index = args.PanelIndex;
-        if (index < 0 || index >= available.Count || available[index] == TeamPageTabs.Resolve(isProject: false, this.Tab, features))
+        if (index < 0 || index >= available.Count || available[index] == TeamPageTabs.Resolve(isProject, this.Tab, features))
         {
             return Task.CompletedTask;
         }
 
         args.Cancel = true;
-        this.Navigation.NavigateTo($"{TeamHref(summary.Name)}/{TeamPageTabs.Segment(available[index])}");
+        string basePath = project is null ? TeamHref(summary.Name) : $"{TeamHref(summary.Name)}/projects/{Uri.EscapeDataString(project)}";
+        this.Navigation.NavigateTo($"{basePath}/{TeamPageTabs.Segment(available[index])}");
         return Task.CompletedTask;
     }
 

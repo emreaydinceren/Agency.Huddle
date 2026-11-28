@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.TestHost;
 using Agency.Huddle.App;
 using Agency.Huddle.App.Acp;
+using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Profile;
 using Agency.Huddle.App.Tasks;
@@ -30,8 +31,83 @@ public sealed class TaskFeedPublisherTests
         return new TaskChange(null, created, [], actor, new ChangeLogEntry(DateTimeOffset.UtcNow, actor.Name, "created"));
     }
 
-    private static TaskFeedPublisher Publisher(TaskEvents events, IFeedPublisher feed, ILogger<TaskFeedPublisher>? logger = null) =>
-        new(events, feed, new ConfiguredHumanIdentity("You"), logger ?? new RecordingLogger<TaskFeedPublisher>());
+    private static TaskFeedPublisher Publisher(TaskEvents events, IFeedPublisher feed, ILogger<TaskFeedPublisher>? logger = null, FeedScopes? scopes = null) =>
+        new(events, feed, new ConfiguredHumanIdentity("You"), logger ?? new RecordingLogger<TaskFeedPublisher>(), scopes: scopes);
+
+    private static TaskChange CreatedIn(TaskLocation location, TaskActor actor)
+    {
+        TaskItem created = TestTasks.Make(id: "PLAT-0001", title: "Fix login", status: TaskState.Backlog, location: location);
+        return new TaskChange(null, created, [], actor, new ChangeLogEntry(DateTimeOffset.UtcNow, actor.Name, "created"));
+    }
+
+    /// <summary>A Task in a Project posts its items under that Project's scope key.</summary>
+    [Fact]
+    public void Publish_TaskInProject_UsesProjectScope()
+    {
+        using TempDataDir dir = new();
+        FeedScopes scopes = new(new ScopeIdStore(dir.Options()));
+        TaskEvents events = new();
+        RecordingFeedPublisher feed = new();
+        using TaskFeedPublisher publisher = Publisher(events, feed, scopes: scopes);
+
+        events.RaiseTaskChanged(CreatedIn(new TaskLocation("Platform", "Site", false), Nova));
+
+        FeedMessage post = Assert.Single(feed.Posts);
+        Assert.Equal(scopes.KeyOf("Platform", "Site"), post.Scope);
+        Assert.NotEqual(scopes.KeyOf("Platform", null), post.Scope);
+    }
+
+    /// <summary>A Task with no Project posts its items under its Team's scope key.</summary>
+    [Fact]
+    public void Publish_TaskWithoutProject_UsesTeamScope()
+    {
+        using TempDataDir dir = new();
+        FeedScopes scopes = new(new ScopeIdStore(dir.Options()));
+        TaskEvents events = new();
+        RecordingFeedPublisher feed = new();
+        using TaskFeedPublisher publisher = Publisher(events, feed, scopes: scopes);
+
+        events.RaiseTaskChanged(CreatedIn(new TaskLocation("Platform", null, false), Nova));
+
+        FeedMessage post = Assert.Single(feed.Posts);
+        Assert.Equal(scopes.KeyOf("Platform", null), post.Scope);
+        Assert.NotEqual(NeedsYouCaps.GlobalKey, post.Scope);
+    }
+
+    /// <summary>After a move to another Team, the items about the change use the new Team's scope.</summary>
+    [Fact]
+    public void Publish_TaskMovedToAnotherTeam_NewItemsUseNewScope()
+    {
+        using TempDataDir dir = new();
+        FeedScopes scopes = new(new ScopeIdStore(dir.Options()));
+        TaskEvents events = new();
+        RecordingFeedPublisher feed = new();
+        using TaskFeedPublisher publisher = Publisher(events, feed, scopes: scopes);
+        TaskItem before = TestTasks.Make(id: "PLAT-0001", title: "Fix login", status: TaskState.ToDo, location: new TaskLocation("Platform", null, false));
+        TaskItem after = before with { Location = new TaskLocation("Growth", null, false), HumanGate = true };
+
+        events.RaiseTaskChanged(new TaskChange(before, after, [], Nova, new ChangeLogEntry(DateTimeOffset.UtcNow, "Nova", "moved")));
+
+        FeedMessage post = Assert.Single(feed.Posts);
+        Assert.Equal(scopes.KeyOf("Growth", null), post.Scope);
+        Assert.NotEqual(scopes.KeyOf("Platform", null), post.Scope);
+    }
+
+    /// <summary>A refused move's item carries the Task's scope.</summary>
+    [Fact]
+    public void TaskMoveRefused_UsesTheTasksScope()
+    {
+        using TempDataDir dir = new();
+        FeedScopes scopes = new(new ScopeIdStore(dir.Options()));
+        TaskEvents events = new();
+        RecordingFeedPublisher feed = new();
+        using TaskFeedPublisher publisher = Publisher(events, feed, scopes: scopes);
+        TaskItem current = TestTasks.Make(id: "PLAT-0001", status: TaskState.Backlog, location: new TaskLocation("Platform", "Site", false));
+
+        events.RaiseTaskMoveRefused(new TaskMoveRefusal(current, TaskState.Done, Nova, GateId.QaEvidenceBeforeDone, "Add Evidence first."));
+
+        Assert.Equal(scopes.KeyOf("Platform", "Site"), Assert.Single(feed.Posts).Scope);
+    }
 
     /// <summary>A change raised on the hub posts exactly the items <see cref="TaskFeedRules"/> gives for it.</summary>
     [Fact]
@@ -44,7 +120,7 @@ public sealed class TaskFeedPublisherTests
 
         events.RaiseTaskChanged(change);
 
-        FeedEffects expected = TaskFeedRules.For(change, "You", static _ => false, static _ => Agency.Huddle.App.Tasks.HumanGate.Proof.Empty);
+        FeedEffects expected = TaskFeedRules.For(change, NeedsYouCaps.GlobalKey, "You", static _ => false, static _ => Agency.Huddle.App.Tasks.HumanGate.Proof.Empty);
         Assert.NotEmpty(expected.Posts);
         Assert.Equal(expected.Posts.Select(static post => (post.SourceType, post.TargetKey)), feed.Posts.Select(static post => (post.SourceType, post.TargetKey)));
     }

@@ -1,5 +1,5 @@
 @*
-    One card of the Feed Tab (Feed spec 6.13): an item, or a group of neighbouring items drawn as one. Collapsed it shows an unseen bar, a
+    One card of the Feed Tab (Feed spec 6.13): an item, or a group of neighbouring items drawn as one, inside FeedCardShell. Collapsed it shows an unseen bar, a
     40px avatar with a kind badge, the summary with its reference chips, a meta line (the context word, the Room chip, the Team chip), a
     status pill for a Notification, the age and a chevron. Expanded, under an Edge line, it shows a read-only preview of the target, the
     decision block of the lead item (a waiting Task's TaskDecisionCard, or a pending spend cap question), the related items under
@@ -10,6 +10,7 @@
 @implements IDisposable
 @using Agency.Huddle.App.Avatars
 @using Agency.Huddle.App.Components.Tasks
+@using Agency.Huddle.App.DocHistory
 @using Agency.Huddle.App.Feed
 @using Agency.Huddle.App.Goldfish
 @using Agency.Huddle.App.Library
@@ -28,20 +29,9 @@
 @inject IHumanIdentity Human
 @inject IServiceProvider Services
 
-<div class="@this.RootClass" data-feed-id="@this.Group.Lead.Id">
-    @if (this.Unseen)
-    {
-        <span class="feed-card-bar" aria-hidden="true"></span>
-    }
-    <div class="feed-card-top">
-        <div class="feed-card-avatar">
-            @this.AvatarContent
-            <MudTooltip Text="@this.Badge.Label" RootClass="feed-card-badge-tip">
-                <span class="@("feed-card-badge feed-badge-" + this.Category)" data-badge="@this.Badge.Name" aria-hidden="true">
-                    <MudIcon Icon="@this.Badge.Icon" Size="Size.Small" />
-                </span>
-            </MudTooltip>
-        </div>
+<FeedCardShell Kind="@this.Category" Class="@this.StateClass" Unseen="this.Unseen" BadgeName="@this.Badge.Name" BadgeIcon="@this.Badge.Icon" BadgeLabel="@this.Badge.Label"
+               AvatarContent="this.AvatarContent" data-feed-id="@this.Group.Lead.Id">
+    <Main>
         <div class="feed-card-main" role="button" tabindex="0" @ref="this.main" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle" @onkeydown="this.OnBodyKeyDown">
             <div class="feed-card-summary feed-clamp-3">
                 @if (!this.Line.OmitActor)
@@ -63,6 +53,11 @@
                     <button type="button" class="feed-card-more" @onclick="this.ToggleMembers" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@FeedSummary.MoreOf(this.Group.Lead.SourceType, this.Group.More)</button>
                 }
             </div>
+            @if (this.Line.Detail is { Length: > 0 } detail)
+            {
+                @* The same quiet caption as the meta line below: a change's sentence or a comment's first line, with the actor's Name in it because the first line leaves it out. *@
+                <div class="feed-card-meta feed-card-detail feed-clamp-2">@detail</div>
+            }
             <div class="feed-card-meta">
                 @if (this.ContextWord.Length > 0)
                 {
@@ -92,6 +87,16 @@
 
                     <span class="feed-team-chip"><TeamAvatar Team="@team" Avatar="this.Catalog.Find(team)?.Avatar ?? Avatar.None" Size="Size.Small" Class="feed-team-avatar" /> <span class="feed-team-name">@team</span></span>
                 }
+
+                @if (this.LinkedSources is { Count: > 0 } metaSources)
+                {
+                    <span class="feed-meta-sep" aria-hidden="true"> • </span>
+                    @foreach (DocHistorySource source in metaSources)
+                    {
+                        <span class="src" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">@this.SourceLink(source)</span>
+                        @(" ")
+                    }
+                }
             </div>
             @if (this.Pill is { } pill)
             {
@@ -110,13 +115,14 @@
                 </div>
             }
         </div>
-        <div class="feed-card-side">
-            <span class="@this.AgeClass" title="@this.FullTime">@FeedTime.CardAge(this.Clock.GetUtcNow(), this.Group.Lead.At)</span>
-            <button type="button" class="feed-card-chevron" aria-label="Show details" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle">
-                <MudIcon Icon="@(this.Expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
-            </button>
-        </div>
-    </div>
+    </Main>
+    <Side>
+        <span class="@this.AgeClass" title="@this.FullTime">@FeedTime.CardAge(this.Clock.GetUtcNow(), this.Group.Lead.At)</span>
+        <button type="button" class="feed-card-chevron" aria-label="Show details" aria-expanded="@(this.Expanded ? "true" : "false")" @onclick="this.OnToggle">
+            <MudIcon Icon="@(this.Expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+        </button>
+    </Side>
+    <ChildContent>
 
     @if (this.showMembers)
     {
@@ -154,6 +160,19 @@
                 case FeedTargetKind.Helper:
                     <FeedHelperPreview HelperId="@this.target.Id" />
                     break;
+            }
+
+            @if (this.LinkedSources is { Count: > 0 } linked)
+            {
+                <div class="feed-card-sources">
+                    <div class="group-label">Sources</div>
+                    <ul>
+                        @foreach (DocHistorySource source in linked)
+                        {
+                            <li>@this.SourceLink(source)</li>
+                        }
+                    </ul>
+                </div>
             }
 
             @if (this.WakeName is { } noteName && this.Group.Lead.Payload is TaskWakesPausedPayload noted && !string.Equals(noteName, noted.Waiting, StringComparison.OrdinalIgnoreCase))
@@ -210,7 +229,8 @@
             }
         </div>
     }
-</div>
+    </ChildContent>
+</FeedCardShell>
 
 @code {
     private FeedTarget target = new(FeedTargetKind.None, string.Empty);
@@ -267,26 +287,19 @@
     /// <summary>The Name the avatar store knows this card's actor by: the Human's own Name for the Human, whose card says "You".</summary>
     private string AvatarOwner => FeedCardText.AvatarOwner(this.Lead.Actor, this.Human.Name);
 
-    private string RootClass =>
-        "feed-card feed-kind-" + this.Category
-        + (this.Unseen ? " feed-card-unseen" : string.Empty)
+    /// <summary>The state classes of the card's root, after the shell's own <c>feed-card</c> and kind class.</summary>
+    private string StateClass =>
+        ((this.Unseen ? " feed-card-unseen" : string.Empty)
         + (this.Expanded ? " feed-card-expanded" : string.Empty)
         + (this.Lead.Notify && !this.Group.AnyUnresolved ? " feed-card-resolved" : string.Empty)
         + (this.Lead.Notify && this.Group.AnyUnresolved ? " feed-card-needsyou" : string.Empty)
-        + (this.Pill is { Kind: FeedPillKind.Waiting } ? " feed-card-waiting" : string.Empty);
+        + (this.Pill is { Kind: FeedPillKind.Waiting } ? " feed-card-waiting" : string.Empty)).TrimStart();
 
     private string AgeClass => this.Unseen ? "feed-card-age feed-card-age-unseen" : "feed-card-age";
 
     private FeedPill? Pill => FeedCardText.PillOf(this.Lead, this.Clock.GetUtcNow(), this.Clock.LocalTimeZone, this.task?.DueDate);
 
-    private string FullTime
-    {
-        get
-        {
-            DateTimeOffset local = TimeZoneInfo.ConvertTime(this.Lead.At, this.Clock.LocalTimeZone);
-            return HumanDate.Full(DateOnly.FromDateTime(local.DateTime)) + " " + local.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        }
-    }
+    private string FullTime => FeedTime.Full(this.Lead.At, this.Clock.LocalTimeZone);
 
     /// <summary>The trailing purpose of the line in 600. A context that only repeats the Team ("in Growth") is left to the Team chip.</summary>
     private string? Purpose => this.Line.Context is { Length: > 0 } context && !context.StartsWith("in ", StringComparison.Ordinal) ? context : null;
@@ -576,6 +589,15 @@
         RoomArchivedPayload p => p.RoomName,
         _ => null,
     };
+
+    /// <summary>The sources of a followed note that are safe to link; empty for any other item.</summary>
+    private IReadOnlyList<DocHistorySource>? LinkedSources =>
+        this.Group.Lead.Payload is NoteChangedPayload note ? DocHistoryView.LinkableSources(note.Sources) : null;
+
+    /// <summary>A source as a link: a web address opens in a new browser tab, a Library page as a Huddle Tab.</summary>
+    private RenderFragment SourceLink(DocHistorySource source) => DocHistoryView.IsWebUrl(source.Url)
+        ? @<MudLink Class="feed-source" Href="@source.Url" Target="_blank" rel="noopener noreferrer">@source.Label</MudLink>
+        : @<NavTabLink Href="@source.Url" TabTitle="@source.Label" Match="NavLinkMatch.All" Class="feed-source">@source.Label</NavTabLink>;
 
     private string ContextWord => FeedCardText.ContextWord(this.target.Kind);
 

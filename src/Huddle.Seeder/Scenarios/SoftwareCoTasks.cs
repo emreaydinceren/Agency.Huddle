@@ -1,3 +1,4 @@
+using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Seeder.Model;
 
 namespace Agency.Huddle.Seeder.Scenarios;
@@ -82,7 +83,12 @@ internal static class SoftwareCoTasks
         {
             Id = "PLAT-0004", Location = new(Platform, ApiV2), Title = "Rate limiting per API key",
             Status = "In Progress", Priority = "High", Creator = Human, Assignee = "Grace",
-            Tags = ["api", "security"], DueOffset = 2, CreatedDaysAgo = 18, LastTouchedDaysAgo = 1,
+            Tags = ["api", "security"], DueOffset = 2, CreatedDaysAgo = 18, LastTouchedDaysAgo = 1, Feed = true,
+            ExtraEvents =
+            [
+                new("Grace", "priority: Medium → High"),
+                new("Marcus", "Added a test for the ten-minute grace period on a rotated key.") { Kind = TimelineEntryKind.Comment },
+            ],
             Body = "Token-bucket limiter keyed on API key. Marcus opened the change; Grace is reviewing.",
         },
         new()
@@ -180,7 +186,8 @@ internal static class SoftwareCoTasks
         {
             Id = "PLAT-0013", Location = new(Platform, null), Title = "Upgrade every service to .NET 10",
             Status = "In Progress", Priority = "High", Creator = Human, Assignee = "Grace",
-            Tags = ["maintenance", "dotnet"], DueOffset = 21, StartOffset = -10, CreatedDaysAgo = 30, LastTouchedDaysAgo = 1,
+            Tags = ["maintenance", "dotnet"], DueOffset = 21, StartOffset = -10, CreatedDaysAgo = 30, LastTouchedDaysAgo = 1, Feed = true,
+            ExtraEvents = [new("Grace", "description edited")],
             Body = """
                 Move every service to .NET 10 and turn on the new analyzers.
 
@@ -220,9 +227,14 @@ internal static class SoftwareCoTasks
         {
             Id = "GROW-0002", Location = new(Growth, Onboarding), Title = "Redesign the welcome checklist",
             Status = "In Progress", Priority = "High", Creator = "Owen", Assignee = "Sofia",
-            Tags = ["design", "onboarding"], DueOffset = 4, StartOffset = -5, CreatedDaysAgo = 20, LastTouchedDaysAgo = 1,
+            Tags = ["design", "onboarding"], DueOffset = 4, StartOffset = -5, CreatedDaysAgo = 20, LastTouchedDaysAgo = 1, Feed = true,
             OriginRoom = SoftwareCoRooms.LaunchCrew,
-            ExtraEvents = [new(Human, "description edited")],
+            ExtraEvents =
+            [
+                new(Human, "description edited"),
+                new("Sofia", "tags: +onboarding"),
+                new("Owen", "Can the progress bar start filled by one step, so nobody sees an empty bar?") { Kind = TimelineEntryKind.Comment },
+            ],
             Body = "Five items, all completable in under ten minutes, with a visible progress bar.",
             Attachments = ["Teams/Growth/Onboarding Revamp/Onboarding-Brief.md", SeedTaskUpload.PathFor(new(Growth, Onboarding), "GROW-0002","checklist-mockup.png")],
         },

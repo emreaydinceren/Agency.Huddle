@@ -476,6 +476,22 @@ public sealed class PromptGoldenTests
     }
 
     /// <summary>
+    /// Feed spec §6.15: a session offering <c>radar</c> (every Agent's, through the radar Feature Module) carries the
+    /// <c>systemPrompt.radar</c> paragraph straight after the Following items paragraph, with the prefixed tool name. Pins the whole text.
+    /// </summary>
+    [Fact]
+    public void Radar_MatchesGolden()
+    {
+        var persona = new Persona("Nova", "You are Nova.");
+        IReadOnlyList<string> offered = [.. ToolNames, "mcp__team__log_change", "mcp__team__radar"];
+
+        var actual = SystemPromptComposer.Compose(
+            persona, new FakePromptSource(), "mcp__team__get_help", offered, [], string.Empty, memory: null, SessionScope.Shared, askHumanToolName: "mcp__team__ask_human");
+
+        AssertMatchesGolden("systemPrompt.radar.txt", actual);
+    }
+
+    /// <summary>
     /// Task 130 (SB-R15, Spec 8.1 slot 7): a member of one Team whose workspace is a readable repository gets the
     /// <c>systemPrompt.secondBrainWorkspace</c> paragraph straight after the Second Brain summary. Pins the whole text.
     /// The golden is seeded by the first green run.

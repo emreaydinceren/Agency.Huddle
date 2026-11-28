@@ -6544,9 +6544,9 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-06--a-mention-appea
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
-### FEED-07 — The Feed Tab header shows the Live chip, the note, two segments and the Team select
+### FEED-07 — The Feed Tab header shows the Live chip, the note, three segments and the Team select
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-two-segments-and-the-team-select)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-07--the-feed-tab-header-shows-the-live-chip-the-note-three-segments-and-the-team-select)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6638,6 +6638,85 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-18--dismiss-ends-a-
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-11-23 | Pass | `610d7ea4` |  | Paid run by an agent on the uncommitted FD-20 to FD-25 build: a real Form from Keeper (Sonnet, low) instead of `[elicit:one]`. After the restart `Once job F18 did not run: it was more than 24 hours late`; its expansion holds `Dismiss`, the Form's only `Open Room`. Dismiss: `Needs you` 3 to 2, the row has both `dismissed_at` and `resolved_at`, `Done` under `All`. The Form's cross in the panel: gone from the panel, still in `Needs you`, `resolved_at` empty. |
+
+### FEED-19 — Following a Task from its edit page sets whether its Agent changes reach the Feed
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-19--following-a-task-from-its-edit-page-sets-whether-its-agent-changes-reach-the-feed)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-20 — Edits the Human makes to a followed Task post nothing to the Feed
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-the-feed)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-21 — An Agent sets Show changes in the Feed with create_task and update_task
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-21--an-agent-sets-show-changes-in-the-feed-with-create_task-and-update_task)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-22 — An Agent edit and an Agent comment on a followed Task appear under All
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-22--an-agent-edit-and-an-agent-comment-on-a-followed-task-appear-under-all)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-23 — A followed note changed with sources shows its summary and its sources as links
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-23--a-followed-note-changed-with-sources-shows-its-summary-and-its-sources-as-links)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-24 — The Team and Project Feeds show their own items, and the Feed row in the sidebar counts Needs you
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-24--the-team-and-project-pages-open-on-their-own-feed)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-25 — The global Feed and a Team Feed keep separate seen marks
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-25--the-global-feed-and-a-team-feed-keep-separate-seen-marks)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-26 — The global Feed Team select lists the documents changed in a Team
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-26--the-global-feed-team-select-lists-the-documents-changed-in-a-team)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-27 — Worth knowing is the radar an Agent keeps
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-27--worth-knowing-is-the-radar-an-agent-keeps)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### FEED-28 — An Agent fills the radar from mail without being asked
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-28--an-agent-fills-the-radar-from-mail-without-being-asked)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-27 | Pass | `cb49e3fa` |  | Paid run by an agent on the uncommitted build with the "Radar" paragraph, Hattie and the Chief of Staff on Sonnet low. Before the paragraph the same message gave no radar call (a Task, two outputs files, two `log_change`). With it: `list`, then `add` 2026-12-01 "Science Museum trip consent form + £8 due Tue 1 Dec (trip Thu 3 Dec)" and a heads-up for Mr Osei; no bake-sale item; Task HOME-0001 as well. Step 3: `update` on item 1 to 2026-12-02, no second item; All showed Coming up `Wed 2 Dec · in 5 days`, `updated by Hattie • Home`. Seen on the side: `update_task` was called twice with guessed argument names before its schema was loaded, and the error read "'' is not a task id". |
+
+### FEED-29 — An Agent reads a Library file onto the radar, then closes what was cancelled
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-29--an-agent-reads-a-library-file-onto-the-radar-then-closes-what-was-cancelled)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-27 | Pass | `cb49e3fa` |  | Paid run by an agent on the uncommitted build with the "Radar" paragraph, Keeper on Sonnet low, about 48K tokens. Step 1: Read of the inbox file, `list`, then `add` 2026-12-11 Acme, 2026-12-10 launch review and a pricing heads-up; no coffee-machine item; the OKR note became Task GROW-0001. Keeper did not load the radar schema first: its first three `add` calls passed `text` and were refused with "'title' is a required argument", then it retried with `title`. Step 3: `close` on items 1 and 2; All showed only the pricing heads-up. The Chief of Staff, left on its seeded Opus, read the team-building Skill once at startup (2 calls). |
 
 ## Remote access: the connect page, pairing, Tailscale Serve and Funnel, the LAN bind, revocation and the Open action
 

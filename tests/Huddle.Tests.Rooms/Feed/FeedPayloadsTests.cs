@@ -67,6 +67,9 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.MemoryTidied, "memory-tidied"),
             (FeedSourceType.JobGaveUp, "job-gave-up"),
             (FeedSourceType.JobFollowUpSet, "job-follow-up-set"),
+            (FeedSourceType.TaskChanged, "task-changed"),
+            (FeedSourceType.TaskCommented, "task-commented"),
+            (FeedSourceType.NoteChanged, "note-changed"),
         ];
 
         Assert.Equal(AllTypes.Length, expected.Length);
@@ -109,6 +112,49 @@ public sealed class FeedPayloadsTests
             Assert.NotNull(read.Payload);
             Assert.Equal(json, FeedPayloads.Serialize(FeedActorKind.OutsideHuddle, read.Payload));
         }
+    }
+
+    /// <summary>The two followed-Task payloads keep every field through the envelope, and a row with no Team still reads.</summary>
+    [Fact]
+    public void Envelope_FollowedTaskPayloads_RoundTripEveryField()
+    {
+        TaskChangedPayload changed = new("GRO-41", "Pay the invoice", "School", "due → Mon Nov 23");
+        TaskCommentedPayload commented = new("GRO-41", "Pay the invoice", null, "Invoice of Nov 20");
+
+        FeedEnvelope readChanged = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, changed), FeedSourceType.TaskChanged);
+        FeedEnvelope readCommented = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, commented), FeedSourceType.TaskCommented);
+
+        Assert.Equal(changed, readChanged.Payload);
+        Assert.Equal(commented, readCommented.Payload);
+    }
+
+    /// <summary>A change payload keeps its sentence through the envelope, and a row stored with no <c>sentence</c> key reads it back as null.</summary>
+    [Fact]
+    public void Envelope_TaskChanged_SentenceRoundTripsAndOldRowReadsNull()
+    {
+        TaskChangedPayload changed = new("GRO-41", "Pay the invoice", "School", "tags: +onboarding", "added the tag onboarding");
+        string oldRow = FeedPayloads.Serialize(FeedActorKind.Agent, changed with { Sentence = null }).Replace(",\"sentence\":null", string.Empty, StringComparison.Ordinal);
+
+        FeedEnvelope read = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, changed), FeedSourceType.TaskChanged);
+        FeedEnvelope old = FeedPayloads.Read(oldRow, FeedSourceType.TaskChanged);
+
+        Assert.Equal(changed, read.Payload);
+        Assert.DoesNotContain("sentence", oldRow, StringComparison.Ordinal);
+        TaskChangedPayload oldPayload = Assert.IsType<TaskChangedPayload>(old.Payload);
+        Assert.Null(oldPayload.Sentence);
+        Assert.Equal("tags: +onboarding", oldPayload.Summary);
+    }
+
+    /// <summary>The followed-note payload keeps its summary and every source through the envelope.</summary>
+    [Fact]
+    public void Envelope_NoteChanged_RoundTripsSources()
+    {
+        NoteChangedPayload payload = new("C:/lib/a.md", "lib", "a.md", "edited", "Time confirmed", [new Agency.Huddle.App.DocHistory.DocHistorySource("mail", "https://example.com/1")]);
+
+        FeedEnvelope read = FeedPayloads.Read(FeedPayloads.Serialize(FeedActorKind.Agent, payload), FeedSourceType.NoteChanged);
+
+        NoteChangedPayload back = Assert.IsType<NoteChangedPayload>(read.Payload);
+        Assert.Equal(("Time confirmed", "mail", "https://example.com/1"), (back.Summary, back.Sources[0].Label, back.Sources[0].Url));
     }
 
     /// <summary>The AGENTS.md skip payload keeps its Helper id, name, path and reason through the envelope.</summary>
@@ -219,7 +265,7 @@ public sealed class FeedPayloadsTests
     [Fact]
     public void Categories_EveryType_IsInExactlyOneTypeSegment()
     {
-        FeedCategory[] segments = [FeedCategory.Tasks, FeedCategory.Gates, FeedCategory.Rooms, FeedCategory.Documents, FeedCategory.Helpers, FeedCategory.Devices, FeedCategory.SecondBrain];
+        FeedCategory[] segments = [FeedCategory.Tasks, FeedCategory.Gates, FeedCategory.Rooms, FeedCategory.Documents, FeedCategory.Helpers, FeedCategory.Devices, FeedCategory.SecondBrain, FeedCategory.WorthKnowing];
         foreach (FeedSourceType type in AllTypes)
         {
             int hits = segments.Count(segment => FeedCategories.SourceTypes(segment).Contains(type));
@@ -229,6 +275,19 @@ public sealed class FeedPayloadsTests
 
         Assert.Empty(FeedCategories.SourceTypes(FeedCategory.All));
         Assert.Empty(FeedCategories.SourceTypes(FeedCategory.NeedsYou));
+    }
+
+    /// <summary>Worth knowing reads and writes the address value <c>worth-knowing</c>, is offered last and is kept by <c>Offered</c>.</summary>
+    [Fact]
+    public void Parse_WorthKnowing_RoundTrips()
+    {
+        Assert.Equal(FeedCategory.WorthKnowing, FeedCategories.Parse("worth-knowing"));
+        Assert.Equal("worth-knowing", FeedCategories.ToWire(FeedCategory.WorthKnowing));
+        Assert.Equal("Worth knowing", FeedCategories.Label(FeedCategory.WorthKnowing));
+        Assert.Equal(FeedCategory.WorthKnowing, FeedCategories.Offered(FeedCategory.WorthKnowing));
+        Assert.Equal([FeedCategory.All, FeedCategory.NeedsYou, FeedCategory.WorthKnowing], FeedCategories.Choices);
+        Assert.Equal(FeedCategory.WorthKnowing, FeedCategories.Order[^1]);
+        Assert.Equal(FeedCategory.All, FeedCategories.Offered(FeedCategory.Rooms));
     }
 
     /// <summary>The table of spec 6.9 puts these types in these segments.</summary>
@@ -263,6 +322,9 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.MemoryTidied, FeedCategory.Helpers),
             (FeedSourceType.JobGaveUp, FeedCategory.Rooms),
             (FeedSourceType.JobFollowUpSet, FeedCategory.Rooms),
+            (FeedSourceType.TaskChanged, FeedCategory.Tasks),
+            (FeedSourceType.TaskCommented, FeedCategory.Tasks),
+            (FeedSourceType.NoteChanged, FeedCategory.Documents),
         ];
 
         Assert.All(expected, row => Assert.Equal(row.Category, FeedCategories.Of(row.Type)));

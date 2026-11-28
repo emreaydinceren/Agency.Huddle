@@ -181,7 +181,10 @@ internal sealed class SoftwareCoScenario : IScenario
         """;
 
     /// <inheritdoc/>
-    public string Name => "software-co";
+    public string Name => ScenarioName;
+
+    /// <summary>The name used on the command line.</summary>
+    internal const string ScenarioName = "software-co";
 
     /// <inheritdoc/>
     public string Description => "A software company and a family: Platform, Growth, Support, Home and Family and the agent development Team Storefront (14 Projects, shared Agents, Team Rooms, Sprints and Requests), plus empty-state Teams Sandbox and Records, and an archived Team, Project and chats to restore.";
@@ -196,14 +199,15 @@ internal sealed class SoftwareCoScenario : IScenario
         Teams = [.. SoftwareCoLibrary.Teams, SoftwareCoHome.Definition, SoftwareCoStorefront.Definition],
         ArchivedTeams = SoftwareCoArchive.Teams,
         Tasks = [.. SoftwareCoTasks.All, .. SoftwareCoHome.Tasks, .. SoftwareCoStorefront.Tasks],
-        Files = [.. SoftwareCoLibrary.Files, .. SoftwareCoNotes.Documents, .. SoftwareCoNotes.Memory, .. SoftwareCoHomeNotes.Documents, .. SoftwareCoHomeNotes.Memory, .. SoftwareCoStorefrontNotes.Documents, .. SoftwareCoStorefrontNotes.Memory, .. SoftwareCoArchive.Files],
+        Files = [.. SoftwareCoLibrary.Files, .. SoftwareCoNotes.Documents, .. SoftwareCoNotes.Memory, .. SoftwareCoHomeNotes.Documents, .. SoftwareCoHomeNotes.SchoolEmails(today), .. SoftwareCoHomeNotes.Memory, .. SoftwareCoStorefrontNotes.Documents, .. SoftwareCoStorefrontNotes.Memory, .. SoftwareCoArchive.Files],
         Rooms = [.. SoftwareCoRooms.All, .. SoftwareCoHome.Rooms, .. SoftwareCoStorefront.Rooms, .. SoftwareCoArchive.Rooms],
-        BinaryFiles = SoftwareCoLibrary.BinaryFiles,
-        Uploads = SoftwareCoLibrary.Uploads,
+        BinaryFiles = [.. SoftwareCoLibrary.BinaryFiles, .. SoftwareCoHomeNotes.BinaryFiles],
+        Uploads = [.. SoftwareCoLibrary.Uploads, .. SoftwareCoStorefront.Uploads],
         TaskUploads = SoftwareCoLibrary.TaskUploads,
         DocHistory = SoftwareCoLibrary.DocHistory,
         Sprints = SoftwareCoTasks.Sprints,
         Feed = [.. SoftwareCoFeed.All, .. SoftwareCoHome.Feed, .. SoftwareCoStorefront.Feed],
+        Radar = SoftwareCoFeed.Radar,
         Jobs = SoftwareCoJobs.All(today),
         JobProblems = SoftwareCoJobs.Problems,
         ViewsJson = ViewsJson,

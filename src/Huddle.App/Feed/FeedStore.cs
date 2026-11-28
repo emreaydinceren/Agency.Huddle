@@ -35,9 +35,15 @@ internal sealed class FeedStore
             key    TEXT PRIMARY KEY,
             value  TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS feed_event_scopes (
+            event_id  INTEGER PRIMARY KEY,
+            scope     TEXT    NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_feed_event_scopes_scope ON feed_event_scopes(scope, event_id);
         """;
 
-    private const string Columns = "id, created_at, source_type, target_key, actor, notify, seen_at, dismissed_at, resolved_at, payload";
+    private const string Columns = "id, created_at, source_type, target_key, actor, notify, seen_at, dismissed_at, resolved_at, payload, "
+        + "COALESCE((SELECT scope FROM feed_event_scopes s WHERE s.event_id = feed_events.id), 'global')";
     private const string TabSeenKey = "tab_seen_up_to";
     private const string TeamExpression = "(CASE WHEN json_valid(payload) THEN json_extract(payload, '$.data.team') END)";
 
@@ -68,7 +74,7 @@ internal sealed class FeedStore
             _ = command.Parameters.AddWithValue("$before", Text(before));
         }
 
-        AppendActorAndTeam(sql, command, query.Agent, query.Team);
+        this.AppendActorAndTeam(sql, command, query.Agent, query.Team, query.Scopes);
         _ = sql.Append(" AND ").Append(CategoryCondition(query.Category, command));
         if (query.ExcludeDismissed)
         {
@@ -138,22 +144,24 @@ internal sealed class FeedStore
         return ReadItems(command);
     }
 
-    /// <summary>The Feed Tab's seen mark (<c>feed_state</c>), or 0 before the first view.</summary>
-    /// <returns>The highest Feed item id the Tab has shown.</returns>
-    public long TabSeenUpTo()
+    /// <summary>The seen mark of one Feed view (<c>feed_state</c>), or 0 before the first view.</summary>
+    /// <param name="scope">The view's scope key, or <see langword="null"/> for the global Feed.</param>
+    /// <returns>The highest Feed item id that view has shown.</returns>
+    public long TabSeenUpTo(string? scope = null)
     {
         using SqliteConnection connection = SqliteTable.Connect(this.connectionString);
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "SELECT value FROM feed_state WHERE key = $key;";
-        _ = command.Parameters.AddWithValue("$key", TabSeenKey);
+        _ = command.Parameters.AddWithValue("$key", TabTableKey(scope));
         return command.ExecuteScalar() is string text && long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ? id : 0;
     }
 
     /// <summary>The number on each Category segment under the Agent and Team filters, in one query.</summary>
     /// <param name="agent">Only items by this actor, or <see langword="null"/>.</param>
     /// <param name="team">Only items about this Team, or <see langword="null"/>.</param>
+    /// <param name="scopes">Only items stored under one of these scope keys, or <see langword="null"/> for every scope.</param>
     /// <returns>The seven counts.</returns>
-    public FeedCounts Counts(string? agent, string? team)
+    public FeedCounts Counts(string? agent, string? team, IReadOnlyList<string>? scopes = null)
     {
         using SqliteConnection connection = SqliteTable.Connect(this.connectionString);
         using SqliteCommand command = connection.CreateCommand();
@@ -165,12 +173,12 @@ internal sealed class FeedStore
         }
 
         _ = sql.Append(" FROM feed_events WHERE 1 = 1");
-        AppendActorAndTeam(sql, command, agent, team);
+        this.AppendActorAndTeam(sql, command, agent, team, scopes);
         command.CommandText = sql.ToString();
 
         using SqliteDataReader reader = command.ExecuteReader();
         _ = reader.Read();
-        return new FeedCounts(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(7), reader.GetInt32(8));
+        return new FeedCounts(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(7), reader.GetInt32(8), reader.GetInt32(9));
     }
 
     /// <summary>Applies a batch of commands in order, in one transaction. Called only by <see cref="FeedWriter"/>.</summary>
@@ -217,6 +225,7 @@ internal sealed class FeedStore
             deleted += Run(connection, transaction, "DELETE FROM feed_events WHERE notify = 0 AND created_at < $cutoff;", ("$cutoff", FormatTime(activity)));
         }
 
+        _ = Run(connection, transaction, "DELETE FROM feed_event_scopes WHERE event_id NOT IN (SELECT id FROM feed_events);");
         transaction.Commit();
         return deleted;
     }
@@ -238,7 +247,8 @@ internal sealed class FeedStore
         _ = command.Parameters.AddWithValue("$notify", message.Notify ? "1" : "0");
         _ = command.Parameters.AddWithValue("$payload", FeedPayloads.Serialize(message.Actor.Kind, message.Payload));
         long id = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-        return new FeedItem(id, post.At.ToUniversalTime(), message.SourceType, message.TargetKey, message.Actor, message.Notify, null, null, null, message.Payload);
+        _ = Run(connection, transaction, "INSERT INTO feed_event_scopes(event_id, scope) VALUES(CAST($id AS INTEGER), $scope);", ("$id", Text(id)), ("$scope", message.Scope));
+        return new FeedItem(id, post.At.ToUniversalTime(), message.SourceType, message.TargetKey, message.Actor, message.Notify, null, null, null, message.Payload, message.Scope);
     }
 
     private static int Update(SqliteConnection connection, SqliteTransaction transaction, FeedCommand command) => command switch
@@ -290,12 +300,18 @@ internal sealed class FeedStore
             ON CONFLICT(key) DO UPDATE SET value = excluded.value
             WHERE CAST(excluded.value AS INTEGER) > CAST(feed_state.value AS INTEGER);
             """,
-            ("$key", TabSeenKey),
+            ("$key", TabTableKey(tab.Scope)),
             ("$value", Text(tab.UpToId)));
 
         // The Tab's own mark is not a change to any item, so it raises no ItemsChanged.
         return 0;
     }
+
+    /// <summary>The <c>feed_state</c> key of a view's seen mark: the old global key for no scope or <c>global</c>, otherwise the key with the scope appended.</summary>
+    /// <param name="scope">The view's scope key, or <see langword="null"/> for the global Feed.</param>
+    /// <returns>The key the mark is stored under.</returns>
+    private static string TabTableKey(string? scope) =>
+        scope is null || string.Equals(scope, NeedsYouCaps.GlobalKey, StringComparison.OrdinalIgnoreCase) ? TabSeenKey : TabSeenKey + ":" + scope;
 
     private static int Run(SqliteConnection connection, SqliteTransaction transaction, string sql, params (string Name, object Value)[] parameters)
     {
@@ -310,7 +326,7 @@ internal sealed class FeedStore
         return command.ExecuteNonQuery();
     }
 
-    private void AppendActorAndTeam(StringBuilder sql, SqliteCommand command, string? agent, string? team)
+    private void AppendActorAndTeam(StringBuilder sql, SqliteCommand command, string? agent, string? team, IReadOnlyList<string>? scopes)
     {
         if (agent is not null)
         {
@@ -320,27 +336,63 @@ internal sealed class FeedStore
             _ = command.Parameters.AddWithValue("$stamped", GoldfishStamp.Apply(agent));
         }
 
+        if (scopes is null)
+        {
+            if (team is not null)
+            {
+                _ = sql.Append(" AND ").Append(this.TeamCondition(command, team));
+            }
+
+            return;
+        }
+
+        // With scopes the payload Team test only rescues rows written before scopes existed (no scope row), for the rest of their 30 days.
+        _ = sql.Append(" AND (").Append(ScopeCondition(command, scopes));
         if (team is not null)
         {
-            List<string> names = [team];
-            if (this.renames is not null)
-            {
-                string current = this.renames.Resolve(team);
-                names.Add(current);
-                names.AddRange(this.renames.EarlierNames(current));
-            }
-
-            string[] distinct = [.. names.Distinct(StringComparer.OrdinalIgnoreCase)];
-            _ = sql.Append(" AND (");
-            for (int i = 0; i < distinct.Length; i++)
-            {
-                string parameter = string.Create(CultureInfo.InvariantCulture, $"$team{i}");
-                _ = sql.Append(i == 0 ? string.Empty : " OR ").Append(TeamExpression).Append(" = ").Append(parameter).Append(" COLLATE NOCASE");
-                _ = command.Parameters.AddWithValue(parameter, distinct[i]);
-            }
-
-            _ = sql.Append(')');
+            _ = sql.Append(" OR (id NOT IN (SELECT event_id FROM feed_event_scopes) AND ").Append(this.TeamCondition(command, team)).Append(')');
         }
+
+        _ = sql.Append(')');
+    }
+
+    private static string ScopeCondition(SqliteCommand command, IReadOnlyList<string> scopes)
+    {
+        if (scopes.Count == 0)
+        {
+            return "0 = 1";
+        }
+
+        string[] names = new string[scopes.Count];
+        for (int i = 0; i < scopes.Count; i++)
+        {
+            names[i] = string.Create(CultureInfo.InvariantCulture, $"$s{i}");
+            _ = command.Parameters.AddWithValue(names[i], scopes[i]);
+        }
+
+        return $"id IN (SELECT event_id FROM feed_event_scopes WHERE scope IN ({string.Join(", ", names)}))";
+    }
+
+    private string TeamCondition(SqliteCommand command, string team)
+    {
+        List<string> names = [team];
+        if (this.renames is not null)
+        {
+            string current = this.renames.Resolve(team);
+            names.Add(current);
+            names.AddRange(this.renames.EarlierNames(current));
+        }
+
+        string[] distinct = [.. names.Distinct(StringComparer.OrdinalIgnoreCase)];
+        StringBuilder condition = new("(");
+        for (int i = 0; i < distinct.Length; i++)
+        {
+            string parameter = string.Create(CultureInfo.InvariantCulture, $"$team{i}");
+            _ = condition.Append(i == 0 ? string.Empty : " OR ").Append(TeamExpression).Append(" = ").Append(parameter).Append(" COLLATE NOCASE");
+            _ = command.Parameters.AddWithValue(parameter, distinct[i]);
+        }
+
+        return condition.Append(')').ToString();
     }
 
     private static string CategoryCondition(FeedCategory category, SqliteCommand command)
@@ -356,6 +408,12 @@ internal sealed class FeedStore
         }
 
         IReadOnlyList<FeedSourceType> types = FeedCategories.SourceTypes(category);
+        if (types.Count == 0)
+        {
+            // A segment no type maps to yet (Worth knowing): "IN ()" is a SQL error, and nothing belongs in it.
+            return "0 = 1";
+        }
+
         string[] names = new string[types.Count];
         for (int i = 0; i < types.Count; i++)
         {
@@ -394,7 +452,8 @@ internal sealed class FeedStore
             reader.IsDBNull(6) ? null : ParseTime(reader.GetString(6)),
             reader.IsDBNull(7) ? null : ParseTime(reader.GetString(7)),
             reader.IsDBNull(8) ? null : ParseTime(reader.GetString(8)),
-            envelope.Payload);
+            envelope.Payload,
+            reader.GetString(10));
     }
 
     /// <summary>A number as text. Bound as text and read back with <c>CAST(... AS INTEGER)</c>, which boxes nothing.</summary>

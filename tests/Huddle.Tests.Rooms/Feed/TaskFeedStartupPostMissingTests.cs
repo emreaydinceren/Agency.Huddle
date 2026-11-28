@@ -35,6 +35,20 @@ public sealed class TaskFeedStartupPostMissingTests
         Assert.Equal((task.Id.ToString(), 3, 4), (payload.Id, payload.ProofMet, payload.ProofTotal));
     }
 
+    /// <summary>The ask the start posts for a waiting Task carries the Task's Team scope.</summary>
+    [Fact]
+    public void Reconcile_WaitingTaskWithNoRow_PostsUnderTheTasksScope()
+    {
+        using Rig rig = new();
+        using TempDataDir dir = new();
+        FeedScopes scopes = new(new ScopeIdStore(dir.Options()));
+        _ = rig.Waiting();
+
+        rig.Start(scopes: scopes).Reconcile();
+
+        Assert.Equal(scopes.KeyOf("Platform", null), Assert.Single(rig.Recorder.Posts).Scope);
+    }
+
     /// <summary>An unresolved row, dismissed or not, means the Task is not posted again: the Human dismissed it on purpose.</summary>
     [Theory]
     [InlineData(false)]
@@ -183,7 +197,7 @@ public sealed class TaskFeedStartupPostMissingTests
             new FeedMessage(FeedSourceType.TaskNeedsYou, task.Id.ToString(), FeedTestSupport.Agent(), true, new TaskNeedsYouPayload(task.Id.ToString(), task.Title, "Platform", 3, 4)));
 
         /// <summary>Builds the reconciler, by default a minute after the Tasks were made.</summary>
-        public TaskFeedStartup Start(RecordingFeedPublisher? recorder = null, int startMilliseconds = 60_000)
+        public TaskFeedStartup Start(RecordingFeedPublisher? recorder = null, int startMilliseconds = 60_000, FeedScopes? scopes = null)
         {
             this.Clock.UtcNow = Noon.AddMilliseconds(startMilliseconds);
             return new TaskFeedStartup(
@@ -194,7 +208,8 @@ public sealed class TaskFeedStartupPostMissingTests
                 new ConfiguredHumanIdentity(this.Tasks.Options.Value.HumanName),
                 NullLogger<TaskFeedStartup>.Instance,
                 proofs: new FixedProofSource(FixedProofSource.ThreeOfFour),
-                timeProvider: this.Clock);
+                timeProvider: this.Clock,
+                scopes: scopes);
         }
 
         public void Dispose()

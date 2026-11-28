@@ -7,18 +7,19 @@ internal static class FeedCategories
 
     /// <summary>Every Category, in the order <see cref="FeedStore.Counts"/> reads their counts.</summary>
     public static IReadOnlyList<FeedCategory> Order { get; } =
-        [FeedCategory.All, FeedCategory.NeedsYou, FeedCategory.Tasks, FeedCategory.Documents, FeedCategory.Rooms, FeedCategory.Gates, FeedCategory.Helpers, FeedCategory.Devices, FeedCategory.SecondBrain];
+        [FeedCategory.All, FeedCategory.NeedsYou, FeedCategory.Tasks, FeedCategory.Documents, FeedCategory.Rooms, FeedCategory.Gates, FeedCategory.Helpers, FeedCategory.Devices, FeedCategory.SecondBrain, FeedCategory.WorthKnowing];
 
     /// <summary>
-    /// The two Categories the Feed Tab's control and the panel offer, in order: All and Needs you. The kind Categories (Tasks, Rooms and the
-    /// rest) still sort items for <see cref="Of"/> and the counts, but no control offers them: each item already says its kind.
+    /// The three Categories the Feed Tab's control and the panel offer, in order: All, Needs you and Worth knowing. The kind Categories (Tasks,
+    /// Rooms and the rest) still sort items for <see cref="Of"/> and the counts, but no control offers them: each item already says its kind.
     /// </summary>
-    public static IReadOnlyList<FeedCategory> Choices { get; } = [FeedCategory.All, FeedCategory.NeedsYou];
+    public static IReadOnlyList<FeedCategory> Choices { get; } = [FeedCategory.All, FeedCategory.NeedsYou, FeedCategory.WorthKnowing];
 
-    /// <summary>The offered Category a parsed one reads as: Needs you stays, anything else (an old <c>?category=rooms</c> link) reads as All.</summary>
+    /// <summary>The offered Category a parsed one reads as: Needs you and Worth knowing stay, anything else (an old <c>?category=rooms</c> link) reads as All.</summary>
     /// <param name="category">The Category, from an address or a stored Tab.</param>
-    /// <returns>All or Needs you.</returns>
-    public static FeedCategory Offered(FeedCategory category) => category == FeedCategory.NeedsYou ? FeedCategory.NeedsYou : FeedCategory.All;
+    /// <returns>All, Needs you or Worth knowing.</returns>
+    public static FeedCategory Offered(FeedCategory category) =>
+        category is FeedCategory.NeedsYou or FeedCategory.WorthKnowing ? category : FeedCategory.All;
 
     /// <summary>The label a Category carries in the Category control and the panel.</summary>
     /// <param name="category">The Category.</param>
@@ -33,6 +34,7 @@ internal static class FeedCategories
         FeedCategory.Helpers => "Helpers",
         FeedCategory.Devices => "Devices",
         FeedCategory.SecondBrain => "Second Brain",
+        FeedCategory.WorthKnowing => "Worth knowing",
         _ => "All",
     };
 
@@ -50,6 +52,7 @@ internal static class FeedCategories
         FeedCategory.Helpers => counts.Helpers,
         FeedCategory.Devices => counts.Devices,
         FeedCategory.SecondBrain => counts.SecondBrain,
+        FeedCategory.WorthKnowing => counts.WorthKnowing,
         _ => counts.All,
     };
 
@@ -58,11 +61,12 @@ internal static class FeedCategories
     /// <returns>The segment.</returns>
     public static FeedCategory Of(FeedSourceType type) => type switch
     {
-        FeedSourceType.TaskCreated or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded or FeedSourceType.SprintProceeded => FeedCategory.Tasks,
+        FeedSourceType.TaskCreated or FeedSourceType.TaskAssignedToYou or FeedSourceType.RequestAwaitsYou or FeedSourceType.TaskWakesPaused or FeedSourceType.TaskProceeded or FeedSourceType.SprintProceeded
+            or FeedSourceType.TaskChanged or FeedSourceType.TaskCommented => FeedCategory.Tasks,
         FeedSourceType.TaskGateOn or FeedSourceType.TaskNeedsYou or FeedSourceType.GateDecisionDue => FeedCategory.Gates,
         FeedSourceType.RoomMention or FeedSourceType.RoomQuestion or FeedSourceType.RoomForm or FeedSourceType.RoomBudget or FeedSourceType.RoomJob or FeedSourceType.RoomMentionHeld or FeedSourceType.JobGaveUp or FeedSourceType.JobFollowUpSet
             or FeedSourceType.RoomCreated or FeedSourceType.RoomJoined or FeedSourceType.RoomArchived => FeedCategory.Rooms,
-        FeedSourceType.DocumentChanged => FeedCategory.Documents,
+        FeedSourceType.DocumentChanged or FeedSourceType.NoteChanged => FeedCategory.Documents,
         FeedSourceType.HelperPaused or FeedSourceType.HelperFailing or FeedSourceType.TeamMemoryNotFiled or FeedSourceType.AgentsMdChangeSkipped or FeedSourceType.MemoryTidied => FeedCategory.Helpers,
         FeedSourceType.PairingRequested or FeedSourceType.AdminRequested or FeedSourceType.DevicePaired or FeedSourceType.DeviceRevoked => FeedCategory.Devices,
         FeedSourceType.SecondBrainOverCap or FeedSourceType.SpendCapReached or FeedSourceType.TeamArchived or FeedSourceType.TeamRenameStuck or FeedSourceType.BuiltinAgentUpdateAvailable or FeedSourceType.AgentConnectorsChanged or FeedSourceType.AgentBrowserChanged => FeedCategory.SecondBrain,
@@ -88,6 +92,7 @@ internal static class FeedCategories
         "helpers" => FeedCategory.Helpers,
         "devices" => FeedCategory.Devices,
         "second-brain" => FeedCategory.SecondBrain,
+        "worth-knowing" => FeedCategory.WorthKnowing,
         _ => FeedCategory.All,
     };
 
@@ -104,6 +109,7 @@ internal static class FeedCategories
         FeedCategory.Helpers => "helpers",
         FeedCategory.Devices => "devices",
         FeedCategory.SecondBrain => "second-brain",
+        FeedCategory.WorthKnowing => "worth-knowing",
         _ => "all",
     };
 

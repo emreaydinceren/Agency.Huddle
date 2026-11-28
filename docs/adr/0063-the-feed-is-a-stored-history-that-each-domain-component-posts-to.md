@@ -7,6 +7,8 @@ date: 2026-10-20
 
 > Amended by [ADR-0104](0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md) (built 2026-11-23): the Feed's Needs you list becomes the one list of asks, the
 > Human decides on its cards, and every Notification must have an ending.
+>
+> Amended by [ADR-0107](0107-every-feed-item-carries-the-scope-it-was-posted-in.md) (built 2026-11-27): every item stores its scope in feed_event_scopes, and the Team filter reads it.
 
 The **Feed** is one stored list of what Agents and Huddle did. It is shown two ways: the
 **Notifications** button in the Top Bar, which opens a panel in the Right sidebar, and the **Feed**

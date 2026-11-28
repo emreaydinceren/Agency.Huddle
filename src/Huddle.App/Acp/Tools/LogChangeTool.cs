@@ -1,5 +1,6 @@
 namespace Agency.Huddle.App.Acp.Tools;
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App.Data;
@@ -25,6 +26,9 @@ internal sealed class LogChangeTool(
     GoldfishGuard? goldfish = null,
     ITeamDirectory? directory = null) : IAppTool
 {
+    private const int MaxSources = 5;
+    private const int MaxLabelLength = 80;
+
     /// <inheritdoc />
     public string Name => "log_change";
 
@@ -48,6 +52,21 @@ internal sealed class LogChangeTool(
                 ["enum"] = new JsonArray { "created", "edited", "reviewed", "objected" },
             },
             ["summary"] = new JsonObject { ["type"] = "string" },
+            ["sources"] = new JsonObject
+            {
+                ["type"] = "array",
+                ["maxItems"] = MaxSources,
+                ["items"] = new JsonObject
+                {
+                    ["type"] = "object",
+                    ["properties"] = new JsonObject
+                    {
+                        ["label"] = new JsonObject { ["type"] = "string" },
+                        ["url"] = new JsonObject { ["type"] = "string" },
+                    },
+                    ["required"] = new JsonArray { "label", "url" },
+                },
+            },
         },
         ["required"] = new JsonArray { "path", "kind", "summary" },
     };
@@ -123,9 +142,104 @@ internal sealed class LogChangeTool(
             return $"'summary' is required, one line of at most {max} characters.";
         }
 
-        return recorder.AgentLogged(file, agentName, kind, summary, isGoldfish)
+        string? sourcesRefusal = this.TryReadSources(arguments, out IReadOnlyList<DocHistorySource>? sources);
+        if (sourcesRefusal is not null)
+        {
+            return sourcesRefusal;
+        }
+
+        return recorder.AgentLogged(file, agentName, kind, summary, isGoldfish, sources)
             ? "Logged."
             : "The change could not be recorded. The document itself is unchanged.";
+    }
+
+    /// <summary>Reads and checks the optional <c>sources</c>: at most five, each a one-line label and a web address or a Library path.</summary>
+    /// <param name="arguments">The call's arguments.</param>
+    /// <param name="sources">The checked sources, or <see langword="null"/> when none were given.</param>
+    /// <returns>The refusal naming the broken rule, or <see langword="null"/> when the sources are fine.</returns>
+    private string? TryReadSources(JsonObject arguments, out IReadOnlyList<DocHistorySource>? sources)
+    {
+        sources = null;
+        JsonNode? node = arguments["sources"];
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is not JsonArray array)
+        {
+            return "'sources' must be a list of { label, url } objects.";
+        }
+
+        if (array.Count > MaxSources)
+        {
+            return $"'sources' takes at most {MaxSources} entries.";
+        }
+
+        List<DocHistorySource> read = new(array.Count);
+        foreach (JsonNode? item in array)
+        {
+            if (!this.TryReadSource(item, out DocHistorySource? source, out string refusal))
+            {
+                return refusal;
+            }
+
+            read.Add(source);
+        }
+
+        sources = read.Count == 0 ? null : read;
+        return null;
+    }
+
+    /// <summary>Checks one source object.</summary>
+    /// <param name="item">The array item.</param>
+    /// <param name="source">The source, when it is valid.</param>
+    /// <param name="refusal">The refusal naming the broken rule, or empty when the source is valid.</param>
+    /// <returns>Whether the source is valid.</returns>
+    private bool TryReadSource(JsonNode? item, [NotNullWhen(true)] out DocHistorySource? source, out string refusal)
+    {
+        source = null;
+        refusal = string.Empty;
+        if (item is not JsonObject entry
+            || !TaskToolText.TryGetString(entry, "label", out string? labelText, out _)
+            || !TaskToolText.TryGetString(entry, "url", out string? urlText, out _))
+        {
+            refusal = "Each source must be an object with a text 'label' and a text 'url'.";
+            return false;
+        }
+
+        string label = (labelText ?? string.Empty).Trim();
+        if (label.Length == 0 || label.Length > MaxLabelLength || label.Contains('\n') || label.Contains('\r'))
+        {
+            refusal = $"A source's 'label' is required, one line of at most {MaxLabelLength} characters.";
+            return false;
+        }
+
+        string? url = this.NormalizeUrl((urlText ?? string.Empty).Trim());
+        if (url is null)
+        {
+            refusal = "A source's 'url' must be an http or https address, or a path inside a Library root.";
+            return false;
+        }
+
+        source = new DocHistorySource(label, url);
+        return true;
+    }
+
+    /// <summary>A web address as given, or a Library path as its <c>/library</c> page address, or <see langword="null"/> for anything else.</summary>
+    /// <param name="url">The trimmed url the Agent gave.</param>
+    /// <returns>The url to store.</returns>
+    private string? NormalizeUrl(string url)
+    {
+        if (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) && uri.Host.Length > 0
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            return url;
+        }
+
+        return Path.IsPathRooted(url) && resolver.TryResolveAbsolute(url, out LibraryPath? target)
+            ? LibraryLinkQuery.BuildPageUri(target)
+            : null;
     }
 
     /// <summary>

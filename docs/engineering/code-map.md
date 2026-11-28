@@ -339,7 +339,7 @@ order decides per Token, independently.
 | `Teams/TeamCatalog.cs` | Builds and holds one immutable snapshot of Teams, rebuilt on `PersonaStore.PersonasChanged` and `TaskStore.IndexChanged` events. Swaps the snapshot in before raising `Changed`. No lock: a reader always sees a whole snapshot. |
 | `Teams/TeamSummary.cs` | One Team as the pages see it: Name (the display spelling), HasMembers, and the read-only list of Projects. Names compare ignoring case. |
 | `Teams/TeamPageFeatures.cs` | Which optional features the installation has on; decides which tabs exist on Team pages. |
-| `Teams/TeamPageTab.cs` | A tab of a Team or Project page: Members, Files, Process, Manager Playbook, Agent Playbook or Details. |
+| `Teams/TeamPageTab.cs` | A tab of a Team or Project page: Feed (the first and default, the scope's embedded `FeedPage`), Members, Files, Process, Manager Playbook, Agent Playbook or Details. |
 | `Teams/TeamPageTabs.cs` | Determines which tabs appear based on enabled features, and resolves URL segments to tabs. |
 | `Teams/ITeamMembership.cs` | Adds a Persona to a Team or removes it, by rewriting only the `teams` field of the Persona's definition. |
 | `Teams/TeamMembership.cs` | Implementation: reads the Persona, edits its YAML, saves it through `PersonaStore.Update`, which keeps the Model and Effort and raises `PersonasChanged`; it also passes `persona.WorkMode`, because `Update` has no default for it and a membership edit would otherwise wipe it. Serialises the whole read-modify-write. |
@@ -621,6 +621,10 @@ Feed — one stored history of what Agents and Huddle did, `docs/Huddle.Feed-Spe
 | `Tasks/TaskFeedPublisher.cs`, `Tasks/TaskFeedRules.cs`, `Tasks/TaskFeedStartup.cs`, `Tasks/IRequestConfirmers.cs`, `Tasks/RequestConfirmers.cs` | The subscriber that hands each `TaskEvents` change or refused move to the Feed (a hosted service only so the host builds it before the first write), the pure rule that turns a Task change into items and resolutions, the startup pass that resolves what ended while Huddle was stopped and posts a waiting Task or an open spend cap question that has no open item, and the shared "can an Agent confirm this Team's Request" check. |
 | `NeedsYou/NeedsYouTracker.cs`, `NeedsYou/NeedsYouStartupScan.cs`, `Services/ChatService.cs`, `Teams/TeamRoomReconciler.cs`, `DocHistory/DocHistoryStore.cs` | The producers; each posts after its own write. `ChatService` takes an optional `FeedActor` on its Room-lifecycle methods (internal overloads). |
 | `Components/Feed/FeedSummary.cs`, `FeedTime.cs`, `FeedGrouping.cs` and their records | The interface copy, ages, day headings and the grouping of neighbouring items; pure. |
+| `Radar/RadarModule.cs`, `RadarStore.cs`, `RadarItem.cs`, `RadarEvents.cs` | Worth knowing's radar (spec §6.15, ADR-0109), a Feature Module: the `radar_items` table in `team.db`, its open read (not closed, not dismissed, undated or from today on; dated soonest first, then heads-ups newest first), and the hub `RadarList` repaints on. An update clears a dismissal. |
+| `Radar/RadarTool.cs` | The `radar` tool every Agent is offered: add, list, update, close. Resolves the Team and Project against the catalog into a Feed scope key (`FeedScopes.KeyOf`), and refuses a past day. |
+| `Components/Feed/RadarList.razor` | Draws the radar under Worth knowing in `FeedPage` and `NotificationsPanel` (`F14`), narrowed to the view's scope keys, each item a card in `FeedCardShell` with the filing Agent's avatar and Dismiss in the corner. |
+| `Components/Feed/FeedCardShell.razor` | The shell of a Feed card (`F10`): surface, unseen bar, 40px avatar slot with the kind badge, main and right columns. Its stylesheet owns the summary, meta line, Team chip, pills and age, so `FeedCard` and `RadarList` draw the same card. Reads no service. |
 
 Helpers — background agents that make one stateless judgement and let Huddle apply the Verdict, `docs/Huddle.Helpers-Specifications.md`. Paths are relative to `src/Huddle.App`:
 
@@ -684,6 +688,7 @@ Human gate — a Task that names an Action, or requires the Human's acceptance, 
 | `Tasks/TaskService.cs` (`Decide`, `OnOutsideEdit`) | Applies a decision with its precondition and version check, ignores `humanOverridesGates` on gated Tasks, and reverts and logs an outside edit that the gate forbids. |
 | `Components/Tasks/HumanGateCopy.cs` | Every user-facing string of the gate, in one place; the components and tests share it. |
 | `Components/Tasks/TaskHumanGate.razor` | The Human gate section of the Task panel: switch, Action field, helper line, Done rule chip. |
+| `Components/Tasks/TaskFeedFollow.razor` | The "Show changes in the Feed" checkbox of the Task panel (wireframe `T16`); raises `FeedChanged`, the panel buffers it. |
 | `Components/Tasks/TaskProofList.razor` | The Proof list with the `Ask <owner>` button that posts a Mention in the Task's Room. |
 | `Components/Tasks/TaskDecisionCard.razor` | The decision card: Proof count, locked notice, Accept, Request changes and Decline. |
 | `Components/Tasks/TaskDecisionDialog.razor` | The card as a dialog, opened when a gated card with complete Proof is dropped on Done (board). |

@@ -148,6 +148,9 @@ internal sealed partial class TaskTriggerService : IHostedService, IDisposable, 
     /// <summary>Says who on a Team may confirm its Requests, for the line that names them (#350); <see langword="null"/> names nobody.</summary>
     private readonly IRequestConfirmers? confirmers;
 
+    /// <summary>Keys the pause Notification by the Task's Project or Team; <see langword="null"/> keys it <c>global</c>.</summary>
+    private readonly FeedScopes? scopes;
+
     /// <summary>The wake rules, in <see cref="TaskWakeRules.ProductionOrder"/>.</summary>
     private readonly IReadOnlyList<ITaskWakeRule> wakeRules;
 
@@ -178,6 +181,7 @@ internal sealed partial class TaskTriggerService : IHostedService, IDisposable, 
     /// <param name="roomEvents">Says when a paused Room can take Messages again, which delivers the hand-offs it refused; <see langword="null"/> leaves them waiting for the next change.</param>
     /// <param name="feed">Tells the Human a Task's wake-ups are paused; <see langword="null"/> shows that on the Task only.</param>
     /// <param name="confirmers">Names the Team members who may confirm a Request, for the line a Request's move to Done adds; <see langword="null"/> names nobody.</param>
+    /// <param name="scopes">Keys the pause Notification by the Task's Project or Team; <see langword="null"/> keys it <c>global</c>.</param>
     public TaskTriggerService(
         TaskEvents events,
         TaskStore store,
@@ -197,7 +201,8 @@ internal sealed partial class TaskTriggerService : IHostedService, IDisposable, 
         IHumanIdentity? human = null,
         RoomEvents? roomEvents = null,
         IFeedPublisher? feed = null,
-        IRequestConfirmers? confirmers = null)
+        IRequestConfirmers? confirmers = null,
+        FeedScopes? scopes = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(store);
@@ -233,6 +238,7 @@ internal sealed partial class TaskTriggerService : IHostedService, IDisposable, 
         this.roomEvents = roomEvents;
         this.feed = feed;
         this.confirmers = confirmers;
+        this.scopes = scopes;
         this.wakeRules =
         [
             new AssigneeWakeRule(),
@@ -1178,6 +1184,8 @@ internal sealed partial class TaskTriggerService : IHostedService, IDisposable, 
     /// <param name="roomId">The paused Room that refused it, or <see langword="null"/> when the Task's wake budget did.</param>
     private void NotifyPaused(TaskItem latest, string name, string? roomId)
     {
+        // The key is computed before any state changes, so a throw leaves nothing half done.
+        string scope = this.scopes?.KeyOf(latest.Location.Team, latest.Location.Project) ?? NeedsYouCaps.GlobalKey;
         bool first;
         lock (this.gate)
         {
@@ -1187,7 +1195,7 @@ internal sealed partial class TaskTriggerService : IHostedService, IDisposable, 
         if (first)
         {
             string id = latest.Id.ToString();
-            this.feed?.Post(new FeedMessage(FeedSourceType.TaskWakesPaused, id, FeedActor.Huddle, true, new TaskWakesPausedPayload(id, latest.Title, latest.Location.Team, name, roomId)));
+            this.feed?.Post(new FeedMessage(FeedSourceType.TaskWakesPaused, id, FeedActor.Huddle, true, new TaskWakesPausedPayload(id, latest.Title, latest.Location.Team, name, roomId), scope));
         }
     }
 

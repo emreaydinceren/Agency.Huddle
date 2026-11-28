@@ -19,7 +19,8 @@ internal sealed partial class TeamRoomReconciler(
     ITeamCatalog catalog,
     RoomEvents events,
     ILogger<TeamRoomReconciler> logger,
-    IFeedPublisher? feed = null) : IHostedService, IDisposable
+    IFeedPublisher? feed = null,
+    FeedScopes? scopes = null) : IHostedService, IDisposable
 {
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly StopSignal stopping = new();
@@ -326,7 +327,7 @@ internal sealed partial class TeamRoomReconciler(
         {
             User? human = await directory.GetUserAsync(KnownIds.Human, ct).ConfigureAwait(false);
             List<string> names = [human?.Name ?? "You", .. members.Select(static m => m.Name)];
-            feed.Post(new FeedMessage(FeedSourceType.RoomCreated, room.Id, FeedActor.Huddle, false, new RoomCreatedPayload(room.Id, room.Name, room.Team, names)));
+            feed.Post(new FeedMessage(FeedSourceType.RoomCreated, room.Id, FeedActor.Huddle, false, new RoomCreatedPayload(room.Id, room.Name, room.Team, names), scopes?.KeyOf(room.Team, room.Project) ?? NeedsYouCaps.GlobalKey));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

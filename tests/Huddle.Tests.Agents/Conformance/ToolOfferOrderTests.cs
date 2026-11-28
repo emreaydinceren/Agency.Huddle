@@ -34,7 +34,7 @@ public sealed partial class ToolOfferOrderTests
         "mcp__team__jobs",
     ];
 
-    /// <summary>An Adapter that reads files is offered every tool, with the File Changes tools and <c>log_change</c> after the chat tools.</summary>
+    /// <summary>An Adapter that reads files is offered every tool, with the File Changes tools, <c>log_change</c> and <c>radar</c> after the chat tools.</summary>
     [Fact]
     public async Task ReadsFilesTrue_NamesEveryToolInOrder()
     {
@@ -44,11 +44,11 @@ public sealed partial class ToolOfferOrderTests
         await using MockAdapterFixture fixture = await MockAdapterFixture.StartAsync(persona, cancellationToken: ct);
 
         Assert.Equal(
-            [.. EveryAgentTools, "mcp__team__watch_folder", "mcp__team__unwatch_folder", "mcp__team__log_change"],
+            [.. EveryAgentTools, "mcp__team__watch_folder", "mcp__team__unwatch_folder", "mcp__team__log_change", "mcp__team__radar"],
             NamedTools(await fixture.AppendedSystemPromptAsync(ct)));
     }
 
-    /// <summary>An Adapter that cannot read files gets the same list without the File Changes tools and <c>log_change</c>.</summary>
+    /// <summary>An Adapter that cannot read files gets the same list without the File Changes tools and <c>log_change</c>, but with <c>radar</c>.</summary>
     [Fact]
     public async Task ReadsFilesFalse_NamesEveryToolInOrder()
     {
@@ -64,7 +64,7 @@ public sealed partial class ToolOfferOrderTests
 
         await using MockAdapterFixture fixture = await MockAdapterFixture.StartAsync(persona, additionalConfig, cancellationToken: ct);
 
-        Assert.Equal(EveryAgentTools, NamedTools(await fixture.AppendedSystemPromptAsync(ct)));
+        Assert.Equal([.. EveryAgentTools, "mcp__team__radar"], NamedTools(await fixture.AppendedSystemPromptAsync(ct)));
     }
 
     /// <summary>The prefixed tool names in a system prompt, each once, in the order they first appear.</summary>

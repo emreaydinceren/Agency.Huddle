@@ -62,12 +62,13 @@ internal sealed class DocHistoryRecorder
     /// <param name="kind">What the Agent says it did.</param>
     /// <param name="summary">The Agent's one line, already checked by the tool.</param>
     /// <param name="goldfish">Whether the Agent logged it as a goldfish.</param>
+    /// <param name="sources">What the Agent cited, already checked by the tool, or <see langword="null"/>.</param>
     /// <returns>Whether the entry was written.</returns>
-    internal bool AgentLogged(LibraryPath file, string agentName, DocChangeKind kind, string summary, bool goldfish = false)
+    internal bool AgentLogged(LibraryPath file, string agentName, DocChangeKind kind, string summary, bool goldfish = false, IReadOnlyList<DocHistorySource>? sources = null)
     {
         try
         {
-            this.store.Append(file, new DocHistoryEntry(this.clock.GetUtcNow(), agentName, DocActorKind.Agent, kind, summary, goldfish));
+            this.store.Append(file, new DocHistoryEntry(this.clock.GetUtcNow(), agentName, DocActorKind.Agent, kind, summary, goldfish, sources));
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

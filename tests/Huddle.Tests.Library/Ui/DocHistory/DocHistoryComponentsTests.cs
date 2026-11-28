@@ -119,6 +119,44 @@ public sealed class DocHistoryComponentsTests
         Assert.Contains(longSummary, cut.Markup, StringComparison.Ordinal);
     }
 
+    /// <summary>An entry's sources show as links below its summary: a web link opens in a new tab with noopener, a Library link stays in Huddle.</summary>
+    [Fact]
+    public async Task History_EntryWithSources_ShowsLinks()
+    {
+        using Harness harness = new();
+        await using MudBunitContext ctx = harness.NewContext();
+        harness.Store.Append(Document("findings.md"), At(9, 0, "Mira", DocChangeKind.Edited, "Cited the survey") with
+        {
+            Sources = [new DocHistorySource("Survey", "https://example.com/s"), new DocHistorySource("Notes", "/library?root=a&path=b.md"), new DocHistorySource("Bad", "javascript:alert(1)")],
+        });
+
+        IRenderedComponent<DocumentHistory> cut = ctx.Render<DocumentHistory>(p => p.Add(c => c.Path, Document("findings.md")));
+
+        AngleSharp.Dom.IElement web = cut.Find(".doc-history-source[href='https://example.com/s']");
+        AngleSharp.Dom.IElement library = cut.Find(".doc-history-source[href='/library?root=a&path=b.md']");
+        Assert.Equal("Survey", web.TextContent.Trim());
+        Assert.Equal("_blank", web.GetAttribute("target"));
+        Assert.Equal("noopener noreferrer", web.GetAttribute("rel"));
+        Assert.Null(library.GetAttribute("target"));
+        Assert.Equal(2, cut.FindAll(".doc-history-source").Count);
+    }
+
+    /// <summary>A hand-edited history line with a null source and a source without a url still renders the panel, and only the valid source shows.</summary>
+    [Fact]
+    public async Task History_HandEditedBrokenSources_RendersAndSkipsThem()
+    {
+        using Harness harness = new();
+        await using MudBunitContext ctx = harness.NewContext();
+        string file = harness.Store.FileFor(Document("findings.md"));
+        Directory.CreateDirectory(Path.GetDirectoryName(file) ?? string.Empty);
+        File.WriteAllText(file, """{"v":1,"at":"2026-10-18T09:00:00+00:00","actor":"Mira","actorKind":"agent","kind":"edited","summary":"Cited","sources":[null,{"label":"x"},{"label":"Ok","url":"https://example.com/ok"}]}""" + "\n");
+
+        IRenderedComponent<DocumentHistory> cut = ctx.Render<DocumentHistory>(p => p.Add(c => c.Path, Document("findings.md")));
+
+        Assert.Equal(["Ok"], cut.FindAll(".doc-history-source").Select(static link => link.TextContent.Trim()));
+        Assert.Single(cut.FindAll(".doc-history-entry"));
+    }
+
     /// <summary>Each History entry's kind is a tinted status chip with a leading icon, Objected in the Warning family and Edited and Saved in Default.</summary>
     [Fact]
     public async Task History_KindLabels_AreTintedStatusChips()

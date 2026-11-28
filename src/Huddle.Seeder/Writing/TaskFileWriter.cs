@@ -137,6 +137,11 @@ internal static class TaskFileWriter
             text.Append("human_gate: true\n");
         }
 
+        if (task.Feed)
+        {
+            text.Append("feed: true\n");
+        }
+
         if (task.Request is { } request)
         {
             AppendRequest(text, request);

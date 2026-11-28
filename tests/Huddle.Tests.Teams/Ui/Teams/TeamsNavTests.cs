@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Avatars;
 using Agency.Huddle.App.Data;
+using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Pipes;
 using Agency.Huddle.App.Questions;
@@ -250,8 +251,8 @@ public sealed class TeamsNavTests
         IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Business");
 
         cut.WaitForAssertion(() => Assert.Equal("Nothing in Business yet", cut.Find(".empty-state .empty-state-title").TextContent.Trim()));
-        string? href = Assert.Single(cut.FindAll(".teams-nav a[href]")).GetAttribute("href");
-        Assert.Equal("/teams/Business", href);
+        string?[] hrefs = [.. cut.FindAll(".teams-nav a[href]").Select(static a => a.GetAttribute("href"))];
+        Assert.Equal(["/teams/Business"], hrefs);
         IElement card = Assert.Single(cut.FindAll(".teams-nav-scope-row"));
         Assert.Equal("team", card.GetAttribute("data-scope"));
         Assert.NotNull(card.QuerySelector(".teams-nav-switcher-button"));
@@ -1158,6 +1159,7 @@ public sealed class TeamsNavTests
         {
             Assert.Equal("true", cut.Find("button.teams-nav-no-project").GetAttribute("aria-pressed"));
             Assert.Empty(SelectedLabels(cut));
+            Assert.Empty(cut.FindAll("[data-section='feed']"));
             string?[] rooms = ["/rooms/teamroom", "/rooms/orphan"];
             Assert.Equal(rooms, SectionHrefs(cut, "rooms"));
             string?[] views = ["/teams/Business/no-project/tasks/all-tasks", "/teams/Business/no-project/tasks/my-tasks"];
@@ -1855,6 +1857,7 @@ public sealed class TeamsNavTests
         teamOptions.Library.Enabled = libraryEnabled;
         teamOptions.Tasks.Enabled = tasksEnabled;
         ctx.Services.AddSingleton(Options.Create(teamOptions));
+        ctx.Services.AddFeedNavServices();
         ctx.Services.AddSingleton<Agency.Huddle.App.Tabs.TabService>();
         if (storageThrows)
         {
@@ -2389,5 +2392,63 @@ public sealed class TeamsNavTests
         string[] avatars = [.. cut.FindAll(".hover-reveal-link a .mud-avatar.avatar-square").Select(avatar => avatar.TextContent.Trim())];
         Assert.Equal(["BZ", "RE"], avatars);
         Assert.Equal(["Business", "Research"], LinkTexts(cut));
+    }
+
+    /// <summary>The sidebar has no Feed row, for a Team or a Project, even with asks waiting: the Feed is the first tab of the Team and Project pages.</summary>
+    [Fact]
+    public async Task Sidebar_HasNoFeedRow_EvenWithAsks()
+    {
+        FakeTeamCatalog catalog = new() { Teams = [Team("Business", projects: ["Marketing"])] };
+        await using MudBunitContext ctx = NewContext(catalog, stored: BusinessOnly);
+        PostNeedsYou(ctx, team: "Business", project: null, id: "T-1");
+        PostNeedsYou(ctx, team: "Business", project: "Marketing", id: "T-2");
+
+        IRenderedComponent<ContainerFragment> team = RenderShortcut(ctx, "Business");
+        WaitForSections(team);
+        Assert.Empty(team.FindAll("[data-section='feed']"));
+        Assert.Empty(team.FindAll("a[href$='/feed']"));
+
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/Business/projects/Marketing");
+        team.WaitForAssertion(() => Assert.Equal("project", team.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope")));
+        Assert.Empty(team.FindAll("[data-section='feed']"));
+        Assert.Empty(team.FindAll("a[href$='/feed']"));
+    }
+
+    /// <summary>Waits until the selected scope's sections are drawn, so an absent row is absent and not merely not drawn yet.</summary>
+    /// <param name="cut">The rendered nav.</param>
+    private static void WaitForSections(IRenderedComponent<ContainerFragment> cut) =>
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-section='rooms']")));
+
+    /// <summary>On a Feed address the scope row stays selected: a Project's Feed selects the Project, a Team's Feed the Team.</summary>
+    [Fact]
+    public async Task FeedRoute_KeepsScopeRowSelected()
+    {
+        FakeTeamCatalog catalog = new() { Teams = [Team("Business", projects: ["Marketing"])] };
+        await using MudBunitContext ctx = NewContext(catalog, stored: BusinessOnly);
+        NavigationManager nav = ctx.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/teams/Business/projects/Marketing/feed");
+
+        IRenderedComponent<ContainerFragment> cut = RenderShortcut(ctx, "Business");
+
+        cut.WaitForAssertion(() => Assert.Equal("project", cut.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope")));
+
+        await cut.InvokeAsync(() => nav.NavigateTo("/teams/Business/feed"));
+
+        cut.WaitForAssertion(() => Assert.Equal("team", cut.Find(".teams-nav-scope-row.selected-shape").GetAttribute("data-scope")));
+    }
+
+    private static readonly DateTimeOffset FeedAt = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Posts one unresolved Needs you item under the scope key of a Team or of one of its Projects.</summary>
+    /// <param name="ctx">The test context.</param>
+    /// <param name="team">The Team.</param>
+    /// <param name="project">The Project, or <see langword="null"/> for the Team's own scope.</param>
+    /// <param name="id">The item's target key.</param>
+    private static void PostNeedsYou(MudBunitContext ctx, string team, string? project, string id)
+    {
+        ScopeIdStore ids = ctx.Services.GetRequiredService<ScopeIdStore>();
+        string scope = project is null ? NeedsYouCaps.TeamKey(ids.TeamId(team)) : NeedsYouCaps.ProjectKey(ids.ProjectId(team, project));
+        FeedMessage message = new(FeedSourceType.TaskNeedsYou, id, new FeedActor(FeedActorKind.Agent, "Nova"), true, new TaskNeedsYouPayload(id, "Draft " + id, team, 1, 2), scope);
+        _ = ctx.Services.GetRequiredService<FeedStore>().Apply([new PostCommand(message, FeedAt)]);
     }
 }

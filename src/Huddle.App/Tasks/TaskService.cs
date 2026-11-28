@@ -1157,6 +1157,7 @@ internal sealed class TaskService : IDisposable
             Sprint = draft.Sprint,
             Rank = draft.Rank,
             HumanGate = draft.HumanGate,
+            Feed = draft.Feed,
             Action = draft.Action,
             Description = draft.Description,
             UnknownFields = draft.ExtraFields ?? [],

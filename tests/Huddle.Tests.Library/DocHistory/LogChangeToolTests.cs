@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Tools;
 using Agency.Huddle.App.DocHistory;
+using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Profile;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Library;
@@ -21,8 +22,121 @@ public sealed class LogChangeToolTests
 
         JsonObject properties = Assert.IsType<JsonObject>(tool.InputSchema["properties"]);
 
+        JsonArray required = Assert.IsType<JsonArray>(tool.InputSchema["required"]);
+
         Assert.Equal("log_change", tool.Name);
-        Assert.Equal(["path", "kind", "summary"], properties.Select(property => property.Key));
+        Assert.Equal(["path", "kind", "summary", "sources"], properties.Select(property => property.Key));
+        Assert.Equal(["path", "kind", "summary"], required.Select(static node => (string?)node));
+    }
+
+    /// <summary>More than five sources are refused with the rule's name and nothing is written.</summary>
+    [Fact]
+    public async Task Sources_MoreThanFive_Rejected()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        string vault = fixture.CreatePinnedRoot("Vault");
+        File.WriteAllText(Path.Combine(vault, "a.md"), "x");
+        LogChangeTool tool = Build(fixture, "Ruth", out DocHistoryStore store);
+        JsonObject arguments = Args(Path.Combine(vault, "a.md"), "edited", "Cited");
+        JsonArray sources = [];
+        for (int index = 0; index < 6; index++)
+        {
+            sources.Add(Source("Source " + index, "https://example.com/" + index));
+        }
+
+        arguments["sources"] = sources;
+        string result = await tool.InvokeAsync(arguments, ct);
+
+        Assert.Equal("'sources' takes at most 5 entries.", result);
+        Assert.Empty(store.Read(fixture.Resolve(vault, "a.md")));
+    }
+
+    /// <summary>A url that is neither a web address nor a Library path, and a blank or long label, are each refused by name.</summary>
+    [Fact]
+    public async Task Sources_NonWebUrl_Rejected()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        string vault = fixture.CreatePinnedRoot("Vault");
+        File.WriteAllText(Path.Combine(vault, "a.md"), "x");
+        LogChangeTool tool = Build(fixture, "Ruth", out DocHistoryStore store);
+        string path = Path.Combine(vault, "a.md");
+
+        string javascript = await tool.InvokeAsync(WithSources(path, Source("Bad", "javascript:alert(1)")), ct);
+        string ftp = await tool.InvokeAsync(WithSources(path, Source("Bad", "ftp://example.com/x")), ct);
+        string outside = await tool.InvokeAsync(WithSources(path, Source("Bad", Path.Combine(Path.GetTempPath(), "elsewhere", "x.md"))), ct);
+        string blank = await tool.InvokeAsync(WithSources(path, Source("  ", "https://example.com")), ct);
+        string longLabel = await tool.InvokeAsync(WithSources(path, Source(new string('x', 81), "https://example.com")), ct);
+
+        Assert.Equal("A source's 'url' must be an http or https address, or a path inside a Library root.", javascript);
+        Assert.Equal(javascript, ftp);
+        Assert.Equal(javascript, outside);
+        Assert.Equal("A source's 'label' is required, one line of at most 80 characters.", blank);
+        Assert.Equal(blank, longLabel);
+        Assert.Empty(store.Read(fixture.Resolve(vault, "a.md")));
+    }
+
+    /// <summary>Valid sources, a web address and a Library path, are stored in the entry in order.</summary>
+    [Fact]
+    public async Task Sources_Valid_StoredInHistory()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        string vault = fixture.CreatePinnedRoot("Vault");
+        File.WriteAllText(Path.Combine(vault, "a.md"), "x");
+        File.WriteAllText(Path.Combine(vault, "b.md"), "y");
+        LogChangeTool tool = Build(fixture, "Ruth", out DocHistoryStore store);
+
+        string result = await tool.InvokeAsync(WithSources(Path.Combine(vault, "a.md"), Source("Survey", "https://example.com/survey"), Source("Notes", Path.Combine(vault, "b.md"))), ct);
+
+        Assert.Equal("Logged.", result);
+        IReadOnlyList<DocHistorySource> sources = Assert.Single(store.Read(fixture.Resolve(vault, "a.md"))).Sources ?? [];
+        Assert.Equal(["Survey", "Notes"], sources.Select(static source => source.Label));
+        Assert.Equal("https://example.com/survey", sources[0].Url);
+        Assert.Equal(LibraryLinkQuery.BuildPageUri(fixture.Resolve(vault, "b.md")), sources[1].Url);
+    }
+
+    /// <summary>A label with a line break is refused by the one-line rule, and a relative url such as <c>example.com/page</c> is refused as not a web or rooted Library address.</summary>
+    [Fact]
+    public async Task Sources_MultiLineLabelAndRelativeUrl_Rejected()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        string vault = fixture.CreatePinnedRoot("Vault");
+        File.WriteAllText(Path.Combine(vault, "a.md"), "x");
+        LogChangeTool tool = Build(fixture, "Ruth", out DocHistoryStore store);
+        string path = Path.Combine(vault, "a.md");
+
+        string label = await tool.InvokeAsync(WithSources(path, Source("two\nlines", "https://example.com")), ct);
+        string relative = await tool.InvokeAsync(WithSources(path, Source("Page", "example.com/page")), ct);
+        string workDirRelative = await tool.InvokeAsync(WithSources(path, Source("Page", "a.md")), ct);
+
+        Assert.Equal("A source's 'label' is required, one line of at most 80 characters.", label);
+        Assert.Equal("A source's 'url' must be an http or https address, or a path inside a Library root.", relative);
+        Assert.Equal(relative, workDirRelative);
+        Assert.Empty(store.Read(fixture.Resolve(vault, "a.md")));
+    }
+
+    /// <summary>A <c>sources</c> that is not a list, and an item that is not a label and url object, are refused by name.</summary>
+    [Fact]
+    public async Task Sources_WrongShape_Rejected()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        string vault = fixture.CreatePinnedRoot("Vault");
+        File.WriteAllText(Path.Combine(vault, "a.md"), "x");
+        LogChangeTool tool = Build(fixture, "Ruth", out _);
+        JsonObject notList = Args(Path.Combine(vault, "a.md"), "edited", "Cited");
+        notList["sources"] = "https://example.com";
+        JsonObject notObject = Args(Path.Combine(vault, "a.md"), "edited", "Cited");
+        notObject["sources"] = new JsonArray("https://example.com");
+
+        string listResult = await tool.InvokeAsync(notList, ct);
+        string objectResult = await tool.InvokeAsync(notObject, ct);
+
+        Assert.Equal("'sources' must be a list of { label, url } objects.", listResult);
+        Assert.Equal("Each source must be an object with a text 'label' and a text 'url'.", objectResult);
     }
 
     /// <summary>A valid call writes one Agent entry under the Name the tool was built for and answers <c>Logged.</c>.</summary>
@@ -234,4 +348,21 @@ public sealed class LogChangeToolTests
     /// <returns>The arguments.</returns>
     private static JsonObject Args(string path, string kind, string summary) =>
         new() { ["path"] = path, ["kind"] = kind, ["summary"] = summary };
+
+    /// <summary>The arguments of a valid <c>edited</c> call carrying <paramref name="sources"/>.</summary>
+    /// <param name="path">The document's full path.</param>
+    /// <param name="sources">The source objects.</param>
+    /// <returns>The arguments.</returns>
+    private static JsonObject WithSources(string path, params JsonObject[] sources)
+    {
+        JsonObject arguments = Args(path, "edited", "Cited");
+        arguments["sources"] = new JsonArray([.. sources]);
+        return arguments;
+    }
+
+    /// <summary>One source object.</summary>
+    /// <param name="label">The label.</param>
+    /// <param name="url">The url.</param>
+    /// <returns>The object.</returns>
+    private static JsonObject Source(string label, string url) => new() { ["label"] = label, ["url"] = url };
 }

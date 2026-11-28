@@ -62,6 +62,205 @@ public sealed class FeedCardTests
         Assert.Empty(seen.FindAll(".feed-card-age-unseen"));
     }
 
+    /// <summary>A change without a sentence and a comment both have the Task's title alone as their summary line.</summary>
+    [Fact]
+    public async Task Card_FollowedTaskItems_ShowTheirSummaryLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem changed = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "due → Mon Nov 23"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+        FeedItem commented = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now, id: 2) with { TargetKey = "GRO-1" };
+
+        string changedText = Words(Render(ctx, changed).Find(".feed-card-summary").TextContent);
+        string commentedText = Words(Render(ctx, commented).Find(".feed-card-summary").TextContent);
+
+        Assert.Equal("GRO-1 Pay the invoice", changedText);
+        Assert.Equal("GRO-1 Pay the invoice", commentedText);
+    }
+
+    /// <summary>A followed Task's comment card leads with the Task's title and says the first line in a secondary line; the actor's Name appears once.</summary>
+    [Fact]
+    public async Task Card_TaskCommented_TitleIsTheMainLineAndNameCommentedFirstLineTheSecondary()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem commented = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+
+        IRenderedComponent<FeedCard> card = Render(ctx, commented);
+
+        Assert.Equal("GRO-1 Pay the invoice", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova commented: Invoice of Nov 20", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Equal(1, Words(card.Find(".feed-card-main").TextContent).Split("Nova").Length - 1);
+    }
+
+    /// <summary>A group of one actor's comments on several Tasks draws the lead Task's title, then the "more Tasks" button, then the lead's comment line.</summary>
+    [Fact]
+    public async Task Card_GroupedTaskComments_TitleThenMoreButtonThenCommentLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem lead = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-1", "Pay the invoice", "Growth", "Invoice of Nov 20"), at: Now, id: 2) with { TargetKey = "GRO-1" };
+        FeedItem other = FeedTestData.Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("GRO-2", "Send the plan", "Growth", "Plan is late"), at: Now.AddMinutes(-1), id: 1) with { TargetKey = "GRO-2" };
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters => parameters.Add(c => c.Group, new FeedGroup([lead, other])));
+
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        int title = markup.IndexOf("Pay the invoice", StringComparison.Ordinal);
+        int more = markup.IndexOf("feed-card-more", StringComparison.Ordinal);
+        int line = markup.IndexOf("Nova commented: Invoice of Nov 20", StringComparison.Ordinal);
+        Assert.True(title >= 0, "the title is drawn");
+        Assert.True(title < more, "the title comes before the more button");
+        Assert.True(more < line, "the more button comes before the comment line");
+        Assert.DoesNotContain("Plan is late", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A followed Task's change card leads with the Task's title and says the change in a secondary line; the actor's Name appears once.</summary>
+    [Fact]
+    public async Task Card_TaskChangedWithSentence_TitleIsTheMainLineAndSentenceTheSecondary()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem changed = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding", "added the tag onboarding"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+
+        IRenderedComponent<FeedCard> card = Render(ctx, changed);
+
+        Assert.Equal("GRO-1 Pay the invoice", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova added the tag onboarding", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Equal(1, Words(card.Find(".feed-card-main").TextContent).Split("Nova").Length - 1);
+    }
+
+    /// <summary>A group of one actor's changes to several Tasks draws the lead Task's title, then the "more Tasks" button, then the lead's sentence.</summary>
+    [Fact]
+    public async Task Card_GroupedTaskChanges_TitleThenMoreButtonThenSentence()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem lead = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding", "added the tag onboarding"), at: Now, id: 2) with { TargetKey = "GRO-1" };
+        FeedItem other = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-2", "Send the plan", "Growth", "priority: Low → High", "changed the priority from Low to High"), at: Now.AddMinutes(-1), id: 1) with { TargetKey = "GRO-2" };
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters => parameters.Add(c => c.Group, new FeedGroup([lead, other])));
+
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        int title = markup.IndexOf("Pay the invoice", StringComparison.Ordinal);
+        int more = markup.IndexOf("feed-card-more", StringComparison.Ordinal);
+        int sentence = markup.IndexOf("Nova added the tag onboarding", StringComparison.Ordinal);
+        Assert.True(title >= 0 && title < more && more < sentence);
+        Assert.Equal("and 1 more Task", card.Find("button.feed-card-more").TextContent.Trim());
+        Assert.DoesNotContain("priority", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>A change item stored before the sentence existed has only the terse line, and its card shows it under the title.</summary>
+    [Fact]
+    public async Task Card_TaskChangedStoredWithoutSentence_StillShowsTheTerseLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem old = FeedTestData.Item(FeedSourceType.TaskChanged, new TaskChangedPayload("GRO-1", "Pay the invoice", "Growth", "tags: +onboarding"), at: Now, id: 1) with { TargetKey = "GRO-1" };
+
+        IRenderedComponent<FeedCard> card = Render(ctx, old);
+
+        Assert.Equal("GRO-1 Pay the invoice", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova changed it: tags: +onboarding", Words(card.Find(".feed-card-detail").TextContent));
+    }
+
+    /// <summary>A followed note's card shows each source as a link chip in the summary, and its expanded card lists them as links too.</summary>
+    [Fact]
+    public async Task NoteChanged_ShowsSourcesAsLinks()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem item = FeedTestData.Item(FeedSourceType.NoteChanged, PayloadFor(FeedSourceType.NoteChanged));
+
+        IRenderedComponent<FeedCard> collapsed = Render(ctx, item);
+        IRenderedComponent<FeedCard> expanded = Render(ctx, item, expanded: true);
+
+        Assert.Equal("plan.md", Words(collapsed.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova edited: Time confirmed", Words(collapsed.Find(".feed-card-detail").TextContent));
+        Assert.Equal("Library • teacher's email", Words(collapsed.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
+        IElement chip = Assert.Single(collapsed.FindAll(".feed-card-meta .src a"));
+        Assert.Equal("https://example.com/mail/1", chip.GetAttribute("href"));
+        Assert.Equal("_blank", chip.GetAttribute("target"));
+        IElement link = Assert.Single(expanded.FindAll(".feed-card-sources a"));
+        Assert.Equal("https://example.com/mail/1", link.GetAttribute("href"));
+        Assert.Equal("teacher's email", link.TextContent.Trim());
+    }
+
+    /// <summary>A source that points into the Library opens as a Huddle Tab link with no new-browser-tab target, and one with an unsafe address renders no link at all.</summary>
+    [Fact]
+    public async Task NoteChanged_LibrarySourceIsATabLink_UnsafeSourceIsDropped()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        NoteChangedPayload payload = new(
+            "C:/none/plan.md",
+            "Notes",
+            "plan.md",
+            "edited",
+            "Time confirmed",
+            [new DocHistorySource("the plan", "/library?root=vault&path=a.md"), new DocHistorySource("evil", "javascript:alert(1)")]);
+
+        IRenderedComponent<FeedCard> card = Render(ctx, FeedTestData.Item(FeedSourceType.NoteChanged, payload), expanded: true);
+
+        IElement link = Assert.Single(card.FindAll(".feed-card-sources a"));
+        Assert.Equal("/library?root=vault&path=a.md", link.GetAttribute("href"));
+        Assert.Null(link.GetAttribute("target"));
+        Assert.Equal("Library • the plan", Words(card.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
+        Assert.Empty(card.FindAll("a[href^='javascript']"));
+    }
+
+    /// <summary>A followed note's card leads with the document alone, says who did what in a secondary line, and keeps its sources after that line; the Name appears once.</summary>
+    [Fact]
+    public async Task Card_NoteChanged_TitleIsTheDocumentAndNameVerbSummaryTheSecondary()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem item = FeedTestData.Item(FeedSourceType.NoteChanged, PayloadFor(FeedSourceType.NoteChanged));
+
+        IRenderedComponent<FeedCard> card = Render(ctx, item);
+
+        Assert.Equal("plan.md", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("Nova edited: Time confirmed", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Equal(1, Words(card.Find(".feed-card-main").TextContent).Split("Nova").Length - 1);
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        Assert.True(markup.IndexOf("Nova edited: Time confirmed", StringComparison.Ordinal) < markup.IndexOf("teacher's email", StringComparison.Ordinal), "the sources come after the detail line");
+        Assert.Equal(1, markup.Split("Time confirmed").Length - 1);
+        Assert.Equal(1, markup.Split("teacher's email").Length - 1);
+    }
+
+    /// <summary>A note change with no summary reads "Name verb it", with no colon.</summary>
+    [Fact]
+    public async Task Card_NoteChangedWithoutSummary_ReadsNameVerbIt()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem item = FeedTestData.Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/none/plan.md", "Notes", "plan.md", "created", string.Empty, []));
+
+        IRenderedComponent<FeedCard> card = Render(ctx, item);
+
+        Assert.Equal("Nova created it", Words(card.Find(".feed-card-detail").TextContent));
+    }
+
+    /// <summary>A group of one actor's note changes draws the lead document, then the "more documents" button, then the lead's detail line.</summary>
+    [Fact]
+    public async Task Card_GroupedNoteChanges_TitleThenMoreButtonThenDetailLine()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        await using MudBunitContext ctx = host.NewContext();
+        FeedItem lead = FeedTestData.Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/none/plan.md", "Notes", "plan.md", "edited", "Time confirmed", []), at: Now, id: 2);
+        FeedItem other = FeedTestData.Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/none/other.md", "Notes", "other.md", "edited", "Moved the date", []), at: Now.AddMinutes(-1), id: 1);
+
+        IRenderedComponent<FeedCard> card = ctx.Render<FeedCard>(parameters => parameters.Add(c => c.Group, new FeedGroup([lead, other])));
+
+        string markup = card.Find(".feed-card-main").InnerHtml;
+        int title = markup.IndexOf("plan.md", StringComparison.Ordinal);
+        int more = markup.IndexOf("feed-card-more", StringComparison.Ordinal);
+        int line = markup.IndexOf("Nova edited: Time confirmed", StringComparison.Ordinal);
+        Assert.True(title >= 0, "the title is drawn");
+        Assert.True(title < more, "the title comes before the more button");
+        Assert.True(more < line, "the more button comes before the detail line");
+        Assert.DoesNotContain("Moved the date", card.Find(".feed-card-detail").TextContent, StringComparison.Ordinal);
+    }
+
     /// <summary>Each kind of item wears its own badge on the avatar.</summary>
     [Theory]
     [InlineData(FeedSourceType.TaskNeedsYou, "check")]
@@ -80,6 +279,9 @@ public sealed class FeedCardTests
     [InlineData(FeedSourceType.RequestAwaitsYou, "request")]
     [InlineData(FeedSourceType.HelperPaused, "gauge")]
     [InlineData(FeedSourceType.HelperFailing, "alert")]
+    [InlineData(FeedSourceType.TaskChanged, "task")]
+    [InlineData(FeedSourceType.TaskCommented, "comment")]
+    [InlineData(FeedSourceType.NoteChanged, "document")]
     public async Task Card_KindBadge_NamesTheKind(FeedSourceType type, string badge)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
@@ -105,6 +307,9 @@ public sealed class FeedCardTests
         FeedSourceType.DocumentChanged => new DocumentChangedPayload("C:/none/plan.md", "Notes", "plan.md", "edited", "Tightened"),
         FeedSourceType.HelperPaused => new HelperPausedPayload("NeedsHuman", "Needs Human", 50, 0),
         FeedSourceType.HelperFailing => new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"),
+        FeedSourceType.TaskChanged => new TaskChangedPayload("GRO-1", "T", "Growth", "due → Mon Nov 23"),
+        FeedSourceType.TaskCommented => new TaskCommentedPayload("GRO-1", "T", "Growth", "Invoice of Nov 20"),
+        FeedSourceType.NoteChanged => new NoteChangedPayload("C:/none/plan.md", "Notes", "plan.md", "edited", "Time confirmed", [new DocHistorySource("teacher's email", "https://example.com/mail/1")]),
         _ => new RoomWaitPayload("room-1", "Backend", "Growth"),
     };
 
@@ -117,7 +322,7 @@ public sealed class FeedCardTests
 
         IRenderedComponent<FeedCard> card = Render(ctx, NeedsYouItem());
 
-        Assert.Equal("Tasks • GR Growth", Words(card.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Tasks • GR Growth", Words(card.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Equal("GR", card.Find(".feed-team-chip .mud-avatar.avatar-square").TextContent.Trim());
     }
 
@@ -148,8 +353,8 @@ public sealed class FeedCardTests
         IRenderedComponent<FeedCard> joined = Render(ctx, FeedTestData.Item(FeedSourceType.RoomJoined, new RoomJoinedPayload("room-1", "Home and Family", "Home and Family", "Sakura")));
         IRenderedComponent<FeedCard> created = Render(ctx, FeedTestData.Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("room-2", "Grace, Alan", "Platform", ["Grace", "Alan"])));
 
-        Assert.Equal("Room • HF Home and Family", Words(joined.Find(".feed-card-meta").TextContent));
-        Assert.Equal("Room • PL Platform", Words(created.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Room • HF Home and Family", Words(joined.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
+        Assert.Equal("Room • PL Platform", Words(created.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Empty(joined.FindAll(".feed-meta-room"));
         Assert.Contains("M5.7898124", joined.Find(".feed-chip-room svg").InnerHtml, StringComparison.Ordinal);
     }
@@ -164,8 +369,8 @@ public sealed class FeedCardTests
         IRenderedComponent<FeedCard> room = Render(ctx, FeedTestData.Item(FeedSourceType.RoomMention, new RoomWaitPayload("room-1", "Backend", "Support Desk"), notify: true));
         IRenderedComponent<FeedCard> document = Render(ctx, FeedTestData.Item(FeedSourceType.DocumentChanged, PayloadFor(FeedSourceType.DocumentChanged)));
 
-        Assert.Equal("Room • SD Support Desk", Words(room.Find(".feed-card-meta").TextContent));
-        Assert.Equal("Library", Words(document.Find(".feed-card-meta").TextContent));
+        Assert.Equal("Room • SD Support Desk", Words(room.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
+        Assert.Equal("Library", Words(document.Find(".feed-card-meta:not(.feed-card-detail)").TextContent));
         Assert.Empty(document.FindAll(".feed-team-chip"));
     }
 
@@ -707,11 +912,11 @@ public sealed class FeedCardTests
         Assert.Empty(card.FindAll(".mud-avatar:not(.avatar-square)")); // the Team chip's rounded square is the only avatar left
         Assert.Empty(card.FindAll(".profile-avatar-button"));
         Assert.NotNull(card.Find(".feed-card-mark .mud-icon-root"));
-        Assert.Equal("Needs Human (Helper)", card.Find(".feed-card-actor").TextContent.Trim());
-        Assert.Equal("Sends a document outside the Team", card.Find(".feed-card-purpose").TextContent.Trim());
+        Assert.Equal("Needs Human (Helper) turned on Requires your acceptance: Sends a document outside the Team", Words(card.Find(".feed-card-detail").TextContent));
+        Assert.Empty(card.FindAll(".feed-card-purpose"));
     }
 
-    /// <summary>A Helper item names the Helper in a chip that opens its card.</summary>
+    /// <summary>A Helper item has the Helper as its title, in a chip that opens its card, and says what happened under it.</summary>
     [Fact]
     public async Task Card_HelperPaused_ChipOpensTheHelperCard()
     {
@@ -719,7 +924,10 @@ public sealed class FeedCardTests
         await using MudBunitContext ctx = host.NewContext();
         IRenderedComponent<FeedCard> card = Render(ctx, HelperItem(FeedSourceType.HelperPaused, PayloadFor(FeedSourceType.HelperPaused)));
 
-        Assert.Equal("Huddle", card.Find(".feed-card-actor").TextContent.Trim());
+        Assert.Empty(card.FindAll(".feed-card-actor"));
+        Assert.Equal("Needs Human", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal(Words(FeedSummary.Of(HelperItem(FeedSourceType.HelperPaused, PayloadFor(FeedSourceType.HelperPaused))).Detail ?? string.Empty), Words(card.Find(".feed-card-detail").TextContent));
+        Assert.NotEmpty(card.Find(".feed-card-detail").TextContent.Trim());
         Assert.Equal("Needs Human", Words(card.Find(".feed-chip-helper").TextContent));
         Assert.Equal("Helpers", Words(card.Find(".feed-meta-context").TextContent));
 

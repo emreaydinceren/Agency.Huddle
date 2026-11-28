@@ -29,6 +29,18 @@ public sealed class OverlayAgentsMdTests
         Assert.Contains("- Name output files for what they are", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
     }
 
+    /// <summary>The "anything with a due date is a Task" line is gone; the dates-are-not-always-Tasks lines are in (Feed scopes, WP-15).</summary>
+    [Fact]
+    public void Shipped_DatesLine_SeparatesNotesFromTasks()
+    {
+        string text = Embedded();
+
+        Assert.DoesNotContain("Turn anything with a due date into a Task", text, StringComparison.Ordinal);
+        Assert.Contains("Turn work someone must do by a date into a Task, and anything that repeats into a Job.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
+        Assert.Contains("A meeting, a deadline or an event is a note with its date in the front matter, not a Task.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
+        Assert.Contains("give it feed: true.", text, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
+    }
+
     /// <summary>Reads the embedded default AGENTS.md.</summary>
     /// <returns>Its text.</returns>
     private static string Embedded()

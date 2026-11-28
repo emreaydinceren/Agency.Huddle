@@ -20,28 +20,31 @@ public sealed class FeedPresentationTests
 
     private static string Flatten(FeedSummaryLine line) => string.Concat(line.Segments.Select(segment => segment.Text));
 
-    /// <summary>An AGENTS.md skip reads as its card text: the Helper, the file it did not tell Agents about, and the reason (spec 6.8, U-6).</summary>
+    /// <summary>The card as it reads: the title, then the quiet line under it after a bar.</summary>
+    private static string Card(FeedSummaryLine line) => Flatten(line) + " | " + line.Detail;
+
+    /// <summary>An AGENTS.md skip reads as its card text: the Helper as the title, then the file it did not tell Agents about and the reason (spec 6.8, U-6).</summary>
     [Fact]
     public void Of_AgentsMdChangeSkipped_ReadsAsTheCardText()
     {
         FeedSummaryLine line = FeedSummary.Of(Item(FeedSourceType.AgentsMdChangeSkipped, new AgentsMdChangeSkippedPayload("AgentsMdChanges", "AGENTS.md Changes", "Teams/Home/AGENTS.md", "Fixes a spelling mistake")));
 
-        Assert.Equal("AGENTS.md Changes didn't tell Agents about Teams/Home/AGENTS.md: Fixes a spelling mistake", Flatten(line));
+        Assert.Equal("AGENTS.md Changes | Didn't tell Agents about Teams/Home/AGENTS.md: Fixes a spelling mistake", Card(line));
     }
 
-    /// <summary>The Human's browser switch reads "You turned {Name}'s browser off" or "on", with no actor name in front (#551).</summary>
+    /// <summary>The Human's browser switch has the Agent as its title and "You turned its browser off" or "on" under it (#551).</summary>
     [Fact]
     public void Of_AgentBrowserChanged_ReadsYouTurnedTheBrowserOffOrOn()
     {
         FeedSummaryLine off = FeedSummary.Of(Item(FeedSourceType.AgentBrowserChanged, new AgentBrowserPayload("Nova", false)));
         FeedSummaryLine on = FeedSummary.Of(Item(FeedSourceType.AgentBrowserChanged, new AgentBrowserPayload("Nova", true)));
 
-        Assert.Equal("You turned Nova's browser off", Flatten(off));
-        Assert.Equal("You turned Nova's browser on", Flatten(on));
+        Assert.Equal("Nova | You turned its browser off", Card(off));
+        Assert.Equal("Nova | You turned its browser on", Card(on));
         Assert.True(off.OmitActor);
     }
 
-    /// <summary>A <c>task-needs-you</c> reads by who posted it (Feed spec §13.5): the Human's move, Huddle at startup with no actor name, or an Agent as before.</summary>
+    /// <summary>A <c>task-needs-you</c> has the Task as its title and reads by who posted it (Feed spec §13.5): the Human's move, Huddle at startup with no actor name, or an Agent.</summary>
     [Fact]
     public void Of_TaskNeedsYou_ReadsByTheActorKind()
     {
@@ -51,14 +54,13 @@ public sealed class FeedPresentationTests
         FeedSummaryLine byHuddle = FeedSummary.Of(agent with { Actor = FeedActor.Huddle });
         FeedSummaryLine byAgent = FeedSummary.Of(agent);
 
-        Assert.Equal("moved T to Needs you", Flatten(byHuman));
+        Assert.Equal("T | You moved it to Needs you", Card(byHuman));
         Assert.Equal("in Growth", byHuman.Context);
-        Assert.False(byHuman.OmitActor);
-        Assert.Equal("T is waiting for your approval", Flatten(byHuddle));
+        Assert.True(byHuman.OmitActor);
+        Assert.Equal("T | It is waiting for your approval", Card(byHuddle));
         Assert.Equal("in Growth", byHuddle.Context);
-        Assert.True(byHuddle.OmitActor);
-        Assert.Equal("stopped to wait for your approval on T", Flatten(byAgent));
-        Assert.False(byAgent.OmitActor);
+        Assert.Equal("T | Nova stopped to wait for your approval", Card(byAgent));
+        Assert.True(byAgent.OmitActor);
     }
 
     /// <summary>A <c>task-needs-you</c> from an edit outside Huddle names no one, because an Agent also edits files with its own tools; a Helper keeps the Agent wording.</summary>
@@ -70,29 +72,79 @@ public sealed class FeedPresentationTests
         FeedSummaryLine outside = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.OutsideHuddle, "Outside Huddle") });
         FeedSummaryLine helper = FeedSummary.Of(agent with { Actor = new FeedActor(FeedActorKind.Helper, "Tidy") });
 
-        Assert.Equal("T was moved to Needs you outside Huddle", Flatten(outside));
+        Assert.Equal("T | It was moved to Needs you outside Huddle", Card(outside));
         Assert.Equal("in Growth", outside.Context);
         Assert.True(outside.OmitActor);
-        Assert.Equal("stopped to wait for your approval on T", Flatten(helper));
-        Assert.False(helper.OmitActor);
+        Assert.Equal("T | Tidy stopped to wait for your approval", Card(helper));
     }
 
-    /// <summary>Every source type reads as the sentence of §7, with its context after the dot.</summary>
+    /// <summary>A followed Task's change reads as its title and the saved summary; a comment reads as its title, with the Name and first line in Detail; both open the Task and name their Team.</summary>
+    [Fact]
+    public void Of_FollowedTaskItems_ReadAsTheChangeAndTheComment()
+    {
+        FeedItem changed = Item(FeedSourceType.TaskChanged, new TaskChangedPayload("SCH-14", "Pay the invoice", "School", "due → Mon Nov 23"));
+        FeedItem commented = Item(FeedSourceType.TaskCommented, new TaskCommentedPayload("SCH-14", "Pay the invoice", null, "Invoice of Nov 20"));
+
+        Assert.Equal("Pay the invoice | Nova changed it: due → Mon Nov 23", Card(FeedSummary.Of(changed)));
+        Assert.Equal("in School", FeedSummary.Of(changed).Context);
+        Assert.Equal("Pay the invoice", Flatten(FeedSummary.Of(commented)));
+        Assert.True(FeedSummary.Of(commented).OmitActor);
+        Assert.Equal("Nova commented: Invoice of Nov 20", FeedSummary.Of(commented).Detail);
+        Assert.Null(FeedSummary.Of(commented).Context);
+        Assert.Equal(new FeedTarget(FeedTargetKind.Task, "SCH-14"), FeedTarget.Of(changed));
+        Assert.Equal(new FeedTarget(FeedTargetKind.Task, "SCH-14"), FeedTarget.Of(commented));
+        Assert.Equal("School", FeedSummary.TeamOf(changed.Payload));
+        Assert.Null(FeedSummary.TeamOf(commented.Payload));
+    }
+
+    /// <summary>A followed note reads as its summary then one chip per source, and opens the note.</summary>
+    [Fact]
+    public void Of_NoteChanged_ReadsAsSummaryThenSourceChips()
+    {
+        FeedItem item = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", "edited", "Time confirmed", [new Agency.Huddle.App.DocHistory.DocHistorySource("mail", "https://example.com/1")]));
+
+        FeedSummaryLine line = FeedSummary.Of(item);
+
+        Assert.Equal("a.md", Flatten(line));
+        Assert.True(line.OmitActor);
+        Assert.Equal("Nova edited: Time confirmed", line.Detail);
+        Assert.Equal(FeedSegmentKind.Document, line.Segments[0].Kind);
+        Assert.Equal("C:/lib/a.md", line.Segments[0].TargetId);
+        Assert.Equal(new FeedTarget(FeedTargetKind.Document, "C:/lib/a.md"), FeedTarget.Of(item));
+    }
+
+    /// <summary>Each kind of note change has its own past-tense verb, an unknown kind reads as an edit, and an empty summary ends the line with "it" and no colon.</summary>
+    [Theory]
+    [InlineData("created", "Nova created: S", "Nova created it")]
+    [InlineData("edited", "Nova edited: S", "Nova edited it")]
+    [InlineData("reviewed", "Nova reviewed: S", "Nova reviewed it")]
+    [InlineData("objected", "Nova objected: S", "Nova objected to it")]
+    [InlineData("edit", "Nova edited: S", "Nova edited it")]
+    public void Of_NoteChangedKind_ReadsAsItsVerb(string kind, string withSummary, string withoutSummary)
+    {
+        FeedItem full = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", kind, "S", []));
+        FeedItem empty = Item(FeedSourceType.NoteChanged, new NoteChangedPayload("C:/lib/a.md", "lib", "a.md", kind, string.Empty, []));
+
+        Assert.Equal(withSummary, FeedSummary.Of(full).Detail);
+        Assert.Equal(withoutSummary, FeedSummary.Of(empty).Detail);
+    }
+
+    /// <summary>Every Task item has the Task alone as its title and the sentence of §7 under it, with the Team in the meta line.</summary>
     [Fact]
     public void Of_EachSourceType_ReadsAsTheSpecSentence()
     {
-        Assert.Equal("created Draft the pricing page", Flatten(FeedSummary.Of(Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-41", "Draft the pricing page", "Growth", null)))));
+        Assert.Equal("Draft the pricing page | Nova created it", Card(FeedSummary.Of(Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-41", "Draft the pricing page", "Growth", null)))));
         Assert.Equal("in Growth", FeedSummary.Of(Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-41", "T", "Growth", null))).Context);
-        Assert.Equal("turned on Requires your acceptance for T", Flatten(FeedSummary.Of(Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", null)))));
-        Assert.Equal("set the Action \"Publish\" on T", Flatten(FeedSummary.Of(Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", "Publish")))));
-        Assert.Equal("stopped to wait for your approval on T", Flatten(FeedSummary.Of(Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-1", "T", "Growth", 1, 2), true))));
-        Assert.Equal("assigned you T", Flatten(FeedSummary.Of(Item(FeedSourceType.TaskAssignedToYou, new TaskAssignedPayload("GRO-1", "T", "Growth", null), true))));
+        Assert.Equal("T | Nova turned on Requires your acceptance", Card(FeedSummary.Of(Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", null)))));
+        Assert.Equal("T | Nova set the Action \"Publish\"", Card(FeedSummary.Of(Item(FeedSourceType.TaskGateOn, new TaskGatePayload("GRO-1", "T", "Growth", "Publish")))));
+        Assert.Equal("T | Nova stopped to wait for your approval", Card(FeedSummary.Of(Item(FeedSourceType.TaskNeedsYou, new TaskNeedsYouPayload("GRO-1", "T", "Growth", 1, 2), true))));
+        Assert.Equal("T | Nova assigned it to you", Card(FeedSummary.Of(Item(FeedSourceType.TaskAssignedToYou, new TaskAssignedPayload("GRO-1", "T", "Growth", null), true))));
         FeedSummaryLine request = FeedSummary.Of(Item(FeedSourceType.RequestAwaitsYou, new RequestAwaitsPayload("GRO-1", "T", "Growth", "Design", "bug"), true));
-        Assert.Equal("finished the Request T from Design", Flatten(request));
-        Assert.Equal("only you can confirm it", request.Context);
+        Assert.Equal("T | Nova finished the Request from Design: only you can confirm it", Card(request));
+        Assert.Null(request.Context);
         FeedSummaryLine gate = FeedSummary.Of(Item(FeedSourceType.GateDecisionDue, new GateDecisionPayload("GRO-1", "T", "Growth", "g", "No evidence", "Backlog", "Done"), true));
-        Assert.Equal("was stopped by a gate moving T to Done", Flatten(gate));
-        Assert.Equal("No evidence", gate.Context);
+        Assert.Equal("T | Nova was stopped by a gate moving it to Done: No evidence", Card(gate));
+        Assert.True(gate.OmitActor);
     }
 
     /// <summary>A Sprint approved from Tasks of two scopes names both, and one whose Tasks span Teams has no Team context and still reads.</summary>
@@ -102,9 +154,9 @@ public sealed class FeedPresentationTests
         FeedSummaryLine mixed = FeedSummary.Of(Item(FeedSourceType.SprintProceeded, new SprintProceededPayload("Launch", "Growth", "project and Team", 2)));
         FeedSummaryLine acrossTeams = FeedSummary.Of(Item(FeedSourceType.SprintProceeded, new SprintProceededPayload("Launch", null, "Team", 2)));
 
-        Assert.Equal("proceeded under project and Team level Run inside the Team: Sprint Launch approved without the Human", Flatten(mixed));
+        Assert.Equal("Sprint Launch | Nova proceeded under project and Team level Run inside the Team: approved without the Human", Card(mixed));
         Assert.Equal("in Growth", mixed.Context);
-        Assert.Equal("proceeded under Team level Run inside the Team: Sprint Launch approved without the Human", Flatten(acrossTeams));
+        Assert.Equal("Sprint Launch | Nova proceeded under Team level Run inside the Team: approved without the Human", Card(acrossTeams));
         Assert.Null(acrossTeams.Context);
     }
 
@@ -112,29 +164,29 @@ public sealed class FeedPresentationTests
     [Fact]
     public void Of_RoomItems_NameTheRoom()
     {
-        Assert.Equal("mentioned you in Pricing", Flatten(FeedSummary.Of(Item(FeedSourceType.RoomMention, new RoomWaitPayload("r1", "Pricing", null), true))));
-        Assert.Equal("asked you a Question in Pricing", Flatten(FeedSummary.Of(Item(FeedSourceType.RoomQuestion, new RoomWaitPayload("r1", "Pricing", null), true))));
-        Assert.Equal("is waiting for you to fill in a Form in Pricing", Flatten(FeedSummary.Of(Item(FeedSourceType.RoomForm, new RoomWaitPayload("r1", "Pricing", null), true))));
-        Assert.Equal("Pricing reached its Budget", Flatten(FeedSummary.Of(Item(FeedSourceType.RoomBudget, new RoomWaitPayload("r1", "Pricing", null), true))));
-        Assert.Equal("mentioned you in a Room that was deleted", Flatten(FeedSummary.Of(Item(FeedSourceType.RoomMention, new RoomWaitPayload("r1", null, null), true))));
+        Assert.Equal("Pricing | Nova mentioned you", Card(FeedSummary.Of(Item(FeedSourceType.RoomMention, new RoomWaitPayload("r1", "Pricing", null), true))));
+        Assert.Equal("Pricing | Nova asked you a Question", Card(FeedSummary.Of(Item(FeedSourceType.RoomQuestion, new RoomWaitPayload("r1", "Pricing", null), true))));
+        Assert.Equal("Pricing | Nova is waiting for you to fill in a Form", Card(FeedSummary.Of(Item(FeedSourceType.RoomForm, new RoomWaitPayload("r1", "Pricing", null), true))));
+        Assert.Equal("Pricing | It reached its Budget", Card(FeedSummary.Of(Item(FeedSourceType.RoomBudget, new RoomWaitPayload("r1", "Pricing", null), true))));
+        Assert.Equal("a Room that was deleted | Nova mentioned you", Card(FeedSummary.Of(Item(FeedSourceType.RoomMention, new RoomWaitPayload("r1", null, null), true))));
         FeedSummaryLine created = FeedSummary.Of(Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("r1", "Nova", null, ["You", "Nova"])));
-        Assert.Equal("created Nova", Flatten(created));
+        Assert.Equal("Nova | Nova created it", Card(created));
         Assert.Null(created.Context);
-        Assert.Equal("3 Agents", FeedSummary.Of(Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("r1", "Plan", null, ["You", "A", "B", "C"]))).Context);
+        Assert.Equal("Plan | Nova created it with 3 Agents", Card(FeedSummary.Of(Item(FeedSourceType.RoomCreated, new RoomCreatedPayload("r1", "Plan", null, ["You", "A", "B", "C"])))));
         FeedSummaryLine joined = FeedSummary.Of(Item(FeedSourceType.RoomJoined, new RoomJoinedPayload("r1", "Plan", null, "Sage")));
-        Assert.Equal("Sage joined Plan", Flatten(joined));
+        Assert.Equal("Plan | Sage joined", Card(joined));
         Assert.True(joined.OmitActor);
-        Assert.Equal("archived Plan", Flatten(FeedSummary.Of(Item(FeedSourceType.RoomArchived, new RoomArchivedPayload("r1", "Plan", null)))));
+        Assert.Equal("Plan | Nova archived it", Card(FeedSummary.Of(Item(FeedSourceType.RoomArchived, new RoomArchivedPayload("r1", "Plan", null)))));
     }
 
-    /// <summary>A document line uses the kind's verb and the relative path; an unreadable item says only that something happened.</summary>
+    /// <summary>A document card has the relative path as its title and the kind's verb under it; an unreadable item says only that something happened.</summary>
     [Fact]
     public void Of_DocumentsAndUnreadable()
     {
         FeedSummaryLine reviewed = FeedSummary.Of(Item(FeedSourceType.DocumentChanged, new DocumentChangedPayload("C:/lib/a.md", "Lib", "docs/a.md", "reviewed", "Checked")));
-        Assert.Equal("reviewed docs/a.md", Flatten(reviewed));
-        Assert.Equal("Checked", reviewed.Context);
-        Assert.Equal("objected to docs/a.md", Flatten(FeedSummary.Of(Item(FeedSourceType.DocumentChanged, new DocumentChangedPayload("C:/lib/a.md", "Lib", "docs/a.md", "objected", "")))));
+        Assert.Equal("docs/a.md | Nova reviewed: Checked", Card(reviewed));
+        Assert.Null(reviewed.Context);
+        Assert.Equal("docs/a.md | Nova objected to it", Card(FeedSummary.Of(Item(FeedSourceType.DocumentChanged, new DocumentChangedPayload("C:/lib/a.md", "Lib", "docs/a.md", "objected", "")))));
         FeedSummaryLine unknown = FeedSummary.Of(Item(null, null));
         Assert.Equal("Something happened", Flatten(unknown));
         Assert.True(unknown.OmitActor);
@@ -146,7 +198,7 @@ public sealed class FeedPresentationTests
     {
         string title = new('x', 60);
 
-        FeedSegment chip = FeedSummary.Of(Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-1", title, "Growth", null))).Segments[1];
+        FeedSegment chip = FeedSummary.Of(Item(FeedSourceType.TaskCreated, new TaskCreatedPayload("GRO-1", title, "Growth", null))).Segments[0];
 
         Assert.Equal(FeedSegmentKind.Task, chip.Kind);
         Assert.Equal(FeedSummary.TaskTitleLimit, chip.Text.Length);
@@ -181,14 +233,13 @@ public sealed class FeedPresentationTests
         FeedSummaryLine paused = FeedSummary.Of(Item(FeedSourceType.HelperPaused, new HelperPausedPayload("NeedsHuman", "Needs Human", 50, 0), true));
         FeedSummaryLine failing = FeedSummary.Of(Item(FeedSourceType.HelperFailing, new HelperFailingPayload("NeedsHuman", "Needs Human", 3, "The adapter isn't signed in"), true));
 
-        Assert.Equal("turned on Requires your acceptance for Email the pricing sheet", Flatten(helperGate));
-        Assert.Equal("Sends a document outside the Team", helperGate.Context);
+        Assert.Equal("Email the pricing sheet | Nova turned on Requires your acceptance: Sends a document outside the Team", Card(helperGate));
+        Assert.Equal("in Growth", helperGate.Context);
         Assert.Equal("in Growth", agentGate.Context);
-        Assert.Equal("paused Needs Human: its daily cap of 50 calls is reached", Flatten(paused));
-        Assert.Equal("Agents' Tasks are not judged until you continue or the day ends", paused.Context);
-        Assert.Equal(new FeedSegment(FeedSegmentKind.Helper, "Needs Human", "NeedsHuman"), paused.Segments[1]);
-        Assert.Equal("Needs Human failed 3 times in a row", Flatten(failing));
-        Assert.Equal("The adapter isn't signed in", failing.Context);
+        Assert.Equal("Needs Human | Paused: its daily cap of 50 calls is reached. Agents' Tasks are not judged until you continue or the day ends", Card(paused));
+        Assert.Equal(new FeedSegment(FeedSegmentKind.Helper, "Needs Human", "NeedsHuman"), paused.Segments[0]);
+        Assert.Equal("Needs Human | Failed 3 times in a row: The adapter isn't signed in", Card(failing));
+        Assert.Null(failing.Context);
         Assert.Equal(new FeedSegment(FeedSegmentKind.Helper, "Needs Human", "NeedsHuman"), failing.Segments[0]);
     }
 
@@ -226,8 +277,7 @@ public sealed class FeedPresentationTests
 
         FeedSummaryLine line = FeedSummary.Of(item);
 
-        Assert.Equal("paused wake-ups on T: Agents changed it too many times", Flatten(line));
-        Assert.Equal("The hand-off to Nova waits. Open the Task and press Allow more, or change the Task yourself", line.Context);
+        Assert.Equal("T | Nova paused wake-ups: Agents changed it too many times. The hand-off to Nova waits. Open the Task and press Allow more, or change the Task yourself", Card(line));
     }
 
     /// <summary>A hand-off held by a paused Room sends the Human to Continue, not to Allow more, and says Wake takes over after a restart, when the Budget card is gone.</summary>
@@ -239,8 +289,7 @@ public sealed class FeedPresentationTests
 
         FeedSummaryLine line = FeedSummary.Of(item);
 
-        Assert.Equal("held a hand-off on T: its Room is paused", Flatten(line));
-        Assert.Equal("The hand-off to Nova waits. Press Continue on the Room's Budget card", line.Context);
+        Assert.Equal("T | Nova held a hand-off: its Room is paused. The hand-off to Nova waits. Press Continue on the Room's Budget card", Card(line));
         Assert.Equal("Paused 16:00 · after a restart, Wake is on this card", FeedSummary.StatusOf(item, Utc)?.Text);
     }
 
@@ -253,8 +302,7 @@ public sealed class FeedPresentationTests
 
         FeedSummaryLine line = FeedSummary.Of(item);
 
-        Assert.Equal("held a request to Bo in Plan: the Room's Budget ran out", Flatten(line));
-        Assert.Equal("Nothing was sent to Bo. Continue on the Room's Budget card sends it; after a restart that card is gone, so use Wake Bo", line.Context);
+        Assert.Equal("Plan | Nova held a request to Bo: the Room's Budget ran out. Nothing was sent to Bo. Continue on the Room's Budget card sends it; after a restart that card is gone, so use Wake Bo", Card(line));
         Assert.Equal("Paused 16:00 · after a restart, Wake is on this card", FeedSummary.StatusOf(item, Utc)?.Text);
     }
 
@@ -296,32 +344,33 @@ public sealed class FeedPresentationTests
 
     /// <summary>Memory Tidy's item reads as the §7 sentences: plural, singular, only tidied and only dropped.</summary>
     [Theory]
-    [InlineData(4, 2, 3, "Memory Tidy tidied 4 topic files and dropped 2 in 3 Memory folders")]
-    [InlineData(1, 0, 1, "Memory Tidy tidied 1 topic file in 1 Memory folder")]
-    [InlineData(0, 1, 1, "Memory Tidy dropped 1 topic file in 1 Memory folder")]
-    [InlineData(2, 0, 2, "Memory Tidy tidied 2 topic files in 2 Memory folders")]
-    [InlineData(0, 3, 1, "Memory Tidy dropped 3 topic files in 1 Memory folder")]
-    [InlineData(1, 2, 1, "Memory Tidy tidied 1 topic file and dropped 2 in 1 Memory folder")]
+    [InlineData(4, 2, 3, "Memory Tidy | Tidied 4 topic files and dropped 2 in 3 Memory folders")]
+    [InlineData(1, 0, 1, "Memory Tidy | Tidied 1 topic file in 1 Memory folder")]
+    [InlineData(0, 1, 1, "Memory Tidy | Dropped 1 topic file in 1 Memory folder")]
+    [InlineData(2, 0, 2, "Memory Tidy | Tidied 2 topic files in 2 Memory folders")]
+    [InlineData(0, 3, 1, "Memory Tidy | Dropped 3 topic files in 1 Memory folder")]
+    [InlineData(1, 2, 1, "Memory Tidy | Tidied 1 topic file and dropped 2 in 1 Memory folder")]
     public void Of_MemoryTidied_ReadsAsTheSpecSentences(int tidied, int dropped, int folders, string expected)
     {
         FeedSummaryLine line = FeedSummary.Of(Tidied(tidied, dropped, folders));
 
-        Assert.Equal(expected, Flatten(line));
+        Assert.Equal(expected, Card(line));
         Assert.Null(line.Context);
         Assert.True(line.OmitActor);
         Assert.Equal(new FeedSegment(FeedSegmentKind.Helper, "Memory Tidy", "MemoryTidy"), line.Segments[0]);
     }
 
-    /// <summary>A pass that stopped early and the first pass ever each add their second line.</summary>
+    /// <summary>A pass that stopped early and the first pass ever each add their note after the counts.</summary>
     [Fact]
     public void Of_MemoryTidied_StoppedAndFirst_AddTheSecondLine()
     {
-        const string StoppedLine = "It stopped before it had looked at every folder.";
-        const string FirstLine = "It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers.";
+        const string Counts = "Tidied 1 topic file in 1 Memory folder.";
+        const string StoppedLine = " It stopped before it had looked at every folder.";
+        const string FirstLine = " It runs once a week and keeps a copy of everything it changes. You can turn it off in Settings › Helpers.";
 
-        Assert.Equal(StoppedLine, FeedSummary.Of(Tidied(1, 0, 1, stopped: true)).Context);
-        Assert.Equal(FirstLine, FeedSummary.Of(Tidied(1, 0, 1, first: true)).Context);
-        Assert.Equal(StoppedLine + " " + FirstLine, FeedSummary.Of(Tidied(1, 0, 1, stopped: true, first: true)).Context);
+        Assert.Equal(Counts + StoppedLine, FeedSummary.Of(Tidied(1, 0, 1, stopped: true)).Detail);
+        Assert.Equal(Counts + FirstLine, FeedSummary.Of(Tidied(1, 0, 1, first: true)).Detail);
+        Assert.Equal(Counts + StoppedLine + FirstLine, FeedSummary.Of(Tidied(1, 0, 1, stopped: true, first: true)).Detail);
     }
 
     /// <summary>The item opens the pass's list as a document, sits in the Helpers Category and, as Activity, has no status line.</summary>

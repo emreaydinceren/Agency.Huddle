@@ -1,4 +1,5 @@
 using Agency.Huddle.App.Feed;
+using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Seeder.Model;
 
 namespace Agency.Huddle.Seeder.Scenarios;
@@ -17,6 +18,21 @@ internal static class SoftwareCoFeed
 
     /// <summary>The Helper's name as it appears on a Task's timeline.</summary>
     internal const string HelperActor = "Needs Human (Helper)";
+
+    /// <summary>
+    /// Worth knowing's radar: four dated items across the next week and three heads-ups, over three Teams and the Human's own scope,
+    /// in the order an Agent added them (the last heads-up added is the first shown).
+    /// </summary>
+    internal static IReadOnlyList<SeedRadarItem> Radar { get; } =
+    [
+        new("Growth", "Pricing page review", "Maya wants your sign-off before the page is published.", 2, "Maya"),
+        new("Platform", "API v2 freeze", "No breaking changes to the pagination endpoints after this day.", 5, "Marcus"),
+        new(SoftwareCoHome.Team, "Museum trip consent form due", "HOME-0001: the form needs a parent's signature.", 1, "Hattie"),
+        new(null, "Quarterly planning", null, 0, "Owen"),
+        new("Support", "Renewal emails bounced for two customers", "Dana is checking the addresses with the account owners.", null, "Dana"),
+        new(SoftwareCoHome.Team, "Bin collection moves to Wednesday this week", null, null, "Ravi"),
+        new(null, "Your conference talk was accepted", "The organisers want the final slides two weeks before the event.", null, "Owen"),
+    ];
 
     /// <summary>The Feed items, in no particular order: each says how long ago it happened.</summary>
     internal static IReadOnlyList<SeedFeedItem> All { get; } =
@@ -57,5 +73,26 @@ internal static class SoftwareCoFeed
         new(FeedSourceType.TaskCreated, "Marcus", FeedActorKind.Agent, "PLAT-0005", 300),
         new(FeedSourceType.TaskCreated, "Marcus", FeedActorKind.Agent, "PLAT-0002", 310),
         new(FeedSourceType.RequestAwaitsYou, "Dana", FeedActorKind.Agent, "PLAT-0018", 340, Notify: true, ResolvedMinutesAgo: 330, Extra: "Support"),
+
+        // Worth knowing: changes to the three followed Tasks and two followed notes. All are older than the newest eight, so the seen mark leaves the unseen eight as they were.
+        Changed("Grace", "PLAT-0004", 41, new FieldChange(TaskField.Priority, "Medium", "High")),
+        new(FeedSourceType.TaskCommented, "Marcus", FeedActorKind.Agent, "PLAT-0004", 58, Detail: "Added a test for the ten-minute grace period on a rotated key."),
+        new(FeedSourceType.NoteChanged, "Marcus", FeedActorKind.Agent, "Platform/API v2/Rate-Limiting.md", 66, Detail: "Documented the burst size and the key rotation window", Extra: "edited", Sources:
+            [
+                new("Token bucket algorithm", "https://example.com/docs/token-bucket"),
+                new("Engineering handbook", "/library?root=teams&path=Platform%2FEngineering-Handbook.md"),
+            ]),
+        Changed("Sofia", "GROW-0002", 105, new FieldChange(TaskField.Tags, string.Empty, "onboarding")),
+        new(FeedSourceType.TaskCommented, "Owen", FeedActorKind.Agent, "GROW-0002", 130, Detail: "Can the progress bar start filled by one step, so nobody sees an empty bar?"),
+        Changed("Grace", "PLAT-0013", 175, new FieldChange(TaskField.Description, null, null)),
+        new(FeedSourceType.NoteChanged, "Grace", FeedActorKind.Agent, "Platform/Release-Calendar.md", 230, Detail: "Moved the .NET 10 upgrade to the train in two weeks", Extra: "edited"),
     ];
+
+    /// <summary>A followed Task's change as the live Feed posts it: the timeline line in <c>Extra</c> and the card's plain sentence in <c>Detail</c>, both built by the code the live Feed uses.</summary>
+    /// <param name="actor">The Agent who changed it.</param>
+    /// <param name="task">The Task id.</param>
+    /// <param name="minutesAgo">How long ago.</param>
+    /// <param name="change">What changed.</param>
+    private static SeedFeedItem Changed(string actor, string task, int minutesAgo, FieldChange change) =>
+        new(FeedSourceType.TaskChanged, actor, FeedActorKind.Agent, task, minutesAgo, Detail: TaskChangeSentence.Of([change]), Extra: TaskDiff.Summarise([change]));
 }

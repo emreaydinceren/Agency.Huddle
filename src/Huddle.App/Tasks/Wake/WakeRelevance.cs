@@ -141,6 +141,7 @@ internal static class WakeRelevance
         TaskField.Sprint => false,
         TaskField.Rank => false,
         TaskField.HumanGate => false,
+        TaskField.Feed => false,
     };
 
     /// <summary>A status change judged from its wire strings (correction 4); a value that does not parse wakes, since Huddle cannot judge a move it cannot read.</summary>

@@ -67,7 +67,7 @@ public sealed class PromptBlocksTests
         string text = Assert.Single(Compose(LookupTools), p => p.Label == "Second Brain").Text;
 
         Assert.Contains(
-            "To find something, check Memory, then outputs/, then Tasks with mcp__team__list_tasks or mcp__team__search, then raw/. Dates usually live in Tasks. If a lookup comes back weak or empty, try the next source before you say you do not know.",
+            "To find something, check Memory, then outputs/, then Tasks with mcp__team__list_tasks or mcp__team__search, then raw/. Dates live in Tasks and in notes' front matter. If a lookup comes back weak or empty, try the next source before you say you do not know.",
             text,
             StringComparison.Ordinal);
         Assert.DoesNotContain("{{", text, StringComparison.Ordinal);

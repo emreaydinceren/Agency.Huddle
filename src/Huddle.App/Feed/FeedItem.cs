@@ -11,6 +11,7 @@ namespace Agency.Huddle.App.Feed;
 /// <param name="DismissedAt">When it was dismissed (Notifications only).</param>
 /// <param name="ResolvedAt">When its condition ended (Notifications only).</param>
 /// <param name="Payload">What it says, or <see langword="null"/> when the row is unreadable ("Something happened").</param>
+/// <param name="Scope">The scope key the item is stored under; <c>global</c> for a row written before scopes.</param>
 public sealed record FeedItem(
     long Id,
     DateTimeOffset At,
@@ -21,4 +22,5 @@ public sealed record FeedItem(
     DateTimeOffset? SeenAt,
     DateTimeOffset? DismissedAt,
     DateTimeOffset? ResolvedAt,
-    FeedPayload? Payload);
+    FeedPayload? Payload,
+    string Scope = Teams.NeedsYouCaps.GlobalKey);

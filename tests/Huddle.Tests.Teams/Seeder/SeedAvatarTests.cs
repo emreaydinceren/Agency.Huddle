@@ -152,7 +152,7 @@ public sealed class SeedAvatarTests
     [Fact]
     public void Spread_KeepsTeamColoursApartAsTheEyeSeesThem()
     {
-        int teams = Plan(ScenarioCatalog.DefaultName).Teams.Count;
+        int teams = Plan(SoftwareCoScenario.ScenarioName).Teams.Count;
 
         IReadOnlyList<string> colours = AvatarWriter.Spread(teams);
 

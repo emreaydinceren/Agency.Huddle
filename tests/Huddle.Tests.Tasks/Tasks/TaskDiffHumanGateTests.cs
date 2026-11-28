@@ -16,6 +16,26 @@ public sealed class TaskDiffHumanGateTests
         Assert.Equal("human gate on", TaskDiff.Summarise(changes));
     }
 
+    /// <summary>Turning "Show in Feed" off is one change, worded "Show in Feed turned off".</summary>
+    [Fact]
+    public void Summarise_FeedOff_NamesIt()
+    {
+        IReadOnlyList<FieldChange> changes = TaskDiff.Compare(TestTasks.Make() with { Feed = true }, TestTasks.Make());
+
+        Assert.Equal("Show in Feed turned off", TaskDiff.Summarise(changes));
+    }
+
+    /// <summary>Turning "Show in Feed" on is one change, worded "Show in Feed turned on".</summary>
+    [Fact]
+    public void Summarise_FeedOn_NamesIt()
+    {
+        IReadOnlyList<FieldChange> changes = TaskDiff.Compare(TestTasks.Make(), TestTasks.Make() with { Feed = true });
+
+        FieldChange change = Assert.Single(changes);
+        Assert.Equal(TaskField.Feed, change.Field);
+        Assert.Equal("Show in Feed turned on", TaskDiff.Summarise(changes));
+    }
+
     /// <summary>Turning the gate off is one change, worded "human gate off".</summary>
     [Fact]
     public void Summarise_HumanGateOff_IsHumanGateOff()

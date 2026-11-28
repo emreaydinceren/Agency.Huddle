@@ -1092,6 +1092,14 @@
     color: var(--mud-palette-text-secondary);
 }
 
+/* ---- "Show changes in the Feed" checkbox of the Task panel (TaskFeedFollow) ---- */
+.task-feed-follow {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 16px 0;
+}
+
 .task-proof-list {
     display: flex;
     flex-direction: column;

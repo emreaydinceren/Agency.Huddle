@@ -55,6 +55,9 @@ internal static class FeedSourceTypes
         FeedSourceType.MemoryTidied => "memory-tidied",
         FeedSourceType.JobGaveUp => "job-gave-up",
         FeedSourceType.JobFollowUpSet => "job-follow-up-set",
+        FeedSourceType.TaskChanged => "task-changed",
+        FeedSourceType.TaskCommented => "task-commented",
+        FeedSourceType.NoteChanged => "note-changed",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

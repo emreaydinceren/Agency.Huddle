@@ -7,6 +7,7 @@ using Agency.Huddle.App;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Sessions;
 using Agency.Huddle.App.Data;
+using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Profile;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Tasks;
@@ -180,14 +181,16 @@ internal static class TaskTriggerTestSupport
         RecordingLogger<TaskTriggerService> logger = new();
 
         RecordingFeedPublisher feed = new();
+        FeedScopes scopes = new(new ScopeIdStore(dir.Options()));
         TaskTriggerService trigger = new(
             events, store, activity, turns, chat, directory, personas, gateway, health, prompts,
-            teamOptions, clock, logger, ownPosts: ownPosts, teams: teams, roomEvents: roomEvents, human: human, feed: feed, confirmers: confirmers);
+            teamOptions, clock, logger, ownPosts: ownPosts, teams: teams, roomEvents: roomEvents, human: human, feed: feed, confirmers: confirmers, scopes: scopes);
 
         Harness harness = new()
         {
             Trigger = trigger,
             Feed = feed,
+            Scopes = scopes,
             Activity = activity,
             Turns = turns,
             Gateway = gateway,
@@ -237,6 +240,9 @@ internal static class TaskTriggerTestSupport
 
         /// <summary>What <see cref="Trigger"/> told the Feed.</summary>
         public required RecordingFeedPublisher Feed { get; init; }
+
+        /// <summary>The scope keys <see cref="Trigger"/> posts under.</summary>
+        public required FeedScopes Scopes { get; init; }
 
         /// <summary>The wake budget backing <see cref="Trigger"/>.</summary>
         public required TaskActivity Activity { get; init; }

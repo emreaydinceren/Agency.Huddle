@@ -103,6 +103,7 @@ public static class ServiceCollectionExtensions
         service.UploadFolders = sp.GetRequiredService<Uploads.IRoomUploadFolders>();
         service.LastCatchUp = sp.GetRequiredService<LastCatchUpStore>();
         service.FeedPublisher = sp.GetService<Feed.IFeedPublisher>();
+        service.FeedScopes = sp.GetRequiredService<Feed.FeedScopes>();
         service.OwedTurns = sp.GetRequiredService<IOwedTurnPolicy>();
         service.Ledger = sp.GetRequiredService<ITurnLedger>();
         return service;
@@ -279,6 +280,7 @@ public static class ServiceCollectionExtensions
     private static IServiceCollection AddFeedServices(this IServiceCollection services)
     {
         services.AddSingleton<Feed.FeedStore>();
+        services.AddSingleton<Feed.FeedScopes>();
         services.AddSingleton<Feed.FeedEvents>();
         services.AddSingleton<Feed.FeedQueue>();
         services.AddSingleton<Feed.IFeedPublisher>(static sp => sp.GetRequiredService<Feed.FeedQueue>());
@@ -299,7 +301,8 @@ public static class ServiceCollectionExtensions
             name => sp.GetRequiredService<Acp.PersonaStore>().Get(name) is not null,
             sp.GetRequiredService<Prompts.IPromptSource>(),
             sp.GetRequiredService<IOptions<TeamOptions>>(),
-            sp.GetRequiredService<ILogger<NeedsYou.HeldMentions>>()));
+            sp.GetRequiredService<ILogger<NeedsYou.HeldMentions>>(),
+            sp.GetRequiredService<Feed.FeedScopes>()));
         services.AddSingleton<NeedsYou.IHeldMentionWake>(static sp => sp.GetRequiredService<NeedsYou.HeldMentions>());
         services.AddHostedService(static sp => sp.GetRequiredService<NeedsYou.HeldMentions>());
         return services;

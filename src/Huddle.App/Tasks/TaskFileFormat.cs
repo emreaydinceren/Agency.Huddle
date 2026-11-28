@@ -30,7 +30,7 @@ internal static partial class TaskFileFormat
     {
         "id", "title", "status", "priority", "creator", "assignee", "origin",
         "parent", "blocked_by", "duplicate_of", "tags", "start_date", "due_date",
-        "sprint", "human_gate", "action", "rank",
+        "sprint", "human_gate", "action", "rank", "feed",
     };
 
     /// <summary>The longest <c>action</c> value a Task file may carry (Human gate Spec §6.1).</summary>
@@ -100,6 +100,7 @@ internal static partial class TaskFileFormat
             DueDate = relations.DueDate,
             Sprint = relations.Sprint,
             HumanGate = relations.HumanGate,
+            Feed = IsTrueField(fields, "feed"),
             Action = relations.Action,
             Description = parsedBody.Description,
             Location = location,
@@ -236,6 +237,10 @@ internal static partial class TaskFileFormat
         relations = new Relations(parent, blockedBy, duplicateOf, tags, startDate, dueDate, sprint, humanGate, action, rank);
         return true;
     }
+
+    /// <summary>Whether the frontmatter holds <paramref name="key"/> with the value <c>true</c>; an absent key or any other value is <see langword="false"/>.</summary>
+    private static bool IsTrueField(IReadOnlyList<PersonaFrontmatterField> fields, string key) =>
+        TryGetField(fields, key, out string? raw) && string.Equals(raw?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The frontmatter fields whose keys this parser does not recognise, in file order.</summary>
     private static List<KeyValuePair<string, string>> UnknownFieldsOf(IReadOnlyList<PersonaFrontmatterField> fields)
@@ -401,6 +406,11 @@ internal static partial class TaskFileFormat
         if (task.HumanGate)
         {
             lines.Add("human_gate: true");
+        }
+
+        if (task.Feed)
+        {
+            lines.Add("feed: true");
         }
 
         if (task.Action is { } action)

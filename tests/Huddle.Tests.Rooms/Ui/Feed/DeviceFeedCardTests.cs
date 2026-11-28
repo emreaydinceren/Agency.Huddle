@@ -22,12 +22,12 @@ public sealed class DeviceFeedCardTests
             parameters.Add(card => card.Expanded, false);
         });
 
-    /// <summary>Each of the four items reads as the pinned sentence, with the device's name as a chip that links to Settings > Remote access.</summary>
+    /// <summary>Each of the four items has the device's name as its title, a chip that links to Settings > Remote access, and the pinned sentence under it.</summary>
     [Theory]
-    [InlineData(FeedSourceType.PairingRequested, "iPad wants to use Huddle")]
-    [InlineData(FeedSourceType.AdminRequested, "iPad asks for admin access")]
-    [InlineData(FeedSourceType.DevicePaired, "iPad was paired")]
-    [InlineData(FeedSourceType.DeviceRevoked, "iPad was revoked")]
+    [InlineData(FeedSourceType.PairingRequested, "Wants to use Huddle")]
+    [InlineData(FeedSourceType.AdminRequested, "Asks for admin access")]
+    [InlineData(FeedSourceType.DevicePaired, "Was paired")]
+    [InlineData(FeedSourceType.DeviceRevoked, "Was revoked")]
     public async Task Card_DeviceItem_ReadsAsThePinnedSentenceAndLinksToSettings(FeedSourceType type, string sentence)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
@@ -36,15 +36,16 @@ public sealed class DeviceFeedCardTests
 
         IRenderedComponent<FeedCard> card = Render(ctx, item);
 
-        Assert.Equal(sentence, Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal("iPad", Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal(sentence, Words(card.Find(".feed-card-detail").TextContent));
         Assert.Equal("iPad", Words(card.Find(".feed-chip-device").TextContent));
         Assert.Equal(SettingsAddress, card.Find(".feed-chip-device a").GetAttribute("href"));
     }
 
     /// <summary>A removed or a rotated device says so in its own words.</summary>
     [Theory]
-    [InlineData("removed", "iPad was removed")]
-    [InlineData("rotated", "iPad got a new token")]
+    [InlineData("removed", "Was removed")]
+    [InlineData("rotated", "Got a new token")]
     public async Task Card_DeviceRevoked_NamesTheAction(string action, string sentence)
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
@@ -53,7 +54,7 @@ public sealed class DeviceFeedCardTests
 
         IRenderedComponent<FeedCard> card = Render(ctx, item);
 
-        Assert.Equal(sentence, Words(card.Find(".feed-card-summary").TextContent));
+        Assert.Equal(sentence, Words(card.Find(".feed-card-detail").TextContent));
     }
 
     /// <summary>The meta line says "Devices", and the card has no Task, Room or Team chip.</summary>

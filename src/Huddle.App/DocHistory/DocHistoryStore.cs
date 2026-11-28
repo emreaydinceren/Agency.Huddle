@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Services;
+using Agency.Huddle.App.Teams;
 
 namespace Agency.Huddle.App.DocHistory;
 
@@ -17,13 +18,19 @@ namespace Agency.Huddle.App.DocHistory;
 /// directory move (DocHistory spec §6.2). Only the App writes here, so the store's one lock is all the
 /// concurrency control there is. The files are for the App, not the Human.
 /// </summary>
-internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<DocHistoryStore> logger, IFeedPublisher? feed = null)
+internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<DocHistoryStore> logger, IFeedPublisher? feed = null, FeedScopes? scopes = null, ITeamCatalog? teams = null)
 {
     /// <summary>The <c>v</c> every line is written with. A line with any other value is skipped on read.</summary>
     internal const int FormatVersion = 1;
 
     /// <summary>The extension added to a document's relative path to name its history file.</summary>
     private const string Extension = ".jsonl";
+
+    /// <summary>The most sources a followed note's Feed item carries.</summary>
+    private const int MaxFeedSources = 5;
+
+    /// <summary>How much of a note's head is read to find its front matter.</summary>
+    private const int MaxScannedCharacters = 16 * 1024;
 
     /// <summary>
     /// One line per entry, so not indented; camelCase names and enum values; relaxed escaping keeps a
@@ -146,12 +153,87 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
             DocChangeKind.Reviewed => "reviewed",
             _ => "objected",
         };
+        FeedActor actor = new(entry.ActorKind == DocActorKind.Helper ? FeedActorKind.Huddle : FeedActorKind.Agent, entry.Actor);
+        string scope = this.ScopeOf(file);
+        if (IsFollowed(file))
+        {
+            IReadOnlyList<DocHistorySource> sources = [.. DocHistoryView.LinkableSources(entry).Take(MaxFeedSources)];
+            feed.Post(new FeedMessage(
+                FeedSourceType.NoteChanged,
+                file.FullPath,
+                actor,
+                false,
+                new NoteChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary, sources),
+                scope));
+            return;
+        }
+
         feed.Post(new FeedMessage(
             FeedSourceType.DocumentChanged,
             file.FullPath,
-            new FeedActor(entry.ActorKind == DocActorKind.Helper ? FeedActorKind.Huddle : FeedActorKind.Agent, entry.Actor),
+            actor,
             false,
-            new DocumentChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary)));
+            new DocumentChangedPayload(file.FullPath, file.Root.DisplayName, file.RelativePath, kind, entry.Summary),
+            scope));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="file"/> is a Markdown note whose front matter says <c>feed: true</c>. The head of the file is read, as
+    /// the Outputs index does; a file that is not Markdown, cannot be read or says anything else is not followed.
+    /// </summary>
+    /// <param name="file">The document.</param>
+    /// <returns><see langword="true"/> for a followed note.</returns>
+    private static bool IsFollowed(LibraryPath file)
+    {
+        if (!file.FullPath.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string text;
+        try
+        {
+            using StreamReader reader = new(file.FullPath, Utf8NoBom, detectEncodingFromByteOrderMarks: true);
+            char[] buffer = new char[MaxScannedCharacters];
+            int read = reader.ReadBlock(buffer, 0, buffer.Length);
+            text = new string(buffer, 0, read);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A note that cannot be read for a moment is reported as an ordinary document change.
+            return false;
+        }
+
+        return NoteProperties.Read(NoteFrontmatter.Locate(text)).Any(static property =>
+            string.Equals(property.Key, "feed", StringComparison.OrdinalIgnoreCase)
+            && property.Shape == NotePropertyShape.Scalar
+            && NotePropertyValues.TryParseBoolean(property.Value.Trim(), out bool follows)
+            && follows);
+    }
+
+    /// <summary>
+    /// The Feed scope of a document: its Project when it sits in one of its Team's Project folders, its Team when it sits
+    /// anywhere else in the Team's folder, otherwise <c>global</c>. A store built without the Feed's scopes or the Team
+    /// catalog files everything as global.
+    /// </summary>
+    /// <param name="file">The document.</param>
+    /// <returns>The scope key.</returns>
+    private string ScopeOf(LibraryPath file)
+    {
+        if (scopes is null || teams is null)
+        {
+            return NeedsYouCaps.GlobalKey;
+        }
+
+        string teamsRoot = TeamFolderPath.ResolveRoot(options.Value);
+        if (TeamFolderPath.SegmentsBelowRoot(file.FullPath, teamsRoot).Length < 2
+            || TeamFolderPath.Locate(file.FullPath, teamsRoot, teams.ProjectExists) is not { } located
+            || teams.Find(located.Team) is null)
+        {
+            return NeedsYouCaps.GlobalKey;
+        }
+
+        return scopes.KeyOf(located.Team, located.Project);
     }
 
     /// <summary>
@@ -239,7 +321,7 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
             return false;
         }
 
-        entry = new DocHistoryEntry(parsed.At, actor, actorKind, kind, parsed.Summary ?? string.Empty, parsed.Goldfish is true);
+        entry = new DocHistoryEntry(parsed.At, actor, actorKind, kind, parsed.Summary ?? string.Empty, parsed.Goldfish is true, ReadSources(parsed.Sources));
         return true;
     }
 
@@ -247,7 +329,7 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
     /// <param name="entry">The entry.</param>
     /// <returns>The JSON line, without a line break.</returns>
     internal static string Serialize(DocHistoryEntry entry) =>
-        JsonSerializer.Serialize(new HistoryLine(FormatVersion, entry.At, entry.Actor, entry.ActorKind, entry.Kind, entry.Summary, entry.Goldfish ? true : null), LineOptions);
+        JsonSerializer.Serialize(new HistoryLine(FormatVersion, entry.At, entry.Actor, entry.ActorKind, entry.Kind, entry.Summary, entry.Goldfish ? true : null, entry.Sources is { Count: > 0 } ? JsonSerializer.SerializeToElement(entry.Sources, LineOptions) : null), LineOptions);
 
     /// <summary>Whether a history file ends in a partial line: it has content and its last byte is not a line feed, as after a crash mid-append or a hand edit.</summary>
     /// <param name="path">The history file, which may not exist yet.</param>
@@ -382,5 +464,31 @@ internal sealed class DocHistoryStore(IOptions<TeamOptions> options, ILogger<Doc
     /// <param name="Kind">What the author did.</param>
     /// <param name="Summary">The author's words.</param>
     /// <param name="Goldfish"><see langword="true"/> for a goldfish's entry; omitted from the line otherwise.</param>
-    private sealed record HistoryLine(int V, DateTimeOffset At, string? Actor, DocActorKind? ActorKind, DocChangeKind? Kind, string? Summary, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Goldfish = null);
+    /// <param name="Sources">What the Agent cited; omitted from the line when there are none.</param>
+    private sealed record HistoryLine(int V, DateTimeOffset At, string? Actor, DocActorKind? ActorKind, DocChangeKind? Kind, string? Summary, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Goldfish = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? Sources = null);
+
+    /// <summary>Reads the <c>sources</c> value of a line, skipping anything that is not a source with a label and a url, so a hand-edited line never drops the entry.</summary>
+    /// <param name="element">The value, or <see langword="null"/> when the line has none.</param>
+    /// <returns>The valid sources, or <see langword="null"/> when there are none.</returns>
+    private static List<DocHistorySource>? ReadSources(JsonElement? element)
+    {
+        if (element is not { ValueKind: JsonValueKind.Array } array)
+        {
+            return null;
+        }
+
+        List<DocHistorySource> sources = [];
+        foreach (JsonElement item in array.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Object
+                && item.TryGetProperty("label", out JsonElement label) && label.ValueKind == JsonValueKind.String
+                && item.TryGetProperty("url", out JsonElement url) && url.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(label.GetString()) && !string.IsNullOrWhiteSpace(url.GetString()))
+            {
+                sources.Add(new DocHistorySource(label.GetString() ?? string.Empty, url.GetString() ?? string.Empty));
+            }
+        }
+
+        return sources.Count == 0 ? null : sources;
+    }
 }

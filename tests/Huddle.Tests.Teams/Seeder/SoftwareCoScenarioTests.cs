@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Agency.Huddle.App.Jobs;
 using Agency.Huddle.App.Library;
@@ -41,13 +42,13 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.Equal(3, plan.Agents.Count(t => t.Teams.Intersect(working, StringComparer.OrdinalIgnoreCase).Count() >= 2));
     }
 
-    /// <summary>SEED-SC-3: The cast agreed in the interview: nine work Agents, then the four household Agents, then the six Storefront Agents, with these Team memberships.</summary>
+    /// <summary>SEED-SC-3: The cast agreed in the interview: nine work Agents, then the five household Agents, then the six Storefront Agents, with these Team memberships.</summary>
     [Fact]
     public void Plan_HasTheAgreedCast()
     {
         SeedPlan plan = Plan();
 
-        Assert.Equal(["Grace", "Marcus", "Lena", "Owen", "Sofia", "Dana", "Alan", "Maya", "Ben", "Hattie", "Theo", "Ravi", "Iris", "Priya", "Jonas", "Kenji", "Amara", "Rhys", "Noor"], plan.Agents.Select(t => t.Name));
+        Assert.Equal(["Grace", "Marcus", "Lena", "Owen", "Sofia", "Dana", "Alan", "Maya", "Ben", "Hattie", "Theo", "Ravi", "Iris", "Nia", "Priya", "Jonas", "Kenji", "Amara", "Rhys", "Noor"], plan.Agents.Select(t => t.Name));
         Assert.Equal(["Platform", "Growth"], plan.Agents.Single(t => t.Name == "Lena").Teams);
         Assert.Equal(["Growth"], plan.Agents.Single(t => t.Name == "Maya").Teams);
         Assert.Equal(["Support", "Records"], plan.Agents.Single(t => t.Name == "Dana").Teams);
@@ -79,15 +80,15 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.All(plan.Agents, t => Assert.DoesNotContain(plan.Agents.Where(o => o != t), o => string.Equals(o.Name, t.Alias, StringComparison.OrdinalIgnoreCase)));
     }
 
-    /// <summary>SEED-SC-4: All eight statuses appear, and 79 Tasks are seeded: 43 core, 5 Requests, 18 household and 13 Storefront. Two are gated on the Human by a gate, and one more by an Action.</summary>
+    /// <summary>SEED-SC-4: All eight statuses appear, and 86 Tasks are seeded: 43 core, 5 Requests, 20 household and 18 Storefront. Three are gated on the Human by a gate, and two more by an Action.</summary>
     [Fact]
     public void Plan_CoversEveryTaskStatus()
     {
         SeedPlan plan = Plan();
 
-        Assert.Equal(79, plan.Tasks.Count);
-        Assert.Equal(2, plan.Tasks.Count(t => t.HumanGate && t.Status == "Needs You"));
-        Assert.Equal(3, plan.Tasks.Count(t => (t.HumanGate || t.Action is not null) && t.Status == "Needs You"));
+        Assert.Equal(86, plan.Tasks.Count);
+        Assert.Equal(3, plan.Tasks.Count(t => t.HumanGate && t.Status == "Needs You"));
+        Assert.Equal(5, plan.Tasks.Count(t => (t.HumanGate || t.Action is not null) && t.Status == "Needs You"));
         Assert.All(AllStatuses, status => Assert.Contains(plan.Tasks, t => t.Status == status));
     }
 
@@ -230,7 +231,7 @@ public sealed partial class SoftwareCoScenarioTests
 
     /// <summary>
     /// SEED-SC-9: Six root Rooms (two one-to-one, three groups and one archived; one custom-named) and the Team-scoped ones: a Team
-    /// Room per live Team and the archived Team, and nine other Team chats, three of them archived (SEED-SC-18); transcripts of 8 to 15 messages.
+    /// Room per live Team and the archived Team, and twelve other Team chats, three of them archived (SEED-SC-18); transcripts of 5 to 17 messages.
     /// </summary>
     [Fact]
     public void Plan_HasTheAgreedRooms()
@@ -239,10 +240,10 @@ public sealed partial class SoftwareCoScenarioTests
 
         Assert.Equal(["Grace", "Owen", "Platform standup", "Launch crew", "Q2 retro", "Incident 0412 war room"], plan.Rooms.Where(r => r.Team is null).Select(r => r.Name));
         Assert.Equal(["Platform", "Growth", "Support", "Home and Family", "Storefront", SoftwareCoArchive.LegacySite], plan.Rooms.Where(r => r.IsTeamRoom).Select(r => r.Team));
-        Assert.Equal(9, plan.Rooms.Count(r => r.Team is not null && !r.IsTeamRoom));
+        Assert.Equal(12, plan.Rooms.Count(r => r.Team is not null && !r.IsTeamRoom));
         Assert.Equal(2, plan.Rooms.Count(r => r.Team is null && r.Members.Count == 1));
         Assert.Equal(["Q2 retro", SoftwareCoArchive.LegacySite, "Checkout v1 sunset", "Log shipping spike", "Spring promo wrap-up"], plan.Rooms.Where(r => r.Archived).Select(r => r.Name));
-        Assert.All(plan.Rooms, r => Assert.InRange(r.Messages.Count, 8, 15));
+        Assert.All(plan.Rooms, r => Assert.InRange(r.Messages.Count, 5, 17));
     }
 
     /// <summary>
@@ -502,7 +503,7 @@ public sealed partial class SoftwareCoScenarioTests
             Assert.DoesNotContain('\n', fact.Content.TrimEnd('\n')));
     }
 
-    /// <summary>SEED-HOME-1, -2: Home and Family has its five Projects, and its four Agents belong to it and nothing else.</summary>
+    /// <summary>SEED-HOME-1, -2: Home and Family has its five Projects, and its five Agents belong to it and nothing else.</summary>
     [Fact]
     public void Plan_HomeAndFamily_HasItsProjectsAndCast()
     {
@@ -510,7 +511,7 @@ public sealed partial class SoftwareCoScenarioTests
 
         SeedTeam home = Assert.Single(plan.Teams, t => t.Name == SoftwareCoHome.Team);
         Assert.Equal(["Kids and School", "Meals", "Home Maintenance", "Family Admin", "Holidays and Events"], home.Projects);
-        Assert.Equal(["Hattie", "Theo", "Ravi", "Iris"], plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)).Select(a => a.Name));
+        Assert.Equal(["Hattie", "Theo", "Ravi", "Iris", "Nia"], plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)).Select(a => a.Name));
         Assert.All(plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)), a => Assert.Equal([SoftwareCoHome.Team], a.Teams));
     }
 
@@ -523,8 +524,9 @@ public sealed partial class SoftwareCoScenarioTests
 
         Assert.All(plan.Tasks.Select(t => t.Assignee).OfType<string>(), assignee => Assert.Contains(assignee, people));
         Assert.All(plan.Rooms.SelectMany(r => r.Members), m => Assert.Contains(m, people));
-        SeedTask sams = Assert.Single(plan.Tasks, t => t.Tags.Contains("owner/sam") && t.Status != "Duplicate");
-        Assert.Null(sams.Assignee);
+        SeedTask[] sams = [.. plan.Tasks.Where(t => t.Tags.Contains("owner/sam") && t.Status != "Duplicate")];
+        Assert.Equal(["HOME-0013", "HOME-0019"], sams.Select(t => t.Id).Order(StringComparer.Ordinal));
+        Assert.All(sams, t => Assert.Null(t.Assignee));
     }
 
     /// <summary>SEED-HOME-4: the household's Tasks use every status and show the states a family meets.</summary>
@@ -600,19 +602,69 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.Equal(["Priya", "Jonas", "Kenji", "Rhys", "Noor"], room.Messages.Select(static m => m.Sender).Where(static s => s != "You").Distinct(StringComparer.Ordinal));
     }
 
-    /// <summary>SEED-HOME-6: Mia's peanut allergy is a Meals memory fact, and Theo quotes it in a household Room.</summary>
+    /// <summary>SEED-HOME-6: Mia's tree-nut allergy is a Team memory fact, Theo quotes it in a household Room, and no file or Message still says peanut.</summary>
     [Fact]
     public void Plan_HomeAndFamily_AgentQuotesItsMemory()
     {
         SeedPlan plan = Plan();
 
-        SeedFile fact = Assert.Single(plan.Files, f => f.RelativePath == $"Teams/{SoftwareCoHome.Team}/Meals/memory/mia-peanut-allergy.md");
+        SeedFile fact = Assert.Single(plan.Files, f => f.RelativePath == $"Teams/{SoftwareCoHome.Team}/memory/mia-tree-nut-allergy.md");
         SeedRoom planning = Assert.Single(plan.Rooms, r => r.Key == SoftwareCoHome.ChatSundayPlanning);
         SeedMessage quote = Assert.Single(planning.Messages, m => m.Sender == "Theo" && m.Time == "16:02");
 
         Assert.Equal(SoftwareCoHome.Team, planning.Team);
-        Assert.Equal("Mia is allergic to peanuts: nothing with peanuts comes into the kitchen.\n", fact.Content);
-        Assert.Equal("Five dinners in {{lib:Teams/Home and Family/Meals/Weekly-Meal-Plan.md}}. No peanuts anywhere, as always for Mia's allergy.", quote.Text);
+        Assert.Equal("Mia is allergic to tree nuts: no walnuts, almonds, cashews, hazelnuts or pesto made with them.\n", fact.Content);
+        Assert.Equal("Five dinners in {{lib:Teams/Home and Family/Meals/Weekly-Meal-Plan.md}}. No nuts anywhere, as always for Mia's allergy.", quote.Text);
+        // contains-ok: prose, not markup: the allergy changed from peanuts to tree nuts, so no seeded text may still name peanuts.
+        Assert.DoesNotContain(plan.Files, f => f.Content.Contains("peanut", StringComparison.OrdinalIgnoreCase));
+        // contains-ok: prose, not markup: as above, for every Message.
+        Assert.DoesNotContain(plan.Rooms.SelectMany(r => r.Messages), m => m.Text.Contains("peanut", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>SEED-HOME-10: Three school emails sit in Kids and School's raw folder beside a real PDF consent form, HOME-0001 attaches the form, and Hattie's School Feed is in outputs.</summary>
+    [Fact]
+    public void Plan_HomeAndFamily_SchoolMailBecomesTheSchoolFeed()
+    {
+        SeedPlan plan = Plan();
+        string kids = $"Teams/{SoftwareCoHome.Team}/Kids and School";
+
+        Assert.Equal(
+            [$"{kids}/raw/museum-trip.md", $"{kids}/raw/newsletter.md", $"{kids}/raw/swimming.md"],
+            plan.Files.Select(f => f.RelativePath).Where(p => p.StartsWith($"{kids}/raw/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        SeedBinaryFile form = Assert.Single(plan.BinaryFiles, f => f.RelativePath == SoftwareCoHomeNotes.ConsentForm);
+        Assert.Equal("%PDF-"u8.ToArray(), form.Content[..5]);
+        Assert.Equal(
+            [
+                "Hollybank Primary School: Year 4 museum trip consent",
+                "Trip: Year 4 visit to the town museum, next Thursday.",
+                "Cost: £8, paid at the school office.",
+                "Bring: a packed lunch with no nuts, and a coat.",
+                "Return: back at 15:30. Children must be collected from the gate.",
+                "I give consent for my child to go on this trip.",
+                "Child's name: ______________________________",
+                "Parent or carer's signature: ______________________________",
+                "Date: ______________",
+                "Please return this form to the school office by Saturday.",
+            ],
+            Regex.Matches(Encoding.Latin1.GetString(form.Content), @"\((?<text>(?:[^()\\]|\\.)*)\) Tj").Select(m => m.Groups["text"].Value));
+        Assert.Equal([SoftwareCoHomeNotes.MuseumTripFact, SoftwareCoHomeNotes.ConsentForm], plan.Tasks.Single(t => t.Id == "HOME-0001").Attachments);
+        Assert.Single(plan.Files, f => f.RelativePath == $"{kids}/outputs/School-Feed.md");
+    }
+
+    /// <summary>SEED-DEV-9: The gift-card Task waits in Needs You on the merge Action, blocked only by its review and test children, both Done; its chat carries the spec PDF.</summary>
+    [Fact]
+    public void Plan_Storefront_GiftCardsWaitOnTheMerge()
+    {
+        SeedPlan plan = Plan();
+
+        SeedTask gift = plan.Tasks.Single(t => t.Id == SoftwareCoStorefront.GiftCardTask);
+        Assert.Equal("Needs You", gift.Status);
+        Assert.Equal($"Merge {SoftwareCoStorefront.GiftCardBranch} into main", gift.Action);
+        Assert.Equal(["STOR-0006", "STOR-0007"], gift.BlockedBy);
+        Assert.All(gift.BlockedBy, id => Assert.Equal("Done", plan.Tasks.Single(t => t.Id == id).Status));
+        Assert.DoesNotContain(gift.Id, ManifestWriter.Blocked(plan));
+        SeedUpload spec = Assert.Single(plan.Uploads, u => u.RoomKey == SoftwareCoStorefront.GiftCardChat);
+        Assert.Equal("%PDF-"u8.ToArray(), spec.Content[..5]);
     }
 
     /// <summary>

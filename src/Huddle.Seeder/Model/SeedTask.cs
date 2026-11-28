@@ -72,6 +72,9 @@ internal sealed record SeedTask
     /// <summary>Whether the Task requires the Human's acceptance (<c>human_gate: true</c>).</summary>
     public bool HumanGate { get; init; }
 
+    /// <summary>Whether the Human follows the Task (<c>feed: true</c>), so its changes and comments reach Worth knowing.</summary>
+    public bool Feed { get; init; }
+
     /// <summary>
     /// The one-line outward action the Task takes once the Human accepts, such as <c>Merge feat/STOR-0001-x into main</c> (<c>action:</c>),
     /// or <see langword="null"/> for none. A Task with an Action is gated, so it needs no <see cref="HumanGate"/> as well.

@@ -104,6 +104,24 @@ public sealed class JobsToolFollowUpTests
         Assert.Equal(new JobFollowUpSetPayload(job.Id, "Nova", "Check the build", rig.Room.Id, "Ops", "Mon 2 Nov 2026 at 08:30"), item.Payload);
     }
 
+    /// <summary>A Follow-up's item takes the scope of the Room it comes back to: root global, Team Room the Team's key, Project Room the Project's.</summary>
+    /// <param name="team">The Room's Team, or <see langword="null"/> for a root Room.</param>
+    /// <param name="project">The Room's Project, or <see langword="null"/>.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Dev", null)]
+    [InlineData("Dev", "Site")]
+    public async Task FollowUp_ItemCarriesTheRoomsScope(string? team, string? project)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Rig rig = await Rig.CreateAsync(Now, TimeZoneInfo.Utc, ct, team, project);
+
+        _ = await rig.Tool("Nova").InvokeAsync(Rig.Args(rig.Room.Id, "in 30 minutes"), ct);
+
+        FeedMessage item = Assert.Single(rig.Feed.Posts);
+        Assert.Equal(rig.Scopes.KeyOf(team, project), item.Scope);
+    }
+
     /// <summary>A <c>target</c> is refused: a Follow-up is for the caller only.</summary>
     [Fact]
     public async Task FollowUp_WithATarget_IsRefused()
@@ -326,12 +344,14 @@ public sealed class JobsToolFollowUpTests
 
         private ManualTimeProvider Clock { get; }
 
-        public static async Task<Rig> CreateAsync(DateTimeOffset now, TimeZoneInfo zone, CancellationToken ct)
+        public FeedScopes Scopes => this.fixture.Scopes;
+
+        public static async Task<Rig> CreateAsync(DateTimeOffset now, TimeZoneInfo zone, CancellationToken ct, string? team = null, string? project = null)
         {
             NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct);
             User nova = await fixture.AddAgentAsync("Nova", ct);
             User orion = await fixture.AddAgentAsync("Orion", ct);
-            Room room = await fixture.Team.CreateRoomAsync("Ops", [KnownIds.Human, nova.Id, orion.Id], ct);
+            Room room = await fixture.CreateScopedRoomAsync("Ops", [nova, orion], team, project, ct);
             return new Rig(fixture, room, now, zone);
         }
 
@@ -352,7 +372,7 @@ public sealed class JobsToolFollowUpTests
             _ = services.AddSingleton(this.Store).AddSingleton(this.Scheduler).AddSingleton(this.personas).AddSingleton(this.Options);
             _ = services.AddSingleton<IHumanIdentity>(new ConfiguredHumanIdentity("You")).AddSingleton<IPromptSource>(new FakePromptSource());
             _ = services.AddSingleton<ITeamCatalog>(this.catalog).AddSingleton<ITeamDirectory>(this.fixture.Team);
-            _ = services.AddSingleton<IFeedPublisher>(this.Feed).AddSingleton<TimeProvider>(this.Clock);
+            _ = services.AddSingleton<IFeedPublisher>(this.Feed).AddSingleton<TimeProvider>(this.Clock).AddSingleton(this.fixture.Scopes);
             using ServiceProvider provider = services.BuildServiceProvider();
             return ActivatorUtilities.CreateInstance<JobsTool>(provider, persona);
         }
