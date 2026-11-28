@@ -667,6 +667,21 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.Equal("%PDF-"u8.ToArray(), spec.Content[..5]);
     }
 
+    /// <summary>SEED-DEV-10: Storefront's radar holds one dated item in Checkout, from its manager, and one heads-up in Accessibility, from its tech lead.</summary>
+    [Fact]
+    public void Plan_Storefront_HasARadarInItsProjects()
+    {
+        SeedPlan plan = Plan();
+
+        SeedRadarItem[] radar = [.. plan.Radar.Where(static r => r.Team == SoftwareCoStorefront.Team)];
+        Assert.Equal(2, radar.Length);
+        SeedRadarItem dated = Assert.Single(radar, static r => r.DaysFromToday is not null);
+        Assert.Equal((SoftwareCoStorefront.Checkout, "Priya"), (dated.Project, dated.Agent));
+        SeedRadarItem headsUp = Assert.Single(radar, static r => r.DaysFromToday is null);
+        Assert.Equal((SoftwareCoStorefront.Accessibility, "Jonas"), (headsUp.Project, headsUp.Agent));
+        Assert.All(radar, r => Assert.Contains(plan.Agents, a => a.Name == r.Agent && a.Teams.Contains(SoftwareCoStorefront.Team)));
+    }
+
     /// <summary>
     /// SEED-SC-19: Thirteen Jobs cover every timetable preset, the Human and Agents as owners, Jobs scheduled by the Human, by
     /// the owner, by a manager for a member of its Team and by the Chief of Staff, a paused Job, three named time zones, a

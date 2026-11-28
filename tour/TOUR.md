@@ -90,7 +90,7 @@ Then run the beats for their answer:
 | They pick | Beats |
 | --- | --- |
 | 1, life and notes | 0A, 1, 2, 3, 4, 5, 7, 8, 9 |
-| 2, software | 0B, 1, 2, 6, 4, 5 (short), 8, 9 |
+| 2, software | 0B, 1, 2, 6, 4, 5 (short), 7 (short), 8, 9 |
 | 3, both | 0A, 1 to 5, then 0B, 6 to 9 |
 
 If they don't pick, take "both".
@@ -351,12 +351,21 @@ bell rings only for what needs you. And anything worth doing on a timetable, lik
 notes check, can be a scheduled Job; the Chief of Staff offers them and sets each one up only if
 you say yes.
 
-**Show:** `screens/feed.png`, then `screens/project-feed.png`
+**For the software path,** keep this beat short and show the development team's Feed instead: the
+Storefront Team's page opens on it the same way. Under **Coming up**, the next release from main,
+which the manager knows goes out on Thursdays; under **Heads-up**, the tech lead's note that
+Checkout hasn't had its contrast audit yet, from the Team's own audit notes. Below them, the two
+merges waiting for your Accept. On the "both" path, show it after the family's two.
+
+**Show:** `screens/feed.png`, then `screens/project-feed.png`; for the software path,
+`screens/dev-feed.png`
 
 **Shows:** the Home and Family Team's Feed tab: **Worth knowing** at the top, with the consent form
 and the museum-trip pick-up under Coming up and the bin day under Heads-up. Then the Kids and School
 Project's Feed: the same two school items without the bins, and below them who did what, with
-chips for the Task, Room or document, and the ones waiting for you marked.
+chips for the Task, Room or document, and the ones waiting for you marked. On the software path,
+the Storefront Team's Feed tab: the release under Coming up, the audit under Heads-up, then the
+coupon-field and gift-card merges waiting for you.
 
 **If they ask:**
 

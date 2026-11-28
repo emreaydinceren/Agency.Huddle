@@ -45,8 +45,13 @@ internal static class SoftwareCoStorefront
 
     private const string GiftCardSpec = "Gift-card-spec.pdf";
     private const string Human = "You";
-    private const string Checkout = "Checkout";
-    private const string Accessibility = "Accessibility";
+
+    /// <summary>The Project for checkout and payments, where the coupon field and gift cards are built.</summary>
+    internal const string Checkout = "Checkout";
+
+    /// <summary>The Project for making the storefront accessible.</summary>
+    internal const string Accessibility = "Accessibility";
+
     private const string Priya = "Priya";
     private const string Jonas = "Jonas";
     private const string Kenji = "Kenji";

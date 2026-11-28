@@ -20,9 +20,10 @@ internal static class SoftwareCoFeed
     internal const string HelperActor = "Needs Human (Helper)";
 
     /// <summary>
-    /// Worth knowing's radar: five dated items across the next week and three heads-ups, over three Teams, a Project and the Human's
-    /// own scope, in the order an Agent added them (the last heads-up added is the first shown). Hattie's two school items are in the
-    /// Kids and School Project, so that Project's Feed has a radar and the Team's Feed shows them with its own.
+    /// Worth knowing's radar: six dated items across the next week and four heads-ups, over five Teams, three Projects and the
+    /// Human's own scope, in the order an Agent added them (the last heads-up added is the first shown). Hattie's two school items are
+    /// in the Kids and School Project, so that Project's Feed has a radar and the Team's Feed shows them with its own. Storefront's two
+    /// are in its Checkout and Accessibility Projects, so a development Team's Feed has a radar too.
     /// </summary>
     internal static IReadOnlyList<SeedRadarItem> Radar { get; } =
     [
@@ -30,8 +31,10 @@ internal static class SoftwareCoFeed
         new("Platform", "API v2 freeze", "No breaking changes to the pagination endpoints after this day.", 5, "Marcus"),
         new(SoftwareCoHome.Team, "Museum trip consent form due", "HOME-0001: the form needs a parent's signature.", 1, "Hattie", SoftwareCoHome.Kids),
         new(SoftwareCoHome.Team, "Museum trip: Mia is back at 15:30, Sam collects", "HOME-0019. Theo packs a lunch with no nuts.", 6, "Hattie", SoftwareCoHome.Kids),
+        new(SoftwareCoStorefront.Team, "Next release from main", "The coupon field and gift cards go out with it if their merges are accepted by then.", 6, "Priya", SoftwareCoStorefront.Checkout),
         new(null, "Quarterly planning", null, 0, "Owen"),
         new("Support", "Renewal emails bounced for two customers", "Dana is checking the addresses with the account owners.", null, "Dana"),
+        new(SoftwareCoStorefront.Team, "Checkout has not had its contrast audit yet", "The audit lists it as not yet checked, and gift cards add to it. STOR-0010.", null, "Jonas", SoftwareCoStorefront.Accessibility),
         new(SoftwareCoHome.Team, "Bin collection moves to Wednesday this week", null, null, "Ravi"),
         new(null, "Your conference talk was accepted", "The organisers want the final slides two weeks before the event.", null, "Owen"),
     ];

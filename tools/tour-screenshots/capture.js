@@ -97,6 +97,8 @@ const SHOTS = [
   { file: 'feed.png', url: '/teams/Home%20and%20Family' },
   // The Kids and School Project's Feed: only that Project's items and radar.
   { file: 'project-feed.png', url: '/teams/Home%20and%20Family/projects/Kids%20and%20School' },
+  // The Storefront Team's own Feed, for the software path: the release and the audit on its radar, then the merges waiting.
+  { file: 'dev-feed.png', url: '/teams/Storefront' },
   { file: 'needs-you-level.png', url: '/settings/needsyou' },
 ];
 

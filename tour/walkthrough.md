@@ -218,6 +218,15 @@ items and what was done for the school:
   <img alt="The Kids and School Project's Feed: only its two school items under Coming up, then the Tasks Hattie made from the school emails" src="screens/project-feed--nordic-light.png">
 </picture>
 
+A development team's Feed works the same way. Storefront's opens on the next release from main,
+which goes out on Thursdays, and a heads-up from the tech lead that Checkout hasn't had its
+contrast audit yet. Below them, the two merges waiting for your Accept:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/dev-feed--cobalt-dark.png">
+  <img alt="The Storefront Team's own Feed: Worth knowing at the top, with the next release from main under Coming up and Checkout's missing contrast audit under Heads-up, then the two merges waiting for you" src="screens/dev-feed--nordic-light.png">
+</picture>
+
 The **Feed** at the top of the far-left bar shows every Team at once. Follow a Task or a note, and
 every change an Agent makes to it reaches the Feed.
 
