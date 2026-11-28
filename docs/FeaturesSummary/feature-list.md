@@ -1,6 +1,6 @@
 # Agency.Huddle feature list
 
-What Huddle does **today**, on `main` at `be0591e7` (PR #816, 2026-11-25). It is built
+What Huddle does **today**, on `main` at `015d099f` (PR #830, 2026-11-27). It is built
 from the feature log (`private/feature-logs/Prs-Feature.md`, not in the public mirror), but each entry describes the
 feature as it works now, after every later PR that changed it, not as it first shipped.
 
@@ -181,7 +181,7 @@ place gets one question. A new Chief of Staff starts on Opus at medium effort, a
 At start-up an unedited older file updates to the shipped text and keeps its name, alias,
 Model, Effort and Work mode; an edited file stays as it is, with one Notification per shipped
 version. It reads every Room when it searches, and a team manager's `reported.md` before it
-summarises a digest. PRs: #71, then #136, #377, #569, #580.
+summarises a digest. PRs: #71, then #136, #377, #569, #580, #820.
 
 **3.9 The Agent's browser.** Every Agent has a browser of its own, on from the start, through
 Playwright MCP and an Edge or Chrome already installed. Reading a page runs at once; every
@@ -385,12 +385,12 @@ of Staff in any Team, can also create a Project
 with the `create_project` tool, with no approval, for work too large for a few Tasks; archiving and
 renaming stay the Human's. PRs: #96, then #335, #634, #816.
 
-**7.4 Team and Project pages.** Tabs: **Agents** (role cards and roster, with **Add an Agent**:
+**7.4 Team and Project pages.** Tabs: **Feed** (first, see 12.3), **Agents** (role cards and roster, with **Add an Agent**:
 from the roles catalog, from other Teams or from scratch), **Library** (the
 Library scoped to the Team; a Team's Tasks are Views in the sidebar's Tasks section, not a tab),
 **Process** (for a Team with a `_team.md`), **Manager playbook**, **Agent playbook** and **Details** (type, name, purpose, Library
 folder, rename), with **Show shortcut** / **Hide shortcut**, **Edit avatar...**, **Duplicate** and **Archive**. A Project
-page has **Process**; the Project's files and Tasks open from the sidebar. PRs: #96, then #185, #335, #516, #690.
+page has **Feed** and **Process**; the Project's files and Tasks open from the sidebar. PRs: #96, then #185, #335, #516, #690, #819, #830.
 
 **7.5 Build a team.** A four-step wizard at `/teams/build`: **Team type**, **Team details**
 (name, purpose and Library folder),
@@ -670,6 +670,20 @@ an open ask is never deleted. PRs: #242, then #503, #778.
 **12.2 Helpers in the Feed.** A Helper's gate change appears as a Notification with its reason, and
 Huddle reports a Helper that pauses at its cap or keeps failing. PRs: #244.
 
+**12.3 A Feed per Team and Project.** Every item records the Team or Project it belongs to. A Team's or a
+Project's Feed is the first tab of its page, with its own unseen count; a Team's includes its Projects. The global
+Feed and the bell still show everything. PRs: #830.
+
+**12.4 Following.** A Task or a Library note marked to follow (the Task editor's **Show changes in the Feed**, an
+Agent's `create_task` / `update_task`, or `feed: true` in a note's front matter) posts every Agent save or comment
+on it to the Feed. A note's item carries the Agent's one-line summary and up to five sources as links; a Task's item
+states the exact change. The Human's own edits are not posted. PRs: #830.
+
+**12.5 Worth knowing, the radar.** Agents keep a radar of what the Human should keep in mind with the `radar` tool
+(add, list, update, close), filling it unasked from what they read, such as mail or a file in the Library. **Coming
+up** holds dated items, soonest first, until the day passes; **Heads-up** holds news with no date until dismissed.
+**All** opens with both, and a Team's or Project's Feed shows only its own. PRs: #830.
+
 ## 13. Library
 
 **13.1 Library.** A file browser and Markdown editor over the data folders. The built-in roots are
@@ -908,6 +922,7 @@ Behaviour that an earlier PR description promises but that no longer exists:
 | The Process tab's `accept-before-merge` switch and its start-up migration | The Needs You level, set in **Settings**, on a Team's **Process** tab or on a Project | #402 -> #601 |
 | A Job more than two minutes late is skipped | It runs once, marked "ran late" | #369 -> #665 |
 | The earlier bundled avatar pictures | 252 generated pixel-art avatars | #137 -> #506 |
+| A Project page's **Library** and **Tasks** tabs | The sidebar's **LIBRARY** and **TASKS** sections for the selected Project | #819 |
 | An **Agents** page and its Activity bar button | A Team's **Agents** tab, with **Add an Agent** | #690 |
 | **Personas** in **Settings** | Where Agent definitions are stored, under **Settings > Library** | #70 |
 | The Feed's Tasks, Documents, Rooms, Gates and Helpers categories | **All** and **Needs you** | #242 -> #503 |
