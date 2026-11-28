@@ -737,15 +737,15 @@ your manager**). Say at the first stop what they can skip, and take them at thei
 Step 14's message comes once, at the very end; don't send it while there are stops they haven't
 skipped.
 
-#### 13.1 The Team's page, tab by tab (52% → 62%)
+#### 13.1 The Team's page, tab by tab (51% → 62%)
 
 Open each tab of the Team's page in turn, one message each, and walk through what is on it. Use
 what the page shows for this Team; the words below are what to say about each part. The page opens
-on its **Feed** tab, this Team's own Feed, which step 13.5 covers with the main Feed, so start with
-**Agents**.
+on its **Feed** tab, so start there.
 
 | Tab | % | Say |
 | --- | --- | --- |
+| **Feed** | 51 | This Team's own Feed, the first tab: what its Agents did, here and in its Projects, what waits on you in this Team, and **Worth knowing** at the top, the dates and news its Agents think you should keep in mind. A new Team's Feed is nearly empty; it fills as they work, and Worth knowing fills from what they read, such as a school email, without being asked. Step 13.5 shows the Feed for every Team |
 | **Agents** | 52 | Everyone on the Team. On a card, **Message** opens a chat with that Agent and **Edit** changes it. **Add an Agent** brings in more, unless the Team is full (8 Agents), and **Manager** shows who leads. After a change to who is on the Team, **Save changes** appears and waits for them |
 | **Library** | 54 | This Team's own files. **raw**: originals they attach, kept exactly as they arrived. **memory**: what the Team remembers, such as decisions, facts and how they like things done. **outputs**: documents worth keeping, such as plans and comparisons. **AGENTS.md**: the Team's rules |
 | **Process** | 56 | How the Team works; the sample below |
@@ -815,7 +815,8 @@ Press **+** next to **Projects** in the Team's sidebar (**Start a project**), ty
 >
 > | Where | What's in it |
 > | --- | --- |
-> | **Process**, its one tab | Whether it does one Task at a time. It follows your Team unless you change it here |
+> | **Feed**, its first tab | Only this goal's Feed: what was done for it, what waits on you, and its own Worth knowing |
+> | **Process**, its other tab | Whether it does one Task at a time. It follows your Team unless you change it here |
 > | **Files**, under **LIBRARY** in the sidebar | This Project's own originals, memory and documents |
 > | A Task View, under **TASKS** in the sidebar | Only this goal's work, as a **List** or a **Kanban** board |
 >
@@ -993,7 +994,8 @@ Open `/feed`, read it, then:
 > | ⭐ **Needs you** | Everything waiting for you: questions, Tasks an Agent gave you, and things to approve |
 > | 📅 **Worth knowing** | What your Agents think you should keep in mind: dates coming up, soonest first, and news. They add it from what they read, such as a school email, without being asked |
 >
-> Each Team has its own Feed too, the first tab of its page.
+> This Feed shows every Team at once. Each Team and each Project also has its own Feed, the first
+> tab of its page: the same list, narrowed to it.
 > When a Task needs your OK, expand its card and choose **Accept**, **Request changes** or **Decline**
 > right there. The card stays, dimmed, so you can see what happened. A question opens the chat where
 > you answer it.

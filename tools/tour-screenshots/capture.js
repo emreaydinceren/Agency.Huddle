@@ -93,17 +93,10 @@ const SHOTS = [
       await page.waitForTimeout(600);
     },
   },
-  {
-    // One Team only: the seed's Feed also holds a failing-Helper item, which reads as broken in a tour.
-    file: 'feed.png',
-    url: '/feed',
-    step: async (page) => {
-      await page.getByText('All teams', { exact: true }).first().click();
-      await page.waitForTimeout(500);
-      await page.locator('.mud-popover-open').getByText('Home and Family', { exact: true }).first().click();
-      await page.waitForTimeout(1200);
-    },
-  },
+  // The Home and Family Team's own Feed, the first tab of its page: its items and its Projects', with Worth knowing on top.
+  { file: 'feed.png', url: '/teams/Home%20and%20Family' },
+  // The Kids and School Project's Feed: only that Project's items and radar.
+  { file: 'project-feed.png', url: '/teams/Home%20and%20Family/projects/Kids%20and%20School' },
   { file: 'needs-you-level.png', url: '/settings/needsyou' },
 ];
 

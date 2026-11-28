@@ -38,7 +38,8 @@ internal static class SoftwareCoHome
 
     private const string QuoteAction ="Approve the £340 quote for the pressure valve";
     private const string Human = "You";
-    private const string Kids = "Kids and School";
+    /// <summary>The Project school mail is filed in.</summary>
+    internal const string Kids = "Kids and School";
     private const string Meals = "Meals";
     private const string Maintenance = "Home Maintenance";
     private const string Admin = "Family Admin";

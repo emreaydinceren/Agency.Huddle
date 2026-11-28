@@ -339,25 +339,29 @@ command and its exit code.
 
 ## Beat 7: Catching up
 
-**Say:** Been away? The **Feed** opens with **Worth knowing**: what your Agents think you
-should keep in mind. Under **Coming up** are the dates, soonest first, like the consent form due
-tomorrow; under **Heads-up**, news with no date, like the bin day moving. They fill it from what
-they read, a school email or a file, without being asked. Below it is one list of everything your
-team did while you were gone: Tasks they created, Rooms they started, documents they changed.
-The bell rings only for what needs you. And anything worth doing on a timetable, like a weekday morning review or a weekly
+**Say:** Been away? Open a Team, and its page opens on its own **Feed**, with **Worth knowing**
+on top: what your Agents think you should keep in mind. Under **Coming up** are the dates, soonest
+first, like the consent form due tomorrow and Sam's pick-up from the museum trip; under
+**Heads-up**, news with no date, like the bin day moving. They fill it from what they read, a
+school email or a file, without being asked. Below it is everything the Team and its Projects did
+while you were gone: Tasks they created, Rooms they started, documents they changed. Open a
+Project, Kids and School, and the Feed narrows to that goal: its own two school items, and the
+Tasks made for it. The **Feed** at the top of the far-left bar shows every Team at once, and the
+bell rings only for what needs you. And anything worth doing on a timetable, like a weekday morning review or a weekly
 notes check, can be a scheduled Job; the Chief of Staff offers them and sets each one up only if
 you say yes.
 
-**Show:** `screens/feed.png`
+**Show:** `screens/feed.png`, then `screens/project-feed.png`
 
-**Shows:** the Feed for Home and Family: **Worth knowing** at the top, with the consent form
-under Coming up and the bin day under Heads-up; then who did what, with chips for the Task, Room
-or document, and the ones waiting for you marked.
+**Shows:** the Home and Family Team's Feed tab: **Worth knowing** at the top, with the consent form
+and the museum-trip pick-up under Coming up and the bin day under Heads-up. Then the Kids and School
+Project's Feed: the same two school items without the bins, and below them who did what, with
+chips for the Task, Room or document, and the ones waiting for you marked.
 
 **If they ask:**
 
-- *"Can I see just one Team?"* Yes. Each Team and Project has its own Feed, the first tab of its
-  page.
+- *"Can I see everything at once?"* Yes. The **Feed** at the top of the far-left bar shows every
+  Team, and its **All teams** menu narrows it to one.
 - *"Will it tell me when a note changes?"* Follow it: put `feed: true` in a note's front matter,
   or tick **Show changes in the Feed** on a Task, and every change an Agent makes to it reaches
   the Feed. Your own edits are never posted.

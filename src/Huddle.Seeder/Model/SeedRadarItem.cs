@@ -6,4 +6,5 @@ namespace Agency.Huddle.Seeder.Model;
 /// <param name="Detail">The line under it, or <see langword="null"/>.</param>
 /// <param name="DaysFromToday">Its day counted from the seed's today, or <see langword="null"/> for a heads-up with no day.</param>
 /// <param name="Agent">The Agent that added it.</param>
-internal sealed record SeedRadarItem(string? Team, string Title, string? Detail, int? DaysFromToday, string Agent);
+/// <param name="Project">The Project of <paramref name="Team"/> it is about, or <see langword="null"/> for the Team itself.</param>
+internal sealed record SeedRadarItem(string? Team, string Title, string? Detail, int? DaysFromToday, string Agent, string? Project = null);
