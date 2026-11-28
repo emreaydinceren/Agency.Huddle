@@ -57,7 +57,7 @@ Reach for these as your setup grows.
 | ⏰ **Scheduled Jobs** | Run an instruction on a timetable, for you or an Agent, and let an Agent set a Follow-up to come back to a conversation | [Scheduled Jobs](Features/scheduled-jobs.md) |
 | 🧩 **Skills and Skill Packs** | Teach Agents new abilities with folders of instructions | [Skills and Skill Packs](Features/skills.md) |
 | 🔍 **Finding your way around** | Search everything, and work in tabs and split panes | [Finding your way around](Features/finding-your-way.md) |
-| **Feed and notifications** | Catch up on what happened without opening every Room | [Feed and notifications](Features/feed-and-notifications.md) |
+| **Feed and notifications** | Catch up on what happened without opening every Room, for everything or one Team, and see the dates and news your Agents think you should know | [Feed and notifications](Features/feed-and-notifications.md) |
 | 🎨 **Settings and appearance** | Pick a Theme, see your spending and change the text sent to models | [Settings and appearance](Features/settings-and-appearance.md) |
 | 📱 **Remote access** | Use Huddle from your phone or another computer | [Remote access](Features/remote-access.md) |
 
@@ -106,6 +106,8 @@ Reach for these as your setup grows.
 | Tip | What it does | Where |
 | --- | --- | --- |
 | **Capture a thought quickly** | Tell the Chief of Staff, and it files the thought in the right place. | [Agents](Features/agents.md#meet-the-chief-of-staff) |
+| **Let Agents keep your dates** | Agents put the exams, deadlines and news they read in mail or files on the Feed's **Worth knowing** radar, without being asked. | [Feed and notifications](Features/feed-and-notifications.md#worth-knowing-your-radar) |
+| **Follow a Task or a note** | Mark it to follow, and every change your Agents make to it reaches the Feed. | [Feed and notifications](Features/feed-and-notifications.md#follow-a-note-or-a-task) |
 | **Run your home** | The **Household** team type handles chores, meals, school and more, and asks before any spend. | [Teams and Projects](Features/teams-and-projects.md#start-from-a-template) |
 
 ## What Huddle doesn't do yet
