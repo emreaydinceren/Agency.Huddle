@@ -59,6 +59,35 @@ public sealed class ModelCatalogCacheTests
     }
 
     /// <summary>
+    /// A caller whose token is cancelled while the probe runs gets the cancellation, not an empty catalog, and nothing is
+    /// cached: the probe swallows only its own timeout. Swallowed, an Approve whose budget ran out mid-probe created the
+    /// Agent anyway and threw at its next, unrelated token check (<c>ProposalWakesProposerTests</c> under load).
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_CallerCancelledDuringProbe_ThrowsAndCachesNothing()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using TempDataDir dir = new();
+        using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        FakeAdapterProbeRunner runner = new()
+        {
+            Handler = (_, _, _) =>
+            {
+                caller.Cancel();
+                throw new OperationCanceledException(caller.Token);
+            },
+        };
+        using ModelCatalogProbe probe = ModelCatalogCacheTests.CreateProbe(dir, runner);
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => probe.GetAsync("claude", caller.Token).AsTask());
+
+        runner.Handler = static (_, _, _) => new AdapterProbeOutcome([new AgentModelOption("m1", "Model 1", null)], []);
+        IReadOnlyList<AgentModelOption> after = await probe.GetAsync("claude", ct);
+        Assert.Equal(2, runner.Calls.Count);
+        Assert.Equal("m1", Assert.Single(after).Id);
+    }
+
+    /// <summary>
     /// Two spellings of the SAME Adapter — no <c>adapter:</c> at all, and naming the default
     /// Adapter by its own id — must share one cache entry and spawn exactly one process. Keying on
     /// the requested id rather than the resolved profile id would probe twice for what is actually

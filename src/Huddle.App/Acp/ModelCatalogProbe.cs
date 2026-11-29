@@ -497,8 +497,11 @@ internal sealed class ModelCatalogProbe : IModelCatalog, IDisposable
             this.logger.LogWarning(ex, "Model catalog probe failed to start or talk to the adapter.");
             return (false, ProbeResult.Empty);
         }
-        catch (OperationCanceledException ex)
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
+            // Only the probe's own timeout lands here. A cancelled caller must see its cancellation: swallowed, it read as
+            // an empty catalog, and an Approve whose token had run out went on to create the Agent and threw only at its
+            // next token check, far from the probe.
 #pragma warning disable HAA0601 // Boxing a value-type log argument is the cost of ILogger params object[]; accepted together with HAA0101.
             this.logger.LogWarning(ex, "Model catalog probe timed out after {Timeout}.", ModelCatalogProbe.ProbeTimeout);
 #pragma warning restore HAA0601
