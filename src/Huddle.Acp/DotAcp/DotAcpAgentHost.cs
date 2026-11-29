@@ -21,6 +21,9 @@ public sealed partial class DotAcpAgentHost(
 
     private readonly ILogger logger = loggerFactory.CreateLogger<DotAcpAgentHost>();
 
+    // Held apart because RegisterAndConfigureAsync's own "options" are the session's, not the host's.
+    private readonly TimeSpan? cancelGrace = options.CancelGrace;
+
     private readonly WireOrderLedger ledger = new();
 
     private IAgentProcess? process;
@@ -265,7 +268,8 @@ public sealed partial class DotAcpAgentHost(
             this.logger,
             models,
             this.ledger,
-            this.Info.SupportsDeleteSession);
+            this.Info.SupportsDeleteSession,
+            this.cancelGrace);
 
         activeAdapter.Register(session);
 
@@ -652,8 +656,26 @@ public sealed partial class DotAcpAgentHost(
         await Task.WhenAny(watchedConnection.Completion, watchedProcess.Exited).ConfigureAwait(false);
 
         clientAdapter.OnDisconnected(watchedConnection);
-        DotAcpAgentHost.LogAgentDisconnected(this.logger);
+
+        // DisposeAsync sets the flag before it closes anything, so a connection it ended is never read as a fault.
+        bool closedByThisHost;
+        lock (this.gate)
+        {
+            closedByThisHost = this.disposed;
+        }
+
+        if (closedByThisHost)
+        {
+            DotAcpAgentHost.LogAgentClosed(this.logger);
+        }
+        else
+        {
+            DotAcpAgentHost.LogAgentDisconnected(this.logger);
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The agent process was closed by this host.")]
+    private static partial void LogAgentClosed(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent process disconnected.")]
     private static partial void LogAgentDisconnected(ILogger logger);

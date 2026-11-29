@@ -18,6 +18,18 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
     // Internal rather than const so a test can read it; TimeSpan has no const form regardless.
     internal static readonly TimeSpan DispatchBarrierCap = TimeSpan.FromSeconds(2);
 
+    // How long a cancelled prompt may stay unanswered when no other grace is given. claude-agent-acp forces its own
+    // "cancelled" answer after 30 seconds, so a shorter wait would abandon a session that was about to recover.
+    private static readonly TimeSpan DefaultCancelGrace = TimeSpan.FromSeconds(45);
+
+    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
+
+    // An abandoned session's close decides whether the process is restarted, so it is given longer: claude-agent-acp
+    // waits up to 5 seconds for a session's turns to end before it answers.
+    private static readonly TimeSpan AbandonedCloseTimeout = TimeSpan.FromSeconds(10);
+
+    private readonly TimeSpan cancelGrace;
+
     private readonly dotacp.client.Connection connection;
 
     private readonly WireOrderLedger ledger;
@@ -35,6 +47,17 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
 
     private IElicitationScope? elicitationScope;
 
+    // Set under the gate once a session/cancel is due for the current prompt: a prompt not yet sent is never sent, and
+    // a cancelled caller token adds no second notification.
+    private bool cancelRequested;
+
+    // Completed, under the gate, when a cancel becomes due for the current prompt; starts the grace of its response.
+    private TaskCompletionSource cancelDue = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private volatile bool abandoned;
+
+    private volatile bool closeConfirmed;
+
     private bool disposed;
 
     private readonly bool supportsDelete;
@@ -47,7 +70,8 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         ILogger logger,
         IReadOnlyList<AgentModelOption> models,
         WireOrderLedger ledger,
-        bool supportsDelete = false)
+        bool supportsDelete = false,
+        TimeSpan? cancelGrace = null)
     {
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
@@ -65,7 +89,11 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         this.Models = models;
         this.ledger = ledger;
         this.supportsDelete = supportsDelete;
+        this.cancelGrace = cancelGrace ?? DotAcpAgentSession.DefaultCancelGrace;
     }
+
+    /// <inheritdoc />
+    public bool IsAbandoned => this.abandoned;
 
     public string SessionId { get; }
 
@@ -226,6 +254,11 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         CancellationTokenSource promptTokenSource;
         lock (this.gate)
         {
+            if (this.abandoned)
+            {
+                throw new InvalidOperationException("This session was abandoned with a prompt unanswered; it takes no further prompt.");
+            }
+
             if (this.promptCts is not null)
             {
                 throw new InvalidOperationException("A prompt is already in flight.");
@@ -233,22 +266,39 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
 
             promptTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             this.promptCts = promptTokenSource;
+            this.cancelRequested = false;
+            this.cancelDue = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             this.PromptCancellation = promptTokenSource.Token;
         }
 
         try
         {
-            dotacp.protocol.PromptResponse response = await this.connection.PromptAsync(
-                new dotacp.protocol.PromptRequest
-                {
-                    SessionId = this.SessionId,
-                    Prompt = DotAcpAgentSession.MapPrompt(prompt),
-                },
-                cancellationToken).ConfigureAwait(false);
+            dotacp.protocol.PromptRequest request = new()
+            {
+                SessionId = this.SessionId,
+                Prompt = DotAcpAgentSession.MapPrompt(prompt),
+            };
 
-            await this.WaitForDispatchBarrierAsync(cancellationToken).ConfigureAwait(false);
+            // The send is started under the gate CancelAsync takes, so a session/cancel is either written after this
+            // prompt or stops it from being written at all. One written ahead of it would be ignored by the agent.
+            Task<dotacp.protocol.PromptResponse>? sent;
+            lock (this.gate)
+            {
+                sent = this.cancelRequested ? null : this.connection.PromptAsync(request, cancellationToken);
+            }
 
-            StopReason stopReason = SessionUpdateMapper.MapStopReason(response.StopReason);
+            StopReason stopReason = StopReason.Cancelled;
+            if (sent is null)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            else
+            {
+                dotacp.protocol.PromptResponse response = await this.AwaitResponseAsync(sent, cancellationToken).ConfigureAwait(false);
+                await this.WaitForDispatchBarrierAsync(cancellationToken).ConfigureAwait(false);
+                stopReason = SessionUpdateMapper.MapStopReason(response.StopReason);
+            }
+
             this.TryPublish(new TurnCompleted(this.SessionId, stopReason));
             return new PromptResult(stopReason);
         }
@@ -271,10 +321,96 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
                 this.promptCts = null;
             }
 
-            this.PromptCancellation = CancellationToken.None;
+            // An abandoned prompt may still ask for permissions: it keeps a cancelled token, so they are refused.
+            this.PromptCancellation = this.abandoned ? new CancellationToken(canceled: true) : CancellationToken.None;
             promptTokenSource.Dispose();
         }
     }
+
+    /// <summary>
+    /// Waits for the response to a prompt that was sent, telling the agent if the caller's token is cancelled meanwhile.
+    /// Cancelling that token alone does not end the wait (StreamJsonRpc sends <c>$/cancelRequest</c> and still waits for
+    /// the response), and a <see cref="CancelAsync"/> made before the prompt was registered did nothing. Once a cancel is
+    /// due the response has the cancel grace to arrive; past it the session is abandoned.
+    /// </summary>
+    /// <param name="sent">The prompt call in flight.</param>
+    /// <param name="cancellationToken">The caller's token.</param>
+    /// <returns>The agent's response.</returns>
+    /// <exception cref="OperationCanceledException">The agent did not answer a cancelled prompt within the grace.</exception>
+    private async Task<dotacp.protocol.PromptResponse> AwaitResponseAsync(Task<dotacp.protocol.PromptResponse> sent, CancellationToken cancellationToken)
+    {
+        // A call already cancelled here was never written. Disposing the registration waits for a running callback, so
+        // its session/cancel is queued before this prompt is forgotten and can never reach the next one.
+        using CancellationTokenRegistration told = sent.IsCanceled
+            ? default
+            : cancellationToken.Register(() => _ = this.CancelForCallerAsync());
+        Task due;
+        lock (this.gate)
+        {
+            due = this.cancelDue.Task;
+        }
+
+        if (await Task.WhenAny(sent, due).ConfigureAwait(false) != sent)
+        {
+            try
+            {
+                return await sent.WaitAsync(this.cancelGrace, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (TimeoutException ex) when (!sent.IsCompleted)
+            {
+                this.Abandon(sent);
+                throw new OperationCanceledException("The agent did not answer a cancelled prompt; the session was abandoned.", ex);
+            }
+        }
+
+        return await sent.ConfigureAwait(false);
+    }
+
+    /// <summary>Marks the session unusable and observes the response nobody will wait for, so a late failure is not unobserved.</summary>
+    /// <param name="sent">The prompt call left running.</param>
+    private void Abandon(Task<dotacp.protocol.PromptResponse> sent)
+    {
+        this.abandoned = true;
+        _ = sent.ContinueWith(
+            static answered => answered.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        DotAcpAgentSession.LogPromptAbandoned(this.logger, this.SessionId, this.cancelGrace.TotalSeconds);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Session {SessionId}: the agent did not answer a cancelled prompt within {GraceSeconds}s; abandoning the session.")]
+    private static partial void LogPromptAbandoned(ILogger logger, string sessionId, double graceSeconds);
+
+    /// <summary>Sends <c>session/cancel</c> unless one already went out for this prompt. A failure is logged, never thrown:
+    /// it must neither replace the Turn's outcome nor throw into whoever cancelled the token.</summary>
+    private async Task CancelForCallerAsync()
+    {
+        lock (this.gate)
+        {
+            if (this.cancelRequested)
+            {
+                return;
+            }
+
+            this.cancelRequested = true;
+            _ = this.cancelDue.TrySetResult();
+        }
+
+        try
+        {
+            await this.connection.CancelAsync(
+                new dotacp.protocol.CancelNotification { SessionId = this.SessionId },
+                CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or RemoteInvocationException or ConnectionLostException)
+        {
+            DotAcpAgentSession.LogCallerCancelFailed(this.logger, this.SessionId, ex.GetType().Name);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Session {SessionId}: session/cancel for a cancelled prompt did not get through ({FailureType}).")]
+    private static partial void LogCallerCancelFailed(ILogger logger, string sessionId, string failureType);
 
     public async Task CancelAsync(CancellationToken cancellationToken)
     {
@@ -282,6 +418,11 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         lock (this.gate)
         {
             currentPromptCts = this.promptCts;
+            this.cancelRequested = currentPromptCts is not null;
+            if (currentPromptCts is not null)
+            {
+                _ = this.cancelDue.TrySetResult();
+            }
         }
 
         if (currentPromptCts is null)
@@ -419,6 +560,14 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         this.channel.Writer.TryComplete(exception);
     }
 
+    /// <inheritdoc />
+    public async Task<bool> TryCloseAsync()
+    {
+        await this.DisposeAsync().ConfigureAwait(false);
+        return this.closeConfirmed;
+    }
+
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         lock (this.gate)
@@ -433,7 +582,8 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
 
         this.onDisposed(this.SessionId);
 
-        using (CancellationTokenSource closeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(2)))
+        TimeSpan closeBound = this.abandoned ? DotAcpAgentSession.AbandonedCloseTimeout : DotAcpAgentSession.CloseTimeout;
+        using (CancellationTokenSource closeTimeout = new CancellationTokenSource(closeBound))
         {
             try
             {
@@ -446,16 +596,23 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
                 // local await. The outer WaitAsync is what actually enforces the 2-second bound.
                 await this.connection.CloseAsync(
                     new dotacp.protocol.CloseSessionRequest { SessionId = this.SessionId },
-                    closeTimeout.Token).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false);
+                    closeTimeout.Token).WaitAsync(closeBound, CancellationToken.None).ConfigureAwait(false);
+                this.closeConfirmed = true;
+            }
+            catch (RemoteInvocationException ex) when (ex.ErrorCode == (int)dotacp.protocol.ErrorCode.ResourceNotFound)
+            {
+                // The agent already forgot the session, so nothing of it is left running.
+                this.closeConfirmed = true;
             }
             catch (Exception ex) when (
                 ex is IOException
                 or ObjectDisposedException
                 or OperationCanceledException
                 or TimeoutException
-                or RemoteInvocationException
+                or RemoteRpcException
                 or ConnectionLostException)
             {
+                // RemoteRpcException covers RemoteMethodNotFoundException too, which a real "-32601" arrives as.
                 // Spec §6.8: session/close is a courtesy to the agent, never a condition of our
                 // own teardown. ACP has no capability flag for this method, so any agent that does
                 // not implement it answers "method not found", which StreamJsonRpc surfaces here as
