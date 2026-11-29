@@ -1,5 +1,6 @@
-// Captures the product tour's screenshots in tour/screens/ from a running seeded app.
-// Usage: node capture.js [baseUrl] [outDir] [seedRoot]. See README.md in this folder.
+// Captures the product tour's screenshots in tour/screens/ from a running seeded app, or with --about the
+// tour page's in about/img/tour/.
+// Usage: node capture.js [baseUrl] [outDir] [seedRoot] [--about]. See README.md in this folder.
 'use strict';
 
 const path = require('path');
@@ -7,12 +8,16 @@ const fs = require('fs');
 const os = require('os');
 const { chromium } = require('playwright-core');
 
-const BASE = process.argv[2] || 'http://localhost:5311';
-const OUT = process.argv[3] || path.resolve(__dirname, '../../tour/screens');
-const SEED = process.argv[4] || 'C:\\seeds\\tour';
+const ABOUT = process.argv.includes('--about');
+const ARGS = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const BASE = ARGS[0] || 'http://localhost:5311';
+const OUT = ARGS[1] || path.resolve(__dirname, ABOUT ? '../../about/img/tour' : '../../tour/screens');
+const SEED = ARGS[2] || 'C:\\seeds\\tour';
 const APPEARANCE = path.join(SEED, 'data', 'appearance.json');
 const WELCOME = path.join(SEED, 'data', 'welcome.json');
-const VIEWPORT = { width: 1440, height: 900 };
+// The tour page zooms into its pictures, so they are denser: a 1440 x 720 window saved as 2048 x 1024.
+const VIEWPORT = ABOUT ? { width: 1440, height: 720 } : { width: 1440, height: 900 };
+const SCALE = ABOUT ? 2048 / 1440 : 1;
 
 /** A Team Room's id, read from the seed's manifest: ids are minted on each seed run. */
 function teamRoomId(team) {
@@ -49,25 +54,45 @@ async function clickText(page, text) {
 }
 
 /**
+ * Opens a Task's card in the Feed on its decision. By default the card's top is at the top of the window; with
+ * 'decision', the window ends on the decision and its buttons, for a window too short to hold the whole card.
+ */
+function openDecision(taskId, show = 'card') {
+  return async (page) => {
+    const card = page.locator('.feed-card', { hasText: taskId }).first();
+    await card.locator('.feed-card-chevron').click();
+    const decision = card.locator('.task-decision-card');
+    await decision.waitFor();
+    await (show === 'decision' ? decision : card).evaluate((element, block) => element.scrollIntoView({ block }), show === 'decision' ? 'end' : 'start');
+    await page.waitForTimeout(600);
+  };
+}
+
+/** Scrolls the first element whose text matches near the top of its scrolling area, leaving room for the line above it, such as a message's author. */
+function scrollToText(text) {
+  return async (page) => {
+    await page.getByText(text).first().evaluate((element) => {
+      element.scrollIntoView({ block: 'start' });
+      let area = element.parentElement;
+      while (area && !(area.scrollHeight > area.clientHeight && /auto|scroll/.test(getComputedStyle(area).overflowY))) {
+        area = area.parentElement;
+      }
+      (area ?? document.scrollingElement).scrollTop -= 48;
+    });
+    await page.waitForTimeout(600);
+  };
+}
+
+/**
  * The tour's pictures, in TOUR.md's order. Each opens a URL with the saved tabs cleared, runs an
- * optional step on the page, and saves the whole 1440 x 900 window.
+ * optional step on the page, and saves the whole window.
  */
 const SHOTS = [
   { file: 'team-room.png', url: () => `/rooms/${teamRoomId('Home and Family')}` },
   { file: 'board.png', url: '/tasks/home-board' },
   { file: 'task.png', url: '/tasks/item/HOME-0001' },
-  {
-    // The merge Task's card open on its decision, at the top of the window.
-    file: 'needs-you.png',
-    url: '/feed?category=needs-you',
-    step: async (page) => {
-      const card = page.locator('.feed-card', { hasText: 'STOR-0001' }).first();
-      await card.locator('.feed-card-chevron').click();
-      await card.locator('.task-decision-card').waitFor();
-      await card.evaluate((element) => element.scrollIntoView({ block: 'start' }));
-      await page.waitForTimeout(600);
-    },
-  },
+  // The merge Task's card open on its decision.
+  { file: 'needs-you.png', url: '/feed?category=needs-you', step: openDecision('STOR-0001') },
   {
     // Hattie's school feed open, and its Project's folder unfolded in the tree so raw, memory and outputs show.
     file: 'library.png',
@@ -100,6 +125,30 @@ const SHOTS = [
   // The Storefront Team's own Feed, for the software path: the release and the audit on its radar, then the merges waiting.
   { file: 'dev-feed.png', url: '/teams/Storefront' },
   { file: 'needs-you-level.png', url: '/settings/needsyou' },
+];
+
+/** A tour picture by its file name, so the tour page's set shares its URL and step. */
+function shot(file) {
+  return SHOTS.find((s) => s.file === file);
+}
+
+/**
+ * The tour page's pictures (about/tour.html): each story's stops, in its own Theme only. The board and the decision differ by
+ * story: the family tour shows the Home board and the boiler quote, the development tour Checkout's board and the
+ * merge. The window is shorter than the tour's, so a Room opens on the message its stop starts from, and the
+ * Process tab is taken twice: its Needs You level, then its gates.
+ */
+const LIGHT = ['nordic-light'];
+const DARK = ['cobalt-dark'];
+const ABOUT_SHOTS = [
+  ...['build-team', 'task', 'board', 'library', 'feed', 'needs-you-level'].map((name) => ({ ...shot(`${name}.png`), themes: LIGHT })),
+  { ...shot('team-room.png'), step: scrollToText(/Who does pick-up/), themes: LIGHT },
+  { file: 'needs-you.png', url: '/feed?category=needs-you', step: openDecision('HOME-0004'), themes: LIGHT },
+  ...['build-team', 'dev-team', 'dev-task', 'process', 'dev-feed'].map((name) => ({ ...shot(`${name}.png`), themes: DARK })),
+  { ...shot('dev-room.png'), step: scrollToText(/coupon-field is up/), themes: DARK },
+  { file: 'process-gates.png', url: '/teams/Storefront/process', step: scrollToText(/Rules Huddle enforces/i), themes: DARK },
+  { file: 'needs-you.png', url: '/feed?category=needs-you', step: openDecision('STOR-0001', 'decision'), themes: DARK },
+  { file: 'board.png', url: '/teams/Storefront/projects/Checkout/tasks/storefront-board', themes: DARK },
 ];
 
 /** The tour's two Themes, one light and one dark; each picture is taken in both, as <shot>--<theme>.png. */
@@ -148,7 +197,7 @@ async function hideWelcome(browser) {
   }
 }
 
-/** Captures every picture in SHOTS in every Theme, then puts the lane's appearance.json and welcome.json back. */
+/** Captures every picture of the set in every Theme, then puts the lane's appearance.json and welcome.json back. */
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const saved = [APPEARANCE, WELCOME].map((file) => [file, fs.existsSync(file) ? fs.readFileSync(file) : null]);
@@ -171,10 +220,11 @@ async function main() {
   }
 }
 
-/** Captures every picture in SHOTS in one Theme. */
+/** Captures every picture of the set in one Theme. */
 async function captureAll(browser, theme) {
-  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, colorScheme: theme.scheme });
-  for (const s of SHOTS) {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE, colorScheme: theme.scheme });
+  const shots = (ABOUT ? ABOUT_SHOTS : SHOTS).filter((s) => !s.themes || s.themes.includes(theme.id));
+  for (const s of shots) {
     const file = s.file.replace(/\.png$/, `--${theme.id}.png`);
     const page = await context.newPage();
     const url = BASE + (typeof s.url === 'function' ? s.url() : s.url);
