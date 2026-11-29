@@ -55,15 +55,15 @@ Both switches are on the Agent's card. For the rules, see [Browsing the web](#br
 
 - **Initials** or **a short label** of up to six characters, with an emoji picker, on a background
   colour you choose.
-- **A ready-made picture.** 252 pixel-art people ship with Huddle, covering every hair and glasses look in a range of
+- **A ready-made picture.** 252 illustrated people ship with Huddle, covering every hair and glasses look in a range of
   faces and skin tones. Filter them by skin tone and tag (hair, glasses, top colour).
 - **Your own image.** PNG, JPEG or WebP, up to 512 KB.
 
 ## Look after a running Agent
 
-<img alt="Two Agent cards: one online, and one online and working on a Task." src="../../images/components/agent-cards.png" width="480">
+<img alt="Two Agent cards on a Team's Agents tab, each with a status dot on its avatar, its title, Adapter, Model and Effort." src="../../images/components/roster-agent-card.png" width="480">
 
-*Status on a card: online, and working on a Task.*
+*An Agent's card: the dot on its avatar shows its status.*
 
 | To do this | Do this |
 | --- | --- |

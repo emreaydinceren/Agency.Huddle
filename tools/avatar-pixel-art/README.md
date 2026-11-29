@@ -1,8 +1,13 @@
-# Avatar pixel art
+# Avatar art
 
 The generator for the Avatar Library that ships with the app (`src/Huddle.App/AvatarLibrary`):
-252 pixel-art avatars, their PNGs and `master.json`. The script is the source of truth. The
-PNGs and `master.json` are its output, and are never edited by hand.
+252 illustrated avatars in the style of a 3D-animated film, their PNGs and `master.json`. The
+script is the source of truth. The PNGs and `master.json` are its output, and are never edited by
+hand.
+
+The folder and the file names still say `pixel`: the set began as pixel art. The names stayed
+when the art changed, because the hiring pool, the Seeder and the tests name the files, and a
+rename would have changed every one of them for no gain.
 
 ## The set
 
@@ -59,10 +64,11 @@ so they read as a bar on fair skin and vanished on darker skin. Silver reads on 
 
 ## Regenerate
 
-Needs Python 3 and Pillow (`pip install pillow`). The committed files were written with Pillow 12.2.0;
-the PNG encoder's compressed bytes can differ between Pillow and zlib versions, so another version may
-rewrite every PNG with identical pixels. Regenerate with the same version to keep the diff to the files
-you meant to change. From the repository root:
+Needs Python 3 and Pillow (`pip install pillow`), and nothing else: no SVG renderer. The committed
+files were written with Pillow 12.2.0; the resampling and the PNG encoder's compressed bytes can
+differ between Pillow and zlib versions, so another version may rewrite every PNG. Regenerate with
+the same version to keep the diff to the files you meant to change. A run takes about 15 seconds.
+From the repository root:
 
 ```powershell
 python tools/avatar-pixel-art/generate.py
@@ -88,8 +94,9 @@ Options:
 
 ## Changing the art
 
-- **A colour or a shape:** edit the palettes (`SKINS`, `HAIRS`, `OUTFITS`, `FRAMES`) or the drawing
-  functions, rerun, and look at `--sheet` before committing. Bump `GENERATED` so `master.json` says
+- **A colour or a shape:** edit the palettes (`SKINS`, `HAIRS`, `OUTFITS`, `FRAMES`, `EYES`) or the
+  drawing functions, rerun, and look at `--sheet` before committing. Look at the sheet at its own
+  size too, not only zoomed in: in the app most avatars are 24 to 50 pixels across. Bump `GENERATED` so `master.json` says
   when the art changed.
 - **A new value** (an eighth outfit colour, a fourth skin): add it to its table. The file numbers
   and the shuffles then change for many existing avatars, so step 3 above matters: a suggestion
@@ -102,42 +109,47 @@ Options:
 
 ## How a picture is drawn
 
-Each avatar is painted in layers on a 32 × 32 grid: hair behind the head, the body and neckline,
-the head and face, the fringe, the hair's edge, the facial hair, then glasses on top. A full beard
-runs from the sideburns down the jaw, rounded under the chin to row 21 with a two-pixel chin shadow,
-so the head keeps a neck. A goatee covers the chin and tapers onto the neck, with a row of skin
-between it and the lip (drawn right under the lip, the two read as one big red mouth); joined to
-a mustache, it wraps the corners of the mouth. A bald head is skin up to where the hair's outline
-would be (`BALD_CROWN`), with a shine on the left and shade on the right, and no hair: the head is shaved. Wearers of glasses have no brow row, because the top of the frame sits right
-under it. An outline is added around the whole figure. Hair gets a darker edge where it meets skin,
-and where brown hair meets the darker skin (close in tone) that edge is drawn in the outline colour
-so the two stay apart.
+Each avatar is a head-and-shoulders portrait in a 240-wide drawing space. The PNG shows the square
+`VIEW` of it, from just above the crown to the shoulders, so a circle crop in the app frames the
+face. Shapes are SVG-like paths (`M`, `L`, `C`, `Q`, `Z`, see `path`) flattened to points, and
+`Painter` fills and strokes them with Pillow alone. It paints at `SUPERSAMPLE` times the PNG size
+and scales down with premultiplied alpha and Lanczos, so every edge is smooth and the transparent
+background does not darken it. A gradient (`Linear`, `Radial`) is computed on a coarse grid over the
+shape's bounding box and scaled up: it is smooth anyway, and that keeps a run fast.
 
-A mustache sits on the mouth row and moves the lip one row down, which keeps a row of skin between
-it and the glasses; the lip is toned 45% into the hair colour so it does not glare. A goatee alone
-leaves the lip where it is. Men's jaws are square, with a chin two pixels wider than the neck. A face
-with a mustache and no full beard keeps full width through the mustache row too (`MUSTACHE_HEAD`):
-the plain men's jaw narrows on that row and read as a point under the lip. The hair colour is
-stepped darker until it stands off the skin (`facial_tones`), with two exceptions: black stays at
-its own base (anything darker is darker than the outline, and hair, beard and outline fuse), and
-blonde is a shade darker than the hair on every skin, textured with the hair's own colour and set
-off by an edge where it meets skin (`BEARD_EDGE`), as the hairline is. Stepping blonde until it
-stood off the skin left it far darker than the hair: a muddy olive on tan skin. Frames take a per-skin tone where the default is too close in
-brightness to the skin (`FRAME_OVERRIDES`): silver is darker on fair and lighter on tan, and red is
-brighter on darker skin.
+`draw` paints the layers in this order, each covering the ones before:
 
-A lens is the skin lightened a fixed step towards `LENS`, so it reads as glass. Fair skin is
-nearly as bright as `LENS`, so lightening it left near-white lenses that read as the whites of big
-eyes; on skin with less than 40 of brightness headroom the lens is the skin tinted cool
-(`GLASS_TINT`) instead.
+1. **Hair behind the head**, down past the shoulders for long hair.
+2. **The body:** shoulders shaded across from a light accent to the outfit's shade, a scoop neck for
+   women and a crew neck for men, the neck, and a shadow under the chin.
+3. **The head:** ears, then the face with a radial gradient lit from the upper left. A bald head is
+   taller (`BALD_HEAD`), with a shine on the crown: it is shaved, with no hair at all.
+4. **A full beard**, round the jaw, before the features so the mouth sits on top of it.
+5. **The features:** big eyes (white, iris, pupil and two catchlights; women also have a lash flick at
+   each corner), brows, nose and mouth.
+6. **A mustache or goatee** over the mouth. A mustache moves the mouth down, so the two never merge.
+7. **Glasses:** red frames are rounded rectangles, blue and silver ones round, each lens a faint
+   white tint with one glint. The brows lift above the frame when glasses are worn.
+8. **Hair in front:** the fringe and the strands that fall past the face. A man's short hair is a
+   cap with sideburns and his medium hair a crown of curls; long hair, and a woman's medium hair,
+   parts in the centre with a lock down each side (`curtain`).
 
-Women have a lash pixel at each eye and a scoop neck; men a crew neck, and some facial hair.
-There is no blush: it was the most stereotyped cue and barely showed on darker skin.
+The iris takes one of the skin's `EYES`, picked by a checksum of the file name (`eye_colour`). It is
+not in `master.json`, and a rerun never changes it, so it never moves another avatar's look.
 
-The darker skin is a warm mid-dark brown, read off photos of dark-skinned faces in even light, with
-a lip darker than the skin. It also has a highlight on the forehead, the bridge of the nose and the
-cheekbones (`HIGHLIGHTS`), which is what gives those faces their shape in a photo. The first darker
-tone was below even the photos' shadows, so eyes, brows, lips and black beards sank into it. Fair and
-olive faces have no highlight: their dark features carry them. Frame colours there were checked
-against this skin and kept: red and blue are close to it in brightness but read by saturation. The PNG is that
-grid scaled 8 times with nearest-neighbour, so the pixels stay square.
+Brows and facial hair take the hair colour stepped darker until it stands off the skin
+(`facial_tones`), with two exceptions. Black stays at its own base, since anything darker fuses with
+the outline. Blonde is a shade darker than the hair on fair skin, and the hair's own dark tone,
+deepened, on tan and darker skin, where the lighter shade sank into the face and read as a gold
+ring. Brown hair on darker skin, close to it in tone, is drawn a step darker for the same reason.
+Frames take a per-skin tone where the default is too close in brightness to the skin
+(`FRAME_OVERRIDES`): silver is darker on fair and tan skin, and red is brighter on darker skin.
+
+The darker skin is a warm mid-dark brown, read off photos of dark-skinned faces in even light, with a
+lip darker than the skin. It has a highlight on the forehead and the cheekbones (`HIGHLIGHTS`), which
+is what gives those faces their shape. Fair and olive faces get a soft blush instead, on men and
+women alike, so it is not a gender cue.
+
+Each PNG is full RGBA, about 32 KB, and the whole set is about 8 MB, far under the 500 KB a picture
+may be. It is never reduced to a palette: quantising to 256 colours left blotches on the skin and
+bands across the tops, and saved too little to be worth it.
