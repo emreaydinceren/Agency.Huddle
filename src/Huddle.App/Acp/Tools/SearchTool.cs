@@ -20,6 +20,12 @@ using Agency.Huddle.App.Tasks;
 /// searches every Room, and every such call is logged at Warning. The Chief of Staff searches every Room by default, logged at
 /// Information. The Rooms group is not the Rooms provider's: <see cref="RoomGrep"/> reads the Transcripts so that every matching
 /// Message is found, with grep-like options. Output is capped at <see cref="MaxCharacters"/> characters.
+/// <para>
+/// Another Agent's own folder (<c>Agents/&lt;Name&gt;/…</c>, its memory and its working files) is never a Library hit for an
+/// ordinary Agent: specialised Agents keep their own context, so one Agent's view must not quietly become another's. The Chief of
+/// Staff is the one exception; it gets those hits in a group of their own whose heading says whose view each is and that it is not
+/// the Chief's context. The Human's Global Search and the reference picker are unaffected.
+/// </para>
 /// </summary>
 /// <param name="providers">The five Global Search providers; the Rooms one is not used.</param>
 /// <param name="directory">The Rooms, their Members, and the caller's identity.</param>
@@ -60,6 +66,9 @@ internal sealed class SearchTool(
     private const string RoomOnlyRefusal = "regex, context, count, room, team, sender, since and until apply to Rooms only; use filter \"rooms\".";
 
     private const string TimeoutRefusal = "The regular expression took too long to run; simplify it, for example by removing nested repeats.";
+
+    /// <summary>The heading of the Chief of Staff's group of hits in other Agents' own folders: whose view it is, and that it is not the Chief's.</summary>
+    private const string OtherAgentsHeading = "Other Agents' own folders (each is that Agent's own view, not your context; say whose it is and check it before you rely on it)";
 
     private static readonly string[] FilterNames = ["all", "teams", "agents", "library", "tasks", "rooms"];
 
@@ -126,7 +135,7 @@ internal sealed class SearchTool(
         }
 
         string? openTeam = teams.Count == 1 ? teams[0] : null;
-        IReadOnlyList<GroupResult> groups = await this.RunAsync(read, openTeam, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<GroupResult> groups = await this.RunAsync(read, new Caller(actor.Name, chief, openTeam), cancellationToken).ConfigureAwait(false);
         StringBuilder text = RenderGroups(searchesRooms, everyRoom, groups, out bool any);
         RoomGrepResult? rooms = null;
         if (searchesRooms)
@@ -414,29 +423,49 @@ internal sealed class SearchTool(
         return ids;
     }
 
-    /// <summary>Runs every selected provider for both passes at once and ranks each batch.</summary>
-    private async Task<IReadOnlyList<GroupResult>> RunAsync(SearchArguments read, string? openTeam, CancellationToken cancellationToken)
+    /// <summary>
+    /// Runs every selected provider for both passes at once and ranks each batch. Another Agent's own folder is left out of an
+    /// ordinary Agent's Library hits during the walk; the Chief of Staff gets those hits in a group of their own.
+    /// </summary>
+    private async Task<IReadOnlyList<GroupResult>> RunAsync(SearchArguments read, Caller caller, CancellationToken cancellationToken)
     {
-        List<Task<GroupResult>> runs = [];
+        List<Task<IReadOnlyList<GroupResult>>> runs = [];
         foreach (ISearchProvider provider in providers.Where(provider => provider.Group != SearchFilter.Rooms && (read.Parse.Filter == SearchFilter.All || provider.Group == read.Parse.Filter)))
         {
             foreach (SearchScope scope in new[] { SearchScope.Active, SearchScope.Archived })
             {
-                SearchQuery query = new(read.Parse.Phrase, read.Parse.Filter, openTeam, scope, read.Limit, SearchPurpose.Box, null);
-                runs.Add(this.RunProviderAsync(provider, query, cancellationToken));
+                SearchQuery query = new(read.Parse.Phrase, read.Parse.Filter, caller.OpenTeam, scope, read.Limit, SearchPurpose.Box, null, caller.Chief ? null : caller.Name);
+                runs.Add(this.RunProviderAsync(provider, query, caller, cancellationToken));
             }
         }
 
-        return await Task.WhenAll(runs).ConfigureAwait(false);
+        IReadOnlyList<GroupResult>[] done = await Task.WhenAll(runs).ConfigureAwait(false);
+        return [.. done.SelectMany(static groups => groups)];
     }
 
     /// <summary>One provider, one pass; a failure empties this group alone (D-20).</summary>
-    private async Task<GroupResult> RunProviderAsync(ISearchProvider provider, SearchQuery query, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<GroupResult>> RunProviderAsync(ISearchProvider provider, SearchQuery query, Caller caller, CancellationToken cancellationToken)
     {
         try
         {
             SearchResult result = await provider.SearchAsync(query, cancellationToken).ConfigureAwait(false);
-            return new GroupResult(provider.Group, query.Scope, SearchResultRanker.Rank(result, query), false);
+            if (!caller.Chief || provider.Group != SearchFilter.Library)
+            {
+                return [new GroupResult(provider.Group, query.Scope, SearchResultRanker.Rank(result, query), false)];
+            }
+
+            // The Chief of Staff may read other Agents' folders, but never as its own context: those hits are kept apart and labelled.
+            List<SearchHit> others = [.. result.Hits.Where(hit => IsOtherAgents(hit, caller.Name))];
+            List<SearchHit> library = [.. result.Hits.Where(hit => !IsOtherAgents(hit, caller.Name))];
+
+            // The provider's own truncation cannot be split between the two, so it is said once: under the Library group, or under the
+            // other group when the Library group shows nothing. Each group still says so when the cap cuts its own hits.
+            bool onLibrary = library.Count > 0 || others.Count == 0;
+            return
+            [
+                new GroupResult(provider.Group, query.Scope, SearchResultRanker.Rank(new SearchResult(library, result.Truncated && onLibrary), query), false),
+                new GroupResult(provider.Group, query.Scope, SearchResultRanker.Rank(new SearchResult(others, result.Truncated && !onLibrary), query), false, OtherAgents: true),
+            ];
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -449,9 +478,13 @@ internal sealed class SearchTool(
 #pragma warning disable HAA0601 // Boxing a value-type log argument is the cost of ILogger params object[]; accepted together with HAA0101.
             logger.LogWarning(ex, "Search provider {Group} failed for an Agent.", provider.Group);
 #pragma warning restore HAA0601
-            return new GroupResult(provider.Group, query.Scope, SearchResult.Empty, true);
+            return [new GroupResult(provider.Group, query.Scope, SearchResult.Empty, true)];
         }
     }
+
+    /// <summary>Whether a hit is in the own folder of an Agent other than the caller.</summary>
+    private static bool IsOtherAgents(SearchHit hit, string caller) =>
+        hit is LibraryHit { AgentFolder: { } owner } && !string.Equals(owner, caller, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Renders the header and the provider groups in the dropdown's fixed order; the Rooms section follows.</summary>
     private static StringBuilder RenderGroups(bool searchesRooms, bool everyRoom, IReadOnlyList<GroupResult> groups, out bool any)
@@ -466,7 +499,7 @@ internal sealed class SearchTool(
 
         any = false;
         HashSet<string> failed = new(StringComparer.Ordinal);
-        foreach (GroupResult group in groups.OrderBy(group => Order(group.Filter, group.Scope)))
+        foreach (GroupResult group in groups.OrderBy(Order))
         {
             if (group.Failed)
             {
@@ -524,10 +557,16 @@ internal sealed class SearchTool(
 
     private static void AppendGroup(StringBuilder text, GroupResult group)
     {
-        text.Append("\n\n").Append(Heading(group.Filter, group.Scope)).Append(':');
+        text.Append("\n\n").Append(group.OtherAgents ? OtherAgentsHeading : Heading(group.Filter, group.Scope)).Append(':');
         foreach (SearchHit hit in group.Result.Hits)
         {
-            text.Append("\n- ").Append(Line(hit));
+            text.Append("\n- ");
+            if (group.OtherAgents && hit is LibraryHit { AgentFolder: { } owner })
+            {
+                text.Append(owner).Append(" | ");
+            }
+
+            text.Append(Line(hit));
         }
 
         if (group.Result.Truncated)
@@ -554,7 +593,8 @@ internal sealed class SearchTool(
         return string.IsNullOrWhiteSpace(snippet) ? string.Empty : "\n    " + snippet.ReplaceLineEndings(" ");
     }
 
-    private static int Order(SearchFilter filter, SearchScope scope) => ((int)filter * 2) + (int)scope;
+    /// <summary>The dropdown's fixed order, with the Chief of Staff's other-Agents group right after the Library group it was split from.</summary>
+    private static int Order(GroupResult group) => ((int)group.Filter * 3) + (group.OtherAgents ? 1 : (int)group.Scope * 2);
 
     private static string Heading(SearchFilter filter, SearchScope scope)
     {
@@ -581,5 +621,9 @@ internal sealed class SearchTool(
             || this.Sender is not null || this.Since is not null || this.Until is not null;
     }
 
-    private sealed record GroupResult(SearchFilter Filter, SearchScope Scope, SearchResult Result, bool Failed);
+    /// <summary>One group's ranked hits; <see cref="OtherAgents"/> marks the Chief of Staff's group of hits in other Agents' folders.</summary>
+    private sealed record GroupResult(SearchFilter Filter, SearchScope Scope, SearchResult Result, bool Failed, bool OtherAgents = false);
+
+    /// <summary>Who the search runs for: the caller's Agent name, whether it is the Chief of Staff, and its one Team, if any.</summary>
+    private sealed record Caller(string Name, bool Chief, string? OpenTeam);
 }

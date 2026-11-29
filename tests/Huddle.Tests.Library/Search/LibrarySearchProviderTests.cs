@@ -64,6 +64,39 @@ public sealed class LibrarySearchProviderTests
         Assert.Empty(result.Hits);
     }
 
+    /// <summary>With no caller (the Human's box), every Agent's own folder is still searched, and each hit there names the Agent whose folder it is.</summary>
+    [Fact]
+    public async Task AgentFolders_NoCaller_AreAllHits_AndEachNamesItsAgent()
+    {
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        WriteAgentAndTeamFiles(fixture);
+
+        SearchResult result = await Provider(fixture, OptionsFor(fixture)).SearchAsync(Query("zebra"), TestContext.Current.CancellationToken);
+
+        (string, string?)[] hits = [.. result.Hits.OfType<LibraryHit>().Select(hit => (hit.RelativePath, hit.AgentFolder)).Order()];
+        Assert.Equal([("Alpha/shared.md", null), ("Nova/work/memory/notes.md", "Nova"), ("Quinn/work/notes.md", "Quinn")], hits);
+    }
+
+    /// <summary>
+    /// For an Agent's search, another Agent's folder, and Memory Tidy's backup copy of its memory, are left out even when a pinned
+    /// root that contains the data directory reaches them with the built-in roots hidden, while the caller's own folder and the
+    /// Team's files stay.
+    /// </summary>
+    [Fact]
+    public async Task AgentFolders_WithCaller_OthersLeftOutThroughAPinnedRootContainingDataDir()
+    {
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build(o => { o.Library.Roots = [new PinnedRootOption { Name = "Data", Path = o.DataDir }]; });
+        WriteAgentAndTeamFiles(fixture);
+        fixture.RootStore.SetHidden("teams", true);
+        fixture.RootStore.SetHidden("agents", true);
+
+        SearchQuery query = Query("zebra") with { CallerAgent = "quinn" };
+        SearchResult result = await Provider(fixture, OptionsFor(fixture)).SearchAsync(query, TestContext.Current.CancellationToken);
+
+        string[] paths = [.. result.Hits.OfType<LibraryHit>().Select(hit => hit.RelativePath).Order(StringComparer.Ordinal)];
+        Assert.Equal(["Agents/Quinn/work/notes.md", "Teams/Alpha/shared.md"], paths);
+    }
+
     /// <summary>A file under a Team folder carries that Team's name, and its folder path is the folder it sits in.</summary>
     [Fact]
     public async Task HitUnderTeamsRoot_CarriesItsTeam()
@@ -261,6 +294,19 @@ public sealed class LibrarySearchProviderTests
     /// <param name="hook">The per-root test seam, or <see langword="null"/>.</param>
     private static LibrarySearchProvider Provider(LibraryFileServiceFixture fixture, TeamOptions options, Func<LibraryRoot, CancellationToken, Task>? hook = null) =>
         new(fixture.RootStore, fixture.Resolver, fixture.CreateService(), Options.Create(options), hook);
+
+    /// <summary>
+    /// Writes a matching note into Nova's memory, Memory Tidy's backup copy of it, one into Quinn's Work Dir and one into the Alpha
+    /// Team folder.
+    /// </summary>
+    /// <param name="fixture">The fixture whose data directory the files go into.</param>
+    private static void WriteAgentAndTeamFiles(LibraryFileServiceFixture fixture)
+    {
+        WriteFile(Path.Combine(fixture.DataDir, "Agents", "Nova", "work", "memory", "notes.md"), "Nova's zebra note.");
+        WriteFile(Path.Combine(fixture.DataDir, "MemoryBackups", "2026-11-01", "Agents", "Nova", "notes.md"), "Nova's zebra note, as Memory Tidy kept it.");
+        WriteFile(Path.Combine(fixture.DataDir, "Agents", "Quinn", "work", "notes.md"), "Quinn's zebra note.");
+        WriteFile(Path.Combine(fixture.DataDir, "Teams", "Alpha", "shared.md"), "The Team's zebra note.");
+    }
 
     /// <summary>Writes <paramref name="text"/> to <paramref name="path"/>, creating its folder first.</summary>
     /// <param name="path">The file to write.</param>

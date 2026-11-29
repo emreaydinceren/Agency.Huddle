@@ -65,6 +65,31 @@ public sealed class LibrarySearchAliasTests
         Assert.Empty(result.Hits);
     }
 
+    /// <summary>
+    /// For an Agent's search, a note in another Agent's folder is not found by its alias either, while a note in the caller's own
+    /// folder is, and says whose folder it is.
+    /// </summary>
+    [Fact]
+    public async Task Search_ByAlias_WithCaller_LeavesOutAnotherAgentsFolder()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        foreach (string agent in (string[])["Nova", "Quinn"])
+        {
+            string memory = Path.Combine(fixture.DataDir, "Agents", agent, "work", "memory");
+            Directory.CreateDirectory(memory);
+            File.WriteAllText(Path.Combine(memory, "plan.md"), "---\naliases: [zeppelin]\n---\n");
+        }
+
+        fixture.Reload();
+
+        SearchQuery query = Query("zeppelin", SearchPurpose.Reference) with { CallerAgent = "Quinn" };
+        SearchResult result = await Provider(fixture).SearchAsync(query, ct);
+
+        LibraryHit hit = Assert.IsType<LibraryHit>(Assert.Single(result.Hits));
+        Assert.Equal(("Quinn/work/memory/plan.md", "Alias: zeppelin", "Quinn"), (hit.RelativePath, hit.Snippet, hit.AgentFolder));
+    }
+
     private static SearchQuery Capped(string text, int max) =>
         new(text, SearchFilter.Library, null, SearchScope.Active, max, SearchPurpose.Reference);
 
