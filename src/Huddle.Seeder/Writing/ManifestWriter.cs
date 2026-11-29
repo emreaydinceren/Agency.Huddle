@@ -94,7 +94,7 @@ internal static partial class ManifestWriter
             text.Append(CultureInfo.InvariantCulture, $"| {t.Name} | {t.Alias} | {t.Title} | {Join(t.Teams, "none")} | {Join(t.Skills, "none")} | `{ids.UserIds[t.Name]}` |\n");
         }
 
-        text.Append("\nThe built-in Chief of Staff is created by Huddle on first start and belongs to no Team.\n\n");
+        text.Append(CultureInfo.InvariantCulture, $"\nThe built-in Chief of Staff is seeded as {plan.ChiefOfStaff.Name} (`@{plan.ChiefOfStaff.Alias}`), which Huddle adopts on first start; it belongs to no Team.\n\n");
     }
 
     private static void AppendTeams(StringBuilder text, SeedPlan plan)

@@ -699,7 +699,7 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.Equal(jobs.Length, jobs.Select(j => j.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.All(plan.Jobs.Where(j => j.Owner is not null), j => Assert.Contains(plan.Agents, a => a.Name == j.Owner));
         Assert.Equal(2, jobs.Count(j => j.Owner.IsHuman));
-        Assert.Equal("Chief of Staff", Assert.Single(jobs, j => j.Owner.IsHuman && j.CreatedBy != plan.HumanName).CreatedBy);
+        Assert.Equal(plan.ChiefOfStaff.Name, Assert.Single(jobs, j => j.Owner.IsHuman && j.CreatedBy != plan.HumanName).CreatedBy);
         Assert.Contains(plan.Jobs, j => j.Owner is not null && j.By == plan.HumanName);
         Assert.Contains(plan.Jobs, j => j.Owner is not null && j.By == j.Owner);
         Assert.Contains(plan.Jobs, j => j.Owner is not null && j.By != j.Owner && plan.Teams.Any(t => t.Manager == j.By && plan.Agents.Single(a => a.Name == j.Owner).Teams.Contains(t.Name)));
