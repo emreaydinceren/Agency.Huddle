@@ -70,6 +70,12 @@ internal interface IRoomSessionOwner
     /// <param name="reason">Why, in words fit for the Human.</param>
     void ReportOffline(string reason);
 
+    /// <summary>
+    /// Asks for the Adapter process to be restarted, keeping the stored sessions: a Room Session could not confirm
+    /// that a prompt it gave up on has ended. Returns at once, because the restart disposes the caller.
+    /// </summary>
+    void RequestAdapterRestart();
+
     /// <summary>Reports that one of the runner's long-lived loops ended, unless the run is shutting down (Offline).</summary>
     /// <param name="loopName">Which loop ended, named in the reported reason.</param>
     /// <param name="exception">The exception that ended the loop, if any reached its catch clause.</param>

@@ -178,6 +178,14 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
     // consumer thread - the same reasoning firstTurnPending relies on - so it needs no lock.
     private int roomConsecutiveFailures;
 
+    // The id of an abandoned shared session, resumed by the next open; a per-Room session resumes its stored entry
+    // instead. Consumer-only.
+    private string? abandonedSessionId;
+
+    // Set when the Adapter did not confirm closing an abandoned session: nothing more runs here until the runner is
+    // replaced, because the old prompt may still be running in this process. Consumer-only.
+    private bool awaitingRestart;
+
     /// <summary>Initializes a new instance of the <see cref="RoomSession"/> class.</summary>
     /// <param name="roomId">The Room this session belongs to, or <see langword="null"/> for a shared session serving every Room.</param>
     /// <param name="open">Opens a fresh <see cref="IAgentSession"/>.</param>
@@ -1084,6 +1092,11 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
             this.skipResumeOnNextOpen = false;
         }
 
+        if (await this.TryResumeAbandonedAsync(skipResume, cancellationToken).ConfigureAwait(false) is { } recovered)
+        {
+            return (recovered, true, null);
+        }
+
         if (!skipResume && this.RoomId is { } roomId && this.roomSessionStore is not null && this.host is not null && this.persona is not null)
         {
             var entry = this.roomSessionStore.Get(this.owner.PersonaName, roomId);
@@ -1116,6 +1129,41 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         await this.RunOpeningHooksAsync(SessionOpenReason.Fresh, cancellationToken).ConfigureAwait(false);
         var opened = await this.open(cancellationToken).ConfigureAwait(false);
         return (opened, false, null);
+    }
+
+    /// <summary>
+    /// Resumes the shared session this one abandoned, once: the id is forgotten whether or not the resume succeeds.
+    /// The hook state stays as it is, because the conversation is the same one.
+    /// </summary>
+    /// <param name="skipResume">Whether a fresh start was asked for, which drops the id.</param>
+    /// <param name="cancellationToken">Cancels the resume.</param>
+    /// <returns>The resumed session, or <see langword="null"/> when there is nothing to resume or the Adapter no longer has it.</returns>
+    private async Task<IAgentSession?> TryResumeAbandonedAsync(bool skipResume, CancellationToken cancellationToken)
+    {
+        string? sessionId = this.abandonedSessionId;
+        this.abandonedSessionId = null;
+        if (skipResume || sessionId is null || this.host is not { CanResume: true })
+        {
+            return null;
+        }
+
+        IAgentSession? resumed = await this.host.ResumeAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        if (resumed is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            await this.RunOpeningHooksAsync(SessionOpenReason.Resumed, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            await resumed.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        return resumed;
     }
 
     /// <summary>
@@ -1217,6 +1265,12 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
     /// <param name="ct">The run's own cancellation token.</param>
     private async Task ServeAdmittedHeadAsync(QueuedWork head, CancellationToken ct)
     {
+        if (this.awaitingRestart)
+        {
+            // The runner is being replaced. The item is left unacked, so the queue delivers it to the new one.
+            await Task.Delay(Timeout.InfiniteTimeSpan, this.time, ct).ConfigureAwait(false);
+        }
+
         if (this.IsStoppedAtOrBefore(head.Item.RoomId, head.Sequence))
         {
             // Queued in this Room at or before its last Stop: drain it without spending
@@ -1530,6 +1584,11 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
 
         await this.SendFreshStartNoteAsync(ct).ConfigureAwait(false);
 
+        if (run.ActiveSession.IsAbandoned && !ct.IsCancellationRequested)
+        {
+            await this.RecoverAbandonedSessionAsync(run.ActiveSession).ConfigureAwait(false);
+        }
+
         // D26, RS §6.8, finding P-14: a second consecutive failure closes and forgets THIS per-Room
         // session, so its next Turn opens fresh - checked here, after the block above, so a store
         // entry this same Turn just wrote (P-17) is not left behind for a session about to be torn
@@ -1540,6 +1599,46 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
             this.roomSessionStore?.Forget(this.owner.PersonaName, failedRoomId);
             await this.CloseAfterRepeatedFailureAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Handles a session whose cancelled prompt was never answered: closes it, so the next item resumes the same
+    /// conversation without the old prompt. A close the Adapter does not confirm leaves that prompt possibly running,
+    /// so the Adapter process is restarted before anything is resumed. A goldfish's clean session is never resumed.
+    /// </summary>
+    /// <param name="abandoned">The abandoned session.</param>
+    private async Task RecoverAbandonedSessionAsync(IAgentSession abandoned)
+    {
+        (IAgentSession? Session, CancellationTokenSource? ReaderCts, Task? ReaderTask) taken;
+        lock (this.gate)
+        {
+            taken = this.TakeOpenLocked();
+        }
+
+        if (taken.ReaderCts is not null)
+        {
+            await taken.ReaderCts.CancelAsync().ConfigureAwait(false);
+        }
+
+        await SafeAwaitAsync(taken.ReaderTask).ConfigureAwait(false);
+        bool closed = await abandoned.TryCloseAsync().ConfigureAwait(false);
+        taken.ReaderCts?.Dispose();
+
+        if (this.RoomId is null && !this.clean)
+        {
+            this.abandonedSessionId = abandoned.SessionId;
+        }
+
+        if (closed)
+        {
+            return;
+        }
+
+        this.awaitingRestart = true;
+        this.logger.LogWarning(
+            "Persona '{PersonaName}' could not confirm closing a session with a prompt unanswered; restarting its Adapter.",
+            this.owner.PersonaName);
+        this.owner.RequestAdapterRestart();
     }
 
     /// <summary>

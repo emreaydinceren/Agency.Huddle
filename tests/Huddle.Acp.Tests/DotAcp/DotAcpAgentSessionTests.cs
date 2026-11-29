@@ -658,6 +658,76 @@ public sealed class DotAcpAgentSessionTests
         }
     }
 
+    /// <summary>
+    /// An Agent that ignores <c>session/cancel</c> cannot keep a cancelled prompt open: the call ends as cancelled, the
+    /// session is abandoned and takes no second prompt, and the close it then sends is confirmed. Covers both ways of
+    /// cancelling: <c>CancelAsync</c> and the caller's own token.
+    /// </summary>
+    [Theory(Timeout = 30000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PromptAsync_AgentIgnoresCancel_AbandonsTheSession(bool viaCancelAsync)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken, TimeSpan.FromMilliseconds(300));
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            harness.Launcher.Agent.OnPrompt = async _ =>
+            {
+                started.SetResult();
+                await answer.Task.ConfigureAwait(false);
+                return "end_turn";
+            };
+            using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            Task<PromptResult> promptTask = harness.Session.PromptAsync("hello", caller.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            if (viaCancelAsync)
+            {
+                await harness.Session.CancelAsync(cancellationToken);
+            }
+            else
+            {
+                await caller.CancelAsync();
+            }
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => promptTask.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken));
+
+            Assert.True(harness.Session.IsAbandoned);
+            Assert.True(((DotAcpAgentSession)harness.Session).PromptCancellation.IsCancellationRequested);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Session.PromptAsync("again", cancellationToken));
+            Assert.Single(
+                harness.Launcher.Agent.Received,
+                message => string.Equals((string?)message["method"], "session/prompt", StringComparison.Ordinal));
+            Assert.True(await harness.Session.TryCloseAsync());
+        }
+        finally
+        {
+            answer.TrySetResult();
+            await harness.DisposeAsync();
+        }
+    }
+
+    /// <summary>An Agent that refuses <c>session/close</c> is not reported as having confirmed it.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task TryCloseAsync_AgentRefusesTheClose_ReturnsFalse()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        try
+        {
+            harness.Launcher.Agent.OnSessionClose = _ => throw new FakeRpcError(-32601, "Method not found: session/close");
+
+            Assert.False(await harness.Session.TryCloseAsync());
+        }
+        finally
+        {
+            await harness.DisposeAsync();
+        }
+    }
+
     [Fact(Timeout = 10000)]
     public async Task PromptAsync_AgentError_ThrowsAgentException()
     {
@@ -981,13 +1051,13 @@ public sealed class DotAcpAgentSessionTests
 
         internal IAgentSession Session { get; }
 
-        internal static async Task<Harness> CreateAsync(CancellationToken cancellationToken)
+        internal static async Task<Harness> CreateAsync(CancellationToken cancellationToken, TimeSpan? cancelGrace = null)
         {
             FakeAgentProcessLauncher launcher = new FakeAgentProcessLauncher();
             DotAcpAgentHost host = new DotAcpAgentHost(
                 new AgentProcessOptions("fake", []),
                 launcher,
-                new DotAcpHostOptions(),
+                new DotAcpHostOptions(CancelGrace: cancelGrace),
                 new ListLoggerFactory());
             await host.StartAsync(cancellationToken);
 

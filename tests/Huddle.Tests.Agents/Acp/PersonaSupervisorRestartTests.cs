@@ -328,6 +328,45 @@ public sealed class PersonaSupervisorRestartTests
         Assert.NotNull(roomSessions.Get("nova", room.Id));
     }
 
+    /// <summary>
+    /// A Turn that times out on an Agent that then does not confirm closing the session restarts that Persona's Adapter,
+    /// and, unlike a Restart, keeps the stored Room Session so the conversation is resumed.
+    /// </summary>
+    [Fact]
+    public async Task UnconfirmedClose_RestartsTheAdapterAndKeepsEntries()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(20));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true", ["Team:Acp:TurnIdleTimeoutSeconds"] = "1" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var directory = fixture.Services.GetRequiredService<Agency.Huddle.App.Data.ITeamDirectory>();
+        var gateway = fixture.Services.GetRequiredService<Agency.Huddle.App.Pipes.IAgentGateway>();
+        var chat = fixture.Services.GetRequiredService<Agency.Huddle.App.Services.ChatService>();
+        var factory = new FakeAgentHostFactory { SessionPerRoom = true };
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        var roomSessions = new RoomSessionStore(options, NullLogger<RoomSessionStore>.Instance);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, NewHealth(), new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore, roomSessions: roomSessions);
+
+        personaStore.Add(Identity("nova"), "You are Nova.");
+        await supervisor.StartAsync(ct);
+        await WaitUntilAsync(() => factory.Calls.Count >= 1, ct);
+        var novaId = await WaitForAgentOnlineAsync(directory, gateway, "nova", ct);
+        var room = await chat.CreateRoomForAsync([novaId], ct);
+        factory.Session.AbandonsWhenCancelled = true;
+        factory.Session.CloseConfirmed = false;
+        factory.Session.EnqueueReplyThenHang("partial");
+
+        await chat.PostAsync(room.Id, Agency.Huddle.App.Data.KnownIds.Human, "hello", ct: ct);
+        await WaitUntilAsync(() => factory.Calls.Count >= 2, ct);
+
+        Assert.Equal(factory.Session.SessionId, roomSessions.Get("nova", room.Id)?.SessionId);
+        await supervisor.StopAsync(ct);
+    }
+
     /// <summary>RS §6.13 / E-12: starting a Persona's runner in shared mode forgets every stored Room Session for it, so a later switch back to per-Room starts fresh rather than resuming a stale entry.</summary>
     [Fact]
     public async Task SharedModeStart_ForgetsAll()

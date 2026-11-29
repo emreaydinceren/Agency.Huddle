@@ -171,6 +171,9 @@ internal sealed class FakeRoomSessionOwner : IRoomSessionOwner
     }
 
     /// <inheritdoc />
+    public void RequestAdapterRestart() => this.RecordCall(nameof(this.RequestAdapterRestart));
+
+    /// <inheritdoc />
     public void ReportTokenBudgetSpent() => this.RecordCall(nameof(this.ReportTokenBudgetSpent));
 
     /// <inheritdoc />
