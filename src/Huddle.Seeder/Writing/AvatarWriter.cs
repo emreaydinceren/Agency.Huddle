@@ -148,36 +148,39 @@ internal static class AvatarWriter
         AvatarCatalog library = (await loader.LoadAsync(ct).ConfigureAwait(false)).Catalog
             ?? throw new InvalidOperationException($"The Avatar Library at '{libraryDir}' could not be read.");
 
-        List<(SeedAgent Agent, AvatarLibraryImage Image)> pictures = [];
+        List<(string Name, AvatarLibraryImage Image)> pictures = [];
         foreach (SeedAgent agent in plan.Agents)
         {
-            pictures.Add((agent, await ReadPictureAsync(agent, library, loader, ct).ConfigureAwait(false)));
+            pictures.Add((agent.Name, await ReadPictureAsync(agent.Name, agent.Gender, agent.AvatarFile, library, loader, ct).ConfigureAwait(false)));
         }
+
+        SeedChiefOfStaff chief = plan.ChiefOfStaff;
+        pictures.Add((chief.Name, await ReadPictureAsync(chief.Name, chief.Gender, chief.AvatarFile, library, loader, ct).ConfigureAwait(false)));
 
         using AvatarStore store = new(Options.Create(new TeamOptions { DataDir = dataDir, HumanName = plan.HumanName }), NullLogger<AvatarStore>.Instance);
         store.Save(plan.HumanName, plan.HumanAvatar);
         IReadOnlyList<string> backgrounds = Spread(pictures.Count);
         for (int index = 0; index < pictures.Count; index++)
         {
-            (SeedAgent agent, AvatarLibraryImage image) = pictures[index];
-            string fileName = StableImageName(agent.Name, image.Bytes) + image.Extension;
+            (string name, AvatarLibraryImage image) = pictures[index];
+            string fileName = StableImageName(name, image.Bytes) + image.Extension;
             SeedIo.WriteBytes(Path.Combine(store.ImageDirectory, fileName), image.Bytes);
-            store.Save(agent.Name, new Avatar(Label: null, Image: fileName, Background: backgrounds[index]) { FromLibrary = true });
+            store.Save(name, new Avatar(Label: null, Image: fileName, Background: backgrounds[index]) { FromLibrary = true });
         }
     }
 
-    private static async Task<AvatarLibraryImage> ReadPictureAsync(SeedAgent agent, AvatarCatalog library, AvatarLibraryLoader loader, CancellationToken ct)
+    private static async Task<AvatarLibraryImage> ReadPictureAsync(string name, SeedGender gender, string avatarFile, AvatarCatalog library, AvatarLibraryLoader loader, CancellationToken ct)
     {
-        LibraryAvatar? picture = library.All.FirstOrDefault(a => string.Equals(a.File, agent.AvatarFile, StringComparison.Ordinal))
-            ?? throw new InvalidOperationException($"{agent.Name}'s picture '{agent.AvatarFile}' is not in the Avatar Library.");
-        string expected = LibraryWord(agent.Gender);
+        LibraryAvatar? picture = library.All.FirstOrDefault(a => string.Equals(a.File, avatarFile, StringComparison.Ordinal))
+            ?? throw new InvalidOperationException($"{name}'s picture '{avatarFile}' is not in the Avatar Library.");
+        string expected = LibraryWord(gender);
         if (!string.Equals(picture.Gender, expected, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"{agent.Name} reads as a {expected}, but '{agent.AvatarFile}' shows a {picture.Gender}.");
+            throw new InvalidOperationException($"{name} reads as a {expected}, but '{avatarFile}' shows a {picture.Gender}.");
         }
 
-        return await loader.ReadImageAsync(agent.AvatarFile, ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"{agent.Name}'s picture '{agent.AvatarFile}' could not be read.");
+        return await loader.ReadImageAsync(avatarFile, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"{name}'s picture '{avatarFile}' could not be read.");
     }
 
     /// <summary>

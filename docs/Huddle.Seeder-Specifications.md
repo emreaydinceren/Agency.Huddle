@@ -151,7 +151,7 @@ round-trip tests in [§7](#7-round-trip-the-seed-loads-in-the-real-app).
 | SEED-INV-4 | **Closed means finished.** A Task is in `_closed` exactly when its status is finished. The one exception is a Request that is Done but not yet confirmed, which stays open. | `Plan_ClosedMeansFinished` |
 | SEED-INV-5 | **Timelines run forward and end in the past.** `LastTouchedDaysAgo` is at least 1. | `Plan_TimelinesRunForwardAndEndInThePast` |
 | SEED-INV-6 | **References resolve.** Parents, `BlockedBy`, `DuplicateOf`, origin Rooms, Task ids in Messages, and attachment paths all exist in the plan. | `Plan_ReferencesResolve`, `Plan_RoomTranscriptsAreConsistent` |
-| SEED-INV-7 | **Agent names and aliases are unique**, and none is `Chief of Staff`, `chief` or `cos`. Huddle creates that built-in Agent itself (`BuiltinAgentSeeder`). | `Plan_AgentNamesAndAliasesAreUnique` (the built-in name: —) |
+| SEED-INV-7 | **Agent names and aliases are unique**, and none is `Chief of Staff`, `chief` or `cos`, or the seeded Chief of Staff's own name (SEED-CHIEF-1). | `Plan_AgentNamesAndAliasesAreUnique` (the built-in name: —) |
 | SEED-INV-8 | **Transcripts are consistent.** Only the Human or a member sends, and Messages run forward in time. The one other sender is Huddle itself, and only in a Job Room (ADR-0065). | `Plan_RoomTranscriptsAreConsistent`, `Plan_JobRunsAreConsistent` |
 | SEED-INV-9 | **No token survives** into a written transcript. | `SeedRefreshTests.Tokens_NeverSurviveIntoATranscript_AndNamedRoomsCiteDocuments` |
 | SEED-INV-10 | **Agents run on the mock adapter.** The printed launch command names `mock-acp`, so browsing a seed costs nothing. | `SeedCliTests.Run_FreshRoot_SeedsAndPrintsTheLaunchCommand` |
@@ -185,6 +185,7 @@ They are what turns the seeder red when the app changes underneath it.
 | Id | Requirement | Pinned by `SeedRoundTripTests.` |
 | --- | --- | --- |
 | SEED-RT-1 | Every Agent loads without a rejection. | `Agents_AllLoadWithoutRejections` |
+| SEED-CHIEF-1 | **The built-in Chief of Staff is seeded under a personal name with a library picture** (`SeedPlan.ChiefOfStaff`, default Evelyn / `evelyn`, `pixel-avatar_dark_f_14.png`, in every scenario). Its file is the app's `BuiltinAgent.DefaultText` with only `name` and `alias` replaced, so `BuiltinAgentSeeder` finds the marker, adopts it and counts it as the shipped version (the version hash ignores those two lines): no second Chief, no "update available" notice. It is stored on `opus` at `medium`, as the app's own seeding does, and its picture follows SEED-AV-1 to SEED-AV-4. Added 2026-11-29. | `ChiefOfStaff_IsAdoptedAsTheCurrentBuiltin` |
 | SEED-RT-2 | Every Task loads and keeps its backdated Created and Updated dates. | `Tasks_AllLoadAndKeepTheirBackdatedDates` |
 | SEED-RT-3 | A Task's `origin` points at its seeded Room. | `Tasks_OriginPointsAtTheSeededRoom` |
 | SEED-RT-4 | Every Skill and every View loads without an issue. | `Skills_LoadWithoutIssues`, `Views_AllLoadWithoutErrors` |
@@ -584,9 +585,9 @@ The seeder tests take a few seconds; the whole suite takes several minutes. Buil
   two shades of crimson, and spreading by hue let violet beside magenta and teal beside lime through.
   A colour added to `Families` must stay at least ΔE 50 from every other one
   (`SeedAvatarTests.Families_AreAllAtLeastDeltaE50Apart`).
-- **`Chief of Staff` / `chief` (`cos` before 2026-11-26) is taken** by the built-in Agent that Huddle creates itself. The same
-  reason keeps it from owning a seeded Job: its folder does not exist until Huddle's first start.
-  Naming it in a Job's `by:` is fine.
+- **`Chief of Staff` / `chief` (`cos` before 2026-11-26) and the seeded Chief's own name are taken**
+  by the built-in Agent (SEED-CHIEF-1). Naming it in a Job's `by:` is fine; use `SeedChiefOfStaff.Default.Name`,
+  never the literal.
 - **Raw strings carry the checkout's line endings.** A `"""…"""` literal in a CRLF checkout holds
   `\r\n`, and on Linux it holds `\n`. Split a seeded section with `ReplaceLineEndings("\n")` first
   (`SeedJobProblem.Title`). A bare `Split('\n')` leaves a `\r` that only Windows shows.

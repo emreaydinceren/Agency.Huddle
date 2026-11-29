@@ -68,6 +68,10 @@ internal static class SeedRunner
             SeedIo.WriteText(SeedIo.Resolve(dataDir, $"Agents/{agent.Name}/{agent.Name}.md"), AgentFileWriter.RenderAgent(agent));
         }
 
+        SeedChiefOfStaff chief = plan.ChiefOfStaff;
+        SeedIo.WriteText(SeedIo.Resolve(dataDir, $"Agents/{chief.Name}/{chief.Name}.md"), AgentFileWriter.RenderChiefOfStaff(chief));
+        AgentFileWriter.StoreChiefOfStaffModel(chief, dataDir);
+
         foreach (SeedSkill skill in plan.Skills)
         {
             SeedIo.WriteText(SeedIo.Resolve(dataDir, $"Skills/{skill.Name}/SKILL.md"), AgentFileWriter.RenderSkill(skill));

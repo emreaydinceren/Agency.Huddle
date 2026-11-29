@@ -19,7 +19,7 @@ internal static class SoftwareCoJobs
     internal const string ArchivedRoomJob = "job-c27d90";
 
     private const string Human = "You";
-    private const string ChiefOfStaff = "Chief of Staff";
+    private static readonly string ChiefOfStaff = SeedChiefOfStaff.Default.Name;
 
     /// <summary>The Jobs, measured from <paramref name="today"/> so the one-off is always ahead.</summary>
     /// <param name="today">The run date.</param>
