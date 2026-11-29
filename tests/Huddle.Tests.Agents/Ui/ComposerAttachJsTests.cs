@@ -146,6 +146,30 @@ public sealed class ComposerAttachJsTests
         Assert.Equal("999px", result.GetProperty("heightAfterResize").GetString());
     }
 
+    /// <summary>
+    /// Keys typed while the pick's round trip is in flight are kept after the mention, which replaces exactly the token
+    /// that was there at Tab, and the caret stays after the typed text.
+    /// </summary>
+    [Fact]
+    public void Pick_TextTypedDuringTheRoundTrip_IsKeptAfterTheMention()
+    {
+        JsonElement result = Run("pick-typed-during");
+
+        Assert.Equal("@Marketing Expert hello there", result.GetProperty("value").GetString());
+        Assert.Equal(29, result.GetProperty("caret").GetInt32());
+        Assert.Equal(1, result.GetProperty("picks").GetInt32());
+    }
+
+    /// <summary>A second Tab while a pick is pending starts no second pick and inserts nothing twice.</summary>
+    [Fact]
+    public void Pick_SecondTabWhilePending_DoesNotPickTwice()
+    {
+        JsonElement result = Run("pick-double-tab");
+
+        Assert.Equal("@Marketing Expert hello there", result.GetProperty("value").GetString());
+        Assert.Equal(1, result.GetProperty("picks").GetInt32());
+    }
+
     /// <summary>When SendAsync reports it held the message (uploads pending) the box keeps its text; when it posted, the box clears.</summary>
     [Theory]
     [InlineData("send-held", "hello")]

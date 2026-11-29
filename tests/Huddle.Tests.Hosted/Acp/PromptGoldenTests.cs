@@ -134,6 +134,24 @@ public sealed class PromptGoldenTests
         Assert.DoesNotContain("mcp__", actual, StringComparison.Ordinal);
     }
 
+    /// <summary>The composed system prompt of an Agent that may share a group Room tells it to Mention the asker when it answers another Agent, and to fold an answer in rather than answer back.</summary>
+    [Fact]
+    public void SystemPrompt_TellsAnAnsweringAgentToMentionTheAsker()
+    {
+        var persona = new Persona("Nova", "You are Nova.");
+
+        var actual = SystemPromptComposer.Compose(persona, new FakePromptSource(), "mcp__team__get_help", ToolNames);
+
+        // contains-ok: prompt-text pin; this sentence is what wakes the asker in a group Room (issue 844).
+        Assert.Contains("@-mention that agent in your answer so it is woken to use it", actual, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the loop guard that stops two Agents answering each other back and forth.
+        Assert.Contains("so the two of you do not answer each other back and forth", actual, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the asker treats a reply as an answer, so an acknowledgement Mention cannot wake the answerer again.
+        Assert.Contains("its reply is an answer, not a new request", actual, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the guard clause that forbids a thank-you or confirmation Mention.
+        Assert.Contains("without @-mentioning the other agent to thank, acknowledge or confirm", actual, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Team Playbooks (spec §6.1): pins the prompt of a plain member of one Team on the default Playbook, with the Huddle rules filled with the
     /// prefixed tool names.

@@ -59,7 +59,7 @@ Each row is a scenario the finished system must handle. §13 walks the first one
 | # | The Human says, or does | What must happen |
 | --- | --- | --- |
 | U1 | *"I need help researching competitors for a product launch."* (to the Chief of Staff) | The Chief of Staff recognises the Skill from its description, calls `read_skill`, interviews briefly, checks `list_agents`, and proposes a panel or pipeline. A Proposal card appears in the Room |
-| U2 | Clicks **Approve** on a Proposal of three Candidates | Three Persona files are written one at a time; a Message from the Human *"Approved. Created Vera, Quill and Iris. @Chief of Staff go ahead."* wakes the Chief of Staff, which opens a work Room with a `seed` |
+| U2 | Clicks **Approve** on a Proposal of three Candidates | Three Persona files are written one at a time; a Message from the Human *"Approved. Created Vera (sonnet), Quill (sonnet) and Iris (default model). @Chief of Staff go ahead."* wakes the Chief of Staff, which opens a work Room with a `seed` |
 | U3 | *"Drop the Tester and make the Writer more concise."* | The Chief of Staff revises and calls `propose_agents` again; the new Proposal **replaces** its own pending one |
 | U4 | Clicks **Decline** | *"Declined the proposed Agents: Vera, Quill."* is posted as the Human, waking the proposer, which asks what to change |
 | U5 | Approves when the Team has 7 Agents, the Proposal adds 3 to it, and `MaxAgentsPerTeam` is 8 | Nothing is created; the posted Message says the Team's limit would be exceeded and by how much |
@@ -769,8 +769,8 @@ Outcome Message templates:
 
 | Kind | Posted text |
 | --- | --- |
-| Created | `Approved. Created Vera, Quill and Iris. @Chief of Staff go ahead.` |
-| PartlyCreated | `Approved. Created Vera and Quill. Could not create Iris: Persona Alias 'iri' is also used by 'Teams/Iris.md'. @Chief of Staff` |
+| Created | `Approved. Created Vera (sonnet), Quill (sonnet) and Iris (default model). @Chief of Staff go ahead.` Each Name carries the model stored for that Agent, or "default model" when none was stored. When the Approve created a Team Room for a new Team, `Team Room: <name>.` follows the list. |
+| PartlyCreated | `Approved. Created Vera (sonnet) and Quill (sonnet). Could not create Iris: Persona Alias 'iri' is also used by 'Teams/Iris.md'. @Chief of Staff` |
 | NoneCreated | `Approved, but nothing was created. Vera: …; Quill: …. @Chief of Staff` |
 | OverLimit | `Approved, but nothing was created: Team <Team> has 7 Agents, the limit is 8 per Team, and this Proposal adds 3. @Chief of Staff` (a live-process refusal reads "N live processes are running, the limit is M live processes, and this Proposal adds K.") |
 | Declined | `Declined the proposed Agents: Vera, Quill. @Chief of Staff` |
@@ -1288,7 +1288,7 @@ Use case U1 → U2, on a fresh install with ACP enabled.
  Human clicks Approve
    ProposalService: TryTake ✓ · 1 + 3 ≤ 8 ✓ · Add Vera ✓ Add Quill ✓ Add Iris ✓
    PersonasChanged → PersonaSupervisor starts three Agents
-   PostAsync(as Human): "Approved. Created Vera, Quill and Iris. @Chief of Staff go ahead."
+   PostAsync(as Human): "Approved. Created Vera (sonnet), Quill (sonnet) and Iris (default model). @Chief of Staff go ahead."
    Budget reset · Reply Gate: Mentioned → cos Turn
    cos: list_agents → three present
    cos: create_room([Vera, Quill, Iris], seed: goal, order, done-when) → Room "Launch"
