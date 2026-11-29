@@ -288,7 +288,8 @@ public sealed class ArchivedPageTests
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedTeamNames = ["Old", "Older"] };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, new FakeTeamCatalog(), ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, null);
         Assert.Equal(["Old", "Older"], RowNames(cut));
 
@@ -306,7 +307,8 @@ public sealed class ArchivedPageTests
         const string T17 = "A Team named Home exists now. Rename one of them first.";
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedTeamNames = ["Home"], UnarchiveOutcome = new ArchiveOutcome(false, T17) };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, new FakeTeamCatalog(), ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "teams");
         ISnackbar snackbar = ctx.Services.GetRequiredService<ISnackbar>();
 
@@ -323,7 +325,8 @@ public sealed class ArchivedPageTests
     public async Task TeamsTab_NoArchivedTeams_ShowsTheEmptyState()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
-        await using MudBunitContext ctx = await NewTeamsContextAsync(new RecordingArchiveService(), new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, new RecordingArchiveService(), new FakeTeamCatalog(), ct);
 
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "teams");
 
@@ -337,7 +340,8 @@ public sealed class ArchivedPageTests
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedProjectNames = ["Beta", "Alpha"] };
         FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Business", [], ["Nova"], true)] };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, catalog, ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, catalog, ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "projects");
         Assert.Equal(["Alpha · Business", "Beta · Business"], [.. cut.FindAll(".archived-row .archived-row-text").Select(element => element.TextContent.Trim())]);
 
@@ -358,7 +362,8 @@ public sealed class ArchivedPageTests
             ArchivedProjectsByTeam = new(StringComparer.OrdinalIgnoreCase) { ["Business"] = ["Alpha"], ["Ops"] = ["Alpha"] },
         };
         FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Ops", [], ["Nova"], true), new TeamSummary("Business", [], ["Nova"], true)] };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, catalog, ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, catalog, ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "projects");
         Assert.Equal(["Alpha · Business", "Alpha · Ops"], RowTexts(cut));
 
@@ -377,7 +382,8 @@ public sealed class ArchivedPageTests
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedProjectNames = ["Alpha"], UnarchiveProjectOutcome = new ArchiveOutcome(false, Reason) };
         FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Business", [], ["Nova"], true)] };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, catalog, ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, catalog, ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "projects");
         ISnackbar snackbar = ctx.Services.GetRequiredService<ISnackbar>();
 
@@ -396,7 +402,8 @@ public sealed class ArchivedPageTests
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedTeamNames = ["Old", "Older"] };
         FakeTeamCatalog catalog = new();
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, catalog, ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, catalog, ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "teams");
         await cut.InvokeAsync(() => Row(cut, "Older").ClickAsync());
 
@@ -414,7 +421,8 @@ public sealed class ArchivedPageTests
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedTeamNames = ["A", "B", "C"] };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, new FakeTeamCatalog(), ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "teams");
         Assert.Equal(["0", "-1", "-1"], cut.FindAll(".archived-row").Select(row => row.GetAttribute("tabindex")));
 
@@ -441,7 +449,8 @@ public sealed class ArchivedPageTests
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new() { ArchivedTeamNames = ["A", "B", "C"] };
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, new FakeTeamCatalog(), ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "teams");
 
         await cut.InvokeAsync(() => Row(cut, "B").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
@@ -459,7 +468,8 @@ public sealed class ArchivedPageTests
     public async Task InATab_ReadsTheTabsAddress_AndATabClickNavigatesTheTab()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
-        await using MudBunitContext ctx = await NewTeamsContextAsync(new RecordingArchiveService(), new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, new RecordingArchiveService(), new FakeTeamCatalog(), ct);
         Agency.Huddle.App.Tabs.TabService tabs = ctx.Services.GetRequiredService<Agency.Huddle.App.Tabs.TabService>();
         Agency.Huddle.App.Tabs.Tab tab = tabs.Open("/archived/rooms", "Archived");
         IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(builder =>
@@ -490,7 +500,8 @@ public sealed class ArchivedPageTests
     public async Task TabPanelsDisposedBeforeTheirTabs_LeaveTheTabAddressAndTheRouteAlone()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
-        await using MudBunitContext ctx = await NewTeamsContextAsync(new RecordingArchiveService(), new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, new RecordingArchiveService(), new FakeTeamCatalog(), ct);
         Agency.Huddle.App.Tabs.TabService tabs = ctx.Services.GetRequiredService<Agency.Huddle.App.Tabs.TabService>();
         Agency.Huddle.App.Tabs.Tab tab = tabs.Open("/archived/rooms", "Archived");
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
@@ -524,7 +535,8 @@ public sealed class ArchivedPageTests
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         RecordingArchiveService archive = new();
         FakeTeamCatalog catalog = new();
-        await using MudBunitContext ctx = await NewTeamsContextAsync(archive, catalog, ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, archive, catalog, ct);
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "teams");
         Assert.Empty(cut.FindAll(".archived-row"));
 
@@ -539,7 +551,8 @@ public sealed class ArchivedPageTests
     public async Task Tabs_FollowTheRoute_AndAClickNavigates()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
-        await using MudBunitContext ctx = await NewTeamsContextAsync(new RecordingArchiveService(), new FakeTeamCatalog(), ct);
+        using TempDataDir dir = new();
+        await using MudBunitContext ctx = await NewTeamsContextAsync(dir, new RecordingArchiveService(), new FakeTeamCatalog(), ct);
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
         IRenderedComponent<ContainerFragment> cut = RenderPage(ctx, "projects");
 
@@ -600,17 +613,18 @@ public sealed class ArchivedPageTests
             builder.CloseComponent();
         });
 
-    /// <summary>A context for the Team and Project tabs: no archived Room, and the given archive service and catalog.</summary>
-    private static async Task<MudBunitContext> NewTeamsContextAsync(RecordingArchiveService archive, FakeTeamCatalog catalog, CancellationToken ct)
+    /// <summary>A context for the Team and Project tabs over <paramref name="dir"/>: no archived Room, and the given archive service and catalog.</summary>
+    /// <param name="dir">The test's data directory; the test owns it and disposes it after the context.</param>
+    /// <param name="archive">The archive service the page calls.</param>
+    /// <param name="catalog">The Team catalog the page reads.</param>
+    /// <param name="ct">Cancels the database set-up.</param>
+    private static async Task<MudBunitContext> NewTeamsContextAsync(TempDataDir dir, RecordingArchiveService archive, FakeTeamCatalog catalog, CancellationToken ct)
     {
-        TempDataDir dir = new();
         RoomEvents events = new(NullLogger<RoomEvents>.Instance);
         var directory = await dir.CreateDirectoryAsync(ct);
         ChatService chat = ChatServiceFactory.Create(directory, dir.Options(), events: events).Chat;
         MudBunitContext ctx = NewContext(directory, chat, events, catalog);
 
-        // Registered through a factory, so the container owns it and deletes the folder when the context is disposed.
-        ctx.Services.AddSingleton(_ => dir);
         ctx.Services.AddSingleton<IArchiveService>(archive);
         return ctx;
     }

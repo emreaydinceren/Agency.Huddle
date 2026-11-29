@@ -481,6 +481,7 @@ public sealed class TeamRenameReviewFixTests
         {
             this.Reconciler.Dispose();
             this.tasks.Dispose();
+            this.personas.Dispose();
             this.library.Dispose();
             this.dir.Dispose();
         }
