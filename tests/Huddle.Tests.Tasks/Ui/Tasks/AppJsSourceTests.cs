@@ -319,10 +319,10 @@ public sealed class AppJsSourceTests
     {
         string composerBlock = AppJsSourceTests.ComposerBlock();
 
-        int insertIndex = composerBlock.IndexOf("insertReference(el, text)", StringComparison.Ordinal);
+        int insertIndex = composerBlock.IndexOf("insertReference(el, text, range = null)", StringComparison.Ordinal);
         Assert.True(insertIndex >= 0, "Expected composer.insertReference.");
-        int execIndex = composerBlock.IndexOf("document.execCommand(\"insertText\", false, text + \" \")", insertIndex, StringComparison.Ordinal);
-        int fallbackIndex = composerBlock.IndexOf("el.setRangeText(text + \" \", tokenStart, caret, \"end\")", insertIndex, StringComparison.Ordinal);
+        int execIndex = composerBlock.IndexOf("document.execCommand(\"insertText\", false, inserted)", insertIndex, StringComparison.Ordinal);
+        int fallbackIndex = composerBlock.IndexOf("el.setRangeText(inserted, tokenStart, caret, \"end\")", insertIndex, StringComparison.Ordinal);
         int inputIndex = composerBlock.IndexOf("new Event(\"input\"", fallbackIndex, StringComparison.Ordinal);
         Assert.True(execIndex > insertIndex, "Expected execCommand insertText.");
         Assert.True(fallbackIndex > execIndex, "Expected the setRangeText fallback after execCommand.");
