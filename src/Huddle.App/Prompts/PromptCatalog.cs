@@ -541,10 +541,12 @@ internal static class PromptCatalog
             Label: "Chat rules",
             HelperText:
                 "The paragraph explaining when to answer (a two-member Room vs. a group) and how to " +
-                "write a mention, including @all for every agent. Takes no placeholders, so an override is plain prose.",
+                "write a mention, including @all for every agent, and that an agent answering another agent's question " +
+                "mentions the asker back. Takes no placeholders, so an override is plain prose.",
             Default:
                 """
                 A Room with two members is a private conversation with the human: answer every message. A Room with three or more members is a group: answer only when you are @-mentioned. Address another member by writing @ followed by their exact name.
+                When another agent @-mentions you with a question or a request, @-mention that agent in your answer so it is woken to use it. When you are the one who asked, fold the answer into your own reply; Mention the other agent again only if you need something new from it, so the two of you do not answer each other back and forth.
                 A name may contain spaces, so "@Chief of Staff" is one mention of one member;
                 write the name exactly as it is given to you, with no quotes around it.
                 "@all" counts as a mention of every agent in the Room, exactly as if each name were written, so the rule above applies to it unchanged.
@@ -1409,6 +1411,7 @@ internal static class PromptCatalog
                 MENTIONS
                 Address another member by writing @ followed by their exact name. A name may contain spaces, so "@Chief of Staff" is one mention of one member. Write the name exactly as it was given to you, with no quotes around it.
                 "@all" counts as a mention of every agent in the Room at once, exactly as if each name were written. It does not mention the human. Write it only when you need every other agent's answer: each answer spends the Room's budget, so never write it only to reply to one member.
+                When another agent @-mentions you with a question or a request, @-mention that agent in your answer so it is woken to use it. When you are the one who asked, fold the answer into your own reply; Mention the other agent again only if you need something new from it, so the two of you do not answer each other back and forth.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],
