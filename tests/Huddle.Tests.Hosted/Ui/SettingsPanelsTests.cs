@@ -53,7 +53,7 @@ public sealed partial class SettingsPanelsTests
         Assert.All(rows, static row => Assert.NotEmpty(row.QuerySelectorAll("svg")));
     }
 
-    /// <summary>With no Broken Pack, catalog or Skill and no Skill store issue, the Skills row carries no badge (G2a).</summary>
+    /// <summary>With no Broken catalog or Skill and no Skill store issue, the Skills row carries no badge (G2a).</summary>
     [Fact]
     public async Task SectionMenu_NoSkillProblems_NoBadge()
     {
@@ -107,7 +107,7 @@ public sealed partial class SettingsPanelsTests
     [Theory]
     [InlineData("/settings/prompts", 1)]
     [InlineData("/settings/appearance", 1)]
-    [InlineData("/settings/skills", 1)]
+    [InlineData("/settings/skills", 2)]
     [InlineData("/settings/teamtypes", 1)]
     [InlineData("/settings/library", 3)]
     public async Task EveryPanel_HasOneIntroAndItsStoredAtLines(string route, int storedAtLines)

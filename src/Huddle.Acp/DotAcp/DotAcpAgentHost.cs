@@ -652,8 +652,26 @@ public sealed partial class DotAcpAgentHost(
         await Task.WhenAny(watchedConnection.Completion, watchedProcess.Exited).ConfigureAwait(false);
 
         clientAdapter.OnDisconnected(watchedConnection);
-        DotAcpAgentHost.LogAgentDisconnected(this.logger);
+
+        // DisposeAsync sets the flag before it closes anything, so a connection it ended is never read as a fault.
+        bool closedByThisHost;
+        lock (this.gate)
+        {
+            closedByThisHost = this.disposed;
+        }
+
+        if (closedByThisHost)
+        {
+            DotAcpAgentHost.LogAgentClosed(this.logger);
+        }
+        else
+        {
+            DotAcpAgentHost.LogAgentDisconnected(this.logger);
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The agent process was closed by this host.")]
+    private static partial void LogAgentClosed(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent process disconnected.")]
     private static partial void LogAgentDisconnected(ILogger logger);

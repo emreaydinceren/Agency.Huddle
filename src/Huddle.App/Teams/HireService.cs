@@ -14,10 +14,10 @@ namespace Agency.Huddle.App.Teams;
 /// </summary>
 /// <param name="personas">Where the Agent file is written.</param>
 /// <param name="types">The team types, for the role and its candidate.</param>
-/// <param name="skills">The registry, for each Pack's consult-when addition.</param>
 /// <param name="avatars">Where the avatar is saved.</param>
 /// <param name="limits">The shared hire-limit check.</param>
 /// <param name="copier">Copies the Team's Skills into <c>Skills/</c> before any member is hired.</param>
+/// <param name="availability">Says whether a Skill the role mapping added may still be given.</param>
 /// <param name="startGate">Tells when the manager is running, for <see cref="OnboardManagerAsync"/>.</param>
 /// <param name="logger">Receives post-write failures.</param>
 /// <param name="processProvisioner">Gives a new Team the chosen or default process; <see langword="null"/> skips that step.</param>
@@ -25,10 +25,10 @@ namespace Agency.Huddle.App.Teams;
 internal sealed class HireService(
     PersonaStore personas,
     TeamTypeCatalog types,
-    ISkillAvailability skills,
     AvatarStore avatars,
     HireLimitGuard limits,
     ISkillCopier copier,
+    ISkillAvailability availability,
     IPersonaStartGate startGate,
     ILogger<HireService> logger,
     ProcessProvisioner? processProvisioner = null,
@@ -107,13 +107,14 @@ internal sealed class HireService(
 
     /// <summary>Makes sure every named Skill is in <c>Skills/</c>, copying the copyable ones (Skill Packs spec §6.10.3). It
     /// downloads nothing and never replaces a folder that is there. A <see cref="SkillRef"/>'s source and path are ignored.</summary>
-    /// <param name="skills">The Skills the cards or drafts carry.</param>
+    /// <param name="skills">The Skills the cards or drafts carry. A mapped one that is skipped (see <see cref="MappedSkills"/>)
+    /// is not asked for.</param>
     /// <param name="ct">Cancels the copy.</param>
     /// <returns>One item per Skill that is not ready; empty when every one is in place.</returns>
     public Task<IReadOnlyList<SkillSetupItem>> EnsureSkillsAsync(IReadOnlyList<SkillRef> skills, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(skills);
-        return copier.EnsureAvailableAsync([.. skills.Select(static skill => skill.Name).Distinct(StringComparer.Ordinal)], ct);
+        return copier.EnsureAvailableAsync([.. MappedSkills.Usable(skills, availability).Select(static skill => skill.Name).Distinct(StringComparer.Ordinal)], ct);
     }
 
     /// <summary>Checks that a batch of drafts can be hired together, writing nothing: no repeated name, no name in use, and the hire limits hold for the whole batch.</summary>
@@ -166,7 +167,8 @@ internal sealed class HireService(
             foreach (DraftHire draft in drafts)
             {
                 string alias = draft.Name.ToLowerInvariant();
-                PersonaIdentity identity = new(draft.Name, draft.Title, alias, [team], draft.Adapter, draft.Skills, Role: draft.Role, Packs: draft.Packs);
+                IReadOnlyList<string> held = [.. draft.Skills.Where(name => !draft.MappedSkills.Contains(name, StringComparer.Ordinal) || this.Gives(name, draft.Name))];
+                PersonaIdentity identity = new(draft.Name, draft.Title, alias, [team], draft.Adapter, held, Role: draft.Role);
                 try
                 {
                     _ = personas.Add(identity, draft.Text, draft.Model, draft.Effort);
@@ -236,7 +238,7 @@ internal sealed class HireService(
             return HireService.Refuse($"Team '{request.Team}' already has the most {role.Title} Agents it allows ({role.MaxPerTeam}).");
         }
 
-        string? consultWhen = this.MergeConsultWhen(template, request.Card);
+        string? consultWhen = HireService.ConsultWhenOf(template);
         Candidate candidate = new(name, alias, template.Title, template.Stance, [request.Team], consultWhen);
         HireRefusal? refusal = limits.Check([candidate]);
         if (refusal is not null)
@@ -250,9 +252,8 @@ internal sealed class HireService(
             alias,
             [request.Team],
             request.Card.Pick?.AdapterId ?? template.Adapter,
-            [.. request.Card.Skills.Select(static s => s.Name)],
+            [.. request.Card.Skills.Where(s => !s.Mapped || this.Gives(s.Name, name)).Select(static s => s.Name)],
             Role: new RoleRef(request.TypeId, request.RoleId, type.Version),
-            Packs: request.Card.Packs,
             ConsultWhen: consultWhen);
 
         try
@@ -270,6 +271,19 @@ internal sealed class HireService(
         }
 
         return this.SaveAvatar(name);
+    }
+
+    /// <summary>Whether a Skill the role mapping added is written on the Agent being hired, asked at the write because the Skill
+    /// can have changed since the card was made; a skipped one is logged.</summary>
+    private bool Gives(string skill, string agent)
+    {
+        string? why = MappedSkills.SkipReason(skill, availability);
+        if (why is not null)
+        {
+            logger.LogWarning("{PersonaName} was hired without a mapped Skill: {Reason}", agent, why);
+        }
+
+        return why is null;
     }
 
     /// <summary>Saves the new Agent's default avatar; a failure is logged and reported while the Agent stays.</summary>
@@ -306,27 +320,12 @@ internal sealed class HireService(
         return count;
     }
 
-    /// <summary>Joins the candidate's consult-when with each pack's addition by <c>"; "</c> (MS-4).</summary>
-    private string? MergeConsultWhen(CandidateTemplate template, CardState card)
+    /// <summary>The candidate's own consult-when, trimmed; null when it has none.</summary>
+    private static string? ConsultWhenOf(CandidateTemplate template)
     {
-        List<string> parts = [];
         string? own = template.JobDescriptionFields
             .FirstOrDefault(static f => string.Equals(f.Key, "consult_when", StringComparison.OrdinalIgnoreCase))?.Value;
-        if (!string.IsNullOrWhiteSpace(own))
-        {
-            parts.Add(own.Trim());
-        }
-
-        foreach (VersionedRef reference in card.Packs)
-        {
-            string? adds = skills.FindPack(reference.Id)?.ConsultWhenAdds;
-            if (!string.IsNullOrWhiteSpace(adds))
-            {
-                parts.Add(adds.Trim());
-            }
-        }
-
-        return parts.Count == 0 ? null : string.Join("; ", parts);
+        return string.IsNullOrWhiteSpace(own) ? null : own.Trim();
     }
 
     /// <summary>Words a hire-limit refusal for the user.</summary>

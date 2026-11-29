@@ -71,6 +71,16 @@ public sealed class ArgumentParserTests
         Assert.Contains("huddle-packs <command> [options]", error, StringComparison.Ordinal);
     }
 
+    /// <summary><c>schema</c> with no argument says which two it takes.</summary>
+    [Fact]
+    public void Parse_SchemaWithNoArgument_SaysWhatItNeeds()
+    {
+        (int exit, _, string error) = PacksRunner.RunRaw(new InMemoryFileReader(), ["schema"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("schema needs catalog or source.", error, StringComparison.Ordinal); // contains-ok: the usage text follows it
+    }
+
     /// <summary>Options may come before or after the command, and a repeated option's last value wins.</summary>
     [Fact]
     public void Parse_OptionsAnywhere_LastWins()
@@ -182,34 +192,26 @@ public sealed class ValidateTests
         string[] lines = PacksRunner.Lines(output);
         Assert.Equal(0, exit);
         Assert.Empty(error);
-        Assert.Equal("OK           SKILLS.md  Packs row 1 points at packs/documents.skillpack.json", lines[0]);
-        Assert.Equal("PACKS-VALIDATE Rows=1 Packs=1 Skills=1 Errors=0 Warnings=0", lines[^1]);
+        Assert.Equal("OK           SKILLS.md  Catalogs row 1 points at catalogs/documents.skillcatalog.json", lines[0]);
+        Assert.Equal("PACKS-VALIDATE Rows=1 Skills=1 Errors=0 Warnings=0", lines[^1]);
     }
 
     /// <summary>An error prints an ERROR line with the file relative to the Skill Sources folder; exit 1.</summary>
     [Fact]
     public void Validate_Error_RelativeFileAndExit1()
     {
-        RegistryFixture fixture = new();
-        fixture.Source().Pack("documents", """[{ "name": "docx", "path": "" }]""", appliesTo: """["accountant"]""");
-
-        (int exit, string output, _) = PacksRunner.Run(fixture, "validate");
+        (int exit, string output, _) = PacksRunner.Run(BrokenCatalog(), "validate");
 
         Assert.Equal(1, exit);
-        Assert.Contains(PacksRunner.Lines(output), static line => line.StartsWith("ERROR  P005  packs/documents.skillpack.json  appliesTo: \"accountant\"", StringComparison.Ordinal));
+        Assert.Contains(PacksRunner.Lines(output), static line => line.StartsWith("ERROR  D001  catalogs/documents.skillcatalog.json", StringComparison.Ordinal)); // contains-ok: the output also holds the other lines
     }
 
     /// <summary>A warning keeps exit 0; <c>--strict</c> makes an S001 an error and exits 1.</summary>
     [Fact]
     public void Validate_Strict_TurnsS001IntoExit1()
     {
-        RegistryFixture loose = new();
-        loose.Source().Pack("documents", $$"""[{ "name": "docx", "path": "", "origin": "{{Pinned}}docx" }]""");
-        RegistryFixture strict = new();
-        strict.Source().Pack("documents", $$"""[{ "name": "docx", "path": "", "origin": "{{Pinned}}docx" }]""");
-
-        (int looseExit, string looseOutput, _) = PacksRunner.Run(loose, "validate");
-        (int strictExit, _, _) = PacksRunner.Run(strict, "validate", "--strict");
+        (int looseExit, string looseOutput, _) = PacksRunner.Run(MissingFolder(), "validate");
+        (int strictExit, _, _) = PacksRunner.Run(MissingFolder(), "validate", "--strict");
 
         Assert.Equal(0, looseExit);
         Assert.Contains(PacksRunner.Lines(looseOutput), static line => line.StartsWith("WARN   S001", StringComparison.Ordinal));
@@ -220,12 +222,24 @@ public sealed class ValidateTests
     [Fact]
     public void Validate_Quiet_DropsWarningsKeepsCounts()
     {
+        (_, string output, _) = PacksRunner.Run(MissingFolder(), "validate", "--quiet");
+
+        Assert.Equal(["PACKS-VALIDATE Rows=1 Skills=1 Errors=0 Warnings=1"], PacksRunner.Lines(output));
+    }
+
+    /// <summary>A registry whose one catalog file is not JSON.</summary>
+    private static RegistryFixture BrokenCatalog()
+    {
         RegistryFixture fixture = new();
-        fixture.Source().Pack("documents", $$"""[{ "name": "docx", "path": "", "origin": "{{Pinned}}docx" }]""");
+        fixture.Files.Add(Path.Combine(fixture.Dir, "catalogs", "documents.skillcatalog.json"), "{ not json");
+        return fixture.CatalogRow("catalogs/documents.skillcatalog.json");
+    }
 
-        (_, string output, _) = PacksRunner.Run(fixture, "validate", "--quiet");
-
-        Assert.Equal(["PACKS-VALIDATE Rows=1 Packs=1 Skills=1 Errors=0 Warnings=1"], PacksRunner.Lines(output));
+    /// <summary>A registry whose one Skill names a folder that is not there (S001).</summary>
+    private static RegistryFixture MissingFolder()
+    {
+        RegistryFixture fixture = new();
+        return fixture.Source().Catalog("documents", $$"""[{ "name": "docx", "description": "d", "path": "{{Json(fixture.CloneSkill("docx"))}}", "origin": "{{Pinned}}docx" }]""");
     }
 
     /// <summary>A missing SKILLS.md is R001 and exit 1, not exit 2.</summary>
@@ -246,17 +260,14 @@ public sealed class ValidateTests
     [Fact]
     public void Validate_Json_Shape()
     {
-        RegistryFixture fixture = new();
-        fixture.Source().Pack("documents", """[{ "name": "docx", "path": "" }]""", appliesTo: """["accountant"]""");
-
-        (_, string output, _) = PacksRunner.Run(fixture, "validate", "--json");
+        (_, string output, _) = PacksRunner.Run(BrokenCatalog(), "validate", "--json");
 
         using JsonDocument document = JsonDocument.Parse(output);
         JsonElement root = document.RootElement;
         Assert.Equal(1, root.GetProperty("summary").GetProperty("rows").GetInt32());
         JsonElement first = root.GetProperty("findings")[0];
         Assert.Equal("error", first.GetProperty("severity").GetString());
-        Assert.Equal("packs/documents.skillpack.json", first.GetProperty("file").GetString());
+        Assert.Equal("catalogs/documents.skillcatalog.json", first.GetProperty("file").GetString());
         Assert.DoesNotContain("PACKS-VALIDATE", output, StringComparison.Ordinal);
     }
 
@@ -265,28 +276,28 @@ public sealed class ValidateTests
     public void Validate_PathFilter_OnlyThoseRows()
     {
         RegistryFixture fixture = Healthy();
-        fixture.PackRow(InMemoryFileReader.At("gone.skillpack.json"));
+        fixture.CatalogRow(InMemoryFileReader.At("gone.skillcatalog.json"));
 
-        (int exit, string output, _) = PacksRunner.Run(fixture, "validate", "packs/documents.skillpack.json");
+        (int exit, string output, _) = PacksRunner.Run(fixture, "validate", "catalogs/documents.skillcatalog.json");
 
         Assert.Equal(0, exit);
-        Assert.Equal("PACKS-VALIDATE Rows=1 Packs=1 Skills=1 Errors=0 Warnings=0", PacksRunner.Lines(output)[^1]);
+        Assert.Equal("PACKS-VALIDATE Rows=1 Skills=1 Errors=0 Warnings=0", PacksRunner.Lines(output)[^1]);
     }
 
-    /// <summary>A pack file no row points at is checked as a virtual row and told to add a row.</summary>
+    /// <summary>A catalog file no row points at is checked as a virtual row and told to add a row.</summary>
     [Fact]
     public void Validate_FileNotInSkillsMd_VirtualRow()
     {
         RegistryFixture fixture = Healthy();
         string folder = fixture.CloneSkill("pdf");
         fixture.SkillFolder(folder);
-        string loose = Path.Combine(fixture.Dir, "packs", "new.skillpack.json");
-        fixture.Files.Add(loose, $$"""{ "schemaVersion": 1, "id": "new", "version": "1", "title": "New", "source": "local/test", "appliesTo": ["developer"], "consultWhenAdds": "x", "skills": [{ "name": "pdf", "path": "{{Json(folder)}}", "origin": "{{Pinned}}pdf" }] }""");
+        string loose = Path.Combine(fixture.Dir, "catalogs", "new.skillcatalog.json");
+        fixture.Files.Add(loose, $$"""{ "schemaVersion": 1, "id": "new", "source": "local/test", "skills": [{ "name": "pdf", "description": "d", "path": "{{Json(folder)}}", "origin": "{{Pinned}}pdf" }] }""");
 
         (int exit, string output, _) = PacksRunner.Run(fixture, "validate", loose);
 
         Assert.Equal(0, exit);
-        Assert.Contains("OK           packs/new.skillpack.json  packs/new.skillpack.json is not in SKILLS.md yet; add a row", PacksRunner.Lines(output));
+        Assert.Contains("OK           catalogs/new.skillcatalog.json  catalogs/new.skillcatalog.json is not in SKILLS.md yet; add a row", PacksRunner.Lines(output)); // contains-ok: the output also holds the other lines
     }
 
     /// <summary>A folder with a SKILL.md that no row reaches is a virtual Skill: Rows=0, Skills=1.</summary>
@@ -300,7 +311,7 @@ public sealed class ValidateTests
         (int exit, string output, _) = PacksRunner.Run(fixture, "validate", folder);
 
         Assert.Equal(1, exit);
-        Assert.Equal("PACKS-VALIDATE Rows=0 Packs=0 Skills=1 Errors=1 Warnings=0", PacksRunner.Lines(output)[^1]);
+        Assert.Equal("PACKS-VALIDATE Rows=0 Skills=1 Errors=1 Warnings=0", PacksRunner.Lines(output)[^1]);
     }
 
     /// <summary>A path that does not exist and matches nothing, or exists and matches nothing, is exit 2.</summary>
@@ -404,18 +415,20 @@ public sealed class ListCommandTests
         (_, string all, _) = PacksRunner.Run(fixture, "skills");
         (_, string filtered, _) = PacksRunner.Run(fixture, "skills", "PDF");
 
-        Assert.Equal(["docx\tdownloaded\tpack:documents\tDoes docx things.", "pdf\tnot-downloaded\tcatalog:c\tReads PDF files."], PacksRunner.Lines(all));
+        Assert.Equal(["docx\tdownloaded\tcatalog:documents\td", "pdf\tnot-downloaded\tcatalog:c\tReads PDF files."], PacksRunner.Lines(all));
         Assert.Equal(["pdf\tnot-downloaded\tcatalog:c\tReads PDF files."], PacksRunner.Lines(filtered));
     }
 
-    /// <summary><c>schema pack</c> prints the embedded schema and needs no data folder.</summary>
+    /// <summary><c>schema catalog</c> prints the embedded schema and needs no data folder; <c>schema pack</c> is gone.</summary>
     [Fact]
     public void Schema_PrintsEmbeddedText()
     {
-        (int exit, string output, _) = PacksRunner.RunRaw(new InMemoryFileReader(), ["schema", "pack"]);
+        (int exit, string output, _) = PacksRunner.RunRaw(new InMemoryFileReader(), ["schema", "catalog"]);
+        (int packExit, _, _) = PacksRunner.RunRaw(new InMemoryFileReader(), ["schema", "pack"]);
 
         Assert.Equal(0, exit);
-        Assert.Equal(SchemaFiles.Read("pack")?.TrimEnd(), output.TrimEnd());
+        Assert.Equal(SchemaFiles.Read("catalog")?.TrimEnd(), output.TrimEnd());
+        Assert.Equal(2, packExit);
     }
 }
 
@@ -427,7 +440,6 @@ public sealed class ParityTests
     public void Cli_Findings_EqualLibrary()
     {
         RegistryFixture fixture = Healthy();
-        fixture.Roles.Add(new RoleInfo("reviewer", "Reviewer", "Reviews.", ["absent"]));
         fixture.Catalog("c", """[{ "name": "pdf", "description": "d", "origin": "https://github.com/o/r/tree/main/pdf", "path": "missing" }]""");
         PacksRunner.Ready(fixture, HelpText.Version);
         CheckResult library = CheckRunner.Run(fixture.Resolve(new ResolveOptions(IgnoreGrace: true)), fixture.Context(HelpText.Version), new CheckOptions(ToolVersion: HelpText.Version), fixture.Files, TestContext.Current.CancellationToken);

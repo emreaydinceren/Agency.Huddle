@@ -423,7 +423,7 @@
                     </div>
                 }
 
-                @* Skills a catalog or Pack lists that have no folder here: not tickable, but in sight with their remedy. Folded
+                @* Skills a catalog lists that have no folder here: not tickable, but in sight with their remedy. Folded
                    while nothing is searched, so a few hundred of them do not bury the Skills that can be ticked. *@
                 @if (this.NotDownloadedSkills.Count > 0)
                 {
@@ -466,62 +466,6 @@
                         <Chip T="string" Look="ChipLook.Status" Color="Color.Warning" Icon="@Icons.Material.Filled.Warning" OnClose="@(() => this.RemoveSkill(missing))">@missing</Chip>
                     }
                 </MudStack>
-            }
-
-            @* MS-4: the packs this role offers. Clicking one adds or removes its skills and its consultWhenAdds
-               clause, so the manager who reads the public job description knows to route that work here. *@
-            @* Skill Packs spec §6.10.4: the role's Packs from SKILLS.md, each drawn by its state. A not-downloaded Pack is a line
-               of text with Copy prompt, never a chip; a withdrawn one is not offered, and only a holder sees it, in red, with the
-               warning and Remove from this Agent. *@
-            @if (this.rolePacks.Count > 0)
-            {
-                <MudText Typo="Typo.caption" Class="group-label">Packs</MudText>
-                <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-1">
-                    @foreach (var pack in this.rolePacks)
-                    {
-                        Agency.Huddle.SkillPacks.Resolving.PackEntry entry = pack;
-                        Agency.Huddle.SkillPacks.Resolving.ItemState state = this.PackState(entry);
-                        bool active = this.IsPackActive(entry.Id);
-                        @if (state == Agency.Huddle.SkillPacks.Resolving.ItemState.Withdrawn)
-                        {
-                            @if (active)
-                            {
-                                <StatusChip Color="Color.Error" Icon="@Icons.Material.Filled.Block" Class="agent-profile-card-pack-withdrawn">@entry.Title</StatusChip>
-                            }
-                        }
-                        else if (state != Agency.Huddle.SkillPacks.Resolving.ItemState.NotDownloaded || active)
-                        {
-                            <MudTooltip Text="@(state == Agency.Huddle.SkillPacks.Resolving.ItemState.Deprecated ? $"Deprecated: {this.ReasonOf(entry)}" : null)" ShowOnFocus="true">
-                                <Chip T="string" Look="ChipLook.Filter" IsSet="@active" Class="agent-profile-card-pack" aria-pressed="@(active ? "true" : "false")"
-                                      Icon="@PackIcon(state)" OnClick="@(() => this.TogglePack(entry))">@entry.Title</Chip>
-                            </MudTooltip>
-                            @if (state == Agency.Huddle.SkillPacks.Resolving.ItemState.UpdateAvailable)
-                            {
-                                <MudLink Typo="Typo.caption" Class="agent-profile-card-pack-update" OnClick="@(() => this.OpenPackUpdateAsync(entry))">Update available</MudLink>
-                            }
-                        }
-                    }
-                </MudStack>
-                @foreach (var pack in this.rolePacks.Where(pack => this.PackState(pack) == Agency.Huddle.SkillPacks.Resolving.ItemState.NotDownloaded && !this.IsPackActive(pack.Id)))
-                {
-                    Agency.Huddle.SkillPacks.Resolving.PackEntry entry = pack;
-                    <div class="agent-profile-card-pack-missing d-flex flex-wrap align-center gap-2 mb-1">
-                        <MudText Typo="Typo.body2">Pack "@entry.Title" is not downloaded.</MudText>
-                        <ActionButton Role="ButtonRole.Secondary" Class="agent-profile-card-pack-copy-prompt" OnClick="@(() => this.CopyPackPromptAsync(entry))">Copy prompt</ActionButton>
-                    </div>
-                }
-                @foreach (var pack in this.rolePacks.Where(pack => this.PackState(pack) == Agency.Huddle.SkillPacks.Resolving.ItemState.Withdrawn && this.IsPackActive(pack.Id)))
-                {
-                    Agency.Huddle.SkillPacks.Resolving.PackEntry entry = pack;
-                    <Notice Severity="NoticeLevel.Warning" Class="agent-profile-card-warning agent-profile-card-pack-withdrawn-warning">
-                        <span class="agent-profile-card-pack-withdrawn-text">Pack "@entry.Title" was withdrawn by its Source: @this.ReasonOf(entry). @this.name keeps working.</span>
-                        <ActionButton Class="agent-profile-card-pack-remove ml-2" OnClick="@(() => this.TogglePack(entry))">Remove from this Agent</ActionButton>
-                    </Notice>
-                }
-            }
-            @if (this.roleSpec is { } findRole && this.Services.GetService<Agency.Huddle.App.SkillSources.SkillRegistry>() is not null)
-            {
-                <MudLink Typo="Typo.body2" Class="agent-profile-card-find-packs d-block mb-3" OnClick="@(() => this.FindPacksAsync(findRole))">Find more Packs for @findRole.Title</MudLink>
             }
 
             @* PR-2: a manager's Complete Setup panel adds the Process step. *@
@@ -1388,10 +1332,6 @@
     /// <summary>The team-type role <see cref="roleRef"/> names, or <see langword="null"/> when the catalog is absent or no longer defines it.</summary>
     private RoleSpec? roleSpec;
 
-    /// <summary>The Packs SKILLS.md offers this role, without the Broken ones (those show on the Packs tab) unless this
-    /// Agent holds one; empty without a <see cref="roleSpec"/> or a registry.</summary>
-    private IReadOnlyList<Agency.Huddle.SkillPacks.Resolving.PackEntry> rolePacks = [];
-
     /// <summary>Whether the "Needs setup first" group is open while nothing is searched.</summary>
     private bool notHereOpen;
 
@@ -1493,43 +1433,6 @@
             .OrderBy(static entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>The state a Pack is drawn in.</summary>
-    private Agency.Huddle.SkillPacks.Resolving.ItemState PackState(Agency.Huddle.SkillPacks.Resolving.PackEntry pack) =>
-        this.Registry?.DisplayState(pack) ?? Agency.Huddle.SkillPacks.Resolving.ItemState.Available;
-
-    /// <summary>The Source's reason for a deprecated or withdrawn Pack.</summary>
-    private string ReasonOf(Agency.Huddle.SkillPacks.Resolving.PackEntry pack) =>
-        (this.Registry?.Current.Resolved.FindSource(pack.Source)?.File?.StatusReason ?? "no reason given").Trim().TrimEnd('.');
-
-    /// <summary>The chip's leading icon for a state, or none.</summary>
-    private static string? PackIcon(Agency.Huddle.SkillPacks.Resolving.ItemState state) => state switch
-    {
-        Agency.Huddle.SkillPacks.Resolving.ItemState.UpdateAvailable => Icons.Material.Filled.SystemUpdateAlt,
-        Agency.Huddle.SkillPacks.Resolving.ItemState.Deprecated => Icons.Material.Filled.NotInterested,
-        _ => null,
-    };
-
-    /// <summary>Opens the update card for a Pack.</summary>
-    private Task OpenPackUpdateAsync(Agency.Huddle.SkillPacks.Resolving.PackEntry pack) =>
-        Agency.Huddle.App.Components.Settings.Skills.SkillDialogs.OpenUpdateAsync(this.DialogService, pack.Title, pack.Id);
-
-    /// <summary>Opens the prompt dialog on Find Packs for a role, with this role.</summary>
-    private Task FindPacksAsync(RoleSpec role) =>
-        Agency.Huddle.App.Components.Settings.Skills.SkillDialogs.OpenAddWithAiAsync(this.DialogService, "find", role.Id);
-
-    /// <summary>Copies the Needs setup prompt for a Pack that is not downloaded.</summary>
-    private async Task CopyPackPromptAsync(Agency.Huddle.SkillPacks.Resolving.PackEntry pack)
-    {
-        if (this.Registry is not { } registry || this.Services.GetService<Agency.Huddle.App.SkillSources.SkillPromptBuilder>() is not { } prompts || this.roleSpec is null)
-        {
-            return;
-        }
-
-        IReadOnlyList<Agency.Huddle.App.SkillSources.MissingItem> missing = registry.CheckReady([pack.Id], []).Missing;
-        string prompt = prompts.NeedsSetup(this.roleSpec.Id, this.roleSpec.Title, missing, this.PathFormat);
-        await this.CopyPromptAsync(prompt);
-    }
-
     /// <summary>Copies the prompt that asks the AI tool to fetch one Skill.</summary>
     private async Task CopyFetchPromptAsync(Agency.Huddle.SkillPacks.Resolving.SkillEntry entry)
     {
@@ -1538,15 +1441,10 @@
             return;
         }
 
-        string? catalogId = entry.Claims.Select(static claim => claim.ViaCatalog ?? (claim.Kind == Agency.Huddle.SkillPacks.Reading.RowKind.Catalog ? claim.Provider["catalog:".Length..] : null))
-            .FirstOrDefault(static id => id is not null);
+        string? catalogId = entry.Claims.Select(static claim => claim.CatalogId).FirstOrDefault(static id => id is not null);
         Agency.Huddle.SkillPacks.Resolving.ResolvedCatalog? catalog = catalogId is null ? null : registry.Current.Resolved.FindCatalog(catalogId);
-        await this.CopyPromptAsync(prompts.FetchSkill(entry.Name, catalog?.Id ?? string.Empty, catalog?.FilePath, entry.Origin, this.PathFormat));
+        await this.CopyPromptAsync(prompts.FetchSkill(entry.Name, catalog?.Id ?? string.Empty, catalog?.FilePath, entry.Origin));
     }
-
-    /// <summary>The circuit's path form.</summary>
-    private Agency.Huddle.App.SkillSources.PathFormat PathFormat =>
-        this.Services.GetService<Agency.Huddle.App.SkillSources.PathFormatChoice>()?.Format ?? Agency.Huddle.App.SkillSources.PathFormat.Windows;
 
     /// <summary>Copies a prompt with the shared snackbar.</summary>
     private async Task CopyPromptAsync(string prompt)
@@ -1557,7 +1455,7 @@
         }
     }
 
-    /// <summary>Reads <c>_role</c> from <see cref="text"/> and looks up its role and packs once, at open.</summary>
+    /// <summary>Reads <c>_role</c> from <see cref="text"/> and looks up its role once, at open.</summary>
     private void ResolveRole()
     {
         if (!PersonaFrontmatter.TryReadIdentity(this.text, out var identity, out _) || identity.Role is not { } role)
@@ -1568,12 +1466,6 @@
         this.roleRef = role;
         this.roleSpec = this.Services.GetService<TeamTypeCatalog>()?.Find(role.TypeId)?.Roles
             .FirstOrDefault(spec => string.Equals(spec.Id, role.RoleId, StringComparison.Ordinal));
-        if (this.roleSpec is not null && this.Registry is { } registry)
-        {
-            this.rolePacks = [.. registry.PacksForRole(role.RoleId)
-                .Where(pack => registry.DisplayState(pack) != Agency.Huddle.SkillPacks.Resolving.ItemState.Broken || this.IsPackActive(pack.Id))];
-        }
-
         if (this.roleSpec is { Manager: true } && this.Services.GetService<Agency.Huddle.App.Library.ITeamFolders>() is { } folders)
         {
             this.managedTeam = this.Teams
@@ -1584,42 +1476,6 @@
 
     /// <summary>The Team this member manages, or <see langword="null"/> when the member's role is not the manager role (PR-2).</summary>
     private string? managedTeam;
-
-    /// <summary>The packs recorded in <see cref="text"/> (<c>_packs</c>).</summary>
-    private IReadOnlyList<Agency.Huddle.App.Teams.VersionedRef> ActivePacks =>
-        PersonaFrontmatter.TryReadIdentity(this.text, out var identity, out _) ? identity.Packs ?? [] : [];
-
-    /// <summary>Whether the Pack with <paramref name="packId"/> is recorded in <see cref="text"/>.</summary>
-    /// <param name="packId">The Pack id to look for.</param>
-    private bool IsPackActive(string packId) =>
-        this.ActivePacks.Any(active => string.Equals(active.Id, packId, StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>
-    /// Adds or removes <paramref name="pack"/>: its skills, its <c>consultWhenAdds</c> clause in the
-    /// <c>consult_when</c> line, and its <c>_packs</c> entry (MS-4, MS-6). A skill the role itself carries,
-    /// or another active pack provides, stays when this pack is removed.
-    /// </summary>
-    /// <param name="pack">The pack to toggle.</param>
-    private void TogglePack(Agency.Huddle.SkillPacks.Resolving.PackEntry pack)
-    {
-        Agency.Huddle.App.Teams.PackContents contents = Agency.Huddle.App.Teams.PackContents.From(pack);
-        if (this.IsPackActive(pack.Id))
-        {
-            IReadOnlyList<Agency.Huddle.App.Teams.PackContents> others = [.. this.ActivePacks
-                .Where(entry => !string.Equals(entry.Id, pack.Id, StringComparison.OrdinalIgnoreCase))
-                .Select(entry => this.Registry?.FindPack(entry.Id))
-                .OfType<Agency.Huddle.SkillPacks.Resolving.PackEntry>()
-                .Select(Agency.Huddle.App.Teams.PackContents.From)];
-            this.text = Agency.Huddle.App.Teams.PackMembership.Remove(this.text, contents, [.. this.roleSpec?.Skills.Select(static skill => skill.Name) ?? []], others);
-        }
-        else
-        {
-            this.text = Agency.Huddle.App.Teams.PackMembership.Add(this.text, contents);
-        }
-
-        this.skills = ReadSkills(this.text);
-    }
-
 
     /// <summary>
     /// The MS-3 and MS-5 warnings for this Agent against the rest of its Team: <c>Model</c> holds the
@@ -1655,7 +1511,7 @@
             IReadOnlyList<string> all = Agency.Huddle.App.Teams.MemberWarnings.For(self, this.roleSpec, members, subCategoryOf);
             IReadOnlyList<string> sources = registry is null
                 ? []
-                : Agency.Huddle.App.Teams.MemberWarnings.ForSources(this.name, this.skills, this.ActivePacks, registry, packId => this.DeprecatedReason(registry, packId));
+                : Agency.Huddle.App.Teams.MemberWarnings.ForSources(this.skills, registry);
             return (vendorOnly, [.. all.Where(warning => !vendorOnly.Contains(warning, StringComparer.Ordinal)), .. sources]);
         }
     }
@@ -1778,12 +1634,6 @@
         Agency.Huddle.App.Teams.SkillAvailability.Withdrawn => "withdrawn",
         _ => "not in any catalog",
     };
-
-    /// <summary>The Source's reason when it marks the Pack deprecated, else null.</summary>
-    private string? DeprecatedReason(Agency.Huddle.App.SkillSources.SkillRegistry registry, string packId)
-    {
-        return registry.FindPack(packId) is { } pack && registry.DisplayState(pack) == Agency.Huddle.SkillPacks.Resolving.ItemState.Deprecated ? this.ReasonOf(pack) : null;
-    }
 
     /// <summary>Hands the draft's fields to <see cref="OnDraftSaved"/> and closes, once the Name is free; a refusal keeps the card open and says why.</summary>
     private async Task SaveDraftAsync()

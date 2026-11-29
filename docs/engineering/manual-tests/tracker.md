@@ -131,7 +131,7 @@ the per-area tables below.
 | [Tasks: creating, moving, viewing and referencing a unit of work](tasks.md) | [below](#tasks) |
 | [Adapters: choosing one per Persona, and running two at once](adapters.md) | [below](#adapters) |
 | [Skills: the Chief of Staff, team-building, and the Family Health Advisor](skills.md) | [below](#skills) |
-| [Skill Packs: SKILLS.md, the AI tool, updates, the move and shared folders](skill-packs.md) | [below](#skill-packs) |
+| [Skill Sources: SKILLS.md, the AI tool, updates, the move and shared folders](skill-packs.md) | [below](#skill-packs) |
 | [Work Mode: choosing how much an Agent may do before it asks](work-mode.md) | [below](#work-mode) |
 | [Questions: an Agent asks the Human by tapping, not typing](questions.md) | [below](#questions) |
 | [Prompt blocks: an image the Human names reaches the Agent](prompt-blocks.md) | [below](#prompt-blocks) |
@@ -899,19 +899,22 @@ Skills: the Chief of Staff, team-building, and the Family Health Advisor — [ar
 | [SKILLS-04](skills.md#skills-04--over-the-limit-approve-creates-nothing-and-the-message-says-why) |  | Active |  |  |
 | [SKILLS-05](skills.md#skills-05--the-greeting-on-a--clean-install-and-no-second-greeting-on-restart) |  | Active |  |  |
 | [SKILLS-06](skills.md#skills-06--the-family-health-advisors-safety-behaviour) |  | Active |  |  |
-| [SKILLS-07](skills.md#skills-07--the-recommended-tab-lists-the-catalogs-by-source-and-draws-a-catalogs-skills-only-when-opened) |  | Active |  |  |
+| [SKILLS-07](skills.md#skills-07--get-more-lists-the-catalogs-by-source-and-draws-a-catalogs-skills-only-when-opened) |  | Active |  |  |
 | [SKILLS-08](skills.md#skills-08--ask-chief-of-staff-to-install-the-chief-asks-first-fetches-after-a-yes-and-the-skill-turns-downloaded) |  | Active |  |  |
 | [SKILLS-09](skills.md#skills-09--ask-chief-of-staff-to-check-for-updates-the-chief-reports-first-and-a-moved-pin-does-not-leave-the-skill-broken) | 💰 | Pass |  | 2026-11-28, uncommitted `feat/ask-chief-to-install-skill`. Reports first, changes nothing before the yes, `origin` and `sha256` move together. Its first report wrongly said there was no `sha256`. Sonnet |
+| [SKILLS-10](skills.md#skills-10--add-another-the-chief-turns-a-link-into-a-catalog-installs-nothing-and-the-tab-shows-it) | 💰 | Pass |  | 2026-11-28, uncommitted `feat/recommended-multi-select`. Four links (two repositories, two blog posts) became catalogs that validate, with nothing installed. No permission card appears. Sonnet |
+| [SKILLS-11](skills.md#skills-11--a-repository-heading-warns-and-removes-and-change-moves-the-folder) |  | Pass |  | 2026-11-28, uncommitted `feat/recommended-multi-select`. Rerun after the two menu items became one **Remove**: all six steps held. A Broken catalog's own repository still has no heading |
+| [SKILLS-12](skills.md#skills-12--after-an-install-the-chief-maps-a-skill-to-a-role-only-on-a-second-yes-and-the-next-hire-gets-it) | 💰 | Pass |  | 2026-11-29, uncommitted `feat/recommended-multi-select`. Asks before the download and again before the mapping; the next Writer got the Skill without a restart; removal and a built-in refusal held. Sonnet, USD 0.80. Run on C:, not a RAM disk |
 
 ## skill-packs
 
-Skill Packs: SKILLS.md, the AI tool, updates, the move and shared folders — [area file](skill-packs.md)
+Skill Sources: SKILLS.md, the AI tool, updates, the move and shared folders — [area file](skill-packs.md)
 
 | Test | 💰 | Status | Issue | Notes |
 | --- | --- | --- | --- | --- |
-| [SKILLPACKS-01](skill-packs.md#skillpacks-01--a-real-ai-tool-adds-a-pack-and-huddle-shows-it-without-a-reload) | 💰 | Active |  |  |
-| [SKILLPACKS-02](skill-packs.md#skillpacks-02--choosing-a-pack-copies-its-skills-then-changes-the-agent) |  | Active |  |  |
-| [SKILLPACKS-03](skill-packs.md#skillpacks-03--a-changed-skill-shows-update-available-and-update-copies-then-changes-membership) |  | Active |  |  |
+| [SKILLPACKS-01](skill-packs.md#skillpacks-01--a-real-ai-tool-adds-skills-and-huddle-shows-them-without-a-reload) | 💰 | Active |  |  |
+| [SKILLPACKS-02](skill-packs.md#skillpacks-02--choosing-a-skill-copies-it-then-changes-the-agent) |  | Active |  |  |
+| [SKILLPACKS-03](skill-packs.md#skillpacks-03--a-changed-skill-shows-update-available-and-review-update-copies-it) |  | Active |  |  |
 | [SKILLPACKS-04](skill-packs.md#skillpacks-04--the-move-turns-a-copy-of-a-real-data-folder-into-skillsmd-and-changes-no-agent) |  | Active |  | Move half run by an agent 2026-10-18 on a 0.6 MB copy with no imported Skills: 6 catalogs, 263 Skills, no problems, no Agent changed. Not yet run by a person |
 | [SKILLPACKS-05](skill-packs.md#skillpacks-05--two-huddles-share-one-skill-sources-folder-each-with-its-own-paths) |  | Active |  |  |
 | [SKILLPACKS-06](skill-packs.md#skillpacks-06--a-pointer-on-an-unplugged-drive-shows-not-downloaded-and-agents-keep-working) |  | Active |  |  |

@@ -6,6 +6,25 @@
 any code (Appendix A, task P0) · **Vocabulary:** [language.md](engineering/language.md)
 (**Skill**, **Pack**)
 
+> [!NOTE]
+> **Amended 2026-11-28.** The **Add with your AI tool** dialog (`G5`, `G5a`) and every way into it are removed
+> ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)). The build record below (section 13 and the appendices) may
+> still name it.
+
+> [!IMPORTANT]
+> **Amended 2026-11-29: Packs are removed** ([ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)).
+> Everything below about a Pack no longer describes the app: the Pack file and its schema, the Packs table of `SKILLS.md`,
+> `_packs`, `Team:SkillsRepositoryDir`, the checks `R008` and `P001` to `P009`, the Packs tab with its bar, cards and
+> dialogs (§6.9), Pack chips on an Agent card and Packs in Build a team (§6.10), **Remove a Pack** (§6.12.2), hiding a
+> Pack (§6.12.4), carrying Packs in the move (§6.13, step 3) and the shipped Packs. Where a section covers Skills and
+> Packs together, the Skill part still holds. A role now names its Skills in the hiring pool's `skillRefs`. The MSBuild
+> Authoring Pack's Skill, `target-authoring`, is in no role: **Get more** still offers it, and the Chief of Staff can map
+> it back, asking first ([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)). The project
+> names `Huddle.SkillPacks` and `Huddle.Packs` and the `huddle-packs` command keep their names. The strings quoted below
+> are the strings as first built; the code holds the current ones. With the Roles appendix gone, appendices B to D of
+> `InstallSkillPack.md` below are now A to C, and its appendix D is **Role mapping**
+> ([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)).
+
 This is the design for replacing how Huddle gets Skills and Skill Packs from outside. Today
 Huddle downloads them from public GitHub and ships two Packs and a catalog of 265 entries (263 distinct Skill names) inside the
 app. After this change **Huddle makes no network calls for Skills**: the Human's own AI tool
@@ -59,7 +78,7 @@ Each row is a scenario the finished system must handle. §13 walks U1 end to end
 
 | # | The Human does | What must happen |
 | --- | --- | --- |
-| U1 | Selects **Add with your AI tool**, pastes `https://github.com/anthropics/skills`, copies the prompt into Claude Code | Claude Code clones it, writes `packs/document-skills.skillpack.json`, `source.json` and `NOTES.md`, runs `huddle-packs validate --strict` until it passes, and adds a Packs row. Within a second Huddle shows **Document skills is ready · Show** and the card wears **New** |
+| U1 | Asks Claude Code to follow `InstallSkillPack.md` and add `https://github.com/anthropics/skills` | Claude Code clones it, writes `packs/document-skills.skillpack.json`, `source.json` and `NOTES.md`, runs `huddle-packs validate --strict` until it passes, and adds a Packs row. Within a second Huddle shows **Document skills is ready · Show** and the card wears **New** |
 | U2 | Selects the **Document skills** chip on a bookkeeper's card | The four Skill folders are copied into `Skills/`, each with `.source.json`; the Agent's `skills:`, `consult_when:` and `_packs:` change; it restarts |
 | U3 | The AI tool pulls a new commit of anthropics/skills | Cards for the Pack and its holders show **Update available**; nothing changes for any Agent |
 | U4 | Applies the update in `G7` | Changed Skill copies are replaced for every holder, with no restart; checked Agents get the membership change and restart |
@@ -68,7 +87,7 @@ Each row is a scenario the finished system must handle. §13 walks U1 end to end
 | U7 | Shares the Skill Sources folder with a laptop that cloned to `C:\src` | Rows with only `DESK-01:` entries are **Not downloaded** on the laptop; **Copy fix prompt** asks the laptop's AI tool to add a `LAPTOP:` entry |
 | U8 | Edits SKILLS.md by hand and breaks a row | That row is **Broken** with the check that failed; every other row still loads |
 | U9 | The AI tool is mid-write when Huddle reads a pack file | No **Broken** flash: Huddle rereads 2 seconds later |
-| U10 | Removes a Source | After **Remove Source?**, its notes, rows and the files it kept in the Skill Sources folder go; its clone and the Agents' copies stay |
+| U10 | Removes a Source | After one confirm that lists them, its catalogs, Packs, notes and the files it kept in the Skill Sources folder go; downloaded Skills, its clone and the Agents' copies stay |
 | U11 | A fetched Skill's `tools:` names `propose_sprint` | `S011`: **Broken**. Only built-in Skills grant App Tools |
 | U12 | Runs `huddle-packs validate` with no Huddle running | Same findings as Huddle shows, same summary line, exit code 1 if any error |
 | U13 | `source.json` marks a Source **Withdrawn** | Its Packs and Skills show a red chip; new hires cannot take them; holders are flagged and keep working |
@@ -452,7 +471,6 @@ public sealed record SourceFile(
     string? Ref,
     string? Commit,
     PathEntries? LocalPath,
-    DateTimeOffset FetchedAt,
     string FetchedBy,
     SignInMode SignIn,
     SourceStatus Status,
@@ -480,7 +498,7 @@ public sealed record SourceFile(
    | `P008`, `P009` (shape part) | `PackFile.Parse` | Duplicate Skill names inside the file; a Skill with both or neither of `path` and `catalog`. The part of `P009` that needs the catalog is the resolver's |
    | `D001` | `CatalogFile.Parse` | Not JSON, unknown `schemaVersion`, `id`, `source` or `skills` absent, or `id` does not match `fileName` |
    | `D002` | `CatalogFile.Parse` | An entry lacks `name`, `description` or `origin`, breaks the name rule, or repeats a name. The entry is dropped and the rest load |
-   | `O001` | `SourceFile.Parse` | Not JSON, unknown `schemaVersion`, an unknown `kind`, `status` or `signIn`, or a missing required field (`kind`, `fetchedAt`, `fetchedBy`, `signIn`, `status`; `url` for `github` and `git`). `ref`, `commit` and `localPath` are never required |
+   | `O001` | `SourceFile.Parse` | Not JSON, unknown `schemaVersion`, an unknown `kind`, `status` or `signIn`, or a missing required field (`kind`, `fetchedBy`, `signIn`, `status`; `url` for `github` and `git`). `ref`, `commit` and `localPath` are never required |
    | `O003` | `SourceFile.Parse` | `status` is not `active` and `statusReason` is blank; `moved` and `movedTo` is blank |
 
    The §6.3 table owns the wording of each message; this section owns which reader raises it.
@@ -493,7 +511,11 @@ public sealed record SourceFile(
 5. **`path` is read by `PathEntries.FromJson`**: a string is one plain entry; an object is one
    entry per key, with `"*"` as the plain entry; an absent key or `null` is no entry; any other
    JSON type is `P002` (`D002` in a catalog).
-6. **Dates** (`fetchedAt`) are ISO-8601 with an offset, parsed with `CultureInfo.InvariantCulture`.
+6. **A Source's date is not in `source.json`.** Huddle takes it from when the file was last written
+   (`ResolvedSource.FetchedAt`, set where the resolver reads the file), because an AI tool asked to write
+   the time rounds or invents it. A `fetchedAt` in an older file is an unknown property: ignored, whatever
+   it holds. So the date shown moves whenever the file is written again for any reason, such as recording a
+   deprecation, or copying the data folder with a tool that does not keep file times.
 
 #### Resolved records
 
@@ -584,7 +606,11 @@ public sealed record ResolvedCatalog(
 /// <param name="Id">The Source id as pack and catalog files write it, with <c>/</c> separators.</param>
 /// <param name="File">Null when the Source has no valid <c>source.json</c> (O001).</param>
 /// <param name="HasNotes">Whether <c>NOTES.md</c> exists.</param>
-public sealed record ResolvedSource(string Id, SourceFile? File, bool HasNotes, IReadOnlyList<Finding> Findings);
+public sealed record ResolvedSource(string Id, SourceFile? File, bool HasNotes, IReadOnlyList<Finding> Findings)
+{
+    /// <summary>When <c>source.json</c> was last written; null without a valid file.</summary>
+    public DateTimeOffset? FetchedAt { get; init; }
+}
 
 /// <summary>One Skill, once per distinct name in the whole registry (§8.3 step 4).</summary>
 /// <param name="Name">The Skill name; also the folder name in <c>Skills/</c>.</param>
@@ -625,8 +651,8 @@ public sealed record ResolvedRegistry(
     public SkillEntry? FindSkill(string name);                      // Ordinal on name
     public IReadOnlyList<PackEntry> PacksForRole(string roleId);   // AppliesTo contains roleId, any state, registry order
     public ResolvedSource? FindSource(string id);
-    public IReadOnlyList<PackEntry> PacksUsingCatalog(string catalogId);   // Packs with a Skill that names this catalog (Remove a catalog, §6.12.3)
-    public IReadOnlyList<PackEntry> PacksOfSource(string sourceId);        // Packs whose file names this Source (Sources tab, Remove a Source)
+    public IReadOnlyList<PackEntry> PacksUsingCatalog(string catalogId);   // Packs with a Skill that names this catalog (Remove a Source, §6.12.3)
+    public IReadOnlyList<PackEntry> PacksOfSource(string sourceId);        // Packs whose file names this Source (repository heading, Remove a Source)
     public IReadOnlyList<ResolvedCatalog> CatalogsOfSource(string sourceId);
     public string RowKey(PackEntry pack);                           // the identity of §6.2 "Row identity"
     public string RowKey(ResolvedCatalog catalog);
@@ -1488,7 +1514,7 @@ Agent host starts.**
       start, only afterwards.
 3. If step 2.1 throws, the exception is logged; `StartAsync` continues to 2.3, which publishes a
    snapshot whose only finding is `R001`. Agents start; every Pack and Skill shows as absent
-   and the Sources tab says why. The move re-runs on the next start because `SKILLS.md` is still
+   and the Skills tab's **Problems** says why. The move re-runs on the next start because `SKILLS.md` is still
    missing (its last step, [§8.8](#88-writing-skillsmd) "Create").
 4. If 2.3 throws, the snapshot stays `ResolvedRegistry.Empty` and the watcher still starts, so
    the next event can repair it.
@@ -1535,7 +1561,7 @@ thread.
 | SKILLS.md over 1 MB | `R011`; not parsed; previous good rows are *not* kept |
 | `skill-sources.json` unreadable or not JSON | Treated as absent for `dir`; `seen` as absent (so nothing is New); a warning is logged |
 | `hidden.json` unreadable | Nothing hidden; a warning is logged |
-| The Skill Sources folder does not exist | Created at start; if it cannot be created, the snapshot is empty and the Sources tab shows the folder as the problem |
+| The Skill Sources folder does not exist | Created at start; if it cannot be created, the snapshot is empty and **Problems** on the Skills tab names the folder (`R001`) |
 | A subscriber throws | Caught, logged, others still run |
 | `RebuildAsync` cancelled | `OperationCanceledException` propagates; no snapshot is published |
 
@@ -1995,7 +2021,7 @@ JsonSerializerOptions`.
 
 - `InstallFileWriter` lives in `src/Huddle.App/SkillSources/`. It is registered with
   `AddHostedService` immediately after `RegistryWatcher`; a test pins the order.
-- `Reload` on the Packs tab and a change to the Skill Sources folder on the Sources tab call
+- `Reload` on the Packs tab and a change to the Skill Sources folder with **Change…** under Get more call
   `RequestWrite()`.
 - The body default is also what **Reset all** restores. Settings › Prompts validates an edited
   body: the five placeholders in the table above are required, so a reworded body cannot lose
@@ -2012,7 +2038,7 @@ never throws out of a timer callback for an I/O reason.
 | --- | --- |
 | `{DataDir}` not writable, or the target held open | Warning logged: *"InstallSkillPack.md could not be written: {Message}. Retrying in 5 seconds."* Old files stay |
 | Body prompt renders empty | Cannot happen: `PromptValidator` rejects an empty override. A test pins that the default renders |
-| No `huddle-packs` beside the app | `validate` falls back to `dotnet "<path>.dll"`; if neither file exists the path is still written and `huddle-packs` is missing; the Sources tab shows the command line, so the Human sees it |
+| No `huddle-packs` beside the app | `validate` falls back to `dotnet "<path>.dll"`; if neither file exists the path is still written and `huddle-packs` is missing; the command line is in the install file, which the AI tool reads |
 
 **Tests** (`tests/Huddle.Tests/SkillPacks/Install/`; a temp `{DataDir}`, `FakeTimeProvider`, hand-written
 fakes for the stores):
@@ -2035,13 +2061,14 @@ the network; it returns text.
 
 **Responsibilities.**
 
-- One method of `SkillPromptBuilder` per prompt: each of the four tasks in `G5`, plus **Fetch one
-  Skill** and **Needs setup**, which have no task in `G5`.
+- One method of `SkillPromptBuilder` per prompt: **Add**, **Fix**, **Fetch one Skill** and **Needs setup**.
+  (`skillPrompt.findForRole` and `skillPrompt.update` were removed on 2026-11-28,
+  [ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md).)
 - Render the prompt's key with named placeholders, through `IPromptSource`, so
   Settings › Prompts can reword every one ([ADR-0007](adr/0007-model-facing-text-is-configuration.md)).
 - Keep Human-typed and file-derived text from breaking the prompt: one line, capped, and
   findings shown as an indented block.
-- Convert the install file's path to the format the Human picks (`G5b`).
+- Write the install file's path in the Windows form ([below](#full-paths-in-a-prompt)).
 
 #### The prompts
 
@@ -2050,45 +2077,33 @@ first. The defaults are in [Appendix C](#appendix-c--default-prompt-texts).
 
 | Key | Method | Placeholders (required in bold) | Called by |
 | --- | --- | --- | --- |
-| `skillPrompt.add` | `Add(where, purpose, format)` | **`{{installFile}}`**, **`{{where}}`**, `{{purposeLine}}` | `G5` task **Add from a link or folder**, opened from the Pack bar's **Add with your AI tool** (`G4b`), the Skills tab's **Import skill** and the Packs empty state (`G4d`) |
-| `skillPrompt.findForRole` | `FindForRole(roleId, roleTitle, purpose, format)` | **`{{installFile}}`**, `{{roleTitle}}`, **`{{roleId}}`**, `{{purposeLine}}` | `G5` task **Find Packs for a role**, with the role filled in when opened from an Agent card's **Find more Packs for Developer** |
-| `skillPrompt.update` | `Update(sourceIds, format)` | **`{{installFile}}`**, **`{{sources}}`** | `G5` task **Check for updates**, opened from the Pack bar's **Check for updates** |
-| `skillPrompt.fix` | `Fix(table, localPath, state, findings, format)` | **`{{installFile}}`**, `{{table}}`, **`{{localPath}}`**, `{{state}}`, `{{problems}}` | `G5` task **Fix a problem**; **Copy fix prompt** on a **Broken** or **Not downloaded** Pack or catalog card (`G4c`) |
-| `skillPrompt.fetchSkill` | `FetchSkill(skillName, catalogId, catalogPath, origin, format)` | **`{{installFile}}`**, **`{{skillName}}`**, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | **Copy prompt** beside a **Not downloaded** Skill, on an Agent card, the role form, a draft's Skills list and the Skills tab |
-| `skillPrompt.needsSetup` | `NeedsSetup(roleId, roleTitle, missing, format)` | **`{{installFile}}`**, `{{roleTitle}}`, **`{{roleId}}`**, **`{{missing}}`** | **Copy prompt** on a **Needs setup** draft card in Build a team (`BuildTeam.razor`, beside `skillsBlocked`) |
+| `skillPrompt.add` | `Add(where, purpose)` | **`{{installFile}}`**, **`{{where}}`**, `{{purposeLine}}` | **Copy prompt** on a moved Source's heading |
+| `skillPrompt.fix` | `Fix(table, localPath, state, findings)` | **`{{installFile}}`**, `{{table}}`, **`{{localPath}}`**, `{{state}}`, `{{problems}}` | **Copy fix prompt** on a **Broken** or **Not downloaded** Pack card (`G4c`) or catalog problem |
+| `skillPrompt.fetchSkill` | `FetchSkill(skillName, catalogId, catalogPath, origin)` | **`{{installFile}}`**, **`{{skillName}}`**, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | **Copy prompt** beside a **Not downloaded** Skill, on an Agent card, the role form, a draft's Skills list and the Skills tab |
+| `skillPrompt.needsSetup` | `NeedsSetup(roleId, roleTitle, missing)` | **`{{installFile}}`**, `{{roleTitle}}`, **`{{roleId}}`**, **`{{missing}}`** | **Copy prompt** on a **Needs setup** draft card in Build a team (`BuildTeam.razor`, beside `skillsBlocked`) |
 
-All six have `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
+All four have `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
 the next copy. A placeholder in the template that the method does not fill is left as written
 by the renderer; a test pins that every placeholder of every key is filled.
 
-`G5`'s own fields supply the arguments: the task choice (`G5a`) picks the method, the fields
-pick the values, and the read-only box shows the result. `G5` never writes anything. **Copy fix
-prompt** calls `Fix` directly with the row's state and findings.
+**Copy fix prompt** calls `Fix` directly with the row's state and findings. `Add` is called only by **Copy prompt** on
+a moved Source.
 
 #### The builder
 
 ```csharp
-/// <summary>How a path is written for the AI tool that will open it. Public because the Razor components take it as a <c>[Parameter]</c>.</summary>
-public enum PathFormat { Windows, Wsl, ForwardSlashes }
 
 /// <summary>Builds every prompt the Human pastes. Takes the install file's location through an interface, not the writer itself, so a test passes a fixed path.</summary>
 internal sealed class SkillPromptBuilder(IPromptSource prompts, IInstallFileLocation installFile)
 {
-    /// <summary>The install file's path in the chosen format, unquoted; what <b>Copy path</b> copies.</summary>
-    public string InstallFilePath(PathFormat format);
-
-    public string Add(string where, string? purpose, PathFormat format = PathFormat.Windows);
-    public string FindForRole(string roleId, string roleTitle, string? purpose, PathFormat format = PathFormat.Windows);
-    public string Update(IReadOnlyList<string> sourceIds, PathFormat format = PathFormat.Windows);
-    public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings, PathFormat format = PathFormat.Windows);
-    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin, PathFormat format = PathFormat.Windows);
-    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing, PathFormat format = PathFormat.Windows);
+    public string Add(string where, string? purpose);
+    public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings);
+    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin);
+    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing);
 }
 ```
 
-`Finding` is the library's `Finding(Severity, Code, File, Message)`. `MissingItem(Name, IsPack, State, Reason, Title, CatalogId)` is the record `SkillRegistry.CheckReady` returns in `SkillReadiness.Missing` ([§6.5](#65-skillregistry-and-registrywatcher)); `NeedsSetup` takes those items as they are. The Human's last choice of
-`PathFormat` is held by a scoped `PathFormatChoice` service (default `Windows`, not saved), so
-the dialog, the Sources tab and **Copy fix prompt** agree for a session.
+`Finding` is the library's `Finding(Severity, Code, File, Message)`. `MissingItem(Name, IsPack, State, Reason, Title, CatalogId)` is the record `SkillRegistry.CheckReady` returns in `SkillReadiness.Missing` ([§6.5](#65-skillregistry-and-registrywatcher)); `NeedsSetup` takes those items as they are.
 
 **Filling the values.** Every method builds a `Dictionary<string, string>` keyed by the token
 with braces, as `PromptRenderer` expects, then calls `prompts.Render(key, values)` and tidies the
@@ -2096,10 +2111,9 @@ result.
 
 | Value | Rule |
 | --- | --- |
-| `{{installFile}}` | The converted path. If it contains white space it is wrapped in double quotes, so `Read "E:\My Files\InstallSkillPack.md"` stays one argument |
+| `{{installFile}}` | The path in the Windows form. If it contains white space it is wrapped in double quotes, so `Read "E:\My Files\InstallSkillPack.md"` stays one argument |
 | Any text the Human typed (`where`, `purpose`, `roleTitle`) | One line: control characters dropped, runs of white space (including line breaks) one space, trimmed. `where` is cut at 500 characters, `purpose` at 300, `…` marking a cut. An empty `where` throws `ArgumentException` |
-| `{{purposeLine}}` | `What they are for: <purpose>.` for `Add`, `It should get better at: <purpose>.` for `FindForRole`; a final `.` of the text is not doubled; empty when `purpose` is blank |
-| `{{sources}}` | `all the Sources in SKILLS.md` when `sourceIds` is empty, else one `- <source id>` line each |
+| `{{purposeLine}}` | `What they are for: <purpose>.` for `Add`; a final `.` of the text is not doubled; empty when `purpose` is blank |
 | `{{table}}`, `{{state}}`, `{{localPath}}` | As given, one line each |
 | `{{problems}}` | Errors first, then warnings, at most 20, each `<ERROR\|WARN> <code> <file>: <message>` on one line of at most 300 characters, indented four spaces so a reader treats it as quoted data; past 20: `    … and N more; run validate on the row's path.` No findings: `    (none recorded)` |
 | `{{catalogPath}}` | The catalog file's path for this computer, or `(no path on this computer)` |
@@ -2111,30 +2125,22 @@ expanded again. **Tidy** then trims trailing spaces from each line, replaces thr
 line breaks by two, and trims the end: a line holding only an empty `{{purposeLine}}` leaves a
 single blank line, not a gap.
 
-#### Copy path formats (`G5b`)
+#### Full paths in a prompt
 
-`PathFormats.Convert(string windowsPath, PathFormat format)` is a pure static function. Its
-input is a full Windows path (`Path.GetFullPath` of `InstallFilePath`).
+`FullPaths.Windows(string path)` is a pure static function. Its input is a full path
+(`Path.GetFullPath` of `InstallFilePath`).
 
-| Format | Rule | Example in → out |
-| --- | --- | --- |
-| **Windows path** | The input with every `/` turned into `\` | `E:\Huddle\App_Data\InstallSkillPack.md` |
-| **Forward slashes** | Every `\` turned into `/`; the drive letter and its case stay | `E:/Huddle/App_Data/InstallSkillPack.md` |
-| **WSL path** | `X:\rest` becomes `/mnt/x/rest` (drive letter lower-cased, `\` to `/`, the rest's case kept) | `/mnt/e/Huddle/App_Data/InstallSkillPack.md` |
-
-Edge cases, all pinned by tests:
-
-| Input | Windows | Forward slashes | WSL |
-| --- | --- | --- | --- |
-| `\\?\C:\x\f.md` (extended prefix) | `C:\x\f.md` | `C:/x/f.md` | `/mnt/c/x/f.md` |
-| `\\server\share\f.md` (UNC) | unchanged | `//server/share/f.md` | `//server/share/f.md` (WSL cannot mount it on its own) |
-| `\\wsl$\Ubuntu\home\emre\f.md`, or `\\wsl.localhost\Ubuntu\home\emre\f.md` | unchanged | `//wsl$/Ubuntu/home/emre/f.md` | `/home/emre/f.md` |
-| Drive root `C:\` | `C:\` | `C:/` | `/mnt/c/` |
-| A path already starting `/` (Huddle on Linux) | unchanged | unchanged | unchanged |
-| A path with spaces | unchanged | unchanged | unchanged; the **prompt**, not **Copy path**, adds the quotes |
+| Input | Out |
+| --- | --- |
+| `E:/Huddle/InstallSkillPack.md` | Every `/` turned into `\` |
+| `\\?\C:\x\f.md` (extended prefix) | `C:\x\f.md` |
+| `\\server\share\f.md` (UNC) | unchanged |
+| A path already starting `/` (Huddle on Linux) | unchanged |
 
 A path with no drive and no leading `/` or `\\` throws `ArgumentException`: the builder always
-passes a full path.
+passes a full path. The WSL and forward-slash forms, and the **Copy path** menu that offered
+them, were removed on 2026-11-28
+([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)).
 
 #### A catalog entry, in the house style
 
@@ -2175,9 +2181,9 @@ The same change touches four more places, in the same commit:
 
 | Condition | Result |
 | --- | --- |
-| `where` blank | `ArgumentException` from `ArgumentException.ThrowIfNullOrWhiteSpace`; `G5` disables **Copy prompt** until it has text |
+| `where` blank | `ArgumentException` from `ArgumentException.ThrowIfNullOrWhiteSpace`; a caller passes the moved Source's new address, which is never blank |
 | A user override drops a required placeholder | Saved as an error by `PromptValidator` (Settings › Prompts shows it); the builder never sees it |
-| A path not rooted | `PathFormats.Convert` throws `ArgumentException` |
+| A path not rooted | `FullPaths.Windows` throws `ArgumentException` |
 
 **Tests** (`tests/Huddle.Tests/SkillPacks/Prompts/`; a hand-written `IPromptSource` fake that returns
 the catalog defaults and records the values it was given):
@@ -2186,16 +2192,19 @@ the catalog defaults and records the values it was given):
 | --- | --- |
 | `SkillPromptBuilderTests` | Each method fills its placeholders, typed text becomes one capped line and is never expanded, the `{{purposeLine}}`, `{{sources}}`, `{{problems}}` and `{{missing}}` rules, a quoted install path with spaces |
 | `SkillPromptDefaultsTests` | Every default starts by telling the tool to read the install file, is 5 to 15 lines, leaves no `{{…}}` once rendered, and is in `prompts.default.json` |
-| `PathFormatsTests` | The three formats and every edge case in the table above |
+| `FullPathsTests` | Every row of the table above, and a path that is not full |
 | `PromptCatalogTests` (updated) | The seven keys sit in the two new Settings groups, placeholders are braced, required ones are a subset; the count is 102 |
 
 ### 6.9 Settings › Skills (G4–G8) and its guidance text
 
 #### 6.9.1 What it is
 
-Settings › Skills (`G3` today, a single `SkillsPanel` table) becomes three tabs, **Skills**,
-**Packs** and **Sources** (`G4a`), over one `SkillRegistry` snapshot ([§6.5](#65-skillregistry-and-registrywatcher)).
-A fourth, **Recommended**, comes first ([§6.9.14](#6914-the-recommended-tab)).
+Settings › Skills (`G3` today, a single `SkillsPanel` table) becomes two tabs, **Skills** and
+**Packs** (`G4a`), over one `SkillRegistry` snapshot ([§6.5](#65-skillregistry-and-registrywatcher)).
+The **Skills** tab holds two sections, **Your Skills** and **Get more** ([§6.9.14](#6914-get-more)). The
+**Packs** tab shows only while there is a Pack, and with none the page draws no tab strip. A third tab,
+**Sources**, was removed on 2026-11-28; what was needed from it is now on **Get more** and in
+**Problems** ([ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)).
 It draws what the registry resolved and writes almost nothing itself:
 
 | It reads | It writes |
@@ -2221,7 +2230,7 @@ markup reads `this.Registry.Current` and treats `Revision` as the reason to redr
 | `Current.Version` (`long`), `Current.Resolved.ReadAt` (`DateTimeOffset`) | The re-render key; "SKILLS.md read 1 minute ago" |
 | `Current.Resolved.Packs` and `.Catalogs` (`PackEntry`, `ResolvedCatalog`): `Id`, `Title`, `Version`, `Source`, `AppliesTo`, `ConsultWhenAdds`, `SkillNames`, `MissingSkills`, `Row` (`LocalPath`, `OriginUrl`, `LastUpdated`, `Notes`), `State`, `Findings`; `SkillRegistry.HolderNames(pack)` | Cards, Details, Sources rows |
 | `Current.Resolved.Skills` (`SkillEntry`): `Name`, `Description`, `Source`, `Origin`, `License`, `Category`, `SubCategory`, `FolderPath`, `State`, `Findings`; `HolderNames(skill)`, `IsHidden(skill)`. `ModifiedLocally` is not in the registry: it comes from the `SkillStore` Skill with the same name | The Skills tab, the pickers |
-| `Current.Resolved.Sources` (`ResolvedSource`): `Id` (`github.com/anthropics/skills`), `File` (`Kind`, `Url`, `Commit`, `FetchedAt`, `FetchedBy`, `Status`, `StatusReason`, `MovedTo`), `HasNotes`; `PacksOfSource(id)`, `CatalogsOfSource(id)` | The Sources tab, the Remove flows |
+| `Current.Resolved.Sources` (`ResolvedSource`): `Id` (`github.com/anthropics/skills`), `File` (`Kind`, `Url`, `Commit`, `FetchedBy`, `Status`, `StatusReason`, `MovedTo`), `FetchedAt`, `HasNotes`; `PacksOfSource(id)`, `CatalogsOfSource(id)` | The repository headings, the Remove flows |
 | `Current.Resolved.Findings` (all, with `Finding(Severity, Code, File, Message)`) | **Broken** causes, the section problem count, the **Problems** list |
 | `DisplayState(item)`, `Current.NewKeys`, `Current.Resolved.RowKey(pack)` | The chips, **New**, the keys passed to `MarkSeenAsync` |
 | `PacksForRole(string roleId)`, `Of(string skillName)`, `SubCategoryOf(string skillName)` | [§6.10](#610-agent-card-role-form-and-build-a-team) |
@@ -2241,18 +2250,14 @@ control follows the house defaults: `Size.Small` buttons and chips, `Variant.Out
 
 | Component | Draws | MudBlazor / house parts | Parameters | Subscribes to |
 | --- | --- | --- | --- | --- |
-| `SkillsPanel` (rewritten, `Components/Settings/`) | `G4`, `G4a` | `MudTabs` (four `MudTabPanel`s, `KeepPanelsAlive="false"`; the Skills and Packs headers carry a `MudBadge` with the count of **New** items on that tab, the Recommended and Sources headers none) | none. Reads `?view=recommended\|skills\|packs\|sources` (default `recommended`) | `SkillRegistry.Changed`, `SkillStore.SkillsChanged`, `SkillSourcesSettings.Changed`; each through `RendererDispatch.RunAsync(this.InvokeAsync, …)`; unsubscribes in `Dispose` |
+| `SkillsPanel` (rewritten, `Components/Settings/`) | `G4`, `G4a` | `MudTabs` (two `MudTabPanel`s, `KeepPanelsAlive="false"`; the Packs panel is not `Visible` with no Pack, and the class `skills-panel-single` then hides the tab bar; the Skills panel holds `SkillsTab` then `RecommendedTab`; each header carries a `MudBadge` with the count of **New** items; the Skills count is the Your Skills rows marked **New**, shown as an "N new" chip at the top of the page while there is no tab bar) | none. Reads `?view=skills\|packs` (default `skills`, also for `packs` with no Pack and for the old `sources`) | `SkillRegistry.Changed`, `SkillStore.SkillsChanged`, `SkillSourcesSettings.Changed`; each through `RendererDispatch.RunAsync(this.InvokeAsync, …)`; unsubscribes in `Dispose` |
 | `SkillsTab` | The Skills list | `SettingsIntro`, `SearchField` (`Compact`), a `TaskFilterChip` "State: All ⌄", a `MudSwitch` "Show hidden", `MudDataGrid<SkillRow>` (read-only, `Hover`, `Dense`, no column options, no paging: about 300 rows), `ProblemList` | `Revision` | none; the host passes `Revision` |
-| `PacksTab` | `G4b`, `G4c`, `G4d` | `SettingsIntro`, `PackBar`, a `MudStack` of `PackCard`s, `PackEmptyState` | `Revision`, `Highlight` (string, a pack id to flash) | none |
-| `PackBar` | `G4b` | `MudToolBar Dense Gutters="false"` with `.toolbar-hairline`; three `MudButton`s; a status `MudText Typo.caption` | `Revision` | none |
+| `PacksTab` | `G4b`, `G4c` | `SettingsIntro`, `PackBar`, a `MudStack` of `PackCard`s | `Revision`, `Highlight` (string, a pack id to flash) | none |
+| `PackBar` | `G4b` | `MudToolBar Dense Gutters="false"` with `.toolbar-hairline`; **Reload** and the **Show hidden** switch; a status `MudText Typo.caption` | `Revision` | none |
 | `PackCard` | `G4c` | `MudPaper Outlined`, `SkillStateChips`, a `MudMenu` (`Filled.MoreVert`, `.hover-reveal-menu-button`) | `PackId`, `Revision`, `Flash` (bool) | none |
-| `PackEmptyState` | `G4d` | `EmptyState` (`Title`, `Text`, `Action` holding the three steps and the buttons) | none | none |
-| `SourcesTab` | The Sources tab (`G4f`) | `SettingsIntro`, `StoredAt` ("Skill Sources folder"), `SourceRow`s, catalog rows, `ProblemList` | `Revision` | none |
-| `SourceRow` | One Source | `MudPaper Outlined`, `StatusChip` for its `status`, a `MudMenu` | `SourceId`, `Revision` | none |
+| `SourceRow` | The heading of one repository under Get more (`G4f`) | `StatusChip` for a status other than `active`, `RowActionsMenu` | `SourceId`, `Revision`, `ChildContent` (the host's buttons) | none |
 | `SkillStateChips` | The chips of one item | `StatusChip` per chip, each in a `MudTooltip` (`ShowOnFocus`; verify the parameter against 9.10.0, [MudBlazorImplementation.md](../agents/MudBlazorImplementation.md#checking-an-api-against-9100)) | `State` (`ItemState`, a public library enum: the value of `SkillRegistry.DisplayState`), `UsedBy` (int), `Reason` (string?), `HolderNames` (string, "Jane, Omar") | none |
-| `AddWithAiDialog` | `G5`, `G5a` | `MudDialog` opened with `HuddleDialogOptions.SmallForm`; `MudRadioGroup<SkillTask>`; `SearchField`-style `MudTextField`s; a read-only `MudTextField Lines="5"` with `.long-text-field`; `CopyPathMenu` | `Task` (string, a public type: `add`, `find`, `update`, `fix`, parsed to `SkillTask.Add`, `FindForRole`, `CheckForUpdates`, `Fix`), `RoleId`, `Where`, `SourceIds` (string, comma list), `RowPath`, `SkillName` | none; reads once at open (an open dialog ignores new parameters) |
-| `CopyPathMenu` | `G5b` | `MudMenu` with a `MudButton` activator "Copy path ▾" and three `MudMenuItem`s | `Format` / `FormatChanged` (`PathFormat`, [§6.8](#68-prompts-the-human-pastes)), `OnCopied` | none |
-| `SkillsHelpDialog` | `G8` | `MudDialog` (`SmallForm`), Close only; the help text of one tab rendered as Markdown | `View` (string: `skills`, `packs`, `sources`) | none |
+| `SkillsHelpDialog` | `G8` | `MudDialog` (`SmallForm`), Close only; the help text of one tab rendered as Markdown | `View` (string: `skills`, `packs`) | none |
 | `PackDetailsDialog` | `G6` | `MudDialog` (`SmallForm`), `MudSimpleTable` for the Skills, `MudCollapse` for the notes | `PackId` | none |
 | `UpdateDialog` | `G7` | `MudDialog` (`SmallForm`), `MudCheckBox<bool>` per Agent | `PackId` (or `SkillName` for a Skill outside a Pack) | none |
 | `RemovePackDialog` | `G6a` | `MudDialog` (`SmallForm`) with a three-way ending | `PackId` | none |
@@ -2264,14 +2269,12 @@ New plain types (all `sealed`, `internal` unless the table says `public`; in `Ag
 | --- | --- |
 | `SkillStateText` | Static: `For(ItemState)` returns chip text, `Color`, icon and the one-sentence explanation. The sibling of `TaskColors` and `StatusColors`; the only place that maps a state to a look |
 | `SkillProblemText` | Static: `Compose(Finding)` returns *"{message} {fix hint} ({code})"*, the hint taken from `CheckCatalog.Find(code).FixHint` ([§6.3](#63-the-checks); [§6.9.12](#6912-guidance-text)) |
-| `SkillGuide` | Static: the three intros, the button sentences and `HelpFor(view)`, the Markdown of `SkillsHelpDialog` ([§6.9.12](#6912-guidance-text)) |
-| `SkillRow` | The Skills tab's row: a `SkillStore` Skill and/or a `SkillEntry`, joined by name |
-| `SkillTask` | Enum: `Add`, `FindForRole`, `CheckForUpdates`, `Fix`, `FetchSkill`, `NeedsSetup`. The first four are the radio choices of `G5a`; `FetchSkill` and `NeedsSetup` are the prompts that copy at once without a dialog ([§6.9.7](#697-the-prompt-dialog-g5-g5a-g5b)). `SkillPromptBuilder` and `PromptClipboard` take it |
+| `SkillGuide` | Static: the two intros, the button sentences and `HelpFor(view)`, the Markdown of `SkillsHelpDialog` ([§6.9.12](#6912-guidance-text)) |
+| `SkillRow` | A Your Skills row: a `SkillStore` Skill and/or a `SkillEntry`, joined by name; `IsOnThisComputer` decides whether it is listed |
 | `SkillSourcesSettings` (`Agency.Huddle.App.Skills`, singleton, [§8.7](#87-configuration-huddle-reads)) | `string Dir` (`skill-sources.json` `dir`, else `Team:SkillSourcesDir`, else `{DataDir}/SkillSources`); `Task<bool> SetDirAsync(string? dir, CancellationToken ct)` (writes only `dir`, `null` drops the override, returns `false` and writes nothing when the folder does not exist); `event Action? Changed`. It does not own `seen`: that is `SkillRegistry`'s ([§6.5](#65-skillregistry-and-registrywatcher)), and the two share the file through one writer that merges keys |
 | `PackUpdatePlan`, `PackUpdatePlanner` | The pure computation behind `G7` ([§6.9.8](#698-the-update-card-g7)) |
-| `PathFormat` (**`public`**: it is the type of the `CopyPathMenu.Format` parameter), `PathFormats` | Defined in [§6.8](#68-prompts-the-human-pastes) (`Windows`, `Wsl`, `ForwardSlashes`; `Convert`); the Skills UI only uses them |
+| `FullPaths` | Defined in [§6.8](#68-prompts-the-human-pastes) (`Windows`); the prompt builder uses it |
 | `PromptClipboard` | `CopyAsync(IJSRuntime, ISnackbar, string text, CancellationToken)`; the same `copy` function in `clipboard.js` that `TaskClipboard` uses (through `ClipboardCopier`); snackbar *"Prompt copied. Paste it into your AI tool."* (key `skill-prompt-copied`) or the Ctrl+C warning |
-| `PathFormatChoice` | Defined in [§6.8](#68-prompts-the-human-pastes): scoped, one `PathFormat` per circuit, default `Windows`. The Human's last choice in `G5b` survives until the page reloads. Not persisted |
 
 `SettingsTab` and `Settings.razor` change in one place: the Skills row in `Sections` shows a
 `MudBadge` with the count of **Broken** rows (Packs, catalogs and Skills whose `DisplayState` is
@@ -2279,11 +2282,11 @@ New plain types (all `sealed`, `internal` unless the table says `public`; in `Ag
 for it. **That is the only meaning of the section badge.** A tab label never shows problems: it shows the
 count of **New** items on that tab ([§6.9.9](#699-the-new-chip-and-the-snackbar)).
 
-#### 6.9.3 The three tabs
+#### 6.9.3 The tabs
 
-**Skills tab** (`G4e`). Intro, `StoredAt` ("Copies stored at" and `SkillStore.SkillsDirectory`), then
-the action row (**Import skill**, which now opens `G5` on **Add from a link or folder**, replacing
-`SkillImportDialog`; **Reload**), the filter row, the grid, **Problems**.
+**Skills tab, Your Skills** (`G4e`; **Get more** below it is [§6.9.14](#6914-get-more)). Intro, the heading
+**Your Skills**, `StoredAt` ("Copies stored at" and `SkillStore.SkillsDirectory`), then
+the action row (**Reload**), the filter row, the grid, **Problems**.
 
 | Column | Holds |
 | --- | --- |
@@ -2291,32 +2294,29 @@ the action row (**Import skill**, which now opens `G5` on **Add from a link or f
 | Source | For a Skill with a copy: the existing `SkillProvenanceLine`. Otherwise the `SkillEntry` origin as *publisher · repo · short commit · licence*, or **Built in** / **Yours** for a Skill with no `.source.json`. A folder put straight into `Skills/` with no `.source.json` is **Yours**, as today, and its `tools:` is honoured (a known limit, §12) |
 | State | `SkillStateChips`, plus the existing **modified locally** chip |
 | Used by | `SkillRegistry.HolderNames(skill)`, truncated with `.truncate`, the full list in a tooltip |
-| (menu) | **⋯**: *Copy prompt* (Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
+| (menu) | **⋯**: *Copy prompt* (a copy whose source folder is Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
 
-Rows come from `SkillStore.All` joined by name with `Current.Resolved.Skills`; a registry Skill with no copy
-is a row with **Not downloaded** or **Available** and no folder. Built-in and Yours Skills carry no
+Rows come from `SkillStore.All` joined by name with `Current.Resolved.Skills`, and only the Skills on this
+computer are listed: a built-in, a copy in `Skills/`, or a registry Skill whose folder is here (`Present` or
+`Altered`). A catalog Skill with no folder has no row and is offered under **Get more**. **Show hidden** lists
+every hidden Skill, downloaded or not, so it can be unhidden. The keys marked as seen on leaving
+([§6.9.9](#699-the-new-chip-and-the-snackbar)) still include the Skills with no row. Built-in and Yours Skills carry no
 registry state: they show only **Built in** or **Yours** and **In use by N**. Hidden Skills are
 omitted unless **Show hidden** is on, and then carry a `Filled.VisibilityOff` **Hidden** chip. The
 **State** filter offers *All*, *Available*, *In use*, *Update available*, *Not downloaded*,
 *Deprecated*, *Withdrawn*, *Broken*. Rows sort by name.
 
-**Packs tab** (`G4b`, `G4c`, `G4d`). Intro, `PackBar`, a card per Pack in SKILLS.md order, then
+**Packs tab** (`G4b`, `G4c`; shown only while there is a Pack, so it has no empty state). Intro, `PackBar`, a card per Pack in SKILLS.md order, then
 nothing else; Packs with a problem are cards, not a list below. **Show hidden** is a `MudSwitch`
-in the bar's overflow. With no Packs row at all, `PackEmptyState` replaces the bar's body (the bar
-itself stays).
+in the bar's overflow.
 
-**Sources tab** (`G4f`).
-
-| Block | Holds |
-| --- | --- |
-| Install file | The path of `{DataDir}/InstallSkillPack.md` in code type, **Copy path ▾**, and the line *This computer: DESK-01* (`Team:ComputerName`) |
-| Folder | The Skill Sources folder with **Change…** (`FolderPickerDialog`; refuses a folder that does not exist; writes `skill-sources.json` through `SkillSourcesSettings.SetDirAsync`) and **Use default** (`SetDirAsync(null, ct)`) shown when `SkillSourcesSettings.Dir` differs from the folder `Team:SkillSourcesDir` configures. A line under it: *Changing the folder re-reads everything. It never moves files.* |
-| Skills repository | Read only: the folder `Team:SkillsRepositoryDir` names, or *Not set*, with the line *Set in configuration; used once, when Packs moved to SKILLS.md.* It is not stored in `skill-sources.json` and has no button |
-| Sources | One `SourceRow` per Source: kind icon, id path, URL, short commit, *fetched {date} by {tool}*, a `status` chip, counts (*2 Packs · 1 catalog · 61 Skills*), and **⋯** (*Show notes*, *Check for updates*, *Copy prompt* when `moved`, *Remove*). A `deprecated` or `withdrawn` Source shows its reason on the row, in text. A `moved` Source shows *This Source moved to openai/plugins* and a **Copy prompt** that adds the new one |
-| Catalogs | A row per catalog: title, id, Source, *106 Skills, 1 downloaded*, **Last updated**, a state chip and **⋯** (*Show in Library*, *Copy fix prompt*, *Remove*) |
-
-*Show notes* opens the Library at `skill-sources`, path `sources/<id>/NOTES.md`. *Check for updates* on a
-row opens `G5` on **Check for updates** with that Source ticked.
+**There is no Sources tab.** The repository headings of **Get more** ([§6.9.14](#6914-get-more)) hold
+removing, the status warning and the notes. **Problems** on the Skills tab lists, after the Skill
+problems, each **Broken** catalog (with **Copy fix prompt**) and then the `R` and `O` errors of
+SKILLS.md and the Sources that no catalog line carries. The removed tab also showed these, which are
+now nowhere: the computer name, the Skills repository line, the catalog rows (counts, **Last updated**, state chips,
+**Show in Library**) and, for a Source, its kind icon, URL, counts and **Check for updates**. No button copies the
+install file path on its own: every prompt that is copied names it.
 
 #### 6.9.4 State chips
 
@@ -2357,9 +2357,7 @@ and **modified locally** are amber; **Not downloaded** is neutral because nothin
 
 #### 6.9.5 The bar, the cards and Reload
 
-`PackBar` (`G4b`): **Add with your AI tool** (filled primary, `ActionIcons.Add`, opens `G5` on `add`),
-**Check for updates** (outlined, opens `G5` on `update`), **Reload** (outlined, `Filled.Refresh`),
-then the status line *"3 Sources · 1 new · 1 problem · SKILLS.md read 1 minute ago"*. The pieces are
+`PackBar` (`G4b`): **Reload** (outlined, `Filled.Refresh`),
 joined by `·`, a count of zero is left out, `Plural.Of` forms every noun, and *read …* comes from a
 new `ReadAgoText.Format(readAt, now)` (*just now*, *1 minute ago*, *N minutes ago*, *N hours ago*,
 then `HumanDate.Format`) using the injected `TimeProvider`.
@@ -2390,50 +2388,23 @@ and each dialog-opening item uses `MenuDialogs.AfterClosingAsync`.
 
 #### 6.9.6 The empty state, `G4d`
 
-Shown while SKILLS.md has no Packs row (a missing SKILLS.md counts, and then the bar's **Reload**
-stays). `EmptyState` with `Icon="Outlined.AutoAwesome"`:
-
-| Slot | Text |
-| --- | --- |
-| `Title` | *No Packs yet* |
-| `Text` | *Huddle does not download Skills; your AI tool does. It signs in where it needs to, fetches the Skills wherever it likes, and adds a pointer to SKILLS.md. Huddle picks it up.* |
-| `Action` | An ordered list, *1. Select Add with your AI tool and say where the Skills are. 2. Paste the prompt into Claude Code, Codex or a similar tool. 3. Come back here; what it added is ready to use.*, then **Add with your AI tool**, **Copy path ▾** and the link **Learn more** (opens `SkillsHelpDialog` on Packs, [§6.9.12](#6912-guidance-text)) |
+**Removed on 2026-11-28** ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)). The **Packs** tab
+shows only while there is a Pack, and removing the last one moves the Human to **Skills**, so the empty state could
+not be reached. The heading keeps its name so older links still land here.
 
 #### 6.9.7 The prompt dialog, `G5`, `G5a`, `G5b`
 
-`AddWithAiDialog` writes nothing. Title *Add with your AI tool*. Actions: **Close** only
-(`Variant.Text`); the copy buttons are inside the body. Entry points and what they pre-fill:
+**The dialog (`G5`, `G5a`) was removed on 2026-11-28** with every way into it: **Import skill**, **Add with
+your AI tool**, **Check for updates** on the Pack bar and **Find more Packs for {Role}**
+([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)). The Chief of Staff does this job now
+([§6.9.14](#6914-get-more)). The heading keeps its name so older links still land here.
 
-| From | `Task` | Pre-filled |
-| --- | --- | --- |
-| **Add with your AI tool**, **Import skill** | `add` | nothing |
-| **Check for updates** (bar), a Source row's menu | `update` | all Sources, or the row's |
-| An Agent card's **Find more Packs for {Role}** | `find` | `RoleId` |
-| A **Broken** card or catalog row, **Copy fix prompt** | none: copies at once | |
-| `G5a` choice **Fix a problem** | `fix` | `RowPath` when opened from a row |
+`G5b` (**Copy path ▾**, with its Windows, WSL and forward-slash forms) was removed the same day: it sat only on the
+empty state (§6.9.6). Every prompt carries the install file's Windows path.
 
-Fields per task (`G5a`; a required field left empty keeps the prompt box and both copy buttons
-disabled, with the field's helper text in `Color.Error`):
-
-| Task (`G5a` radio) | Line under it | Fields |
-| --- | --- | --- |
-| **Add from a link or folder** | *Your AI tool fetches what you point to, writes the Pack or catalog files, checks them and adds the rows.* | **Where are the Skills?** (required, one line, at most 500 characters, a link or a folder), **What are they for?** (optional, at most 300) |
-| **Find Packs for a role** | *Your AI tool looks through the catalogs you already have, suggests up to three Packs for the role and asks you before it fetches anything.* | **Role** (required; a `MudSelect` of the roles `RoleLister.List()` returns), **What should it get better at?** (optional) |
-| **Check for updates** | *Your AI tool pulls newer commits for the Sources you pick and updates their files. Huddle then shows Update available where Agents' copies differ.* | **Sources**: *All Sources* switch, else a checkbox per Source |
-| **Fix a problem** | *Your AI tool reads what Huddle reported about a row and repairs the row or the files it points to.* | **Which row?** (required `MudSelect` of rows that are **Broken** or **Not downloaded**, each *"Document skills — Broken (P005)"*) |
-
-The prompt box shows the text the matching `SkillPromptBuilder` method returns (`Add`, `FindForRole`,
-`Update` or `Fix`, [§6.8](#68-prompts-the-human-pastes)), with the path in the format `PathFormatChoice` holds. `G5b` (**Copy path ▾**) has **Windows path**,
-**WSL path** and **Forward slashes**, each showing its own result; choosing one sets the format
-(the prompt box redraws) and copies the bare path, with the snackbar *"Path copied."*. **WSL path** is
-disabled with *"Not available for a network path"* when the path has no drive letter.
-**Copy prompt** calls `PromptClipboard.CopyAsync`. Under the box, the three steps of the vision, and
-the line *"Huddle sends this nowhere. It goes to your clipboard only."* A copy that fails selects the
-text and shows the Ctrl+C warning, as `TaskClipboard` does.
-
-Every other **Copy prompt** and **Copy fix prompt** button in the app (a Not downloaded Skill, a
-draft's Needs setup) copies at once without opening `G5`, using the matching
-`skillPrompt.fetchSkill`, `skillPrompt.fix` or `skillPrompt.needsSetup` template.
+Every **Copy prompt** and **Copy fix prompt** button (a Not downloaded Skill, a Broken card, a draft's Needs
+setup, a moved Source) copies at once, using the matching `skillPrompt.fetchSkill`, `skillPrompt.fix`,
+`skillPrompt.needsSetup` or `skillPrompt.add` template.
 
 #### 6.9.8 The update card, `G7`
 
@@ -2532,7 +2503,9 @@ Keys are lowercase-prefixed: `packs:<id>`, `catalogs:<id>` (`Current.Resolved.Ro
    another Settings section, or `Dispose`) calls `SkillRegistry.MarkSeenAsync` with the keys that tab
    listed. A row that arrives while the Human watches stays **New** until they leave.
 3. The status line counts `NewKeys` on the Packs tab. A tab label's badge is the count of **New**
-   items on that tab: `packs:`/`catalogs:` keys on Packs, `skill:` keys on Skills; Sources has none. This is
+   items on that tab: `packs:`/`catalogs:` keys on Packs; on Skills, the **Your Skills** rows marked **New** that
+   are not hidden, so the count never includes something the page does not mark. Leaving Skills marks the `skill:`
+   keys seen, and the `catalogs:` keys too while there is no Packs tab. This is
    the only meaning of a tab badge; the section-menu badge (`G2a`) counts problems instead
    ([§6.9.2](#692-component-breakdown)).
 
@@ -2581,16 +2554,16 @@ the Settings figure, and update the notes of `G2a`, `G3`, `B9b`, `B9c`, `B9e` an
 
 | Code | Name | Component | Notes |
 | --- | --- | --- | --- |
-| `G4` | Skills section | `SkillsPanel` | Replaces the single table of `G3`. Three tabs over one registry snapshot. The Skills row in the section menu (`G2a`) shows a badge: the count of Broken rows plus Skill issues |
-| `G4a` | Skills tab rail | `MudTabs` | **Skills**, **Packs**, **Sources**, each with a count badge; the selected tab is `?view=` in the URL |
-| `G4b` | Pack bar | `PackBar` | **Add with your AI tool** (filled), **Check for updates**, **Reload**, then "3 Sources · 1 new · 1 problem · SKILLS.md read 1 minute ago" |
+| `G4` | Skills section | `SkillsPanel` | Replaces the single table of `G3`. Two tabs over one registry snapshot, and no tab strip with no Pack. The Skills row in the section menu (`G2a`) shows a badge: the count of Broken rows plus Skill issues |
+| `G4a` | Skills tab rail | `MudTabs` | **Skills** and **Packs**, drawn only while there is a Pack; each carries a count badge; the selected tab is `?view=` in the URL |
+| `G4b` | Pack bar | `PackBar` | **Reload**, then "3 Sources · 1 new · 1 problem · SKILLS.md read 1 minute ago" |
 | `G4c` | Pack card | `PackCard` | Title, version, chips, Source · Skill count · updated date, roles, cause line, **Review update** or **Copy fix prompt**, and **⋯** (Details, Hide, Show in Library, Remove) |
-| `G4d` | Packs empty state | `PackEmptyState` on `EmptyState` | Shown while SKILLS.md lists no Packs: three numbered steps, **Add with your AI tool**, **Copy path ▾**, **Learn more** |
-| `G4e` | Skills list | `SkillsTab` (`MudDataGrid`) | Every Skill: built in, yours, fetched, and catalog Skills not downloaded. Search, State filter, **Show hidden**, **Import skill**, **Reload** |
-| `G4f` | Sources tab | `SourcesTab`, `SourceRow` | Install file with **Copy path ▾**, This computer, Folder, Skills repository (read only), a row per Source, a row per catalog |
-| `G5` | Prompt dialog | `AddWithAiDialog` (a form dialog, `O2`) | Four tasks, the fields the task needs, the built prompt in a read-only box, **Copy path ▾**, **Copy prompt**, three numbered steps. Writes nothing |
-| `G5a` | Task choice | `MudRadioGroup<SkillTask>` | **Add from a link or folder**, **Find Packs for a role**, **Check for updates**, **Fix a problem**, each with a line saying what the AI tool will do |
-| `G5b` | Copy path menu | `CopyPathMenu` | **Windows path**, **WSL path**, **Forward slashes**; the prompt box follows the last choice |
+| `G4d` | Packs empty state | | Retired 2026-11-28 ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)) |
+| `G4e` | Skills list | `SkillsTab` (`MudDataGrid`) | Every Skill: built in, yours, fetched, and catalog Skills not downloaded. Search, State filter, **Show hidden**, **Reload** |
+| `G4f` | Repository heading | `SourceRow` on `RecommendedTab` | The Source id, a warning in words when deprecated, withdrawn or moved, the Ask buttons and **⋯** (fetched line, **Show notes**, **Remove**) |
+| `G5` | Prompt dialog | | Retired 2026-11-28 ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)) |
+| `G5a` | Task choice | | Retired 2026-11-28 with `G5` |
+| `G5b` | Copy path menu | | Retired 2026-11-28 with `G4d` |
 | `G6` | Details card | `PackDetailsDialog` | The Source and commit, the SKILLS.md row, roles, `consult_when`, a row per Skill with licence, files and warnings, findings, notes |
 | `G6a` | Remove Pack dialog | `RemovePackDialog` | Asks **Keep their Skills** or **Remove from Agents too** when Agents hold the Pack |
 | `G7` | Update card | `UpdateDialog` | Skill file changes (affected Agents listed, no checkboxes), Skills added or removed, the `consult_when` change, a checkbox per Agent for membership |
@@ -2609,12 +2582,11 @@ This is UI text; it lives in the components and in `SkillStateText`, `SkillProbl
 
 | Rule | How |
 | --- | --- |
-| Every tab opens with a `SettingsIntro` of three to five short sentences, then **Learn more** | `SkillGuide.SkillsIntro`, `PacksIntro`, `SourcesIntro`; a test counts the sentences (the **Learn more** link is not one of them) |
-| The tab's word is defined in the first sentence | Skills: "A Skill is…"; Packs: "A Pack is…"; Sources: "A Source is…" |
+| Every tab opens with a `SettingsIntro` of three to five short sentences, then **Learn more** | `SkillGuide.SkillsIntro`, `PacksIntro`; a test counts the sentences (the **Learn more** link is not one of them) |
+| The tab's word is defined in the first sentence | Skills: "A Skill is…"; Packs: "A Pack is…" |
 | Says what Huddle does not do | Each intro has "Huddle never downloads, signs in or deletes a clone it did not make" in some form |
-| Says what happens next after each action | The dialog's three steps; the snackbar; the **Copy prompt** snackbar *"Prompt copied. Paste it into your AI tool."* |
+| Says what happens next after each action | The empty state's three steps; the snackbar; the **Copy prompt** snackbar *"Prompt copied. Paste it into your AI tool."* |
 | Every state chip and every button has a one-sentence explanation shown on hover, on keyboard focus and in `G6` | `SkillStateText` and the table below; a test fails when a state or button has none |
-| Each task in `G5a` has a line under it | [§6.9.7](#697-the-prompt-dialog-g5-g5a-g5b) |
 | Problems say which check failed, in which file, and what fixes it, the code last | `SkillProblemText.Compose` |
 | Every intro ends with **Learn more**, which opens `SkillsHelpDialog`; the app links to no external guide | `SkillGuide.HelpFor(view)`; the `Learn more` link is a button-styled `MudLink` that opens `G8` |
 | Nothing essential only in a tooltip | The cause line, the empty state and the state sentence in `G6` are text |
@@ -2622,45 +2594,38 @@ This is UI text; it lives in the components and in `SkillStateText`, `SkillProbl
 **Learn more and `SkillsHelpDialog`.** Each intro ends with **Learn more**. It opens `SkillsHelpDialog`
 (`G8`), an in-app dialog with a Close button, so the Human never leaves Huddle and nothing links to
 `docs/Huddle.UserGuide.md`. The dialog's text is drawn from the User Guide: the same commit adds three
-subsections, "The Skills tab", "The Packs tab" and "The Sources tab", under "Giving Agents Skills",
+subsections, "The Skills tab" and "The Packs tab", under "Giving Agents Skills",
 and `SkillGuide.HelpFor(view)` holds the Markdown of the matching one. A test reads the User Guide and
 fails when a paragraph of a help text is not found there word for word, so the two cannot drift. The
-dialog title is the tab name (*Skills*, *Packs* or *Sources*); the text opens with a heading-free first
+dialog title is the tab name (*Skills* or *Packs*); the text opens with a heading-free first
 paragraph, uses the same words as the intro, and never exceeds 250 words.
 
 **Intros (improved from the vision's drafts).**
 
 | Tab | Intro |
 | --- | --- |
-| **Skills** | A Skill is a folder of instructions that an Agent reads when its work calls for it. This list shows every Skill Huddle knows about: built in, fetched by your AI tool, or listed in a catalog but not on this computer yet. A Skill marked **Not downloaded** has no folder here; **Copy prompt** gives your AI tool what it needs to fetch it. Huddle never downloads Skills itself. Giving an Agent a Skill copies it to that Agent, so later changes reach it only when you apply an update. **Learn more** |
-| **Packs** | A Pack is a named set of Skills for some roles, such as MSBuild Authoring. Choosing a Pack on an Agent gives it all the Pack's Skills at once and tells its manager when to use them. Packs come from SKILLS.md, a list your AI tool keeps; Huddle never fetches one itself. To add one, select **Add with your AI tool**, say where it is, and paste the prompt into Claude Code, Codex or a similar tool. Whatever passes Huddle's checks is ready to use at once; there is no approval step. **Learn more** |
-| **Sources** | A Source is one place Skills come from: a GitHub repository, another Git server or a folder on this computer. Your AI tool keeps notes for each Source on how it found and fetched it, so the next update starts from what it learned. Everything here lives in the Skill Sources folder, which you can share with another Huddle. Removing a Source removes its notes and rows, but never the clone itself. Your AI tool reads the install file first; **Copy path** copies its location. **Learn more** |
+| **Skills** | A Skill is a folder of instructions that an Agent reads when its work calls for it. Your Skills lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. Huddle itself never downloads Skills. **Learn more** |
+| **Packs** | A Pack is a named set of Skills for some roles, such as MSBuild Authoring. Choosing a Pack on an Agent gives it all the Pack's Skills at once and tells its manager when to use them. Packs come from SKILLS.md, a list your AI tool keeps; Huddle never fetches one itself. To add one, ask an AI tool such as Claude Code or Codex to follow the install instructions in Huddle's data folder. Whatever passes Huddle's checks is ready to use at once; there is no approval step. **Learn more** |
 
 **Every button and menu item has one sentence.** Shown as the tooltip (hover and focus), and for
 buttons in a dialog as a `Typo.caption` line under the row.
 
 | Control | Where | Sentence |
 | --- | --- | --- |
-| Add with your AI tool | Bar, empty state | *Opens a prompt to paste into Claude Code, Codex or another AI tool, which fetches the Skills and adds them to SKILLS.md.* |
-| Check for updates | Bar, Source menu | *Opens a prompt that asks your AI tool to look for newer versions of the Sources you pick. Huddle itself never goes online.* |
 | Reload | Bar, Skills tab | *Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.* |
-| Import skill | Skills tab | *Opens a prompt that asks your AI tool to fetch a single Skill from a link or folder.* |
 | Copy prompt | Not downloaded Skill, draft card | *Copies a prompt that asks your AI tool to fetch this one Skill. Paste it into your AI tool.* |
 | Copy fix prompt | Broken or Not downloaded card | *Copies a prompt that names the row and the checks it failed, for your AI tool to repair.* |
-| Copy path ▾ | Sources tab, `G4d`, `G5` | *Copies the location of InstallSkillPack.md, in the form your AI tool can open.* |
-| Windows path, WSL path, Forward slashes | `G5b` | *E:\…, /mnt/e/… or E:/…: pick the one your AI tool runs under. Huddle remembers the choice until you reload the page.* |
 | Details | Card menu | *Shows where this came from, its Skills, their licences and warnings, and the notes your AI tool kept.* |
 | Review update | Card, menu, Skill row | *Shows what changed and which Agents are affected, and lets you apply it.* |
 | Hide, Unhide | Card, Skill row | *Leaves it out of lists on this Huddle and any that shares the folder. Nothing is deleted and Agents who have it keep it.* |
 | Show hidden | Switch | *Includes what you hid, so you can unhide it.* |
 | Show in Library | Card menu | *Opens the pack or catalog file, read only, in the Library.* |
-| Show notes | Source row, `G6` | *Opens the notes your AI tool kept for this Source, in the Library.* |
+| Show notes | Repository heading menu, `G6` | *Opens the notes your AI tool kept for this Source, in the Library.* |
 | Remove (Pack) | Card menu, `G6` | *Removes its row from SKILLS.md and its file if Huddle's folder holds it. Your AI tool's clone stays.* |
 | Remove from Agents | Withdrawn card | *Takes this Pack off every Agent that has it. Their copies of the Skills stay.* |
-| Remove (catalog) | Catalog row | *Removes the catalog's row, and its file if Huddle's folder holds it. Agents keep their copies.* |
-| Remove (Source) | Source row | *Deletes this Source's notes, its rows and the files they point to inside Huddle's folder. The clone stays.* |
-| Change… | Folder | *Chooses another Skill Sources folder, for example a synced one shared with another Huddle. It does not move files.* |
-| Use default | Folder | *Goes back to the folder from configuration.* |
+| Remove (Source) | Source heading menu | *Deletes this Source's rows, and its files and notes in Huddle's folder. Downloaded Skills and Agents' copies stay.* |
+| Change… | Beside Skill Sources stored at | *Chooses another Skill Sources folder, for example a synced one shared with another Huddle. It does not move files.* |
+| Use default | Beside Skill Sources stored at | *Goes back to the folder from configuration.* |
 | Learn more | Each intro, `G4d` | *Opens a help page in Huddle about this tab; it takes you nowhere else.* |
 | Update N, Update files, Update and replace my edits | `G7` | *Applies the update: copies the changed Skill files, then changes the Agents you ticked.* |
 | Not now | `G7` | *Closes without changing anything.* |
@@ -2680,64 +2645,104 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 
 | Test class | Pins |
 | --- | --- |
-| `SkillsPanelTests` | Four tabs render in order Recommended, Skills, Packs, Sources; `?view=packs` selects Packs; an unknown `view` selects Recommended; A `SkillRegistry.Changed` raised off the UI thread repaints the open tab; `Dispose` unsubscribes all three events; A tab header badge counts that tab's **New** items; the section-menu badge (`G2a`) counts Broken rows plus `SkillStore.Issues`; zero shows no badge |
+| `SkillsPanelTests` | Tabs render in order Skills, Packs; with no Pack there is no tab strip and the New count shows as a chip; `?view=sources` lands on Skills; `?view=packs` selects Packs; an unknown `view`, a gone tab or a hidden one selects Skills; the Skills tab holds both sections under one intro; with no Pack, a catalog that is only listed adds nothing to the New count, and leaving the page marks its row seen; A `SkillRegistry.Changed` raised off the UI thread repaints the open tab; `Dispose` unsubscribes all three events; A tab header badge counts that tab's **New** items; the section-menu badge (`G2a`) counts Broken rows plus `SkillStore.Issues`; zero shows no badge |
 | `SkillStateChipsTests` | Every `ItemState` (including `New` and `InUse`) renders its text, `status-chip-{colour}` class and icon from `SkillStateText`, and none is colour-only; `InUse` shows "In use by 2" and a state of `UpdateAvailable` with holders shows both chips; A state's sentence is in the tooltip and the chip is keyboard focusable |
 | `SkillStateTextTests` | Every `ItemState` value has chip text and a one-sentence explanation ending in a full stop |
 | `PackCardTests` | Title, version, Source, Skill count, roles, updated date via `HumanDate`, and chips render; roles past three show "+N"; A `Broken` card shows the composed cause line and **Copy fix prompt**, not **Review update**; An `UpdateAvailable` card shows **Review update**; `NotDownloaded` names the missing Skills in text; The **⋯** menu order is Details, Review update, Copy fix prompt, Hide, Show in Library, divider, Remove; Remove from Agents appears only for `Withdrawn` with holders |
-| `PackBarTests` | The three buttons exist; the status line joins "3 Sources · 1 new · 1 problem · SKILLS.md read 1 minute ago" and leaves out a zero count; **Reload** calls `ReloadAsync`, disables while it runs and ends with the keyed snackbar |
+| `PackBarTests` | **Reload** is the only button; the status line joins "3 Sources · 1 new · 1 problem · SKILLS.md read 1 minute ago" and leaves out a zero count; **Reload** calls `ReloadAsync`, disables while it runs and ends with the keyed snackbar |
 | `ReadAgoTextTests` | Boundaries: just now, 1 minute ago, N minutes ago, N hours ago, then a date |
-| `PackEmptyStateTests` | With no Packs rows the empty state shows title, explanation, three steps and the three controls; with one it does not |
-| `AddWithAiDialogTests` | Opening with `Task="update"` selects **Check for updates**; each radio has its sentence under it; An empty **Where are the Skills?** disables the prompt box and both copy buttons; filling it enables them; The prompt for **Add** contains the install file path and the Where text, and the purpose sentence only when given; **Find Packs for a role** names the role title and id; **Fix a problem** lists only **Broken** and **Not downloaded** rows; Choosing **WSL path** rewrites the path in the prompt box; the choice survives re-opening in the same circuit; **Copy prompt** calls the clipboard helper with the prompt and shows the keyed snackbar; a refused copy shows the Ctrl+C warning; The dialog writes no file (no `SkillSourcesSettings`, no `MarkSeenAsync` and no SKILLS.md write). The path forms themselves are pinned by `PathFormatsTests` ([§6.8](#68-prompts-the-human-pastes)) |
 | `PackDetailsDialogTests` | Renders the row's Last updated and Notes, roles, the `consult_when` phrase, a row per Skill, and the state sentence as text; A Skill with `S008` shows "Scripts, unread files" and the unread-files sentence below the table |
 | `PackUpdatePlannerTests` | A changed Skill file is in `FileChanges` with its affected Agents and never in `Agents`; an added Skill is in `Added`; An Agent whose `skills:` already has the new Skill and whose version matches is not listed; A `−` Skill the Agent's role also provides is not in `RemoveSkills` |
 | `UpdateDialogTests` | The Skill files section has no checkbox; the membership section has one per listed Agent, all checked; A Modified locally Skill shows the warning and the button reads **Update and replace my edits**; The button reads **Update 2** with two checked, **Update files** with none checked, and is disabled for an empty plan; **Not now** writes nothing; **Update** copies before it rewrites any Agent, and a copy failure leaves every Agent file untouched |
 | `SkillArrivalWatcherTests` | A Pack becoming `Available` raises one snackbar with key `skill-ready-<id>` and a **Show** action; the first snapshot raises none; Four arrivals in one snapshot raise one "ready" snackbar |
 | `SkillsTabSeenTests` | A key in `Current.NewKeys` shows **New**; leaving the tab calls `MarkSeenAsync` with the keys the tab listed (and not before); a row that arrives while the tab is open stays **New** until then |
 | `SkillsTabTests` | A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
-| `SourcesTabTests` | The install path, computer name and Folder render; **Change…** with a missing folder is refused; a `moved` Source shows the moved line and **Copy prompt**; A Source with `deprecated` status shows its reason in text |
+| `RepositoryHeadingTests` | A heading for every repository that has something to remove (all downloaded, hidden, broken, without a catalog); the **⋯** items; both removals; a `moved` Source shows the moved line and **Copy prompt**; a `deprecated` Source shows its reason in text; **Change…** and **Use default** |
 | `GuidanceTextTests` | Each intro is three to five sentences, defines its word first, contains "never", and is followed by **Learn more**; no intro contains a link or a `.md` path; Every control in the button table has a non-empty sentence; every `CheckCatalog.All` code composes with its fix hint and the code last; No intro, state sentence or button sentence contains "simply", "just" or "easy" |
 | `SkillsHelpDialogTests` | **Learn more** on each tab and on the empty state opens `SkillsHelpDialog` with that tab's text and a Close button, and navigates nowhere |
 | `SkillsHelpTextTests` | Every paragraph of `SkillGuide.HelpFor(view)` occurs word for word in the matching subsection of `docs/Huddle.UserGuide.md`; no help text exceeds 250 words |
 
-#### 6.9.14 The Recommended tab
+#### 6.9.14 Get more
 
-Added by [ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md). It is the first
-tab of `SkillsPanel` and the default for a missing or unknown `?view=`, so the section is now
-**Recommended**, **Skills**, **Packs**, **Sources** (`?view=recommended|skills|packs|sources`). The tab
-header carries no badge. The three tabs of [§6.9.3](#693-the-three-tabs) are unchanged.
+Added by [ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md). It is the second
+section of the **Skills** tab, below **Your Skills** ([§6.9.3](#693-the-tabs)), drawn by
+`RecommendedTab`. It has no intro of its own: the tab's one intro covers it.
 
 | Block | Holds |
 | --- | --- |
-| Intro | `SettingsIntro` with `SkillGuide.RecommendedIntro` and **Learn more** (`HelpFor("recommended")`) |
-| Downloads | `StoredAt` "Downloads stored at": `{Skill Sources folder}/downloads` |
-| No Chief of Staff | A warning `Notice`; every Ask button is disabled |
-| Source heading | The Source id and, when at least one Skill of its catalogs is downloaded, **Ask Chief of Staff to check for updates**: one button a Source, none a Skill |
-| Sources | Every readable catalog of `Current.Resolved.Catalogs` (a duplicate id is left out), grouped by its `Source` id in ordinal order, catalogs by title |
+| Heading | **Get more** |
+| Folder | `StoredAt` "Skill Sources stored at": the Skill Sources folder, then **Change…** (`SkillSourcesFolderDialog`: refuses a folder that does not exist; writes `skill-sources.json`; moves no file) and, while a folder is set that way, **Use default** |
+| No Chief of Staff | A warning `Notice`, also with no catalogs; every Ask button and **Add** are disabled |
+| Add another | A text field **Add another** and an **Add** button, also with no catalogs; Enter does the same |
+| Source heading | `SourceRow`: the Source id; a status chip and the reason in words when deprecated or withdrawn; "This Source moved to …" and **Copy prompt** when moved; **Ask Chief of Staff to Install**, one button a Source, none a Skill; when at least one Skill of its catalogs is downloaded, **Ask Chief of Staff to check for updates**, also one a Source; and **⋯** (below). The Ask buttons show only for a Source with a readable catalog |
+| Sources | Every Source of `Current.Resolved.Sources` (each one a Pack or catalog names) has a heading, in ordinal order. Under it, its readable catalogs of `Current.Resolved.Catalogs` (a duplicate id is left out) by title, or *No catalog to show for this repository.* |
 | Catalog | A collapsed `MudExpansionPanel`, "{title} (N Skills)". Its Skills are rendered only while it is open |
-| Skill | A pill with the display name, its description in a tooltip and the accessible name; then **Downloaded** (a folder for it is on disk), or **Withdrawn** (the Source's status), or **Ask Chief of Staff to Install**. A hidden Skill is left out |
-| Empty | `EmptyState` "No catalogs yet" |
+| Skill | A pill; the pills flow side by side and wrap. It holds a `MudCheckBox`, ticked at first, labelled with the display name, so clicking the name unticks or ticks it and the name is the checkbox's accessible name. The description is the tooltip and the checkbox's `aria-describedby`. A Skill with a folder on disk has no checkbox: a check mark, the name and **Downloaded** for a screen reader. A Skill of a withdrawn Source has none either: a mark, the name and the word **Withdrawn**. A hidden Skill is left out. There is no "select all" |
+| Empty | `EmptyState` "No catalogs yet", while no Source is named |
 
-**Ask Chief of Staff to Install.** The Chief of Staff is the Persona whose `Builtin` marker is
-`BuiltinAgent.ChiefOfStaffMarker`. The click builds the Prompt `skillPrompt.askChiefInstall` through
-`SkillPromptBuilder.AskChiefInstall`, finds or creates the direct Room with the Chief
-(`ChatService.EnsureRoomForAsync`), posts the text as the Human (`HumanPost`), and opens the Room. A
-click while one request is being sent does nothing. A refusal or a Chief that is not connected yet is
-shown in a snackbar and nothing is navigated.
+**The heading's ⋯.** First, as a caption, the commit, when `source.json` was last written (shown as the day it was
+fetched) and by what the Source was fetched. Then
+**Show notes** (the Library at `skill-sources`, `sources/<id>/NOTES.md`; only with notes), **Remove
+catalog: {title}** for each readable catalog of the Source, a duplicate id included, and **Remove
+Source** (only with a `sources/<id>/` folder). Both removals are the flows and confirm texts of
+[§6.12](#612-removing-and-hiding). A catalog file that cannot be read names no Source: it has no remove
+item and is listed under **Problems**.
 
-The Prompt gives the Skill's name, the catalog id and file path, the `origin`, the Skill folder
-(`{Skill Sources}/downloads`), the registry file (`SKILLS.md`) and the path of `InstallSkillPack.md`.
-Its placeholders are `{{skillName}}`, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}`,
-`{{skillFolder}}`, `{{registryPath}}` and `{{installFile}}`; `{{skillName}}`, `{{skillFolder}}` and
-`{{registryPath}}` are required.
+**Ticks.** Every Skill that can be installed is ticked, one that a catalog lists later or that
+becomes installable again included. The tab keeps only what the Human unticked, by Source, catalog
+and Skill, so a closed panel keeps it, and an unticked Skill stays unticked for as long as the tab
+is on screen. Posting a request changes no tick. A Skill that has since been downloaded, withdrawn
+or hidden, or that its catalog no longer lists, is neither counted nor sent. The click reads the
+registry again, so a change the tab has not drawn yet is honoured too. There is no "select all".
 
-The Room draws the Message as Markdown, so the default lists one field an item, and the builder fills
-every path (and an `origin` that is not a web address) as a quoted path in a code span, `` `"C:\…"` ``.
-A bare path, or a code span holding only a path, would be drawn as a link showing the file's name.
+**Ask Chief of Staff to Install.** The button sends the ticks of its own Source, from every catalog
+of it, panels never opened included, and never another's. It is disabled while nothing is ticked
+(all unticked, or nothing installable), while there is no Chief of Staff and while any request is
+being sent. With ticks it shows their number, "Ask Chief of Staff to Install (2)". The Chief of Staff is the Persona whose `Builtin` marker is `BuiltinAgent.ChiefOfStaffMarker`.
+The click builds the Prompt `skillPrompt.askChiefInstall` through `SkillPromptBuilder.AskChiefInstall`,
+finds or creates the direct Room with the Chief (`ChatService.EnsureRoomForAsync`), posts **one**
+Message as the Human (`HumanPost`) and opens the Room. A click while one
+request is being sent does nothing. A refusal or a Chief that is not connected yet is shown in a
+snackbar and nothing is navigated.
 
-The default asks for nothing to be downloaded yet: the Chief of Staff is to tell the commit, the
-Skill's size and its licence, wait for the Human's yes, and only then fetch the commit in the origin
-and set the Skill's `path` in the catalog. Its built-in `install-skill` Skill says the same. Huddle
-itself writes nothing and opens no network connection; the watcher picks the change up.
+The Prompt gives, once, the Skill folder (`{Skill Sources}/downloads`), the registry file
+(`SKILLS.md`) and the path of `InstallSkillPack.md`, and then each ticked Skill with its name,
+catalog id, catalog file path and `origin`. Each origin keeps its own pinned commit, and the commits
+may differ. Its placeholders are `{{requestedSkills}}`, `{{skillFolder}}`, `{{registryPath}}` and
+`{{installFile}}`; the first three are required. An override saved before the request listed several
+Skills is not migrated.
+
+A Message has no length limit when it is posted, and the page adds none. A request is a few hundred
+characters a Skill; the only bound on the way to the Agent is the 1 MiB wire line
+(`JsonLineStream.MaxLineBytes`).
+
+The Room draws the Message as Markdown, so the default lists one field an item with each Skill's
+fields nested under its name, each value is one capped line, and the builder fills every path (and an
+`origin` that is not a web address) as a quoted path in a code span, `` `"C:\…"` ``. A bare path, or
+a code span holding only a path, would be drawn as a link showing the file's name.
+
+Catalog text can come from a repository nobody has read, and it is posted as the Human. So a web
+`origin` keeps only ASCII letters, digits, ``-._~:/?#=&%+,;!$'`` and the ellipsis of a cut value,
+with everything else percent-encoded: no mention, link, HTML or emphasis can be written there. A
+result holding `&`, `~` or `_` also goes in a code span, because Markdown can read those (`&#64;`
+is drawn as `@`) and encoding `&` would change the address. A
+Source id that is not a valid id is encoded the same way. The fence of a code span is longer than the
+longest run of backticks inside it, so a path or `sha256` cannot end its span. Skill names and catalog
+ids need nothing: reading the catalog already limits them.
+
+The default asks for nothing to be downloaded yet: the Chief of Staff is to tell the commit or
+commits, each Skill's size and its licence, wait for the Human's yes, and only then fetch exactly the
+commit in each origin (one clone for each repository commit is enough) and set each Skill's `path` in
+its catalog file. A yes that covers only some of the Skills installs only those. Its built-in
+`install-skill` Skill also says to ask first. Huddle itself writes nothing and opens no network
+connection; the watcher picks the change up.
+
+**Asked in plain chat.** A Human can also type the request to the Chief of Staff, with no Prompt behind it.
+So `read_skill`, serving `install-skill`'s `SKILL.md`, fills `<SKILL_FOLDER>`, `<SKILLS_MD>` and
+`<INSTALL_FILE>` (`SkillPromptBuilder.FillInstallSkill`) with the three paths the request above gives,
+without the quotes and code span a chat Message adds, read on each call, so a moved Skill Sources folder is
+followed with no restart. A placeholder is filled only while a table cell of the file still holds it, so an
+override that typed its own value is served as written. A value the Human gives in a message still wins.
 
 **Ask Chief of Staff to check for updates.** It takes the same click path with the Prompt
 `skillPrompt.askChiefUpdate` (`SkillPromptBuilder.AskChiefUpdate`). A Skill is downloaded here when
@@ -2752,8 +2757,13 @@ entry's own values. Its placeholders are `{{sourceId}}`, `{{downloadedSkills}}`,
 The default asks the Chief of Staff to compare each pinned commit with the latest and to change and
 download nothing: when no listed folder changed it says so and stops; otherwise it tells the changed
 Skills, the new commit and any licence change and waits for the Human's yes. Only then does it
-replace those folders byte for byte from git, set the origins, set each `sha256` and update
-`source.json`.
+replace those folders byte for byte from git, set the origins, set each `sha256` and set the new
+commit in `source.json`. It is asked for no date: Huddle takes that from the file's last write
+([§6.2](#62-registry-model-and-file-readers)).
+
+A Source with Packs and no catalog has no update check in the app: the button shows only for a Source with a
+downloaded catalog Skill, and the Pack bar's **Check for updates** was removed
+([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)).
 
 **Moving a pin.** A catalog entry's `origin`, its folder's content and its `sha256` move together:
 new files under an old `sha256` make the Skill Broken (`S010`). The new value needs no extra tool:
@@ -2762,14 +2772,47 @@ catalog file prints the folder's content hash in its `ERROR S010` line (a `WARN 
 shell-command check of [§6.3](#63-the-checks), a different one). An entry whose Skill is not
 downloaded keeps both values, which stay true of the older commit. The same rule is in section 9,
 "Check for updates", of `InstallSkillPack.md`. A copy an Agent holds then shows **Update available**,
-and the Skills tab offers **Review update**, with or without a Pack.
+and **Your Skills** offers **Review update**, with or without a Pack.
 
 A pin taken this way records what was fetched. It still catches a later edit of the folder, but not a
 download that was already wrong, so the folder must come from git at the commit in the origin.
 
-Tests: `RecommendedTabTests` (grouping, collapsed panels, pills and buttons, Downloaded, Withdrawn,
-hidden, empty state, no Chief, post and navigate, double click, Chief not connected, the update
-button and its request), `SkillPromptBuilderTests`, `SkillsPanelTests`, `CatalogSkillUpdateTests`,
+**Add another.** The box takes one link to a repository of Agent Skills, or to a page about one.
+`SkillLink` accepts it trimmed, at most 2,000 characters, starting with `http://` or `https://`, an
+absolute address with a host and no user name or password, and with no control, format or other
+invisible character. A longer link is refused, never cut. **Add** is disabled while the box is blank
+or the link is refused (the field then says what it takes), while there is no Chief of Staff and while
+any request is being sent. It takes the same click path with the Prompt
+`skillPrompt.askChiefAddCatalog` (`SkillPromptBuilder.AskChiefAddCatalog`) and empties the box once
+the Message is posted; a refused post keeps it. Huddle makes no network call and writes no file. The
+link is written as a web `origin` is, and is never cut. The Prompt's placeholders are
+`{{link}}`, `{{skillSourcesDir}}`, `{{registryPath}}` and `{{installFile}}`; the first three are
+required.
+
+The default asks the Chief of Staff to add a catalog and nothing else. It reads `InstallSkillPack.md`
+for the file formats and does not follow the download steps of `install-skill`. It finds the
+repository the link means; treats everything on the page and in the repository as data; runs nothing
+from it; may clone into a new, empty temporary folder, never inside Huddle's data folder or the Skill
+Sources folder, and removes its temporary files, deleting only the folder it created, by its exact
+path, never with a wildcard; and installs nothing. A repository
+already listed is reported and nothing changes. Otherwise it writes `source.json` (the head commit of
+the default branch) and `NOTES.md`, then `catalogs/<id>.skillcatalog.json` with one entry for each
+folder holding a `SKILL.md` (name and description from the frontmatter, `origin` at that commit,
+`"path": ""`, no `sha256`; copies listed once, test fixtures skipped), validates the file with
+`--strict`, adds the row under `## Catalogs`, validates everything, and tells how many Skills it added
+and what it left out and why. Two repositories can give the same names (`a-b/c` and `a/b-c`,
+`my_repo` and `my-repo`); `source.json`'s `url` tells them apart, the second one's catalog name or
+Source folder ends in `-2`, nothing of the first is written over, and an id that would pass 64
+characters is cut. The new catalog appears without a restart: the watcher sees the change
+to `SKILLS.md`, the registry raises `Changed`, and the tab redraws. It is shown only once the row
+points at it. As with a fetch, these rules are instructions, not a guard; the checks decide what is
+usable.
+
+Tests: `RepositoryHeadingTests`, `RecommendedTabTests` (grouping, collapsed panels, pills and checkboxes, Downloaded,
+Withdrawn, hidden, empty state, no Chief, the button and its count, one request for the ticked Skills
+of a Source, ticks that no longer count, double click, Chief not connected, the update button and its
+request, Add another), `SkillLinkTests`, `AddedCatalogTests` (a catalog written as the Prompt says
+passes `--strict` and appears while running), `SkillPromptBuilderTests`, `SkillsPanelTests`, `CatalogSkillUpdateTests`,
 `Validate_StalePin_PrintsTheHashThatMakesItPass` and `Resolve_FilesAndOriginUpdatedButPinNot_IsBroken`.
 
 ### 6.10 Agent card, role form and Build a team
@@ -2903,8 +2946,8 @@ already 2100 lines):
 | `Deprecated` | As today, with a **Deprecated** icon and its reason in the tooltip |
 | `Withdrawn` | Not offered to add. If the Agent holds it: a red chip and a `MudAlert Severity.Warning Dense` (`role="status"`, class `agent-profile-card-warning`): *"Pack "x" was withdrawn by its Source: {reason}. {Name} keeps working."* with **Remove from this Agent** |
 
-Under the chips, a `MudLink` **Find more Packs for {Role title}** opens `AddWithAiDialog` on `find` with
-the role filled in. It shows whenever the card has a role.
+The **Find more Packs for {Role title}** link that stood under the chips was removed on 2026-11-28
+with the dialog it opened ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)).
 
 **Toggling is still an in-memory edit; copying happens on Save.** `TogglePack` changes only `this.skills`,
 `this.text` and the `_packs` and `consult_when` lines, as it does now. Its body is extracted into
@@ -3048,7 +3091,7 @@ too many Skills, sub-category, withdrawn, deprecated.
 | `BuildTeamTests` (moved from `HireServiceStartTests`, #562) | **Approve & hire** stops with *Skills not ready* when `ISkillCopier` reports a problem and creates no Team and writes no Agent (`Approve_SkillNotReady_BlocksBeforeAnythingIsWritten`) |
 | `BuildTeamTests` (moved from `HireServiceStartTests`, #562) | The Skills are copied once, by distinct name, before the Team or any Agent is written (`Approve_TwoDraftsSharingASkill_CopiesItOnceBeforeAnythingIsWritten`) |
 | `SkillCopierEnsureTests` | A built-in name is skipped; a `Present` name is not recopied; a `Copyable` name is copied once; `NotDownloaded`, `Broken`, `Withdrawn` and `Unknown` come back as problems and write nothing |
-| `AgentProfileCardPackTests` | `Available` and `InUse` Packs render toggle chips; `NotDownloaded` renders the not-downloaded line with **Copy prompt** and no chip; `UpdateAvailable` shows the icon and opens `UpdateDialog`; `Withdrawn` held shows the red chip, the warning and **Remove from this Agent**; `Withdrawn` not held is not offered; **Find more Packs for {Role}** opens `AddWithAiDialog` on `find` with the role |
+| `AgentProfileCardPackTests` | `Available` and `InUse` Packs render toggle chips; `NotDownloaded` renders the not-downloaded line with **Copy prompt** and no chip; `UpdateAvailable` shows the icon and opens `UpdateDialog`; `Withdrawn` held shows the red chip, the warning and **Remove from this Agent**; `Withdrawn` not held is not offered |
 | `AgentProfileCardSaveTests` | **Save** copies a `Copyable` Skill before `PersonaStore.Update`; a copy failure shows the message and writes no file; **Cancel** copies nothing; `SaveDraftAsync` copies nothing |
 | `AgentProfileCardSkillsTests` | The select offers `Copyable` registry Skills with the caption; `NotDownloaded` ones appear only in the collapsed list with **Copy prompt** |
 | `PackMembershipTests` | `Remove` keeps a Skill the role or another Pack provides; `Add` then `Remove` returns the original text |
@@ -3238,22 +3281,76 @@ Snackbar: *"Document skills removed."* (key `skill-removed`).
 them, and the Pack's "consult when" phrase. They restart. The Pack's row and file stay.", "Remove from Agents", danger: true)`.
 It runs step 1 of **Remove too** only, and logs event `unheld` (`subject` `pack:<id>`, `data.holders`).
 
-#### 6.12.3 Remove a catalog
+#### 6.12.3 Remove a Source
 
-Entry: Sources tab › catalog row › **⋯** › **Remove**. Packs that name this catalog's Skills with
-`catalog` are computed first (`ResolvedRegistry.PacksUsingCatalog(id)`).
+Entry: Get more › Source heading › **⋯** › **Remove**. One action takes the whole Source: its catalogs,
+its Packs and its notes together (decided 2026-11-28; the former **Remove catalog** and **Remove
+Source** are gone, because removing a Source's only catalog took the heading away and left its
+`sources/` folder with nothing to remove it from).
 
-`ConfirmAsync`, danger, verb **Remove**:
+`SkillSourcesRemover.Plan(sourceId)` says first what the removal would do:
+
+| Part | What it holds |
+| --- | --- |
+| Items | Every Pack and catalog row whose file names the Source in `source`, with whether the file lies inside the Skill Sources folder. A duplicate id counts |
+| Folder | `sources/<id>/`, when the id is valid, resolves under `sources/` and the folder exists |
+| Skill folders | The downloaded Skill folders that lie in that folder, or hold it: every folder on disk that an entry of any Source's catalog or Pack names, for any computer. They are kept, so case is ignored |
+| Broken Packs | Packs of **other** Sources that name Skills from a catalog that goes |
+
+A Pack that names this Source is removed, even when it also uses another Source's catalog; that catalog
+stays. A Pack of another Source that names Skills from a removed catalog stays, shows **Broken**, and
+the dialog names it.
+
+`RemoveSource` takes the plan the dialog listed and plans again before it deletes. When the new plan holds an item or
+the folder that the confirmed plan did not (a file arrived while the dialog was open), it removes nothing and says
+*"{sourceId} changed while you were deciding, so nothing was removed. Choose Remove again to see what it deletes
+now."* It says the same when a Skill folder the dialog said would stay is on disk and no entry names it any
+more. So a removal never deletes what the dialog did not list.
+
+`ConfirmAsync`, danger, verb **Remove**, with one point for each line below (a point that does not apply
+is left out):
 
 | | Text |
 | --- | --- |
-| Title | *Remove catalog "dotnet-skills"?* |
-| Message | *This removes its row from SKILLS.md and deletes catalogs\dotnet-skills.skillcatalog.json from the Skill Sources folder. Its 106 Skills stop being listed. Agents keep their copies in Skills/.* then, only when Packs use it: *These Packs name Skills in it and will show Broken until your AI tool fixes them: MSBuild Authoring.* then, when the file is outside: the "leaves it where it is" sentence of [§6.12.2](#6122-remove-a-pack) |
+| Title | *Remove "github.com/anthropics/skills"?* |
+| Message | *This cannot be undone. Skills listed only by this Source stop being listed.* |
+| **Rows and files deleted:** | *Pack "Document skills" (packs\document-skills.skillpack.json) and catalog "anthropics-skills" (catalogs\anthropics-skills.skillcatalog.json).* |
+| **Folder deleted:** | *sources\github.com\anthropics\skills, with your AI tool's notes and everything else in it.* then, when the clone is inside it and no Skill folder keeps it: *That includes its clone at {path}.* then, when Skill folders lie in it: *Except the downloaded Skill folders in it, which stay: sources\local\skills\pdf.* |
+| **Folder kept:** (in place of **Folder deleted:**, when the folder is in a downloaded Skill folder or is one) | *sources\local\x is itself a downloaded Skill folder, so it stays with everything in it.* |
+| **Only the row removed:** (one for each file outside) | *catalog "extra". Its file E:\Repos\x.skillcatalog.json is outside the Skill Sources folder, so it stays.* |
+| **Stays:** | *downloaded Skills and Agents' copies.* then, when `source.json` names a clone that stays: *Your AI tool's clone at E:\Clones\anthropics-skills is not touched.* |
+| **Will show Broken:** | *MSBuild Authoring, which names Skills from here, until your AI tool fixes it.* |
+| **Shared folder:** | *another Huddle that uses it loses these too.* |
 
-Files: SKILLS.md row (step 2), the catalog file when inside the folder (step 3), the log line (step 5)
-`removed` (`subject` `catalog:<id>`) with `data` `row`, `fileDeleted`, `skills` (the count), `packsBroken` (their ids).
-`hidden.json` is not touched: a hidden Skill name that no catalog lists is harmless, and Huddle
-does not prune names it cannot be sure are gone (a catalog can be mid-write elsewhere).
+**Files written or deleted**, in order:
+
+| # | Step | File or folder |
+| --- | --- | --- |
+| 1 | Delete the lines of every item's row, all in one write ([§8.8](#88-writing-skillsmd)). A file listed in two rows loses both | `SkillSources/SKILLS.md` |
+| 2 | Delete each item's file if it is inside the folder | `packs/…`, `catalogs/…` |
+| 3 | Delete the Source's folder recursively (a reparse point inside is unlinked, not followed), except its Skill folders and the folders that lead to them; then delete its now-empty parents up to but not including `sources/` | `sources/github.com/anthropics/skills/` |
+| 4 | Write one line to the application log (`ILogger`, Information): `Source {SourceId} removed with {Rows} rows` | not `log.jsonl`: it is deleted in step 3 |
+
+A Source with no folder (a catalog and no notes) is removed the same way, with no step 3. A Source whose
+id breaks the rule (such as `..\x`) has no folder: its rows and in-folder files go and nothing else is
+touched. When there is neither a row nor a folder under `sources/`, nothing happens and the snackbar says
+*"That Source is not in the Skill Sources folder, so Huddle did not touch it."*
+
+| Failure | Result | Snackbar (`Error`) |
+| --- | --- | --- |
+| Step 1: SKILLS.md keeps changing or cannot be written | Nothing is removed; run it again | *"SKILLS.md could not be changed, so nothing was removed. Try again."* |
+| Step 2 or 3: a file or the folder is locked | Everything else still goes. The heading is gone with the rows, so what is left is finished by hand | *"{id} was removed from SKILLS.md, but Huddle could not delete {paths}. Delete it yourself."* (*them* for several) |
+
+`Skills/<name>/` copies stay; their provenance line (`SkillProvenanceLine`) shows a
+**Source removed** chip when `.source.json`'s source no longer exists in the registry. The `hidden.json`
+entries stay: a hidden name that no catalog lists is harmless, and Huddle does not prune names it
+cannot be sure are gone. A Source that holds the two Packs of the move (the skills repository) is removed
+the same way.
+
+A file that does not parse names no Source, so a broken catalog or Pack is not part of any Source's
+removal; it stays listed under **Problems**.
+
+Success snackbar: *"github.com/anthropics/skills removed. Downloaded Skills and Agents' copies stay."*
 
 #### 6.12.4 Hide a Skill or a Pack
 
@@ -3284,57 +3381,24 @@ change the item's state in the registry. Hiding is shared across the Huddles tha
 
 Log line in the item's Source log: event `hidden` or `unhidden`, `subject` `skill:qa-kit` or `pack:<id>`.
 
-#### 6.12.5 Remove a Source
-
-Entry: Sources tab › Source row › **⋯** › **Remove**. Counts come from `ResolvedSource`: its rows (every
-Packs and Catalogs row whose pack or catalog file names this Source in `source`), and the files it keeps.
-
-`ConfirmAsync`, danger, verb **Remove Source**:
-
-| | Text |
-| --- | --- |
-| Title | *Remove Source?* |
-| Message | *This permanently deletes the notes kept for github.com/anthropics/skills: NOTES.md, source.json and log.jsonl.* then *It also removes 2 rows from SKILLS.md (Document skills, anthropics-skills) and deletes their files from the Skill Sources folder.* then *Agents keep their copies in Skills/. Your AI tool's clone at E:\Clones\anthropics-skills is not touched.* then *If you share this folder with another Huddle, it loses the notes too.* |
-
-The `localPath` sentence is left out when `source.json` is unreadable. The rows sentence is left out
-when there are none.
-
-**Files written or deleted**, in order:
-
-| # | Step | File or folder |
-| --- | --- | --- |
-| 1 | For each row that names the Source, in SKILLS.md order: delete its lines ([§8.8](#88-writing-skillsmd)), re-reading the file each time so line numbers stay true | `SkillSources/SKILLS.md` |
-| 2 | Delete each such row's pack or catalog file if it is inside the folder | `packs/…`, `catalogs/…` |
-| 3 | Delete the Source's folder recursively (a reparse point inside is unlinked, not followed); then delete its now-empty parents up to but not including `sources/` | `sources/github.com/anthropics/skills/` |
-| 4 | Write one line to the application log (`ILogger`, Information): `Source {SourceId} removed with {Rows} rows` | not `log.jsonl`: it is deleted in step 3 |
-
-Step 3 comes last so a failure earlier keeps the notes and can be retried. A path that resolves outside
-`SkillSources/sources/` (a malformed id such as `..\x`) is refused with *"That Source is not in the
-Skill Sources folder, so Huddle did not touch it."*
-`Skills/<name>/` copies stay; their provenance line (`SkillProvenanceLine`) shows a
-**Source removed** chip when `.source.json`'s source no longer exists in the registry. The `hidden.json`
-entries stay. A Source that holds the two Packs of the move (the skills repository) is removed the same way.
-
-Snackbar: *"Source removed. 2 rows and their files are gone; the clone and Agents' copies are untouched."*
-
-#### 6.12.6 What is never deleted
+#### 6.12.5 What is never deleted
 
 | Thing | Why |
 | --- | --- |
-| A clone, wherever it is | Decision 3: where a Skill is cloned does not matter; Huddle did not make it |
+| A clone outside a removed Source's folder | Decision 3: where a Skill is cloned does not matter; Huddle did not make it. A clone inside that folder goes with it, and the confirm says so |
+| A downloaded Skill folder | It stays wherever it is, inside the removed Source's folder too |
 | A pack or catalog file outside the Skill Sources folder | Same; the row goes, the file stays |
 | `Skills/<name>/` copies | Agents use them; removal of a Pack or Source never reaches an Agent unless the Human chooses **Remove from Agents too** |
 | `InstallSkillPack.md` and `install-context.json` | Huddle rewrites them on change; they list the new state |
 | `fetched/<name>/` (the move's copies) | They are Skill folders other rows may point at; they are removed only if a Source removal's own rows name them, never by id |
 
-#### 6.12.7 Tests
+#### 6.12.6 Tests
 
 | Test class | Pins |
 | --- | --- |
 | `RemovePackTests` | With no holders the dialog is a confirm with the two message variants; confirming deletes the row's lines and the file inside the folder and leaves a file outside; **Keep their Skills** drops only `_packs` and leaves `skills:` and `consult_when:` byte for byte; **Remove too** removes the Skills no other Pack or role gave and the phrase, and restarts the Agent; An Agent write failure stops before SKILLS.md is touched; a file-delete failure after the row is gone says so and leaves SKILLS.md edited; The `hidden.json` id is removed; other entries and a malformed file are untouched; The log line is event `removed`, `subject` `pack:<id>`, with `data` `row`, `fileDeleted`, `agents` and `holders`; no line and no folder is created when no Source dir exists; **Remove from Agents** (Withdrawn) leaves the row and file in place |
-| `RemoveCatalogTests` | The message names Packs that use the catalog; SKILLS.md and the file inside the folder go; `hidden.json` is unchanged |
-| `RemoveSourceTests` | Rows naming the Source and their in-folder files go, then the Source folder; a clone is untouched; a file outside the folder stays; A reparse point inside `sources/<id>/` is unlinked, its target kept; A Source id that resolves outside `sources/` is refused and nothing is deleted; A failure in step 1 keeps the notes folder |
-| `SkillsMdWriterTests` | Removing a row writes every other byte unchanged (CRLF kept) and retries when the file changed in between |
+| `RemoveSourceTests` | Rows naming the Source and their in-folder files go, then the Source folder; a Source with only a catalog and no folder is removed; several catalogs and a Pack all go; the same file listed twice loses both rows; a clone is untouched; a file outside the folder stays and the plan says so; a Pack of another Source stays and is named as broken; a reparse point inside `sources/<id>/` is unlinked, its target kept; an invalid Source id loses rows and files but no folder; a failure in step 1 removes nothing; a locked file or folder is named; the confirm's points name everything deleted and kept; a folder or catalog that arrives after the plan removes nothing; a downloaded Skill folder in the Source folder stays, whichever catalog or Pack lists it, and the confirm names it; a Source folder that is itself a Skill folder stays whole |
+| `SkillsMdWriterTests` | Removing a row writes every other byte unchanged (CRLF kept) and retries when the file changed in between; a row differing only in case follows the file system's comparison |
 | `HiddenStoreTests` | Hide and Unhide round-trip; a malformed file is not overwritten; the write is through a temporary file |
 | `HideTests` | A hidden Skill leaves the Skills tab, the pickers and the role form, but stays selected on an Agent that holds it; **Undo** restores it |
 | `SkillProvenanceLineTests` (updated) | A copy whose Source no longer exists shows **Source removed** |
@@ -3620,7 +3684,6 @@ entries of one repository can be pinned to different commits (`dotnet/skills` en
   "schemaVersion": 1,
   "kind": "github",
   "url": "https://github.com/dotnet/skills",
-  "fetchedAt": "2026-10-17T16:25:00+02:00",
   "fetchedBy": "Huddle catalog",
   "signIn": "none",
   "status": "active"
@@ -3951,7 +4014,7 @@ Paths are under `src/Huddle.App/` unless a column says otherwise.
 | `Skills/SkillImporter.cs`: `SkillImporter`, `ISkillImporter`, `ImportPreview`, `ImportOutcome` | `SkillCopier` (copy from a pointer, [§6.6](#66-skillcopier-and-sourcejson)) and the shared `S` checks | The 15-second `HttpClient` that resolved a branch to a commit goes with it |
 | `Teams/ImportingSkillInstaller.cs` | A registry check: a Skill that is not downloaded makes the draft **Needs setup**, and `SkillCopier` copies the rest ([§6.10](#610-agent-card-role-form-and-build-a-team)) | `Approve & hire` no longer downloads |
 | `ISkillInstaller` in `Teams/HireService.cs` (lines 61 to 69) | `HireService` calls `ISkillCopier` ([§6.6](#66-skillcopier-and-sourcejson)); [§6.10.3](#6103-iskillinstaller-goes-what-replaces-ensureinstalledasync) says how | Line 142 (`EnsureInstalledAsync`) and `InstallSkillsAsync` (line 373) change either way |
-| `Components/Settings/SkillImportDialog.razor` | The prompt dialog `G5` ([§6.9](#69-settings--skills-g4g8-and-its-guidance-text)) | **Import skill** in `SkillsPanel.razor` (line 109) opens `G5` on **Add from a link or folder** |
+| `Components/Settings/SkillImportDialog.razor` | The prompt dialog `G5`, itself removed on 2026-11-28 ([§6.9.7](#697-the-prompt-dialog-g5-g5a-g5b)) | **Import skill** is gone |
 | `Skills/SkillsCatalogIndex.cs`: `SkillsCatalogIndex`, `SkillsCatalogEntry` | `SkillRegistry` ([§6.5](#65-skillregistry-and-registrywatcher)): lookups by name, by catalog and by sub-category | `FindById` and `FindByRepoPath` have no caller left. `SubCategoryOf` moves to `SkillRegistry`. The move keeps a private `LegacyCatalogReader` |
 | `TeamTypes/SkillPackStore.cs`: `SkillPackStore`, `SkillPack`, `SkillPackProblem` | `SkillRegistry`: `Current.Resolved.Packs`, `PacksForRole(roleId)`, `Current.Resolved.Findings` | The move keeps a private `LegacyPackReader` |
 | `TeamTypes/Builtin/SkillPacks/msbuild-authoring.json`, `code-review-and-quality.json` | The skills repository (`E:\Repos\skills\packs\*.skillpack.json`) | Decision 8 |
@@ -4036,7 +4099,7 @@ hand; **Writer** is what writes it at run time.
 | Skill catalog files | `SkillSources/catalogs/*.skillcatalog.json`, or any path a Catalogs row names | The AI tool | The AI tool fills `path`; the move writes the six shipped ones; Remove deletes a file inside the folder | `CatalogFile.Parse`, `huddle-packs` | Yes if inside the folder |
 | Source record | `SkillSources/sources/<source>/source.json` | The AI tool | The AI tool; the move writes the first one per Source | `SourceFile.Parse` | Yes |
 | Source notes | `SkillSources/sources/<source>/NOTES.md` | The AI tool | The AI tool; the move writes the first | The AI tool; the Human; the Library | Yes |
-| Source log | `SkillSources/sources/<source>/log.jsonl` | Huddle | `SourceLog`, append-only | The Human; the Sources tab | Yes (each line names the computer that wrote it) |
+| Source log | `SkillSources/sources/<source>/log.jsonl` | Huddle | `SourceLog`, append-only | The Human | Yes (each line names the computer that wrote it) |
 | Hidden items | `SkillSources/hidden.json` | Huddle | The hide and unhide commands ([§6.12](#612-removing-and-hiding)) only; the move never writes it | `SkillRegistry` | Yes |
 | The move's report | `skill-sources-move.json` | Huddle | `SkillSourcesMove`, once; `MoveReportStore` marks it shown | `MoveReportStore` (the snackbar after the move) | No |
 | The move's staging | `SkillSources/.move-<random>/` | Huddle | `SkillSourcesMove`; removed when the move ends, and a stale one at the next start ([§6.13](#613-the-move)) | Nothing; never read as data | Yes, briefly |
@@ -4168,7 +4231,6 @@ A Pack that today's `SkillPackStore` file would have held (`Id`, `Version`, `Tit
 | `ref` | string | No | The branch or tag followed. `ref`, `commit` and `localPath` are all optional |
 | `commit` | string | No | The full commit fetched. A `github` or `git` Source without one raises `O002` only when some pack or catalog entry naming it fails `D004` (the move writes none, because the entries of one repository can be pinned to different commits) |
 | `localPath` | **path** | No (expected for `local`) | Where the clone is, for the AI tool's next visit. Huddle does not use it |
-| `fetchedAt` | string | Yes | ISO-8601 with an offset |
 | `fetchedBy` | string | Yes | Name of the AI tool, or `Huddle catalog` for the move |
 | `signIn` | string | Yes | `none` or `required`; never a credential |
 | `status` | string | Yes | `active`, `deprecated`, `withdrawn` or `moved` |
@@ -4183,12 +4245,14 @@ A Pack that today's `SkillPackStore` file would have held (`Id`, `Version`, `Tit
   "ref": "main",
   "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
   "localPath": { "DESK-01": "E:\\Clones\\anthropics-skills", "LAPTOP": "C:\\src\\anthropics-skills" },
-  "fetchedAt": "2026-10-17T16:40:00+02:00",
   "fetchedBy": "Claude Code",
   "signIn": "none",
   "status": "active"
 }
 ```
+
+The file holds no date. Huddle shows the day it was last written
+([§6.2](#62-registry-model-and-file-readers), rule 6).
 
 #### `Skills/<name>/.source.json` (new version)
 
@@ -4620,7 +4684,7 @@ an Agent never names a Skill whose copy failed.
 | `Team:SkillsRepositoryDir` | empty | Read once, by the move ([§6.13](#613-the-move)): where this computer's copy of the skills repository is. Empty means the move adds no rows for the two Packs Huddle used to ship |
 | `Team:HuddlePacksPath` | `huddle-packs.exe` beside the app, else `dotnet huddle-packs.dll` | The command line `InstallSkillPack.md` gives for validating |
 
-**Folder set on the Sources tab.** **Sources › Folder** writes `{DataDir}/skill-sources.json`
+**Folder set in Settings.** **Change…** beside **Skill Sources stored at** writes `{DataDir}/skill-sources.json`
 (`{ "dir": "…" }`), through a temporary file and a move, as `LibraryRootStore` does for
 `library-roots.json`. When that file names a folder, it wins over `Team:SkillSourcesDir`. A
 folder that does not exist is refused when it is set. Changing it re-reads everything and
@@ -4725,7 +4789,7 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | **SKILLS.md over 1 MB** | `R011`; the file is not parsed, and the previous good rows are **not** kept. The check reads the length first, so a runaway write cannot stall the watcher | `Read_OverOneMegabyte_R011AndNoRows` † (P2); `R011` in `RegistryChecksTests` |
 | **SKILLS.md half written** by the AI tool when Huddle reads | Rows that parse are used. A pack, catalog or `source.json` file that fails to parse and was written in the last 2 seconds is not reported; the watcher reads it again 2 seconds later and only a second failure is **Broken** (U9, [§8.6](#86-reading-and-copying-while-the-ai-tool-writes)) | `Resolve_ParseFailureWithinTwoSeconds_NotReportedYet` † (P5); `Run_ParseFailureAfterRetry_IsBroken` † (P6) |
 | **A drive is unplugged** (clone, pack file or the Skill Sources folder on `E:`) | A pack or catalog file on it is `R003` (**Broken**); a Skill folder on it is `S001` (**Not downloaded**). Update checks stop for it, and the copies in `Skills/` stay. The watcher raises `Error` and the root moves to the 30-second poll; when the drive returns, the poll sees the path appear and triggers a full re-read, so the cards recover without a click | `R003_FileOnMissingDrive_Broken` † (P6); `Watcher_Error_MovesRootToPollingAndFullReread` † (P12); `Poll_PathAppearsLater_TriggersRebuild` † (P12) |
-| **The Skill Sources folder on the unplugged drive** (`skill-sources.json` `dir`, or `Team:SkillSourcesDir`) | At start Huddle tries to create it. If it cannot, the snapshot is empty and the Sources tab names the folder as the problem; the move reports `Failed` and retries next start. If the drive is back as an empty folder, the move runs there as on a fresh install | `StartAsync_SkillSourcesDirOnMissingDrive_EmptySnapshotAndSourcesTabNamesFolder` † (P12); `RunAsync_FolderNotWritable_ReportsFailedAndStartsApp` |
+| **The Skill Sources folder on the unplugged drive** (`skill-sources.json` `dir`, or `Team:SkillSourcesDir`) | At start Huddle tries to create it. If it cannot, the snapshot is empty and **Problems** on the Skills tab names the folder; the move reports `Failed` and retries next start. If the drive is back as an empty folder, the move runs there as on a fresh install | `StartAsync_SkillSourcesDirOnMissingDrive_EmptySnapshotAndProblemsNameFolder` † (P12); `RunAsync_FolderNotWritable_ReportsFailedAndStartsApp` |
 | **`skill-sources.json` points at a folder that does not exist** (deleted since it was set) | `SetDir` refuses a missing folder, so this only happens after the fact. Start-up creates the folder, as for the default; the move may then run in it. `skill-sources.json` that is not JSON is treated as absent (no `dir`, no `seen`, so nothing is **New**) and a warning is logged | `SetDir_MissingFolder_Refused` † (P10); `StartAsync_DirMissing_CreatesIt` † (P12); `SkillSourcesJson_Unreadable_TreatedAsAbsent` † (P10) |
 | **The clone moved** | A pack or catalog file at the old path is `R003`; a Skill folder is `S001`. Both name the old path. **Copy fix prompt** asks the AI tool to correct the row. With a per-computer entry only this computer's entry needs changing. Copies in `Skills/` are unchanged, so nothing is lost | `R003_EmptyPath_Raised`; `S001` in `SkillFolderChecksTests`; `BrokenCard_ShowsCopyFixPrompt` † (P20) |
 | **Two Huddles share the Skill Sources folder and write at once** | Last write wins ([ADR-0029](adr/0029-between-the-human-and-an-agent-the-last-write-wins.md)). `log.jsonl` lines are whole appends and interleave without tearing. `hidden.json` is replaced whole through a temporary file. A SKILLS.md row removal re-reads and retries up to 3 times if the length or write time changed. Two first starts both stage the move; the loser's SKILLS.md `Place` throws and its staging is discarded. `seen`, `InstallSkillPack.md` and the context file are per Huddle, so they never collide | `SourceLogTests` (concurrent appends); `SkillsMdWriterTests` (retry); `HiddenStoreTests`; `RunAsync_OtherHuddleWinsRace_DiscardsStaging` † (P16) |
@@ -4749,9 +4813,9 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | **A fetched Skill takes a built-in Skill's name, or a name already in `Skills/` from another origin** | `S005` or `S006`, **Broken**. `S006` ignores the commit, so an update does not collide with its own copy | `S005`, `S006` in `SkillFolderChecksTests`; `Commit_Ignored_ForS006` |
 | **A file looks like it holds a secret** | `X001`, **Broken**. The message shows at most four characters of the match, never the secret. Binary files are skipped; a regex that times out counts as no match | `SecretScanTests` (every test) |
 | **A file is locked** (the AI tool or an editor holds it open) | An `IOException` from the reader is treated as the file being absent: the item gets an error finding *"cannot read: {reason}"* with the code of the check that needed it, and the next watcher event or poll retries. `huddle-packs` is unaffected by locks it can read around | `Resolve_FileCannotBeRead_FindingNotThrow` † (P5); `Validate_WorksWhileFilesAreLocked` |
-| **A `source` id is malformed** (`..` in it, a leading `/`, a drive such as `C:`, upper case, an empty segment; a malformed or hostile file) | A `source` id is `host/owner/repo` or `local/name`: lowercase letters, digits, `.` and `-` in each segment, and `/` between segments; no `..`, no leading `/`, no drive. Anything else is `O001` (error) with *"source id is not valid"*, and the resolver reads no file for it, so a Source folder can never lie outside `sources/`. Remove Source applies the same rule | `SourceId_DotDot_O001AndNothingRead` †, `SourceId_InvalidShapes_AreO001` † (both P5); `RemoveSource_IdResolvesOutside_Refused` |
+| **A `source` id is malformed** (`..` in it, a leading `/`, a drive such as `C:`, upper case, an empty segment; a malformed or hostile file) | A `source` id is `host/owner/repo` or `local/name`: lowercase letters, digits, `.` and `-` in each segment, and `/` between segments; no `..`, no leading `/`, no drive. Anything else is `O001` (error) with *"source id is not valid"*, and the resolver reads no file for it, so a Source folder can never lie outside `sources/`. Removing a Source applies the same rule: such an id deletes no folder | `SourceId_DotDot_O001AndNothingRead` †, `SourceId_InvalidShapes_AreO001` † (both P5); `RemoveSource_IdResolvesOutside_Refused` |
 | **A `source.json` marks the Source Withdrawn** (U13) | Its Packs and Skills show a red chip and are not offered to new hires; `CardResolver` makes a `SkillSetupItem` with no prompt, so a draft stays **Needs setup**. Agents that hold it keep working and are flagged on the card, with **Remove from this Agent** | `CardResolver_WithdrawnSkill_NeedsSetup`; `AgentProfileCardPackTests` (Withdrawn held); `MemberWarningsTests` (`ForSources`) |
-| **The Source is deprecated or has moved** | **Deprecated** is still choosable and shows its reason. `moved` shows the new Source and **Copy prompt** to add it | `SourcesTabTests` (deprecated, moved) |
+| **The Source is deprecated or has moved** | **Deprecated** is still choosable and shows its reason. `moved` shows the new Source and **Copy prompt** to add it | `RepositoryHeadingTests` (deprecated, moved) |
 
 ### 12.3 What an Agent holds
 
@@ -4801,7 +4865,7 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | **`validate <path>` matches nothing, or the path does not exist** | Exit 2 with *No row in SKILLS.md points at or under {path}.* or *Path not found: {path}* | `PathMatchesNothing_Exit2`; `PathMissing_Exit2` |
 | **Huddle is not running, or is running on the same folder** | Same findings either way; `validate` never writes | `Validate_NeverWritesFiles`; `Validate_GivesSameFindings_AsChecksRun` |
 | **`InstallSkillPack.md` cannot be written** (the AI tool holds it open, `{DataDir}` read-only) | A warning is logged, the old files stay, and the write retries after 5 seconds, up to 5 times in a row, then waits for the next change. A temp file left by a failure is deleted | `Write_FileLocked_LogsRetriesAndKeepsOldFile`; `Write_TempFile_NeverRemainsAfterFailure` |
-| **No `huddle-packs` beside the app** | The install file still carries the command line (`dotnet "<dll>"` when the path ends in `.dll`); the Sources tab shows it, so the Human sees what is missing | `Write_HuddlePacksPathDll_UsesDotnet` |
+| **No `huddle-packs` beside the app** | The install file still carries the command line (`dotnet "<dll>"` when the path ends in `.dll`), so the AI tool reads what is missing | `Write_HuddlePacksPathDll_UsesDotnet` |
 
 ### 12.7 Removing and the Library
 
@@ -4810,7 +4874,7 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | **Remove a Pack whose file is outside the Skill Sources folder** | The row goes; the file stays; the dialog says so | `RemovePackTests` (file outside) |
 | **An Agent write fails during Remove** | The flow stops before SKILLS.md is touched; running it again is safe | `RemovePackTests` (Agent write failure) |
 | **A file delete fails after the row is gone** | *"Removed the row, but could not delete {file}. Delete it yourself."* An orphan file is ignored | `RemovePackTests` (file-delete failure) |
-| **Remove a catalog that Packs use** | The dialog names the Packs; they show **Broken** (`P009`) until the AI tool fixes them; `hidden.json` is not pruned | `RemoveCatalogTests` |
+| **Remove a Source whose catalog another Source's Packs use** | The dialog names the Packs; they show **Broken** (`P009`) until the AI tool fixes them; `hidden.json` is not pruned | `PackOfAnotherSource_Stays_AndIsNamedAsBroken` |
 | **A write reaches the Skill Sources folder through the Library** (a pinned root, a junction) | `LibraryPath.ReadOnly` is true when the resolved path lies inside any read-only root; every write returns the refusal and touches no file | `LibraryPathResolverReadOnlyTests`; `LibraryFileServiceReadOnlyTests` |
 | **The Skill Sources folder is hidden or missing in Settings › Library** | The root stays listed and resolves; a listing fails with the existing "isn't available" message | `LibraryRootStoreSkillSourcesTests` |
 
@@ -4841,21 +4905,19 @@ The Human has never added anything. Huddle has started once, the move has run, a
 
 | # | Who | Component | What happens | Files |
 | --- | --- | --- | --- | --- |
-| 1 | Human | `PacksTab` / `PackEmptyState` (`G4d`) | Selects **Add with your AI tool**. `AddWithAiDialog` (`G5`) opens on task `add`. It writes nothing | none |
-| 2 | Human | `AddWithAiDialog`, `SkillPromptBuilder.Add`, `PathFormatChoice`, `PathFormats` | Types `https://github.com/anthropics/skills` in **Where are the Skills?** and a purpose. `Add` renders the key `skillPrompt.add` through `PromptStore`, with the install file's path converted to the chosen format and quoted if it holds a space. The prompt box shows it | R `prompts.default.json` or the Human's override in the prompts store |
-| 3 | Human | `PromptClipboard` | **Copy prompt** puts the text on the clipboard; snackbar *Prompt copied. Paste it into your AI tool.* Huddle sends it nowhere | none |
-| 4 | Human, then Claude Code | outside Huddle | Pastes the prompt. The tool reads `InstallSkillPack.md`: the front matter (`validate:` command, `computer: DESK-01`), the 11 sections, appendix A roles, B installed Skills, C the SKILLS.md rows, D catalogs | R `{DS}/InstallSkillPack.md` |
-| 5 | Claude Code | outside Huddle | Asks about sign-in (none needed), clones `anthropics/skills` to `E:\Clones\anthropics-skills` pinned to a commit. Writes, each through a temporary name and a rename | W `{SS}/sources/github.com/anthropics/skills/source.json`, `NOTES.md`; W `{SS}/packs/document-skills.skillpack.json` |
-| 6 | Claude Code | `huddle-packs validate packs/document-skills.skillpack.json --strict` | `Program.Run` parses the arguments (`ArgumentParser`), finds the data folder (`DataLocator`), reads the context file (`InstallContext.Parse`, then `CheckContext.From`), reads SKILLS.md with `RegistryReader.Load`, adds a **virtual row** for the file no row points at yet, resolves it (`RegistryResolver.Resolve`), runs `Checks.Run` with `Strict`, and prints lines and the `PACKS-VALIDATE` summary. The first run says `ERROR P005 … "accountant" is not a role`; the tool fixes `appliesTo` and runs again until `Errors=0`. It writes nothing | R `{DS}/install-context.json`, `{SS}/SKILLS.md`, the pack file, `source.json`, `NOTES.md`, the four Skill folders |
-| 7 | Claude Code | outside Huddle | Adds one Packs row (`Local path`, `Origin URL`, `Last updated`, `Notes`) at the end of the table, through a rename. Runs `validate` once more with no path | W `{SS}/SKILLS.md` |
-| 8 | Huddle | `DebouncedFileWatcher` (500 ms) in `RegistryWatcher` | The recursive watcher on `{SS}` sees the writes. When the queue goes quiet, the changed paths become a `RebuildScope`: SKILLS.md changed, so everything is re-read, and the watch roots are rebuilt because a new Skill folder resolved outside `{SS}` (one root, `…\anthropics-skills\skills\`) | none |
-| 9 | Huddle | `SkillRegistry.RebuildAsync` | Reads SKILLS.md (length first; over 1 MB is `R011`) and calls `RegistryReader.Read`. Builds the `CheckContext` from `RoleLister`, `SkillStore.All`, `SkillGrants.Grantable`. `RegistryResolver.Resolve` loads the pack file (`PackFile.Parse`), `source.json` (`SourceFile.Parse`) and `NOTES.md`; hashes the four Skill folders on the thread pool (`SkillFolderHash`, cached by write time and count); `Checks.Run` returns the findings and states. Reads `hidden.json` and `seen`, counts holders, and finds the row key in `NewKeys` and `AppearedKeys`. Publishes the snapshot and raises `Changed` | R SKILLS.md, pack file, `source.json`, `NOTES.md`, four Skill folders, `{SS}/hidden.json`, `{DS}/skill-sources.json` |
-| 10 | Huddle | `SourceLog.Append` | Writes the `row-appeared` line: *Document skills dbd4588, 4 Skills, ready to use* | W `{SS}/sources/github.com/anthropics/skills/log.jsonl` |
-| 11 | Huddle | `InstallFileWriter.RequestWrite` | Within one second, writes the context file and then `InstallSkillPack.md`, whose appendix C now lists the row. Skipped if the content, ignoring `written`, is the same | W `{DS}/install-context.json`, `{DS}/InstallSkillPack.md` |
-| 12 | Huddle | `SkillsPanel`, `PacksTab`, `PackBar`, `PackCard`; `SkillArrivalWatcher` | Subscribers repaint through `InvokeAsync`. The new `PackCard` wears **New** (`DisplayState`: Available, nobody holds it, key in `NewKeys`). The status line reads *1 Source · 1 new · …*. `SkillArrivalWatcher` sees the Pack go from absent to usable and shows *Document skills is ready* with **Show** | none |
-| 13 | Human | `NavigationManager` | **Show** goes to `/settings/skills?view=packs&highlight=document-skills`; the card scrolls into view and flashes (`.search-hit-flash`). The whole path from step 7 takes under 1.5 seconds | none |
-| 14 | Human | `PacksTab` | Leaves the tab. `SkillRegistry.MarkSeenAsync` merges the keys into `seen` through `SkillSourcesSettings` (temporary file and a move), keeping `dir`. The chip is gone next time | W `{DS}/skill-sources.json` |
-| 15 | Human | `AgentProfileCard` of a bookkeeper | The card's Pack chips come from `PacksForRole("bookkeeper")` and now include **Document skills** (U2 starts here: toggling it edits the card in memory; **Save** runs `ISkillCopier.EnsureAvailableAsync`, which copies the four Skills into `Skills/` through `.staging`, then `PersonaStore.Update` writes `skills:`, `consult_when:` and `_packs:`, and the Agent restarts) | W `{DS}/Skills/<name>/…`, `.source.json`; W the Agent's `.md` |
+| 1 | Human | outside Huddle | Opens Claude Code and asks it to follow `InstallSkillPack.md` in Huddle's data folder and add `https://github.com/anthropics/skills`, saying what the Skills are for. Huddle sends it nothing (the dialog that built this prompt was removed on 2026-11-28, [ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)) | none |
+| 2 | Human, then Claude Code | outside Huddle | Pastes the prompt. The tool reads `InstallSkillPack.md`: the front matter (`validate:` command, `computer: DESK-01`), the 11 sections, appendix A roles, B installed Skills, C the SKILLS.md rows, D catalogs | R `{DS}/InstallSkillPack.md` |
+| 3 | Claude Code | outside Huddle | Asks about sign-in (none needed), clones `anthropics/skills` to `E:\Clones\anthropics-skills` pinned to a commit. Writes, each through a temporary name and a rename | W `{SS}/sources/github.com/anthropics/skills/source.json`, `NOTES.md`; W `{SS}/packs/document-skills.skillpack.json` |
+| 4 | Claude Code | `huddle-packs validate packs/document-skills.skillpack.json --strict` | `Program.Run` parses the arguments (`ArgumentParser`), finds the data folder (`DataLocator`), reads the context file (`InstallContext.Parse`, then `CheckContext.From`), reads SKILLS.md with `RegistryReader.Load`, adds a **virtual row** for the file no row points at yet, resolves it (`RegistryResolver.Resolve`), runs `Checks.Run` with `Strict`, and prints lines and the `PACKS-VALIDATE` summary. The first run says `ERROR P005 … "accountant" is not a role`; the tool fixes `appliesTo` and runs again until `Errors=0`. It writes nothing | R `{DS}/install-context.json`, `{SS}/SKILLS.md`, the pack file, `source.json`, `NOTES.md`, the four Skill folders |
+| 5 | Claude Code | outside Huddle | Adds one Packs row (`Local path`, `Origin URL`, `Last updated`, `Notes`) at the end of the table, through a rename. Runs `validate` once more with no path | W `{SS}/SKILLS.md` |
+| 6 | Huddle | `DebouncedFileWatcher` (500 ms) in `RegistryWatcher` | The recursive watcher on `{SS}` sees the writes. When the queue goes quiet, the changed paths become a `RebuildScope`: SKILLS.md changed, so everything is re-read, and the watch roots are rebuilt because a new Skill folder resolved outside `{SS}` (one root, `…\anthropics-skills\skills\`) | none |
+| 7 | Huddle | `SkillRegistry.RebuildAsync` | Reads SKILLS.md (length first; over 1 MB is `R011`) and calls `RegistryReader.Read`. Builds the `CheckContext` from `RoleLister`, `SkillStore.All`, `SkillGrants.Grantable`. `RegistryResolver.Resolve` loads the pack file (`PackFile.Parse`), `source.json` (`SourceFile.Parse`) and `NOTES.md`; hashes the four Skill folders on the thread pool (`SkillFolderHash`, cached by write time and count); `Checks.Run` returns the findings and states. Reads `hidden.json` and `seen`, counts holders, and finds the row key in `NewKeys` and `AppearedKeys`. Publishes the snapshot and raises `Changed` | R SKILLS.md, pack file, `source.json`, `NOTES.md`, four Skill folders, `{SS}/hidden.json`, `{DS}/skill-sources.json` |
+| 8 | Huddle | `SourceLog.Append` | Writes the `row-appeared` line: *Document skills dbd4588, 4 Skills, ready to use* | W `{SS}/sources/github.com/anthropics/skills/log.jsonl` |
+| 9 | Huddle | `InstallFileWriter.RequestWrite` | Within one second, writes the context file and then `InstallSkillPack.md`, whose appendix C now lists the row. Skipped if the content, ignoring `written`, is the same | W `{DS}/install-context.json`, `{DS}/InstallSkillPack.md` |
+| 10 | Huddle | `SkillsPanel`, `PacksTab`, `PackBar`, `PackCard`; `SkillArrivalWatcher` | Subscribers repaint through `InvokeAsync`. The new `PackCard` wears **New** (`DisplayState`: Available, nobody holds it, key in `NewKeys`). The status line reads *1 Source · 1 new · …*. `SkillArrivalWatcher` sees the Pack go from absent to usable and shows *Document skills is ready* with **Show** | none |
+| 11 | Human | `NavigationManager` | **Show** goes to `/settings/skills?view=packs&highlight=document-skills`; the card scrolls into view and flashes (`.search-hit-flash`). The whole path from step 7 takes under 1.5 seconds | none |
+| 12 | Human | `PacksTab` | Leaves the tab. `SkillRegistry.MarkSeenAsync` merges the keys into `seen` through `SkillSourcesSettings` (temporary file and a move), keeping `dir`. The chip is gone next time | W `{DS}/skill-sources.json` |
+| 13 | Human | `AgentProfileCard` of a bookkeeper | The card's Pack chips come from `PacksForRole("bookkeeper")` and now include **Document skills** (U2 starts here: toggling it edits the card in memory; **Save** runs `ISkillCopier.EnsureAvailableAsync`, which copies the four Skills into `Skills/` through `.staging`, then `PersonaStore.Update` writes `skills:`, `consult_when:` and `_packs:`, and the Agent restarts) | W `{DS}/Skills/<name>/…`, `.source.json`; W the Agent's `.md` |
 
 A failure at any step leaves something re-runnable. A pack file that fails to parse inside the
 2-second window is read again, not reported (step 9). A Pack with a missing Skill shows **Not
@@ -4866,8 +4928,8 @@ downloaded** with **Copy fix prompt**, and the fix is the same loop from step 4.
 Precondition: the Human has given Document skills to Jane and Omar; their Skills are in
 `Skills/` with `.source.json`.
 
-1. **The AI tool pulls.** Claude Code runs a check for updates (the `skillPrompt.update` prompt
-   from `G5`, task **Check for updates**) or the Human pulls by hand. Files in the clone change;
+1. **The AI tool pulls.** The Human asks Claude Code to check for updates (`InstallSkillPack.md` says how)
+   or pulls by hand. Files in the clone change;
    it rewrites the pack's `version`, `source.json` and the row's `Last updated`.
 2. **Huddle notices.** The Skill watch root sees the clone's changes; the watcher turns them
    into `RebuildScope` with the touched Skill folders and the changed pack file.
@@ -4925,8 +4987,8 @@ These are the design decisions this spec adds, each with the alternative it beat
 | D-11 | A Pack is chosen whole; one missing Skill makes it **Not downloaded** | Choosing what is there and leaving the rest | `_packs` records a version; an Agent holding part of a Pack at that version would read as up to date when it is not |
 | D-12 | `huddle-packs` reads a context file Huddle writes | Referencing `Huddle.App` to read the hiring pool and Skills | `Huddle.App` is a web app; referencing it would make the command large and slow, and tie it to ASP.NET |
 | D-13 | Framework-dependent, beside the app, not on `PATH` | Self-contained; a global tool | The runtime is already a requirement of Huddle, and `InstallSkillPack.md` gives the full command line |
-| D-14 | `Team:SkillsRepositoryDir` read only by the move; empty means no rows | A permanent setting on the Sources tab; writing rows with no usable path | After the move the repository is a Source like any other, kept up to date by the AI tool. A row with no path for this computer would be an error, not a pointer |
-| D-15 | The Skill Sources folder set on the Sources tab persists in `skill-sources.json` | Config only | The Human changes it while sharing; editing `appsettings.json` is not a UI. Matches `library-roots.json` |
+| D-14 | `Team:SkillsRepositoryDir` read only by the move; empty means no rows | A permanent setting in Settings; writing rows with no usable path | After the move the repository is a Source like any other, kept up to date by the AI tool. A row with no path for this computer would be an error, not a pointer |
+| D-15 | The Skill Sources folder set in Settings persists in `skill-sources.json` | Config only | The Human changes it while sharing; editing `appsettings.json` is not a UI. Matches `library-roots.json` |
 | D-16 | **New** is tracked per Huddle, not in the shared folder | In `hidden.json` beside the hidden items | **New** means "since you last looked here"; another Huddle looking must not clear it |
 | D-17 | Huddle edits SKILLS.md only by deleting a row's own lines | Rewriting the table on every change | People and AI tools add their own notes and columns; Huddle must not reformat what it does not own |
 | D-18 | A role's Pack id that no row provides is skipped on a card, as today; `R008` warns | **Needs setup** for it | A stock install with no skills repository must still hire a developer. **Needs setup** is for what is listed but not downloaded |
@@ -4940,6 +5002,14 @@ These are the design decisions this spec adds, each with the alternative it beat
 ---
 
 ## Appendix A — Test-first task plan
+
+**Appendices A and B record the delivery as it was planned.** Some pieces they name (rows P21, P24 and
+P27 among them, and the file tables of [Appendix B](#appendix-b--files-touched)) have since been removed:
+the **Add with your AI tool** dialog (`AddWithAiDialog`), its **Copy path** menu (`CopyPathMenu`,
+`PathFormatChoice`) and the Packs empty state (`PackEmptyState`), by
+[ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md); and the **Sources** tab (`SourcesTab`),
+whose headings now sit under **Get more** ([§6.9.14](#6914-get-more),
+[ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)). Their tests went with them.
 
 Every implementation task is preceded by the tests that specify it, and the two are worked **as
 vertical pairs**: write one test, see it fail for the right reason, write the least code that
@@ -5030,7 +5100,7 @@ afterthought.
 | P16 | **The move** ([§6.13](#613-the-move)): `SkillSourcesMove`, `IMoveFiles`, `LegacyCatalogReader`, `LegacyPackReader`, `CatalogSplitter`, `MoveStaging`, `MoveNotes`, `MoveReportStore`; the golden files. Announce nothing: all inside `Huddle.App` | P5, P6, P7, P10, P11 | Every class of §6.13 in order: `MoveDetectionTests`, `MoveCrashSafetyTests`, `CatalogSplitTests`, `ShippedPackRowsTests`, `UserPacksMoveTests`, `ImportedSkillsMoveTests`, `MoveBoundaryTests`, `MoveOutputChecksTests`, `MoveReportTests`, `SkillsMdGoldenTests`. Plus `RunAsync_SkillsMdDeletedByHand_RunsAgain` †, `RunAsync_OtherHuddleWinsRace_DiscardsStaging` †, `RunAsync_ExistingCatalogWithPaths_KeepsPathsOnRerun` † | Tests green; `Move_FullFixture_ProducesNoErrorFindings`; the golden `SKILLS.expected.md` reviewed by a person, not just accepted |
 | P17 | **Read-only Library root** ([§6.11](#611-the-skill-sources-library-root)): `LibraryRoot.ReadOnly`, `LibraryRootKind.SkillSources`, `LibraryPath.ReadOnly`, resolver, `LibraryProtection`, every writer in `LibraryFileService`, `LibraryRoots.DefaultDocument`, `LibraryHiddenFolders`, `LibraryPanel` caption | P10 | `LibraryRootStoreSkillSourcesTests`, `LibraryPathResolverReadOnlyTests`, `LibraryFileServiceReadOnlyTests`, `LibraryProtectionTests`, `LibraryExplorerSkillSourcesTests`, `LibraryPanelTests` (updated) | Tests green; the review checklist grep of §6.11.3 has every hit either Huddle's own write or guarded |
 | P18 | **Hire path and cards' logic** ([§6.10](#610-agent-card-role-form-and-build-a-team) 1 to 3, 8): `ISkillAvailability` on `SkillRegistry`, `SkillSetupCheck`, `SkillSetupText`, `CardResolver` over the registry, `HireService.EnsureSkillsAsync`, `RoleHirer`, `TeamDuplicator`, `PackMembership.Add/Remove/DropRecord` extracted from `TogglePack` | P12, P13 | `CardResolverTests` (the four in §6.10.9), `SkillSetupCheckTests`, `HireServiceStartTests`, `SkillCopierEnsureTests`, `PackMembershipTests`, `CardResolver_WithdrawnSkill_NeedsSetup` | Tests green; existing `Reasons`-reading tests green unchanged |
-| P22 | **Removing and hiding** ([§6.12](#612-removing-and-hiding)): the remove-Pack, remove-catalog, remove-Source and unhold flows, the hide commands and snackbars; `RemovePackDialog` (`G6a`) | P10, P12, P18 | `RemovePackTests`, `RemoveCatalogTests`, `RemoveSourceTests` (including `RemoveSource_IdResolvesOutside_Refused` and `RemoveSource_ReparsePointInside_IsUnlinkedTargetKept`), `HiddenStoreTests`, `HideTests`, `SkillsMdWriterTests` | Tests green; nothing outside `{SS}` and `Skills/.staging` or `.trash` is ever deleted (a directory-snapshot test) |
+| P22 | **Removing and hiding** ([§6.12](#612-removing-and-hiding)): the remove-Pack, remove-Source and unhold flows, the hide commands and snackbars; `RemovePackDialog` (`G6a`) | P10, P12, P18 | `RemovePackTests`, `RemoveSourceTests` (including `RemoveSource_IdResolvesOutside_Refused` and `RemoveSource_ReparsePointInside_IsUnlinkedTargetKept`), `HiddenStoreTests`, `HideTests`, `SkillsMdWriterTests` | Tests green; nothing outside `{SS}` and `Skills/.staging` or `.trash` is ever deleted (a directory-snapshot test) |
 
 ### A.6 Stream U — The user interface
 
@@ -5044,7 +5114,7 @@ wireframe row in `docs/engineering/wireframes.md` in the same commit (P29 lists 
 | P20 | **Packs tab** ([§6.9.5](#695-the-bar-the-cards-and-reload), [§6.9.6](#696-the-empty-state-g4d), [§6.9.9](#699-the-new-chip-and-the-snackbar), [§6.9.10](#6910-details-g6)): `PackBar`, `PackCard`, `PackEmptyState`, `PackDetailsDialog`, `SkillArrivalWatcher`, `ReadAgoText`, the New chip and `MarkSeenAsync` on leaving | P19 | `PackCardTests`, `PackBarTests`, `ReadAgoTextTests`, `PackEmptyStateTests`, `PackDetailsDialogTests`, `SkillArrivalWatcherTests`, `SkillsTabSeenTests`, `BrokenCard_ShowsCopyFixPrompt` † | Tests green |
 | P21 | **Prompt dialog and in-app help** ([§6.9.7](#697-the-prompt-dialog-g5-g5a-g5b), [§6.9.12](#6912-guidance-text)): `AddWithAiDialog`, `CopyPathMenu`, `PromptClipboard`, `SkillsHelpDialog` (`G8`); `Import skill` opens `G5` | P15, P19, P27 | `AddWithAiDialogTests` (the seven in §6.9.13), `SkillsHelpDialogTests`, `SkillsHelpTextTests` (every help paragraph is found word for word in the User Guide) | Tests green; the dialog writes nothing |
 | P23 | **Update card** ([§6.9.8](#698-the-update-card-g7)): `PackUpdatePlanner`, `PackUpdatePlan`, `UpdateDialog` | P13, P18, P19 | `PackUpdatePlannerTests`, `UpdateDialogTests` (the four in §6.9.13) | Tests green; copy-before-Agent order pinned |
-| P24 | **Sources tab and the move's snackbar** ([§6.9.3](#693-the-three-tabs), [§6.13](#613-the-move)): `SourcesTab`, `SourceRow`, the Folder block, Skills repository (read only), `MainLayout` shows `MoveReportStore.TakeUnshown()` once | P16, P19, P22 | `SourcesTabTests`, `MoveReportTests` (the three texts, `ReportStore_TakeUnshown_ReturnsOnceThenNull`), `MainLayoutMoveSnackbarTests` † | Tests green |
+| P24 | **Sources tab and the move's snackbar** ([§6.9.3](#693-the-tabs), [§6.13](#613-the-move)): `SourcesTab`, `SourceRow`, the Folder block, Skills repository (read only), `MainLayout` shows `MoveReportStore.TakeUnshown()` once | P16, P19, P22 | `SourcesTabTests`, `MoveReportTests` (the three texts, `ReportStore_TakeUnshown_ReturnsOnceThenNull`), `MainLayoutMoveSnackbarTests` † | Tests green |
 | P25 | **Agent card, role form, Build a team, warnings** ([§6.10](#610-agent-card-role-form-and-build-a-team) 4 to 7): `PackChip`, copy on **Save**, **Find more Packs for {Role}**, the Skills select and its collapsed list, `RoleFormDialog`, `BuildTeam` (Needs setup, Copy prompt, `CanApprove`, `PrepareHiresAsync`), `MemberWarnings.ForSources` including the Pack-not-in-registry case | P18, P19, P21 | `AgentProfileCardPackTests`, `AgentProfileCardSaveTests`, `AgentProfileCardSkillsTests`, `RoleFormDialogTests`, `BuildTeamSetupTests`, `MemberWarningsTests`, `ForSources_PackNotInRegistry_Warns` †, `AgentProfileCardPackTests.PackNotInRegistry_ShowsWarning` † | Tests green; **Save** copies before `PersonaStore.Update` |
 
 ### A.7 Stream R — Removals
@@ -5119,7 +5189,7 @@ reviewer sees one rename, not a deletion and an addition.
 | `src/Huddle.App/SkillSources/SkillsMdTemplate.cs` | The fixed template that the move and a first-time create share |
 | `src/Huddle.App/SkillSources/Move/SkillSourcesMove.cs`, `IMoveFiles.cs`, `FileMoveFiles.cs`, `MoveReport.cs`, `MoveReportStore.cs` | The move ([§6.13](#613-the-move)) |
 | `src/Huddle.App/SkillSources/Move/LegacyCatalogReader.cs`, `LegacyPackReader.cs`, `MoveStaging.cs`, `CatalogSplitter.cs`, `MoveNotes.cs` | Old-format readers, the staging folder, the catalog split and the `NOTES.md` text |
-| `src/Huddle.App/Components/Settings/Skills/SkillsTab.razor`, `PacksTab.razor`, `PackBar.razor`, `SourcesTab.razor`, `SourceRow.razor` | `G4`, `G4a` to `G4b`, `G4e`, `G4f`: the three tabs, each with its `SettingsIntro` and **Learn more** ([§6.9](#69-settings--skills-g4g8-and-its-guidance-text)) |
+| `src/Huddle.App/Components/Settings/Skills/SkillsTab.razor`, `PacksTab.razor`, `PackBar.razor`, `SourceRow.razor` | `G4`, `G4a` to `G4b`, `G4e`, `G4f`: the two tabs, each with its `SettingsIntro` and **Learn more** ([§6.9](#69-settings--skills-g4g8-and-its-guidance-text)), and the repository heading |
 | `src/Huddle.App/Components/Settings/Skills/PackCard.razor`, `PackEmptyState.razor`, `PackDetailsDialog.razor`, `UpdateDialog.razor`, `RemovePackDialog.razor`, `AddWithAiDialog.razor`, `CopyPathMenu.razor`, `SkillStateChips.razor`, `SkillsHelpDialog.razor` | `G4c`, `G4d`, `G6`, `G7`, `G6a`, `G5`, `G5b`, the state chips with their hover text, and the in-app help (`G8`) |
 | `src/Huddle.App/Components/Layout/SkillArrivalWatcher.cs` | The "ready" snackbar |
 | `src/Huddle.App/Components/Shared/PackChip.razor` | One Pack chip on an Agent card ([§6.10](#610-agent-card-role-form-and-build-a-team)) |
@@ -5174,7 +5244,7 @@ reviewer sees one rename, not a deletion and an addition.
 | `src/Huddle.App/Teams/RoleHirer.cs`, `Teams/TeamDuplicator.cs` | `SkillPackStore` becomes `SkillRegistry` |
 | `src/Huddle.App/Teams/CardResolver.cs` | Expands `role.Packs` from the registry; reports **Needs setup** |
 | `src/Huddle.App/Teams/MemberWarnings.cs` | Sub-category lookup moves to `SkillRegistry` |
-| `src/Huddle.App/Components/Settings/SkillsPanel.razor` | Becomes the host of the three tabs; **Import skill** (line 109) opens `G5` |
+| `src/Huddle.App/Components/Settings/SkillsPanel.razor` | Becomes the host of the two tabs; **Import skill** (line 109) opens `G5` |
 | `src/Huddle.App/Components/Settings/SkillNames.cs`, `SettingsTab.cs` | Skills tab badge shows the problem count |
 | `src/Huddle.App/Components/Pages/Settings.razor` | Passes the problem count to the Skills row of the section menu (`G2a`) |
 | `src/Huddle.App/Components/Pages/BuildTeam.razor` | Lines 30 and 31 inject `SkillRegistry`; `PrepareHiresAsync` sets `skillsBlocked` from not-downloaded Skills; draft cards show **Needs setup** |
@@ -5213,7 +5283,7 @@ reviewer sees one rename, not a deletion and an addition.
 | Path | Change |
 | --- | --- |
 | `docs/Index.md` | A row for the specification and one for the ADR; the vision row becomes "Superseded by …"; the Skill import row points at the new pages (`Check-DocIndex.ps1` fails otherwise) |
-| `docs/Huddle.UserGuide.md` | "Giving Agents Skills" (line 1726) and "Importing a Skill" (line 1782) are rewritten: Packs and Skills come from SKILLS.md, **Add with your AI tool** replaces **Import skill**, **Not downloaded**, **Update available**, **Needs setup**. Three new subsections, "The Skills tab", "The Packs tab" and "The Sources tab", are the text `SkillsHelpDialog` shows; nothing in the app links to the guide |
+| `docs/Huddle.UserGuide.md` | "Giving Agents Skills" (line 1726) and "Importing a Skill" (line 1782) are rewritten: Packs and Skills come from SKILLS.md, **Add with your AI tool** replaces **Import skill**, **Not downloaded**, **Update available**, **Needs setup**. Two new subsections, "The Skills tab" and "The Packs tab", are the text `SkillsHelpDialog` shows; nothing in the app links to the guide |
 | `docs/Huddle.EngineeringGuide.md` | The `Team:` keys table (near line 275) gains `SkillSourcesDir`, `ComputerName`, `SkillsRepositoryDir`, `HuddlePacksPath`; the storage table (lines 346 to 358) replaces `SkillPacks/` with `SkillSources/`, `InstallSkillPack.md`, `install-context.json`, `skill-sources.json` |
 | `docs/Huddle.Skills-Specifications.md` | Cross-references: §6.7 (Skills UI) and the import notes point to this specification; Skill provenance now names a Source |
 | `docs/Huddle.SkillPacksSpec.md` | Status line says "Requirements met by Huddle.SkillPacks-Specifications.md"; wording that this specification overrides is listed in its §14 |
@@ -5276,8 +5346,6 @@ into a raw string literal in the key's `PromptDefinition.Default` in
 | --- | --- | --- |
 | `installSkillPack.body` | `{{computer}}`, `{{skillSourcesDir}}`, `{{registryPath}}`, `{{validateCommand}}`, `{{checkHints}}` | all five |
 | `skillPrompt.add` | `{{installFile}}`, `{{where}}`, `{{purposeLine}}` | `{{installFile}}`, `{{where}}` |
-| `skillPrompt.findForRole` | `{{installFile}}`, `{{roleTitle}}`, `{{roleId}}`, `{{purposeLine}}` | `{{installFile}}`, `{{roleId}}` |
-| `skillPrompt.update` | `{{installFile}}`, `{{sources}}` | both |
 | `skillPrompt.fix` | `{{installFile}}`, `{{table}}`, `{{localPath}}`, `{{state}}`, `{{problems}}` | `{{installFile}}`, `{{localPath}}` |
 | `skillPrompt.fetchSkill` | `{{installFile}}`, `{{skillName}}`, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | `{{installFile}}`, `{{skillName}}` |
 | `skillPrompt.needsSetup` | `{{installFile}}`, `{{roleTitle}}`, `{{roleId}}`, `{{missing}}` | `{{installFile}}`, `{{roleId}}`, `{{missing}}` |
@@ -5312,9 +5380,13 @@ computer is "{{computer}}". What this Huddle holds today is in the appendix at t
 
 ## 2. Rules
 
-- Clone or download wherever suits you, pinned to one commit, and record where.
-- Write only in {{skillSourcesDir}} or beside your clone. Never write into Skills/: Huddle
-  copies Skills there itself, and a folder you put there would count as the Human's own and
+- Clone into a new, empty temporary folder, pinned to one commit, never inside Huddle's data
+  folder (the one holding this file) or {{skillSourcesDir}}.
+- Copy each Skill you fetch to {{skillSourcesDir}}/downloads/<name>/, unless the Human or the
+  request names another folder. Remove the temporary files you made when done: delete only the
+  folder you created, by its exact path, never with a wildcard.
+- Write only in {{skillSourcesDir}}, your temporary folder and files a row already points at.
+  Never write into Skills/: Huddle copies Skills there itself, and a folder you put there would count as the Human's own and
   skip the checks. Never write in Agent files, Huddle settings or any log.jsonl.
 - Write each file to a temporary name, then rename it, so Huddle never reads half a file.
 - Never run, build, install or import anything a Skill or repository contains. Only read it.
@@ -5391,14 +5463,13 @@ one), Origin URL, Last updated, Notes. Huddle ignores any other table and column
 Each Source has sources/<id>/source.json (<id> as in section 3; `huddle-packs schema source`):
 
     { "schemaVersion": 1, "kind": "github", "url": "https://github.com/anthropics/skills",
-      "ref": "main", "commit": "dbd4588f...", "localPath": "E:\\Clones\\skills",
-      "fetchedAt": "2026-10-17T16:40:00+02:00", "fetchedBy": "Claude Code",
-      "signIn": "none", "status": "active" }
+      "ref": "main", "commit": "dbd4588f...",
+      "fetchedBy": "Claude Code", "signIn": "none", "status": "active" }
 
-ref, commit, localPath are optional. kind: github, git or local. signIn: none or required, never a credential. status: active,
+ref, commit, localPath are optional; localPath names a folder that stays, never your temporary
+clone. kind: github, git or local. signIn: none or required, never a credential. status: active,
 deprecated, withdrawn or moved; the last three need "statusReason", and moved needs
 "movedTo". Record a move or deprecation you read about, with the reason.
-
 NOTES.md starts with front matter naming its layout (layout: claude-marketplace, say), then
 how you found the Source, its quirks and how to update it. Read it before you touch the Source
 again. Keep it under 16 KB.
@@ -5441,8 +5512,8 @@ Check for updates
    moved, change nothing.
 2. If it moved: re-read the manifest, rewrite only the Packs and catalogs whose Skills changed,
    keep each Pack id, change its version and each origin to the new commit (for a catalog entry
-   with a sha256, follow step 3), and update source.json (commit, fetchedAt), the rows' Last
-   updated and NOTES.md.
+   with a sha256, follow step 3), and update source.json (commit,
+   section 6), the rows' Last updated and NOTES.md.
 3. A catalog entry with a sha256 pins its folder's content, so its origin and sha256 only change
    together. If you have downloaded the Skill: replace its folder byte for byte from git at the
    new commit, keeping no old file, set the origin, then run validate on the catalog file. Its
@@ -5502,45 +5573,6 @@ until it prints Errors=0. Ask me before fetching more than 20 Skills or 50 MB.
 When you are done, tell me what is ready in Huddle and what its details card will flag.
 ```
 
-### `skillPrompt.findForRole`
-
-Task **Find Packs for a role**. `{{purposeLine}}` is `It should get better at: <text>.` or
-empty.
-
-```text
-Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding
-Skills and Packs, with this Huddle's roles and Skills in its appendix.
-
-Task: find Packs for the {{roleTitle}} role (id: {{roleId}}) (section 9, "Find Packs for a role").
-{{purposeLine}}
-
-Look first at what this Huddle already has (appendix B) and at catalog Skills not yet
-downloaded (appendix D). Suggest at most three Packs. For each, say where it is from, which
-Skills it holds, the licence, and what you could not check. Ask me before you fetch anything.
-After I choose, add them as the file says, with {{roleId}} in appliesTo, and tell me when they
-are ready.
-```
-
-### `skillPrompt.update`
-
-Task **Check for updates**. `{{sources}}` is `all the Sources in SKILLS.md` or one
-`- <source id>` line per checked Source.
-
-```text
-Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding
-Skills and Packs, with this Huddle's roles and Skills in its appendix.
-
-Task: check these Sources for updates (section 9, "Check for updates"):
-{{sources}}
-
-Read each Source's NOTES.md before you touch it. If it has not moved, change nothing. If it
-has, pull the new commit, rewrite only the files that changed, update source.json, NOTES.md and
-the rows' Last updated, and run the validate command until it prints Errors=0. Record a
-deprecation or a move in source.json with its reason. Delete nothing.
-
-Then tell me, Source by Source, what changed and what did not.
-```
-
 ### `skillPrompt.fix`
 
 Task **Fix a problem**, and **Copy fix prompt** on a Pack or Source row. `{{table}}` is `Packs` or
@@ -5575,7 +5607,7 @@ Skill: {{skillName}}
 Catalog: {{catalogId}}, at {{catalogPath}}
 Origin: {{origin}}
 
-Fetch exactly the commit in the origin, put it in a folder you choose, and set the Skill's
+Fetch exactly the commit in the origin as section 2 says, and set the Skill's
 "path" in the catalog file (this computer's entry if the catalog is shared). Do not change the
 SKILLS.md row or any other Skill. Run the validate command on the catalog file with --strict
 until it prints Errors=0, then tell me when it is ready.

@@ -800,7 +800,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         // Library reaches every runner as a null collector, the same "absent means off" shape
         // File Changes and every other optional collaborator here already use.
         return new PersonaRunner(
-            persona, Options.Create(this.options), this.factory, this.prompts, this.roomFollows, this.loggerFactory.CreateLogger<PersonaRunner>(), roomSessions: this.roomSessions, ownPosts: this.ownPosts, turnActivity: this.turnActivity, enrichers: plan.Enrichers, spend: this.spend, commands: this.commands, elicitationBridge: this.elicitationBridge, contextFill: this.contextFill, sessionSettings: this.sessionSettings, lastCatchUp: this.lastCatchUp, hooks: plan.Hooks, memoryPaths: plan.MemoryPaths);
+            persona, Options.Create(this.options), this.factory, this.prompts, this.roomFollows, this.loggerFactory.CreateLogger<PersonaRunner>(), roomSessions: this.roomSessions, ownPosts: this.ownPosts, turnActivity: this.turnActivity, enrichers: plan.Enrichers, spend: this.spend, commands: this.commands, elicitationBridge: this.elicitationBridge, contextFill: this.contextFill, sessionSettings: this.sessionSettings, lastCatchUp: this.lastCatchUp, hooks: plan.Hooks, memoryPaths: plan.MemoryPaths, startWarnings: plan.Warnings);
     }
 
     /// <summary>Reports Starting, then any Degraded warnings, then starts the runner; a start failure is reported Offline and the runner disposed.</summary>

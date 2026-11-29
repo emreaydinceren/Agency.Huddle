@@ -797,22 +797,25 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         // only one of them is a failure (TRAP 1).
         turn.MarkStopRequested();
 
-        // Unblocks ProcessWorkItemAsync's await on this Turn immediately, without waiting on the
-        // agent process to acknowledge the cancel notification below. A plain Cancel(), not
-        // CancelAsync(), so this call - and the read loop awaiting it - returns at once. The Turn may
-        // have ended on its own since it was read above, and its teardown disposed this source: the
-        // cancel is then a no-op, never an ObjectDisposedException (issue 677).
-        turn.Cancellation.Cancel();
-
-        // Safe from any thread: locks internally and no-ops when no prompt is in flight. NOT awaited
-        // here - a queued Turn in a different Room must not reach PromptAsync on the shared session
-        // while this cancel is still in flight either, so the task is handed to the consumer, which
-        // awaits it (via AwaitPendingStopCancelAsync) before building its next Turn.
+        // The far side FIRST, while the prompt is certainly still in flight: cancelling the Turn's own token below makes
+        // PromptAsync throw, its finally forgets the prompt, and CancelAsync then silently sends no session/cancel
+        // (TRAP 2). Safe from any thread: locks internally and no-ops when no prompt is in flight. NOT awaited, so a
+        // slow or hung Adapter never delays the Stop. A queued Turn in a different Room must not reach PromptAsync on
+        // the shared session while this cancel is still in flight either, so the task is handed to the consumer, which
+        // awaits it (via AwaitPendingStopCancelAsync) before building its next Turn - and it is handed over before
+        // this Turn is cancelled, so the consumer cannot get there first.
         var cancelTask = activeSession.CancelAsync(cancellationToken);
         lock (this.gate)
         {
             this.pendingStopCancel = cancelTask;
         }
+
+        // Unblocks ProcessWorkItemAsync's await on this Turn immediately, without waiting on the
+        // agent process to acknowledge the cancel notification above. A plain Cancel(), not
+        // CancelAsync(), so this call - and the read loop awaiting it - returns at once. The Turn may
+        // have ended on its own since it was read above, and its teardown disposed this source: the
+        // cancel is then a no-op, never an ObjectDisposedException (issue 677).
+        turn.Cancellation.Cancel();
 
         return Task.CompletedTask;
     }
@@ -2348,15 +2351,13 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
     /// token, then call <see cref="IAgentSession.CancelAsync"/> - never reaches the far side.
     /// <c>DotAcpAgentSession.PromptAsync</c>'s <c>finally</c> nulls its <c>promptCts</c> the instant the
     /// prompt call throws locally, and <c>DotAcpAgentSession.CancelAsync</c> silently no-ops when
-    /// <c>promptCts</c> is null. Cancelling the Turn's token first makes the local await throw before
-    /// <c>CancelAsync</c> ever runs, so the Adapter that is actually hung is never told to stop - it
-    /// keeps working, unaware anything ended. This method therefore does the OPPOSITE of
-    /// <see cref="StopAsync"/>'s ordering on purpose: it tells the far side FIRST, with
+    /// <c>promptCts</c> is null. Cancelling the Turn's token first lets the local await throw before
+    /// <c>CancelAsync</c> runs, so the Adapter that is actually hung is never told to stop - it
+    /// keeps working, unaware anything ended. This method therefore tells the far side FIRST, with
     /// <see cref="IAgentSession.CancelAsync"/>, and only cancels <paramref name="turn"/>'s own token
     /// once that call has returned or been abandoned after <see cref="AdapterCancelGrace"/>. The Stop
-    /// path gets away with the opposite order only because it runs on the read loop while the
-    /// consumer resumes elsewhere - a deliberate responsiveness trade for a Human-initiated Stop that
-    /// this watchdog, reporting a failure, does not get to make.
+    /// path, <see cref="StopAsync"/>, keeps the same order but does not wait for the call, so a Human's
+    /// Stop stays immediate.
     /// </remarks>
     /// <param name="activeSession">The Turn's own session, cancelled first (TRAP 2).</param>
     /// <param name="turn">The Turn being watched.</param>

@@ -9,9 +9,6 @@ internal static class TeamPaths
     /// <summary>Folder holding the user's hiring pool (<c>hiringpool.json</c> and its personas).</summary>
     public const string HiringPoolDir = "HiringPool";
 
-    /// <summary>The folder where Packs were kept before Skill Sources; only the one-time move reads it now (Skill Packs spec §8.7).</summary>
-    public const string SkillPacksDir = "SkillPacks";
-
     /// <summary>The Human's copy of the old Skills catalog; only the one-time move reads it now (Skill Packs spec §8.7).</summary>
     public const string SkillsCatalogFile = "SkillsCatalog.json";
 

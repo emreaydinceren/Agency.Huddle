@@ -70,6 +70,12 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
     // Interlocked because more than one Room Session can open concurrently in per-Room mode.
     private int modelWarningReported;
 
+    // What stays true for this runner's whole life: the start warnings (a missing Skill, an unknown Adapter) and, once a Room
+    // Session has opened, a Model the Adapter does not offer. Nothing a Turn does repairs any of them, so every Online this
+    // runner would report is reported as Degraded with this instead. Only a restart clears it. Volatile: written by the one
+    // Room Session that reports the models, read by the read loop and every Room Session.
+    private volatile string? standingReason;
+
     // The third layer of the cap (roadmap item 2). tokensConsumed is written by RoomSession's event
     // reader (through AddTokens below) and read on both the read loop and RoomSession's own consumer,
     // so every access goes through Interlocked: a plain long is not guaranteed to be read whole
@@ -153,7 +159,8 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         ISessionSettings? sessionSettings = null,
         LastCatchUpStore? lastCatchUp = null,
         TurnHookPipeline? hooks = null,
-        MemoryPaths? memoryPaths = null)
+        MemoryPaths? memoryPaths = null,
+        IReadOnlyList<string>? startWarnings = null)
     {
         ArgumentNullException.ThrowIfNull(persona);
         ArgumentNullException.ThrowIfNull(options);
@@ -181,6 +188,7 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         this.spend = spend;
         this.commands = commands;
         this.elicitationBridge = elicitationBridge;
+        this.standingReason = startWarnings is { Count: > 0 } ? string.Join(' ', startWarnings) : null;
         if (PersonaFrontmatter.TryReadIdentity(persona.Text, out var identity, out _))
         {
             this.ownHandles = [persona.Name, identity.Alias];
@@ -384,9 +392,10 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
             return;
         }
 
-        this.RaiseStatusChanged(
-            PersonaState.Degraded,
-            $"The Model '{storedModel}' is not in the Adapter's catalog; running on its default.");
+        var warning = $"The Model '{storedModel}' is not in the Adapter's catalog; running on its default.";
+        var standing = this.standingReason is { } earlier ? $"{earlier} {warning}" : warning;
+        this.standingReason = standing;
+        this.RaiseStatusChanged(PersonaState.Degraded, standing);
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -1132,6 +1141,8 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
     /// changed - <see cref="PersonaHealth.Report"/>, reached through <see cref="PersonaSupervisor"/>'s
     /// subscription, is the sole judge of that, so every call here is unconditional.
     /// </summary>
+    /// <remarks>An <see cref="PersonaState.Online"/> is reported as <see cref="PersonaState.Degraded"/> while this runner has a
+    /// standing warning: a completed Turn says the session works, not that it has what its Persona names.</remarks>
     /// <param name="state">What is now known about this Persona's Agent.</param>
     /// <param name="reason">Why, when known; otherwise <see langword="null"/>.</param>
     private void RaiseStatusChanged(PersonaState state, string? reason)
@@ -1149,7 +1160,8 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
             return;
         }
 
-        var status = new PersonaStatus(state, reason, this.timeProvider.GetUtcNow());
+        var standing = state == PersonaState.Online ? this.standingReason : null;
+        var status = new PersonaStatus(standing is null ? state : PersonaState.Degraded, standing ?? reason, this.timeProvider.GetUtcNow());
         // Reporting health must never be able to kill the Agent it is reporting on. Every
         // one of this runner's loops raises this, some of them from a finally, so an
         // unguarded subscriber could both end the loop and mask the exception that ended it

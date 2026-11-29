@@ -274,9 +274,6 @@
         "Leo",
         "Ana"
       ],
-      "packs": [
-        "msbuild-authoring"
-      ],
       "avatars": [
         "pixel-avatar_tan_m_03.png",
         "pixel-avatar_tan_f_06.png",
@@ -320,9 +317,6 @@
         "Tomas",
         "Ines",
         "Hugo"
-      ],
-      "packs": [
-        "code-review-and-quality"
       ],
       "avatars": [
         "pixel-avatar_fair_m_08.png",
@@ -443,9 +437,6 @@
         "Yara",
         "Bruno",
         "Mina"
-      ],
-      "packs": [
-        "msbuild-authoring"
       ],
       "avatars": [
         "pixel-avatar_tan_m_07.png",

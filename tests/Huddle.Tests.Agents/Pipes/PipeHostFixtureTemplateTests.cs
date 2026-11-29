@@ -43,7 +43,7 @@ public sealed partial class PipeHostFixtureTemplateTests
     /// <summary>Whether a log line is the host's own move announcing that it is running.</summary>
     private static bool IsMoveRun(CapturedLogEntry entry) =>
         string.Equals(entry.Category, typeof(SkillSourcesMove).FullName, StringComparison.Ordinal)
-        && entry.Message.StartsWith("Moving Packs and Skills into ", StringComparison.Ordinal);
+        && entry.Message.StartsWith("Moving Skills into ", StringComparison.Ordinal);
 
     /// <summary>
     /// Every file under <paramref name="dataDir"/> by relative path, decoded byte for byte (a byte order mark survives as a

@@ -12,6 +12,7 @@ internal sealed class CachingFileReader : IFileReader, IFolderHasher
     private readonly IFileReader inner;
     private readonly ConcurrentDictionary<string, (long Length, DateTimeOffset Written, string Text)> texts = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, (DateTimeOffset Newest, int Count, string Hash)> hashes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, byte> unopened = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Wraps <paramref name="inner"/>, the disk by default.</summary>
     public CachingFileReader(IFileReader? inner = null)
@@ -63,9 +64,51 @@ internal sealed class CachingFileReader : IFileReader, IFolderHasher
             return cached.Text;
         }
 
-        string text = this.inner.ReadAllText(path);
+        string text;
+        try
+        {
+            text = this.inner.ReadAllText(path);
+        }
+        catch (IOException)
+        {
+            this.unopened[path] = 0;
+            throw;
+        }
+
         this.texts[path] = (length, written, text);
         return text;
+    }
+
+    /// <summary>The files that could not be opened since the last call, most often because their writer still held them.
+    /// Windows raises no event when such a file is closed after it was flushed, so the caller has to read them again.</summary>
+    public IReadOnlyList<string> TakeUnopened()
+    {
+        List<string> taken = [.. this.unopened.Keys];
+        foreach (string path in taken)
+        {
+            this.unopened.TryRemove(path, out _);
+        }
+
+        return taken;
+    }
+
+    /// <summary>Whether <paramref name="path"/> is there and still cannot be opened. A missing file is not: reading the
+    /// registry again says so itself.</summary>
+    public bool CannotOpen(string path)
+    {
+        try
+        {
+            _ = this.inner.ReadAllText(path);
+            return false;
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
     }
 
     /// <inheritdoc/>

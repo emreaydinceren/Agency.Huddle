@@ -49,7 +49,6 @@ public sealed class TeamTypeManifestTests
         Assert.Null(role.Skills[0].Path);
         Assert.Equal("owner/repo", role.Skills[1].Source);
         Assert.Equal("skills/tdd", role.Skills[1].Path);
-        Assert.Equal("msbuild-authoring", string.Join(",", role.Packs));
         Assert.Equal("git:push", string.Join(",", role.Requires));
         Assert.Equal("Ada", string.Join(",", role.SuggestedNames));
     }
@@ -75,7 +74,6 @@ public sealed class TeamTypeManifestTests
         Assert.Equal(ModelTier.Balanced, role.Model.Tier);
         Assert.Empty(role.Model.DifferentVendorFrom);
         Assert.Empty(role.Skills);
-        Assert.Empty(role.Packs);
         Assert.Empty(role.Requires);
         Assert.Empty(role.SuggestedNames);
     }

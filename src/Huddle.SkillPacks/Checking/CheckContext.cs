@@ -8,7 +8,7 @@ namespace Agency.Huddle.SkillPacks.Checking;
 /// <param name="DataDir">Huddle's data folder.</param>
 /// <param name="SkillSourcesDir">The Skill Sources folder.</param>
 /// <param name="SkillsDir">The <c>Skills/</c> folder that holds the copies.</param>
-/// <param name="Roles">The roles a Pack's <c>appliesTo</c> may name.</param>
+/// <param name="Roles">Every role in this Huddle.</param>
 /// <param name="InstalledSkills">The Skill folders in <c>Skills/</c>.</param>
 /// <param name="AppToolNames">The tools only built-in Skills may grant (S011).</param>
 /// <param name="Written">When the context was built.</param>

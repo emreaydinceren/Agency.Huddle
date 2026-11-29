@@ -9,7 +9,7 @@ internal enum SkillAvailability
     /// <summary>In the registry, usable, with a folder here; a copy into Skills/ is all that is missing.</summary>
     Copyable,
 
-    /// <summary>Listed in a catalog or Pack, but no folder here.</summary>
+    /// <summary>Listed in a catalog, but no folder here.</summary>
     NotDownloaded,
 
     /// <summary>A check failed for it.</summary>
@@ -18,6 +18,6 @@ internal enum SkillAvailability
     /// <summary>Its Source withdrew it.</summary>
     Withdrawn,
 
-    /// <summary>Named by no catalog or Pack, and not in Skills/.</summary>
+    /// <summary>Named by no catalog, and not in Skills/.</summary>
     Unknown,
 }

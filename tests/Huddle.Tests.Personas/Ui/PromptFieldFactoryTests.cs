@@ -26,16 +26,16 @@ public sealed class PromptFieldFactoryTests
         }
     }
 
-    /// <summary>The ten groups appear in the documented order, with the labels the Settings page shows; the Team Room lines group holds the lines posted into a Team Room, the Cadence group (Task 64) holds the digest and retro prompts, the two Skill Packs groups hold the install file body and the prompts the Human pastes, and the Helpers group holds the Helpers' prompts.</summary>
+    /// <summary>The ten groups appear in the documented order, with the labels the Settings page shows; the Team Room lines group holds the lines posted into a Team Room, the Cadence group (Task 64) holds the digest and retro prompts, the two Skills groups hold the install file body and the prompts the Human pastes, and the Helpers group holds the Helpers' prompts.</summary>
     [Fact]
-    public void Build_GroupsInOrder_SystemPromptTurnGetHelpToolTasksCadenceSkillPacks()
+    public void Build_GroupsInOrder_SystemPromptTurnGetHelpToolTasksCadenceSkills()
     {
         var prompts = new FakePromptSource();
 
         var groups = PromptFieldFactory.Build(prompts, NoPendingEdits);
 
         Assert.Equal(
-            ["System prompt", "Playbooks", "Turn", "Team Room lines", "Get help", "Tool descriptions", "Tasks", "Cadence", "Skill Packs: install file", "Skill Packs: prompts you paste", "Welcome page: prompt you paste", "Helpers"],
+            ["System prompt", "Playbooks", "Turn", "Team Room lines", "Get help", "Tool descriptions", "Tasks", "Cadence", "Skills: install file", "Skills: prompts you paste", "Welcome page: prompt you paste", "Helpers"],
             groups.Select(group => group.Label).ToList());
     }
 

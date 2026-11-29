@@ -330,12 +330,12 @@ public sealed class TeamDuplicatorTests
             builtins["web/team-type.json"] = Manifest;
             builtins["strict/team-type.json"] = StrictManifest;
             this.Types = new TeamTypeCatalog(this.Dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
-            this.Packs = new FakeSkillAvailability();
+            this.Skills = new FakeSkillAvailability();
             this.avatars = new AvatarStore(this.Dir.Options(), NullLogger<AvatarStore>.Instance);
             HireLimitHarness harness = new(this.Dir.Options());
-            this.Hire = new HireService(this.Personas, this.Types, this.Packs, this.avatars, harness.Guard, new FakeSkillCopier(), new FakeStartGate(), NullLogger<HireService>.Instance);
+            this.Hire = new HireService(this.Personas, this.Types, this.avatars, harness.Guard, new FakeSkillCopier(), this.Skills, new FakeStartGate(), NullLogger<HireService>.Instance);
             this.Folders = new TeamFolderProvisioner(this.Personas, this.library.RootStore, this.library.Resolver, NullLogger<TeamFolderProvisioner>.Instance, this.Catalog);
-            this.Duplicator = new TeamDuplicator(this.Catalog, this.Types, this.Folders, this.Hire, this.Personas, this.Packs, this.hireContext, this.avatars);
+            this.Duplicator = new TeamDuplicator(this.Catalog, this.Types, this.Folders, this.Hire, this.Personas, this.Skills, this.hireContext, this.avatars);
             this.SourceWorkspace = Path.Combine(this.Dir.Path, "old-ws");
         }
 
@@ -349,7 +349,7 @@ public sealed class TeamDuplicatorTests
 
         public TeamTypeCatalog Types { get; }
 
-        public FakeSkillAvailability Packs { get; }
+        public FakeSkillAvailability Skills { get; }
 
         public HireService Hire { get; }
 
@@ -394,7 +394,7 @@ public sealed class TeamDuplicatorTests
             Assert.NotNull(type);
             RoleSpec role = type.Roles.First(r => r.Id == roleId);
             CardState card = CardResolver.Resolve(role, this.Personas.ListNames(), this.hireContext.Answered, this.hireContext.TierMap,
-                this.hireContext.AvoidAdapters, this.Packs, this.hireContext.Connectors);
+                this.hireContext.AvoidAdapters, this.Skills, this.hireContext.Connectors);
             HireResult hired = this.Hire.Hire(new HireRequest(team, "web", roleId, card));
             Assert.True(hired.Ok);
         }

@@ -46,7 +46,7 @@ Teams and Tasks instead.
 | `memory-and-file-changes.md` | What Agents remember in files, and how file changes are reported. |
 | `second-brain.md` | Organising what you and your Agents know for areas of your life or work. |
 | `household-teams.md` | The Household team: school mail, meals, upkeep, appointments, bills and renewals. |
-| `skills.md` | Giving Agents Skills, the built-in Skills, changing one, the Skills, Packs and Sources tabs. |
+| `skills.md` | Giving Agents Skills, the built-in Skills, changing one, and the Skills page with Your Skills and Get more. |
 | `settings.md` | Every Settings tab: what it changes and where it is saved. |
 | `remote-access.md` | Using Huddle from another device, and turning Strict local off. |
 | `troubleshooting.md` | Symptoms, their causes and what to do. |

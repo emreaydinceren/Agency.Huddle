@@ -4,9 +4,12 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Tools;
+using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.Skills;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Factories;
+using Agency.Huddle.Tests.SkillPacks.Prompts;
+using Agency.Huddle.Tests.SkillPacks.RegistryService;
 
 /// <summary>
 /// Pins <c>read_skill</c> against Spec §6.6 and Spec §5.3 Contract B, using a real
@@ -14,8 +17,122 @@ using Agency.Huddle.Tests.Factories;
 /// than fakes - the same shape <c>CreateRoomToolTests</c> uses - so the "held" check runs against the
 /// actual frontmatter parser and the actual shipped <c>team-building</c> Skill.
 /// </summary>
-public sealed class ReadSkillToolTests
+public sealed class ReadSkillToolTests : IDisposable
 {
+    /// <summary>An install file path with forward slashes, so a test can tell whether the prompt's path form was applied.</summary>
+    private const string InstallFile = "E:/Huddle/App_Data/InstallSkillPack.md";
+
+    private readonly RegistryHost registryHost = new();
+
+    /// <summary>Releases the registry the tools are built over.</summary>
+    public void Dispose() => this.registryHost.Dispose();
+
+    /// <summary>The built-in <c>install-skill</c> is served with its three settings filled in, with the values and the path
+    /// form that <c>Ask Chief of Staff to Install</c> puts in its Message, and no placeholder left.</summary>
+    [Fact]
+    public async Task InvokeAsync_BuiltinInstallSkill_FillsTheSettingsTheAskMessageGives()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TempDataDir();
+        using var personas = CreatePersonaStore(dir);
+        using var skills = CreateSkillStore(dir);
+        SeedNova(personas, ["install-skill"]);
+        var tool = this.CreateTool(skills, personas);
+
+        var result = await tool.InvokeAsync(new JsonObject { ["name"] = "install-skill" }, ct);
+
+        RecordingPromptSource sent = new();
+        _ = new SkillPromptBuilder(sent, new FixedInstallFile(InstallFile))
+            .AskChiefInstall([], this.registryHost.Registry.SkillSourcesDir, this.registryHost.Registry.RegistryPath);
+        var values = sent.LastValues;
+        Assert.Contains($"| Skill folder | {Unquoted(values["{{skillFolder}}"])} |", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+        Assert.Contains($"| Registry file | {Unquoted(values["{{registryPath}}"])} |", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+        Assert.Contains($"| Install file | {Unquoted(values["{{installFile}}"])} |", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+        Assert.Contains(@"| Install file | `E:\Huddle\App_Data\InstallSkillPack.md` |", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+        Assert.Contains($"to `{Path.Combine(this.registryHost.Dir, "downloads")}/<name>/`", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+        Assert.DoesNotContain("<SKILL_FOLDER>", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("<SKILLS_MD>", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("<INSTALL_FILE>", result, StringComparison.Ordinal);
+        Assert.Contains("angle brackets", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+    }
+
+    /// <summary>A Skill Sources folder moved after the tool was built is what the next call gives.</summary>
+    [Fact]
+    public async Task InvokeAsync_SkillSourcesFolderMoved_NextCallGivesTheNewPaths()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TempDataDir();
+        using var personas = CreatePersonaStore(dir);
+        using var skills = CreateSkillStore(dir);
+        SeedNova(personas, ["install-skill"]);
+        var tool = this.CreateTool(skills, personas);
+        _ = await tool.InvokeAsync(new JsonObject { ["name"] = "install-skill" }, ct);
+        var moved = Directory.CreateDirectory(Path.Combine(dir.Path, "Moved")).FullName;
+        Assert.True(this.registryHost.Settings.SetDir(moved).Changed);
+
+        var result = await tool.InvokeAsync(new JsonObject { ["name"] = "install-skill" }, ct);
+
+        Assert.Contains($"| Skill folder | `{Path.Combine(moved, "downloads")}` |", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+        Assert.Contains($"| Registry file | `{Path.Combine(moved, "SKILLS.md")}` |", result, StringComparison.Ordinal); // contains-ok: the result holds the whole Skill; this pins one value in it
+    }
+
+    /// <summary>A Human's override with typed values is served as written, also where its text still names a placeholder
+    /// whose setting they typed over.</summary>
+    [Fact]
+    public async Task InvokeAsync_OverrideWithTypedValues_IsServedUnchanged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TempDataDir();
+        const string body = "| Setting | Value |\n| --- | --- |\n| Skill folder | `D:\\Mine` |\n| Registry file | `D:\\Mine\\SKILLS.md` |\n| Install file | `D:\\Mine\\Install.md` |\n\nCopy to `<SKILL_FOLDER>/<name>/`, list in <SKILLS_MD>, read <INSTALL_FILE>.\n";
+        WriteSkill(dir, "install-skill", body);
+        using var personas = CreatePersonaStore(dir);
+        using var skills = CreateSkillStore(dir);
+        SeedNova(personas, ["install-skill"]);
+        var tool = this.CreateTool(skills, personas);
+
+        var result = await tool.InvokeAsync(new JsonObject { ["name"] = "install-skill" }, ct);
+
+        Assert.EndsWith(body, result, StringComparison.Ordinal); // contains-ok: the result is the header, then the body
+    }
+
+    /// <summary>An override that keeps a placeholder as a setting's value has that one filled, and the typed one kept.</summary>
+    [Fact]
+    public async Task InvokeAsync_OverrideKeepingOnePlaceholder_FillsOnlyThatOne()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TempDataDir();
+        WriteSkill(dir, "install-skill", "| Skill folder | `D:\\Mine` |\n| Registry file | `<SKILLS_MD>` |\n\nMy own words.\n");
+        using var personas = CreatePersonaStore(dir);
+        using var skills = CreateSkillStore(dir);
+        SeedNova(personas, ["install-skill"]);
+        var tool = this.CreateTool(skills, personas);
+
+        var result = await tool.InvokeAsync(new JsonObject { ["name"] = "install-skill" }, ct);
+
+        Assert.EndsWith(
+            $"| Skill folder | `D:\\Mine` |\n| Registry file | `{this.registryHost.Registry.RegistryPath}` |\n\nMy own words.\n",
+            result,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>No other Skill is filled in, even one with the same settings table.</summary>
+    [Fact]
+    public async Task InvokeAsync_AnotherSkillWithThePlaceholders_IsServedUnchanged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var dir = new TempDataDir();
+        const string body = "| Skill folder | `<SKILL_FOLDER>` |\n| Registry file | `<SKILLS_MD>` |\n| Install file | `<INSTALL_FILE>` |\n";
+        WriteSkill(dir, "other-skill", body);
+        using var personas = CreatePersonaStore(dir);
+        using var skills = CreateSkillStore(dir);
+        SeedNova(personas, ["other-skill"]);
+        var tool = this.CreateTool(skills, personas);
+
+        var result = await tool.InvokeAsync(new JsonObject { ["name"] = "other-skill" }, ct);
+
+        Assert.EndsWith(body, result, StringComparison.Ordinal); // contains-ok: the result is the header, then the body
+    }
+
     /// <summary>Holding the Skill with no <c>file</c> argument returns its <c>SKILL.md</c>, headed and with no leading frontmatter.</summary>
     [Fact]
     public async Task InvokeAsync_HeldNoFile_ReturnsSkillMdWithHeaderAndNoFrontmatter()
@@ -25,7 +142,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["team-building"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
 
         var result = await tool.InvokeAsync(new JsonObject { ["name"] = "team-building" }, ct);
 
@@ -45,7 +162,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["team-building"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
         var expectedRolesText = skills.ReadFile("team-building", "roles.md");
         Assert.NotNull(expectedRolesText);
 
@@ -64,7 +181,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["team-building"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
 
         var result = await tool.InvokeAsync(new JsonObject { ["name"] = "other-skill" }, ct);
 
@@ -80,7 +197,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["ghost-skill"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
 
         var result = await tool.InvokeAsync(new JsonObject { ["name"] = "ghost-skill" }, ct);
 
@@ -96,7 +213,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["team-building"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
         var teamBuilding = skills.Get("team-building");
         Assert.NotNull(teamBuilding);
 
@@ -115,7 +232,7 @@ public sealed class ReadSkillToolTests
         using var dir = new TempDataDir();
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
 
         var required = tool.InputSchema["required"] as JsonArray;
 
@@ -130,7 +247,7 @@ public sealed class ReadSkillToolTests
         using var dir = new TempDataDir();
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
 
         Assert.Equal("read_skill", tool.Name);
     }
@@ -152,7 +269,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["team-building"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
         var path = personas.PathFor("Nova");
 
         var personasChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -167,6 +284,30 @@ public sealed class ReadSkillToolTests
         var result = await tool.InvokeAsync(new JsonObject { ["name"] = "team-building" }, ct);
 
         Assert.StartsWith("You do not hold the Skill 'team-building'.", result, StringComparison.Ordinal);
+    }
+
+    /// <summary>The tool for Nova, over the test's registry and a fixed install file path.</summary>
+    /// <param name="skills">The Skill store.</param>
+    /// <param name="personas">The Persona store.</param>
+    private ReadSkillTool CreateTool(SkillStore skills, PersonaStore personas)
+    {
+        FakePromptSource prompts = new();
+        SkillPromptBuilder builder = new(prompts, new FixedInstallFile(InstallFile));
+        return new ReadSkillTool(skills, personas, "Nova", prompts, this.registryHost.Registry, builder);
+    }
+
+    /// <summary>A chat Message's quoted code span as the Skill's table writes the same value: without the quotes.</summary>
+    /// <param name="shown">The value the Message gives.</param>
+    private static string Unquoted(string shown) => shown.Replace("\"", string.Empty, StringComparison.Ordinal);
+
+    /// <summary>Writes a Skill folder holding one <c>SKILL.md</c> under the data folder's <c>Skills/</c>.</summary>
+    /// <param name="dir">The data folder.</param>
+    /// <param name="name">The Skill's name.</param>
+    /// <param name="body">The text below the frontmatter.</param>
+    private static void WriteSkill(TempDataDir dir, string name, string body)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(dir.Path, "Skills", name)).FullName;
+        File.WriteAllText(Path.Combine(folder, "SKILL.md"), $"---\nname: {name}\ndescription: Test text.\n---\n{body}");
     }
 
     /// <summary>A real <see cref="PersonaStore"/> over a fresh <see cref="TempDataDir"/>, matching <c>CreateRoomToolTests</c>'s shape.</summary>
@@ -212,7 +353,7 @@ public sealed class ReadSkillToolTests
         using var personas = CreatePersonaStore(dir);
         using var skills = CreateSkillStore(dir);
         SeedNova(personas, ["team-building"]);
-        var tool = new ReadSkillTool(skills, personas, "Nova", new FakePromptSource());
+        var tool = this.CreateTool(skills, personas);
         var arguments = new JsonObject { ["name"] = "team-building" };
         arguments[wrongArgument] = 42;
 

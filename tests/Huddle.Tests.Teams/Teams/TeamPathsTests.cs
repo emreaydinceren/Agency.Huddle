@@ -10,7 +10,6 @@ public sealed class TeamPathsTests
     public void Constants_HoldDocumentedValues()
     {
         Assert.Equal("TeamTypes", TeamPaths.TeamTypesDir);
-        Assert.Equal("SkillPacks", TeamPaths.SkillPacksDir);
         Assert.Equal("SkillsCatalog.json", TeamPaths.SkillsCatalogFile);
         Assert.Equal("_team.md", TeamPaths.TeamFileName);
         Assert.Equal("AGENTS.md", TeamPaths.AgentsMdFileName);

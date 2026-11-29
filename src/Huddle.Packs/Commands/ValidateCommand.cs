@@ -45,12 +45,9 @@ internal static class ValidateCommand
                 error.WriteLine($"Path not found: {path}");
                 return 2;
             }
-            else if (files.FileExists(path) && (path.EndsWith(PackFile.Suffix, StringComparison.OrdinalIgnoreCase) || path.EndsWith(CatalogFile.Suffix, StringComparison.OrdinalIgnoreCase)))
+            else if (files.FileExists(path) && path.EndsWith(CatalogFile.Suffix, StringComparison.OrdinalIgnoreCase))
             {
-                bool pack = path.EndsWith(PackFile.Suffix, StringComparison.OrdinalIgnoreCase);
-                Registry withVirtual = pack
-                    ? registry with { Packs = [.. registry.Packs, RegistryRow.Virtual(RowKind.Pack, registry.Packs.Count, path)] }
-                    : registry with { Catalogs = [.. registry.Catalogs, RegistryRow.Virtual(RowKind.Catalog, registry.Catalogs.Count, path)] };
+                Registry withVirtual = registry with { Catalogs = [.. registry.Catalogs, RegistryRow.Virtual(registry.Catalogs.Count, path)] };
                 resolved = RegistryResolver.Resolve(withVirtual, files, context, new ResolveOptions(IgnoreGrace: true));
                 result = Checks.Run(resolved, context, options with { OnlyPath = path }, files);
                 virtualPath = path;
@@ -90,10 +87,10 @@ internal static class ValidateCommand
         {
             foreach (RowCheck row in result.Rows.Where(static row => row.Errors == 0))
             {
-                RegistryRow source = row.Kind == RowKind.Pack ? resolved.Registry.Packs[row.Index] : resolved.Registry.Catalogs[row.Index];
+                RegistryRow source = resolved.Registry.Catalogs[row.Index];
                 string message = source.IsVirtual || string.Equals(source.LocalPath.FirstText, virtualPath, StringComparison.Ordinal)
                     ? $"{FindingWriter.Display(row.LocalPath, sources)} is not in SKILLS.md yet; add a row"
-                    : string.Create(CultureInfo.InvariantCulture, $"{source.TableName} row {row.Index + 1} points at {source.LocalPath.FirstText}");
+                    : string.Create(CultureInfo.InvariantCulture, $"{RegistryRow.TableName} row {row.Index + 1} points at {source.LocalPath.FirstText}");
                 string file = source.IsVirtual ? FindingWriter.Display(row.LocalPath, sources) : RegistryReader.FileName;
                 lines.Add(new OutputLine("OK", string.Empty, file, message));
             }

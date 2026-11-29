@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 
 namespace Agency.Huddle.Packs.Commands;
 
-/// <summary><c>huddle-packs skills [&lt;text&gt;]</c>: every Skill in every catalog and Pack.</summary>
+/// <summary><c>huddle-packs skills [&lt;text&gt;]</c>: every Skill in every catalog.</summary>
 internal static class SkillsCommand
 {
     private const int DescriptionWidth = 120;

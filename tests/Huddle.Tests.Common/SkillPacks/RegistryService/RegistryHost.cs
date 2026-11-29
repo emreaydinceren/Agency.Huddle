@@ -28,8 +28,8 @@ internal sealed class RegistryHost : IDisposable
         this.Log = new SourceLog(this.Settings, this.Clock);
         this.Types = RoleFixtures.Types(this.dir);
         this.Roles = new RoleLister(new HiringPoolCatalog(this.Options, NullLogger<HiringPoolCatalog>.Instance), new CustomRoleStore(this.Options), this.Types);
-        this.Registry = new SkillRegistry(this.Settings, this.Skills, this.Personas, this.Hidden, this.Log, this.Roles, NullLogger<SkillRegistry>.Instance, this.Clock);
-        this.Remover = new SkillSourcesRemover(this.Registry, this.Settings, new SkillsMdWriter(this.Settings), this.Hidden, this.Log, this.Personas, this.Types, NullLogger<SkillSourcesRemover>.Instance);
+        this.Registry = new SkillRegistry(this.Settings, this.Skills, this.Personas, this.Hidden, this.Roles, NullLogger<SkillRegistry>.Instance, this.Clock);
+        this.Remover = new SkillSourcesRemover(this.Registry, this.Settings, new SkillsMdWriter(this.Settings), this.Hidden, this.Log, NullLogger<SkillSourcesRemover>.Instance);
         Directory.CreateDirectory(this.Settings.Dir);
     }
 
@@ -95,18 +95,8 @@ internal sealed class RegistryHost : IDisposable
     /// <summary>Writes a valid Source record and notes for <c>local/test</c>.</summary>
     public void Source(string status = "active")
     {
-        Write(this.Dir, "sources/local/test/source.json", $$"""{ "schemaVersion": 1, "kind": "local", "fetchedAt": "2026-10-17T10:00:00+02:00", "fetchedBy": "Test", "signIn": "none", "status": "{{status}}", "statusReason": "Because." }""");
+        Write(this.Dir, "sources/local/test/source.json", $$"""{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Test","signIn": "none", "status": "{{status}}", "statusReason": "Because." }""");
         Write(this.Dir, "sources/local/test/NOTES.md", "---\nlayout: skills/<name>/\n---\nNotes.");
-    }
-
-    /// <summary>Writes a pack file with one Skill pointing at <paramref name="folder"/> (or with an empty path).</summary>
-    public void Pack(string id, string skill, string? folder, string version = "1.0.0")
-    {
-        string path = folder is null ? string.Empty : folder.Replace("\\", "\\\\", StringComparison.Ordinal);
-        Write(this.Dir, $"packs/{id}.skillpack.json", $$"""
-            { "schemaVersion": 1, "id": "{{id}}", "version": "{{version}}", "title": "{{id}} title", "source": "local/test", "appliesTo": ["dev"],
-              "consultWhenAdds": "when {{id}} applies", "skills": [{ "name": "{{skill}}", "path": "{{path}}", "origin": "https://github.com/o/r/tree/0123456789abcdef0123456789abcdef01234567/skills/{{skill}}" }] }
-            """);
     }
 
     /// <summary>Writes a catalog file listing <paramref name="names"/>, each with no path (so Not downloaded) unless
@@ -129,27 +119,17 @@ internal sealed class RegistryHost : IDisposable
         return this.Registry.ReloadAsync(TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Writes a pack file with several Skills, each with a folder or an empty path, and a phrase.</summary>
-    public void PackOf(string id, string version, params (string Name, string? Folder)[] skills)
+    /// <summary>Writes SKILLS.md with the given Catalogs rows.</summary>
+    public void SkillsMd(params string[] catalogs)
     {
-        IEnumerable<string> entries = skills.Select(static skill =>
-            $$"""{ "name": "{{skill.Name}}", "path": "{{(skill.Folder ?? string.Empty).Replace("\\", "\\\\", StringComparison.Ordinal)}}", "origin": "https://github.com/o/r/tree/0123456789abcdef0123456789abcdef01234567/skills/{{skill.Name}}" }""");
-        Write(this.Dir, $"packs/{id}.skillpack.json", $$"""
-            { "schemaVersion": 1, "id": "{{id}}", "version": "{{version}}", "title": "{{id}} title", "source": "local/test", "appliesTo": ["dev"], "consultWhenAdds": "when {{id}} applies", "skills": [{{string.Join(",", entries)}}] }
-            """);
+        string rows = string.Concat(catalogs.Select(static row => $"| {row} |\n"));
+        Write(this.Dir, "SKILLS.md", $"# Skills registry\n\n## Catalogs\n\n| Local path |\n| --- |\n{rows}");
     }
 
-    /// <summary>Writes SKILLS.md with the given Packs and Catalogs rows.</summary>
-    public void SkillsMd(string[] packs, string[]? catalogs = null)
+    /// <summary>Adds an Agent that holds <paramref name="skills"/>.</summary>
+    public void Agent(string name, IReadOnlyList<string> skills)
     {
-        static string Rows(string[] rows) => string.Concat(rows.Select(static row => $"| {row} |\n"));
-        Write(this.Dir, "SKILLS.md", $"# Skills registry\n\n## Packs\n\n| Local path |\n| --- |\n{Rows(packs)}\n## Catalogs\n\n| Local path |\n| --- |\n{Rows(catalogs ?? [])}");
-    }
-
-    /// <summary>Adds an Agent whose <c>_packs</c> and <c>skills:</c> name the given ids.</summary>
-    public void Agent(string name, IReadOnlyList<string> skills, IReadOnlyList<Agency.Huddle.App.Teams.VersionedRef> packs)
-    {
-        this.Personas.Add(new PersonaIdentity(name, "Developer", name.ToUpperInvariant(), ["Web"], Skills: skills, Packs: packs), "You build.");
+        this.Personas.Add(new PersonaIdentity(name, "Developer", name.ToUpperInvariant(), ["Web"], Skills: skills), "You build.");
     }
 
     /// <summary>Disposes the stores and the folder.</summary>

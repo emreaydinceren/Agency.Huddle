@@ -17,16 +17,16 @@ public sealed class HireServiceDraftTests : IDisposable
     private readonly AvatarStore avatars;
     private readonly HireService service;
     private readonly FakeSkillCopier installer = new();
+    private readonly FakeSkillAvailability availability = new();
 
     /// <summary>Builds a hire service over real stores in a temporary data folder.</summary>
     public HireServiceDraftTests()
     {
         this.personas = this.dir.CreatePersonaStore();
         TeamTypeCatalog types = new(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, new Dictionary<string, string>(StringComparer.Ordinal));
-        FakeSkillAvailability packs = new();
         this.avatars = new AvatarStore(this.dir.Options(), NullLogger<AvatarStore>.Instance);
         HireLimitHarness harness = new(this.dir.Options());
-        this.service = new HireService(this.personas, types, packs, this.avatars, harness.Guard, this.installer, new FakeStartGate(), NullLogger<HireService>.Instance);
+        this.service = new HireService(this.personas, types, this.avatars, harness.Guard, this.installer, this.availability, new FakeStartGate(), NullLogger<HireService>.Instance);
     }
 
     /// <inheritdoc />
@@ -55,16 +55,15 @@ public sealed class HireServiceDraftTests : IDisposable
         Assert.Equal("#3e9fe0", this.avatars.Get("Ada").Background);
     }
 
-    /// <summary>A draft's adapter, model, effort, Skills and packs are written to the Agent.</summary>
+    /// <summary>A draft's adapter, model, effort and Skills are written to the Agent.</summary>
     [Fact]
-    public void HireDrafts_CarriesAdapterModelEffortSkillsAndPacks()
+    public void HireDrafts_CarriesAdapterModelEffortAndSkills()
     {
         DraftHire draft = Draft("Ada") with
         {
             Adapter = "claude-agent-acp",
             Model = "sonnet",
             Skills = ["a-skill"],
-            Packs = [new VersionedRef("pack", "1.0.0")],
         };
 
         _ = this.service.HireDrafts("Garden", [draft]);
@@ -73,8 +72,47 @@ public sealed class HireServiceDraftTests : IDisposable
         Assert.True(PersonaFrontmatter.TryReadIdentity(entry.Text, out PersonaIdentity? identity, out _));
         Assert.Equal("claude-agent-acp", identity.Adapter);
         Assert.Equal(["a-skill"], identity.Skills);
-        Assert.Equal([new VersionedRef("pack", "1.0.0")], identity.Packs);
         Assert.Equal("sonnet", this.personas.Get("Ada")?.Model);
+    }
+
+    /// <summary>A Skill only the role mapping added is left off a drafted Agent when it grants App Tools or is not there,
+    /// while the draft's own Skills are written as they are.</summary>
+    [Fact]
+    public void HireDrafts_MappedSkillThatCannotBeGiven_IsLeftOff()
+    {
+        _ = this.availability.Granting.Add("grants");
+        _ = this.availability.WithSkill("gone", SkillAvailability.Unknown).WithSkill("own", SkillAvailability.Unknown);
+        DraftHire draft = Draft("Ada") with
+        {
+            Skills = ["own", "grants", "gone", "copying"],
+            MappedSkills = ["grants", "gone", "copying"],
+        };
+        _ = this.availability.WithSkill("copying", SkillAvailability.Copyable);
+
+        DraftHireResult result = this.service.HireDrafts("Garden", [draft]);
+
+        Assert.Null(result.Error);
+        Assert.True(PersonaFrontmatter.TryReadIdentity(Assert.Single(this.personas.Entries).Text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["own", "copying"], identity.Skills);
+    }
+
+    /// <summary>Ensuring the Skills copies a mapped Skill that can be given and does not ask for one that cannot.</summary>
+    [Fact]
+    public async Task EnsureSkillsAsync_MappedSkillThatCannotBeGiven_IsNotAskedFor()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        _ = this.availability.Granting.Add("grants");
+        _ = this.availability.WithSkill("gone", SkillAvailability.Unknown).WithSkill("copying", SkillAvailability.Copyable);
+
+        _ = await this.service.EnsureSkillsAsync(
+            [
+                new SkillRef("grants", "registry", null) { Mapped = true },
+                new SkillRef("gone", "registry", null) { Mapped = true },
+                new SkillRef("copying", "registry", null) { Mapped = true },
+            ],
+            ct);
+
+        Assert.Equal(["copying"], Assert.Single(this.installer.Calls));
     }
 
     /// <summary>Ensuring the Skills of a batch asks the copier once for the distinct names, ignoring each ref's source and
@@ -136,7 +174,7 @@ public sealed class HireServiceDraftTests : IDisposable
         options.Acp.MaxAgentsPerTeam = 2;
         TeamTypeCatalog types = new(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, new Dictionary<string, string>(StringComparer.Ordinal));
         HireLimitHarness harness = new(Microsoft.Extensions.Options.Options.Create(options));
-        HireService limited = new(this.personas, types, new FakeSkillAvailability(), this.avatars, harness.Guard, this.installer, new FakeStartGate(), NullLogger<HireService>.Instance);
+        HireService limited = new(this.personas, types, this.avatars, harness.Guard, this.installer, this.availability, new FakeStartGate(), NullLogger<HireService>.Instance);
 
         string? tooMany = limited.CheckDrafts("Garden", [Draft("Ada"), Draft("Cy"), Draft("Di")]);
         string? two = limited.CheckDrafts("Garden", [Draft("Ada"), Draft("Cy")]);

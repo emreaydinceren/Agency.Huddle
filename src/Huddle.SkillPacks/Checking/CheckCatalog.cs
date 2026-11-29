@@ -5,34 +5,24 @@ public static class CheckCatalog
 {
     private static readonly CheckInfo[] Entries =
     [
-        new("R001", Severity.Error, "SKILLS.md exists and has a Packs table, a Catalogs table, or both, each under its own level-2 heading", "SKILLS.md is missing or has no Packs or Catalogs table. Ask your AI tool to follow InstallSkillPack.md and recreate it, or restore it from a backup."),
-        new("R002", Severity.Error, "Each table has a Local path column", "Add a column headed Local path to that table, or ask your AI tool to repair it."),
+        new("R001", Severity.Error, "SKILLS.md exists and has a Catalogs table under its own level-2 heading", "SKILLS.md is missing or has no Catalogs table. Ask your AI tool to follow InstallSkillPack.md and recreate it, or restore it from a backup."),
+        new("R002", Severity.Error, "The table has a Local path column", "Add a column headed Local path to the table, or ask your AI tool to repair it."),
         new("R003", Severity.Error, "The row's local path is not empty and, resolved for this computer, leads to a file that exists", "The file is not at that path. If you moved the clone, ask your AI tool to correct the row; if you deleted it, remove the row."),
         new("R004", Severity.Error, "No two rows resolve to the same file", "Two rows point at the same file. Remove the later one."),
-        new("R005", Severity.Error, "A Packs row points at *.skillpack.json, a Catalogs row at *.skillcatalog.json", "This row is in the wrong table or points at the wrong kind of file. Move it, or fix its path."),
+        new("R005", Severity.Error, "A Catalogs row points at a *.skillcatalog.json file", "This row points at the wrong kind of file. Fix its path, or remove the row."),
         new("R006", Severity.Warning, "Last updated is empty or a yyyy-MM-dd date", "Write the date as yyyy-MM-dd, for example 2026-10-17."),
         new("R007", Severity.Warning, "Origin URL is empty or an absolute https, ssh or git URL", "Give the full address, starting with https://. Huddle never opens it."),
-        new("R008", Severity.Warning, "Every Pack id a role's suggestedPacks names is provided by some Packs row", "The hiring pool suggests a Pack that is not here. Ask your AI tool to add it, or ignore this."),
         new("R009", Severity.Warning, "A per-computer path has an entry for this computer or a * entry", "This file is not on this computer yet. Copy the fix prompt; your AI tool will fetch it here and add an entry for this computer."),
         new("R010", Severity.Error, "A per-computer path names each computer once", "Two entries name the same computer. Keep one."),
         new("R011", Severity.Error, "SKILLS.md is at most 1 MB", "SKILLS.md is far larger than a list of files should be. Restore it from a backup; it should hold one row per file, not per Skill."),
-        new("R012", Severity.Warning, "Only one Packs and one Catalogs heading", "Merge the second table into the first, or rename its heading."),
+        new("R012", Severity.Warning, "Only one Catalogs heading", "Merge the second table into the first, or rename its heading."),
         new("R013", Severity.Error, "A path holds at most one plain entry", "Two entries apply to every computer. Keep one, or give each its computer's name."),
-        new("P001", Severity.Error, "The Pack file is JSON, an object, with a schemaVersion this Huddle knows", "The Pack file is not valid JSON, or was written for a newer Huddle. Ask your AI tool to rewrite it with `huddle-packs schema pack`."),
-        new("P002", Severity.Error, "id, version, title, source and skills are present and of the right type", "A required field is missing. Run `huddle-packs schema pack` to see which."),
-        new("P003", Severity.Error, "id is lowercase letters, digits and single hyphens, and the file is <id>.skillpack.json", "Rename the file to match the id, or fix the id."),
-        new("P004", Severity.Error, "No earlier Packs row has the same id", "Another Pack already uses this id. Give one of them a new id."),
-        new("P005", Severity.Error, "Every appliesTo entry is a role in this Huddle", "One of the roles is not in this Huddle. Run `huddle-packs roles` for the list, or add the role first."),
-        new("P006", Severity.Warning, "appliesTo is not empty", "No Agent card will offer this Pack. List the roles it is for."),
-        new("P007", Severity.Warning, "consultWhenAdds is not empty and is at most 200 characters", "Say in one short phrase when an Agent should reach for this Pack."),
-        new("P008", Severity.Error, "No Skill name appears twice in one Pack", "A Skill is listed twice. Remove one entry."),
-        new("P009", Severity.Error, "Each Pack Skill gives exactly one of path and catalog, and a catalog lists a Skill of that name", "A Skill in this Pack gives both a path and a catalog, neither, or names a catalog entry that does not exist. Give one, and check the catalog id and Skill name."),
         new("D001", Severity.Error, "The catalog file is JSON with a known schemaVersion, an id matching <id>.skillcatalog.json, a source and a skills list", "The catalog file is invalid or its id does not match its file name. Run `huddle-packs schema catalog`."),
         new("D002", Severity.Error, "Each entry has name, description and origin; name is a valid Skill name used once in this catalog", "A catalog entry is incomplete or repeated. Fix the entry named in the message."),
-        new("D003", Severity.Error, "No two Packs or catalogs give one Skill name different origin strings", "Two Sources offer a Skill with this name but from different places. Rename one, or drop it from one Source."),
+        new("D003", Severity.Error, "No two catalogs give one Skill name different origin strings", "Two Sources offer a Skill with this name but from different places. Rename one, or drop it from one Source."),
         new("D004", Severity.Warning, "origin names a commit, not a branch", "The origin is not pinned to a commit, so the Skill can change under you. Ask your AI tool to pin it."),
         new("D005", Severity.Error, "No earlier Catalogs row has the same catalog id", "Another catalog already uses this id. Give one of them a new id."),
-        new("S001", Severity.Warning, "A path is filled in and leads to a folder; a Pack's Skill has a path", "This Skill's folder is not on this computer. Copy the prompt; your AI tool will fetch it."),
+        new("S001", Severity.Warning, "A path is filled in and leads to a folder", "This Skill's folder is not on this computer. Copy the prompt; your AI tool will fetch it."),
         new("S002", Severity.Error, "The folder has a SKILL.md whose name equals the folder name and whose description is at most 500 characters", "SKILL.md is missing, or its name or description is wrong. The Skill's name must equal its folder name."),
         new("S003", Severity.Error, "At most 200 files, and 5 MB in total", "The folder is too big for a Skill. Point at a smaller folder."),
         new("S004", Severity.Error, "No symbolic link or junction, no name Windows cannot store, no two names that differ only in case", "The folder holds a link or a file name Windows cannot keep. Remove it from the Skill."),
@@ -59,7 +49,7 @@ public static class CheckCatalog
     public static IReadOnlyList<CheckInfo> All { get; } = Entries;
 
     /// <summary>Codes that were once used and must never come back.</summary>
-    public static IReadOnlyList<string> Retired { get; } = [];
+    public static IReadOnlyList<string> Retired { get; } = ["R008", "P001", "P002", "P003", "P004", "P005", "P006", "P007", "P008", "P009"];
 
     /// <summary>The entry for a code, or null for an unknown one.</summary>
     public static CheckInfo? Find(string code)

@@ -1,12 +1,18 @@
 @*
-    The Recommended tab of Settings › Skills (Skill Packs spec §6.9.14, ADR-0110): the registry's catalogs grouped by Source,
-    one collapsed panel per catalog, and each Skill as a pill with Ask Chief of Staff to Install beside it. A Source with a
-    downloaded Skill also has Ask Chief of Staff to check for updates on its heading. A panel draws its Skills only while
-    open, because the recommended catalogs hold a few hundred. Huddle downloads nothing: each button posts a request, as the
-    Human, in the one-to-one with the Chief of Staff, whose install-skill Skill does the work.
+    Get more, the second section of Settings › Skills (Skill Packs spec §6.9.14, ADR-0110), below Your Skills: the
+    registry's catalogs grouped by Source, one collapsed panel per catalog, and each Skill as a pill with a checkbox that
+    starts ticked. A Source's heading has one
+    Ask Chief of Staff to Install for the Skills ticked in all its catalogs, and, once it has a downloaded Skill, Ask Chief
+    of Staff to check for updates. A panel draws its Skills only while open, because the recommended catalogs hold a few
+    hundred; what the Human unticked is kept here, so a closed panel keeps it. Every Source a catalog names has a
+    heading (SourceRow), where it can be removed. At the top are the Skill Sources folder, with Change… and Use default,
+    and Add another, which takes a link and asks the Chief to list that repository in a catalog. Huddle downloads nothing:
+    each Ask button posts a request, as the Human, in the one-to-one with the Chief of Staff, which does the work with its
+    own tools.
 *@
 @using Agency.Huddle.App.Acp
 @using Agency.Huddle.App.Agents
+@using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Data
 @using Agency.Huddle.App.Skills
 @using Agency.Huddle.App.Skills.Ui
@@ -21,59 +27,118 @@
 @inject ITeamDirectory Directory
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
-
-<SettingsIntro>@SkillGuide.RecommendedIntro <SkillsLearnMore View="recommended" /></SettingsIntro>
-
-<StoredAt Label="Downloads stored at" Path="@this.DownloadsDirectory" />
+@inject SkillSourcesSettings Settings
+@inject IDialogService DialogService
 
 @{
-    IReadOnlyList<IGrouping<string, ResolvedCatalog>> sources = this.Sources;
+    IReadOnlyList<string> repositories = this.Repositories;
     bool noChief = this.ChiefName is null;
+    bool linkIsValid = SkillLink.TryRead(this.link, out _);
+    bool linkIsWrong = !linkIsValid && !string.IsNullOrWhiteSpace(this.link);
 }
-@if (sources.Count == 0)
-{
-    <EmptyState Title="No catalogs yet" Text="A catalog listed in SKILLS.md shows here. Add one with your AI tool on the Packs tab." Icon="@Icons.Material.Filled.Inventory2" />
-}
-else
-{
+
+@* The top of the section, which Your Skills' Go to Get more scrolls to. *@
+<div id="@SectionId" class="skills-get-more">
+    <MudText Typo="Typo.subtitle1" HtmlTag="h3" Class="card-title mt-6 mb-2">Get more</MudText>
+
+    <div class="recommended-folder d-flex flex-wrap align-center gap-2">
+        <StoredAt Label="Skill Sources stored at" Path="@this.Registry.SkillSourcesDir" />
+        <MudTooltip Text="@SkillGuide.For("Change")" ShowOnFocus="true">
+            <ActionButton Role="ButtonRole.Secondary" Class="sources-folder-change" OnClick="this.ChangeFolderAsync">Change…</ActionButton>
+        </MudTooltip>
+        @if (this.Settings.FileDir is not null)
+        {
+            <MudTooltip Text="@SkillGuide.For("Use default")" ShowOnFocus="true">
+                <ActionButton Class="sources-folder-default" OnClick="this.UseDefault">Use default</ActionButton>
+            </MudTooltip>
+        }
+    </div>
+
     @if (noChief)
     {
         <Notice Severity="NoticeLevel.Warning" Class="recommended-no-chief">@NoChiefText</Notice>
     }
 
-    @foreach (IGrouping<string, ResolvedCatalog> source in sources)
+    <div class="d-flex flex-wrap align-start gap-2 mt-2">
+        <TextField @bind-Value="this.link" Label="@AddFieldLabel" Placeholder="https://github.com/owner/repository" Immediate="true"
+                   Error="@linkIsWrong" ErrorText="@(linkIsWrong ? LinkErrorText : null)" OnKeyDown="this.LinkKeyAsync" Class="recommended-add-link flex-grow-1" />
+        <MudTooltip Text="@SkillGuide.For(AddLabel)" ShowOnFocus="true">
+            <ActionButton Role="ButtonRole.Secondary" Class="recommended-add mt-1" Disabled="@(noChief || this.asking is not null || !linkIsValid)"
+                          Busy="@(string.Equals(this.asking, AddKey, StringComparison.Ordinal))" OnClick="this.AddAsync">@AddLabel</ActionButton>
+        </MudTooltip>
+    </div>
+</div>
+
+@if (repositories.Count == 0)
+{
+    <EmptyState Title="No catalogs yet" Text="A catalog listed in SKILLS.md shows here. Type a link above to ask your Chief of Staff to list its Skills." Icon="@Icons.Material.Filled.Inventory2" />
+}
+else
+{
+    @foreach (string repository in repositories)
     {
-        <div @key="source.Key" class="d-flex flex-wrap align-center justify-space-between gap-2 mt-3 mb-1">
-            <MudText Typo="Typo.subtitle2" Class="recommended-source-name">@source.Key</MudText>
-            @this.UpdateButton(source, noChief)
-        </div>
-        <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
-            @foreach (ResolvedCatalog catalog in source)
+        IReadOnlyList<ResolvedCatalog> catalogs = this.CatalogsShownOf(repository);
+        <div @key="repository">
+            <SourceRow SourceId="@repository" Revision="@this.Revision">
+                @if (catalogs.Count > 0)
+                {
+                    @this.InstallButton(repository, catalogs, noChief)
+                    @this.UpdateButton(repository, catalogs, noChief)
+                }
+            </SourceRow>
+            @if (catalogs.Count == 0)
             {
-                IReadOnlyList<CatalogEntry> skills = this.SkillsOf(catalog);
-                <MudExpansionPanel @key="catalog.Id" Class="recommended-catalog" data-catalog="@catalog.Id" Text="@PanelTitle(catalog, skills.Count)"
-                                   Expanded="@this.open.Contains(catalog.Id)" ExpandedChanged="@((bool expanded) => this.SetOpen(catalog.Id, expanded))">
-                    @if (this.open.Contains(catalog.Id))
-                    {
-                        @foreach (CatalogEntry skill in skills)
-                        {
-                            @this.SkillLine(catalog, skill, noChief)
-                        }
-                    }
-                </MudExpansionPanel>
+                <MudText Typo="Typo.body2" Class="recommended-no-catalog mud-text-secondary">No catalog to show for this repository.</MudText>
             }
-        </MudExpansionPanels>
+            else
+            {
+                <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="true">
+                    @foreach (ResolvedCatalog catalog in catalogs)
+                    {
+                        IReadOnlyList<CatalogEntry> skills = this.SkillsOf(catalog);
+                        <MudExpansionPanel @key="catalog.Id" Class="recommended-catalog" data-catalog="@catalog.Id" Text="@PanelTitle(catalog, skills.Count)"
+                                           Expanded="@this.open.Contains(catalog.Id)" ExpandedChanged="@((bool expanded) => this.SetOpen(catalog.Id, expanded))">
+                            @if (this.open.Contains(catalog.Id))
+                            {
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (CatalogEntry skill in skills)
+                                    {
+                                        @this.SkillPill(catalog, skill)
+                                    }
+                                </div>
+                            }
+                        </MudExpansionPanel>
+                    }
+                </MudExpansionPanels>
+            }
+        </div>
     }
 }
-
 @code {
+    /// <summary>The id of the top of the section, which Your Skills' Go to Get more scrolls to.</summary>
+    internal const string SectionId = "skills-get-more";
+
+    /// <summary>The Add another input inside <see cref="SectionId"/>, which takes focus after that jump.</summary>
+    internal const string AddFieldSelector = ".recommended-add-link input";
+
     private const string AskLabel = "Ask Chief of Staff to Install";
     private const string CheckLabel = "Ask Chief of Staff to check for updates";
     private const string NoChiefText = "There is no Chief of Staff to ask, so installing from here is off.";
     private const string SnackbarKey = "recommended-ask";
+    private const string AddFieldLabel = "Add another";
+    private const string AddLabel = "Add";
+    private const string AddKey = "add";
+    private const string LinkErrorText = "Type one http:// or https:// link, with no spaces or password, up to 2,000 characters.";
+
+    /// <summary>What is typed into Add another.</summary>
+    private string? link;
 
     /// <summary>The ids of the open catalog panels.</summary>
     private readonly HashSet<string> open = new(StringComparer.Ordinal);
+
+    /// <summary>The Skills whose box the Human unticked. Every other Skill that can be installed counts as ticked, which
+    /// <see cref="TickedIn"/> decides each time it is asked.</summary>
+    private readonly HashSet<(string Source, string CatalogId, string Skill)> unticked = [];
 
     /// <summary>The key of the button whose request is being sent, or null; while set, every Ask button is off.</summary>
     private string? asking;
@@ -82,20 +147,19 @@ else
     [Parameter]
     public long Revision { get; set; }
 
-    /// <summary>The folder the Chief of Staff is told to download into.</summary>
-    private string DownloadsDirectory => Path.Combine(this.Registry.SkillSourcesDir, SkillPromptBuilder.DownloadsFolderName);
-
     /// <summary>The Name the built-in Chief of Staff has now, or null when there is none.</summary>
     private string? ChiefName =>
         this.Personas.Entries.FirstOrDefault(static entry => string.Equals(entry.Builtin, BuiltinAgent.ChiefOfStaffMarker, StringComparison.Ordinal))?.Name;
 
-    /// <summary>The readable catalogs, grouped by the Source each names, Sources and catalogs in order.</summary>
-    private IReadOnlyList<IGrouping<string, ResolvedCatalog>> Sources =>
-        [.. this.Registry.Current.Resolved.Catalogs
+    /// <summary>The id of every Source a catalog names, in order: each has a heading.</summary>
+    private IReadOnlyList<string> Repositories =>
+        [.. this.Registry.Current.Resolved.Sources.Select(static source => source.Id).Order(StringComparer.Ordinal)];
+
+    /// <summary>The readable catalogs of a Source that draw a panel, in title order.</summary>
+    private IReadOnlyList<ResolvedCatalog> CatalogsShownOf(string source) =>
+        [.. this.Registry.Current.Resolved.CatalogsOfSource(source)
             .Where(static catalog => catalog.File is not null && !catalog.DuplicateId)
-            .OrderBy(static catalog => catalog.Title, StringComparer.OrdinalIgnoreCase)
-            .GroupBy(static catalog => catalog.Source, StringComparer.Ordinal)
-            .OrderBy(static source => source.Key, StringComparer.Ordinal)];
+            .OrderBy(static catalog => catalog.Title, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>A catalog's Skills, without the hidden ones.</summary>
     private IReadOnlyList<CatalogEntry> SkillsOf(ResolvedCatalog catalog) =>
@@ -127,47 +191,100 @@ else
         }
     }
 
-    /// <summary>One Skill: its pill, then Downloaded, Withdrawn or the Ask button.</summary>
-    private RenderFragment SkillLine(ResolvedCatalog catalog, CatalogEntry skill, bool noChief) => __builder =>
+    /// <summary>One Skill as a pill: a checkbox naming it, or, when it cannot be ticked, a mark and words saying why. The
+    /// description is the tooltip, and is read to a screen reader with the pill.</summary>
+    private RenderFragment SkillPill(ResolvedCatalog catalog, CatalogEntry skill) => __builder =>
     {
         string display = SkillNames.Display(skill.Name);
-        string key = $"{catalog.Id}/{skill.Name}";
-        <div @key="key" class="recommended-skill d-flex flex-wrap align-center justify-space-between gap-2 py-1" data-recommended-skill="@skill.Name">
+        (string, string, string) tick = (catalog.Source, catalog.Id, skill.Name);
+        string about = $"recommended-about-{catalog.Id}-{skill.Name}".Replace(' ', '-');
+        <div @key="@($"{catalog.Id}/{skill.Name}")" class="recommended-skill" data-recommended-skill="@skill.Name">
             <MudTooltip Text="@skill.Description" ShowOnFocus="true" ShowOnHover="true">
-                <span class="recommended-skill-pill" tabindex="0" aria-label="@($"{display}: {skill.Description}")">
-                    <Chip T="string" Look="ChipLook.Tag">@display</Chip>
-                </span>
+                @if (this.IsDownloaded(skill.Name))
+                {
+                    <span class="recommended-pill recommended-downloaded" tabindex="0">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" Class="recommended-check" />
+                        <span class="recommended-skill-name">@display</span>
+                        <span class="visually-hidden recommended-state">Downloaded</span>
+                        <span class="visually-hidden">@skill.Description</span>
+                    </span>
+                }
+                else if (this.IsWithdrawn(catalog))
+                {
+                    <span class="recommended-pill recommended-withdrawn" tabindex="0">
+                        <MudIcon Icon="@Icons.Material.Filled.Block" Color="Color.Warning" Size="Size.Small" />
+                        <span class="recommended-skill-name">@display</span>
+                        <MudText Typo="Typo.caption" Class="recommended-state">Withdrawn</MudText>
+                        <span class="visually-hidden">@skill.Description</span>
+                    </span>
+                }
+                else
+                {
+                    <span class="recommended-pill recommended-pill-tickable">
+                        <MudCheckBox T="bool" Label="@display" Color="Color.Primary" Dense="true" aria-describedby="@about"
+                                     Value="@(!this.unticked.Contains(tick))" ValueChanged="@((bool on) => this.SetTick(tick, on))" />
+                        <span id="@about" class="visually-hidden">@skill.Description</span>
+                    </span>
+                }
             </MudTooltip>
-            @if (this.IsDownloaded(skill.Name))
-            {
-                <Chip T="string" Look="ChipLook.Status" Color="Color.Success" Icon="@Icons.Material.Filled.CheckCircle" Class="recommended-downloaded">Downloaded</Chip>
-            }
-            else if (this.IsWithdrawn(catalog))
-            {
-                <Chip T="string" Look="ChipLook.Status" Color="Color.Warning" Icon="@Icons.Material.Filled.Block" Class="recommended-withdrawn">Withdrawn</Chip>
-            }
-            else
-            {
-                <MudTooltip Text="@SkillGuide.For(AskLabel)" ShowOnFocus="true">
-                    <ActionButton Role="ButtonRole.Secondary" Class="recommended-ask" Disabled="@(noChief || this.asking is not null)"
-                                  Busy="@(string.Equals(this.asking, key, StringComparison.Ordinal))" aria-label="@($"{AskLabel}: {display}")"
-                                  OnClick="@(() => this.AskAsync(key, () => this.InstallRequest(catalog, skill)))">@AskLabel</ActionButton>
-                </MudTooltip>
-            }
         </div>
     };
 
-    /// <summary>The Source's check-for-updates button, or nothing when none of its Skills is downloaded.</summary>
-    private RenderFragment UpdateButton(IGrouping<string, ResolvedCatalog> source, bool noChief) => __builder =>
+    /// <summary>The Source's one Install button, which counts the ticks it would send.</summary>
+    private RenderFragment InstallButton(string source, IReadOnlyList<ResolvedCatalog> catalogs, bool noChief) => __builder =>
     {
-        IReadOnlyList<ChiefUpdateSkill> downloaded = this.DownloadedIn(source);
+        int count = this.TickedIn(catalogs).Count;
+        string label = count == 0 ? AskLabel : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{AskLabel} ({count})");
+        string key = $"install:{source}";
+        <MudTooltip Text="@SkillGuide.For(AskLabel)" ShowOnFocus="true">
+            <ActionButton Role="ButtonRole.Secondary" Class="recommended-ask" Disabled="@(noChief || this.asking is not null || count == 0)"
+                          Busy="@(string.Equals(this.asking, key, StringComparison.Ordinal))" aria-label="@($"{label}: {source}")"
+                          OnClick="@(() => this.InstallAsync(key, source))">@label</ActionButton>
+        </MudTooltip>
+    };
+
+    /// <summary>Ticks or unticks one Skill.</summary>
+    private void SetTick((string Source, string CatalogId, string Skill) tick, bool on)
+    {
+        if (on)
+        {
+            _ = this.unticked.Remove(tick);
+        }
+        else
+        {
+            _ = this.unticked.Add(tick);
+        }
+    }
+
+    /// <summary>The ticked Skills of a Source's catalogs that can still be installed: listed, not hidden, not downloaded and
+    /// not withdrawn.</summary>
+    private IReadOnlyList<ChiefInstallSkill> TickedIn(IEnumerable<ResolvedCatalog> catalogs) =>
+        [.. catalogs.SelectMany(catalog => this.SkillsOf(catalog)
+            .Where(skill => !this.unticked.Contains((catalog.Source, catalog.Id, skill.Name)) && !this.IsDownloaded(skill.Name) && !this.IsWithdrawn(catalog))
+            .Select(skill => new ChiefInstallSkill(skill.Name, catalog.Id, catalog.FilePath ?? string.Empty, skill.Origin)))];
+
+    /// <summary>Asks for the Source's ticked Skills as the registry stands now, which may be newer than the button drawn.
+    /// Asking changes no tick.</summary>
+    private async Task InstallAsync(string key, string source)
+    {
+        IReadOnlyList<ChiefInstallSkill> skills = this.TickedIn(this.CatalogsShownOf(source));
+        if (skills.Count > 0)
+        {
+            await this.AskAsync(key, () => this.Prompts.AskChiefInstall(skills, this.Registry.SkillSourcesDir, this.Registry.RegistryPath));
+        }
+    }
+
+    /// <summary>The Source's check-for-updates button, or nothing when none of its Skills is downloaded.</summary>
+    private RenderFragment UpdateButton(string source, IReadOnlyList<ResolvedCatalog> catalogs, bool noChief) => __builder =>
+    {
+        IReadOnlyList<ChiefUpdateSkill> downloaded = this.DownloadedIn(catalogs);
         if (downloaded.Count > 0)
         {
-            string key = $"update:{source.Key}";
+            string key = $"update:{source}";
             <MudTooltip Text="@SkillGuide.For(CheckLabel)" ShowOnFocus="true">
                 <ActionButton Role="ButtonRole.Secondary" Class="recommended-check-updates" Disabled="@(noChief || this.asking is not null)"
-                              Busy="@(string.Equals(this.asking, key, StringComparison.Ordinal))" aria-label="@($"{CheckLabel}: {source.Key}")"
-                              OnClick="@(() => this.AskAsync(key, () => this.Prompts.AskChiefUpdate(source.Key, downloaded, this.Registry.RegistryPath)))">@CheckLabel</ActionButton>
+                              Busy="@(string.Equals(this.asking, key, StringComparison.Ordinal))" aria-label="@($"{CheckLabel}: {source}")"
+                              OnClick="@(() => this.AskAsync(key, () => this.Prompts.AskChiefUpdate(source, downloaded, this.Registry.RegistryPath)))">@CheckLabel</ActionButton>
             </MudTooltip>
         }
     };
@@ -183,17 +300,44 @@ else
                 ? new ChiefUpdateSkill(entry.Name, catalog.FilePath ?? string.Empty, entry.Origin, folder, entry.Sha256)
                 : null;
 
-    /// <summary>The install request for one Skill.</summary>
-    private string InstallRequest(ResolvedCatalog catalog, CatalogEntry skill) =>
-        this.Prompts.AskChiefInstall(
-            skill.Name, catalog.Id, catalog.FilePath ?? string.Empty, skill.Origin, this.Registry.SkillSourcesDir, this.Registry.RegistryPath);
+    /// <summary>Opens the dialog that chooses another Skill Sources folder.</summary>
+    private async Task ChangeFolderAsync()
+    {
+        _ = await this.DialogService.ShowAsync<SkillSourcesFolderDialog>("Change the Skill Sources folder", HuddleDialogOptions.SmallForm);
+    }
 
-    /// <summary>Sends the request and goes to the Chief's Room; a click while one is being sent does nothing.</summary>
-    private async Task AskAsync(string key, Func<string> request)
+    /// <summary>Goes back to the folder from configuration.</summary>
+    private void UseDefault()
+    {
+        _ = this.Settings.SetDir(null);
+    }
+
+    /// <summary>Enter in the Add another box does what the button does.</summary>
+    private Task LinkKeyAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args) =>
+        string.Equals(args.Key, "Enter", StringComparison.Ordinal) ? this.AddAsync() : Task.CompletedTask;
+
+    /// <summary>Asks the Chief to list the repository behind the typed link, and clears the box once the request is posted.
+    /// Does nothing when the link is not valid or there is no Chief, as the button is off then.</summary>
+    private async Task AddAsync()
+    {
+        if (this.ChiefName is null || !SkillLink.TryRead(this.link, out string? valid))
+        {
+            return;
+        }
+
+        if (await this.AskAsync(AddKey, () => this.Prompts.AskChiefAddCatalog(valid, this.Registry.SkillSourcesDir, this.Registry.RegistryPath)))
+        {
+            this.link = null;
+        }
+    }
+
+    /// <summary>Sends the request and goes to the Chief's Room; a click while one is being sent does nothing. Returns whether
+    /// this call posted it.</summary>
+    private async Task<bool> AskAsync(string key, Func<string> request)
     {
         if (this.asking is not null)
         {
-            return;
+            return false;
         }
 
         this.asking = key;
@@ -204,10 +348,13 @@ else
             {
                 _ = this.Snackbar.Add(problem, Severity.Error, key: SnackbarKey);
             }
+
+            return problem is null;
         }
         catch (ChatException ex)
         {
             _ = this.Snackbar.Add(ex.Message, Severity.Error, key: SnackbarKey);
+            return false;
         }
         finally
         {

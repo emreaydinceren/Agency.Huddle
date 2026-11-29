@@ -528,6 +528,136 @@ public sealed class DotAcpAgentSessionTests
         }
     }
 
+    /// <summary>A cancel that lands after the prompt is registered and before it is sent must not be lost: the Agent ignores a
+    /// session/cancel that arrives with no prompt running, so the prompt is never sent.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task CancelAsync_BeforeThePromptIsSent_ThePromptIsNeverSent()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        try
+        {
+            Task? cancel = null;
+            CancellingBlocks blocks = new(() => cancel = harness.Session.CancelAsync(cancellationToken));
+
+            PromptResult result = await harness.Session.PromptAsync(new AgentPrompt("hello", blocks), cancellationToken)
+                .WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            Assert.NotNull(cancel);
+            await cancel;
+            Assert.Equal(StopReason.Cancelled, result.StopReason);
+            Assert.Equal(new TurnCompleted("sess-1", StopReason.Cancelled), await harness.Session.Events.ReadAsync(cancellationToken));
+            _ = await harness.Launcher.Agent.WaitForAsync("session/cancel", TimeSpan.FromSeconds(2));
+            Assert.DoesNotContain(
+                harness.Launcher.Agent.Received,
+                message => string.Equals((string?)message["method"], "session/prompt", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await harness.DisposeAsync();
+        }
+    }
+
+    /// <summary>A cancel made straight after the prompt call returns reaches the Agent after the prompt, never ahead of it.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task CancelAsync_StraightAfterTheSend_ReachesTheAgentAfterThePrompt()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        try
+        {
+            harness.Launcher.Agent.OnPrompt = async context =>
+            {
+                await context.WaitForCancelAsync().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+                return "cancelled";
+            };
+
+            Task<PromptResult> promptTask = harness.Session.PromptAsync("hello", cancellationToken);
+            await harness.Session.CancelAsync(cancellationToken);
+            PromptResult result = await promptTask.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            Assert.Equal(StopReason.Cancelled, result.StopReason);
+            List<string?> methods = [.. harness.Launcher.Agent.Received.Select(message => (string?)message["method"])];
+            Assert.InRange(methods.IndexOf("session/prompt"), 0, methods.IndexOf("session/cancel") - 1);
+        }
+        finally
+        {
+            await harness.DisposeAsync();
+        }
+    }
+
+    /// <summary>A caller whose token is cancelled without a CancelAsync that took effect (a Stop that ran before the prompt
+    /// was registered) still gets the Agent told, once.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task PromptAsync_CallerTokenCancelledAfterTheSend_TellsTheAgentOnce()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        try
+        {
+            TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            harness.Launcher.Agent.OnPrompt = async context =>
+            {
+                started.SetResult();
+                await context.WaitForCancelAsync().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+                return "cancelled";
+            };
+            using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            await harness.Session.CancelAsync(cancellationToken);
+
+            Task<PromptResult> promptTask = harness.Session.PromptAsync("hello", caller.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            await caller.CancelAsync();
+
+            // Only a session/cancel lets this Agent answer in time: the token alone does not end the call.
+            PromptResult result = await promptTask.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken);
+
+            Assert.Equal(StopReason.Cancelled, result.StopReason);
+            Assert.Single(
+                harness.Launcher.Agent.Received,
+                message => string.Equals((string?)message["method"], "session/cancel", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await harness.DisposeAsync();
+        }
+    }
+
+    /// <summary>The ordinary Stop, CancelAsync and then the caller's token, still sends exactly one session/cancel.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task CancelAsync_ThenCallerTokenCancelled_SendsOneSessionCancel()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        try
+        {
+            TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            harness.Launcher.Agent.OnPrompt = async context =>
+            {
+                started.SetResult();
+                await answer.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+                return "cancelled";
+            };
+            using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            Task<PromptResult> promptTask = harness.Session.PromptAsync("hello", caller.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            await harness.Session.CancelAsync(cancellationToken);
+            await caller.CancelAsync();
+            answer.SetResult();
+            _ = await promptTask.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            Assert.Single(
+                harness.Launcher.Agent.Received,
+                message => string.Equals((string?)message["method"], "session/cancel", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await harness.DisposeAsync();
+        }
+    }
+
     [Fact(Timeout = 10000)]
     public async Task PromptAsync_AgentError_ThrowsAgentException()
     {
@@ -806,6 +936,23 @@ public sealed class DotAcpAgentSessionTests
             linkedSource.Token.ThrowIfCancellationRequested();
             await Task.Delay(TimeSpan.FromMilliseconds(20), linkedSource.Token);
         }
+    }
+
+    /// <summary>An empty block list that runs an action when it is enumerated, which the session does between registering a
+    /// prompt and sending it.</summary>
+    private sealed class CancellingBlocks(Action onEnumerate) : IReadOnlyList<AgentPromptBlock>
+    {
+        public int Count => 0;
+
+        public AgentPromptBlock this[int index] => throw new ArgumentOutOfRangeException(nameof(index));
+
+        public IEnumerator<AgentPromptBlock> GetEnumerator()
+        {
+            onEnumerate();
+            return Enumerable.Empty<AgentPromptBlock>().GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => this.GetEnumerator();
     }
 
     private sealed class Harness : IAsyncDisposable

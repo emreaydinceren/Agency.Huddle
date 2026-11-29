@@ -27,26 +27,12 @@ public sealed class SkillFolderChecksTests
     public void S001_PathLeadsNowhere_Raised()
     {
         RegistryFixture fixture = new();
-        fixture.Source().Pack("documents", $$"""[{ "name": "docx", "path": "{{Json(fixture.CloneSkill("docx"))}}", "origin": "{{Pinned}}docx" }]""");
+        fixture.Source().Catalog("documents", $$"""[{ "name": "docx", "description": "d", "path": "{{Json(fixture.CloneSkill("docx"))}}", "origin": "{{Pinned}}docx" }]""");
 
         CheckResult result = fixture.Check();
 
         Assert.Equal(["S001"], Codes(result));
         Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("skill:docx"));
-        Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("pack:documents"));
-    }
-
-    /// <summary>A Pack's Skill with an empty path is S001 too: a Pack is chosen whole.</summary>
-    [Fact]
-    public void S001_PackSkillEmptyPath_Raised()
-    {
-        RegistryFixture fixture = new();
-        fixture.Source().Pack("documents", $$"""[{ "name": "docx", "path": "", "origin": "{{Pinned}}docx" }]""");
-
-        CheckResult result = fixture.Check();
-
-        Assert.Equal(["S001"], Codes(result));
-        Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("pack:documents"));
     }
 
     /// <summary>A SKILL.md whose name differs from its folder is S002 and Broken; a healthy one is silent.</summary>
@@ -61,7 +47,6 @@ public sealed class SkillFolderChecksTests
         Assert.Equal("S002", finding.Code);
         Assert.Contains("'doc' does not match its folder name 'docx'", finding.Message, StringComparison.Ordinal);
         Assert.Equal(ItemCheckState.Broken, result.StateOf("skill:docx"));
-        Assert.Equal(ItemCheckState.Broken, result.StateOf("pack:documents"));
         Assert.Empty(Healthy().Check().Findings);
     }
 

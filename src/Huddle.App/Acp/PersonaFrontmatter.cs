@@ -39,7 +39,6 @@ internal static class PersonaFrontmatter
     private const string BuiltinKey = "_builtin";
     private const string WatchesKey = "Watches";
     private const string RoleKey = "_role";
-    private const string PacksKey = "_packs";
 
     /// <summary>
     /// Frontmatter keys excluded from <see cref="ComposeJobDescription"/> beyond the <c>_</c>-prefix
@@ -123,8 +122,7 @@ internal static class PersonaFrontmatter
             || !TryGetField(fields, SkillsKey, out var rawSkills, out error)
             || !TryGetField(fields, BuiltinKey, out var rawBuiltin, out error)
             || !TryGetField(fields, WatchesKey, out var rawWatches, out error)
-            || !TryGetField(fields, RoleKey, out var rawRole, out error)
-            || !TryGetField(fields, PacksKey, out var rawPacks, out error))
+            || !TryGetField(fields, RoleKey, out var rawRole, out error))
         {
             return false;
         }
@@ -152,16 +150,7 @@ internal static class PersonaFrontmatter
         var builtin = string.IsNullOrWhiteSpace(rawBuiltin) ? null : rawBuiltin.Trim();
 
         var role = RoleRef.TryParse(rawRole, out var parsedRole) ? parsedRole : null;
-        var packs = new List<VersionedRef>();
-        foreach (var rawPack in SplitList(rawPacks))
-        {
-            if (VersionedRef.TryParse(rawPack, out var pack))
-            {
-                packs.Add(pack);
-            }
-        }
-
-        identity = new PersonaIdentity(name, title, alias, SplitList(rawTeams), adapter, SplitList(rawSkills), builtin, SplitList(rawWatches), role, packs);
+        identity = new PersonaIdentity(name, title, alias, SplitList(rawTeams), adapter, SplitList(rawSkills), builtin, SplitList(rawWatches), role);
         error = string.Empty;
         return true;
     }
@@ -235,11 +224,6 @@ internal static class PersonaFrontmatter
         if (identity.Role is not null)
         {
             lines.Add($"_role: {QuoteScalar(identity.Role.ToString())}");
-        }
-
-        if (identity.Packs is { Count: > 0 })
-        {
-            lines.Add($"_packs: [{string.Join(", ", identity.Packs.Select(pack => QuoteScalar(pack.ToString())))}]");
         }
 
         lines.Add(FrontmatterDelimiter);

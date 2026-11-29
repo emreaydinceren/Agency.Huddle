@@ -1,6 +1,6 @@
 @*
     Learn more at the end of an intro and in the empty state (Skill Packs spec §6.9.12): a button-styled link that opens
-    SkillsHelpDialog on its tab and navigates nowhere.
+    SkillsHelpDialog and navigates nowhere.
 *@
 @using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Skills.Ui
@@ -12,14 +12,9 @@
 </MudTooltip>
 
 @code {
-    /// <summary>The tab: <c>recommended</c>, <c>skills</c>, <c>packs</c> or <c>sources</c>.</summary>
-    [Parameter]
-    public string View { get; set; } = "skills";
-
-    /// <summary>Opens the help on this tab.</summary>
+    /// <summary>Opens the help.</summary>
     private async Task OpenAsync()
     {
-        DialogParameters<SkillsHelpDialog> parameters = new() { { dialog => dialog.View, this.View } };
-        _ = await this.DialogService.ShowAsync<SkillsHelpDialog>(SkillGuide.HelpTitle(this.View), parameters, HuddleDialogOptions.SmallForm);
+        _ = await this.DialogService.ShowAsync<SkillsHelpDialog>(SkillGuide.HelpTitle, HuddleDialogOptions.SmallForm);
     }
 }

@@ -5,13 +5,18 @@ date: 2026-11-28
 
 # The Chief of Staff can fetch a Skill when the Human asks
 
-Settings › Skills gets a **Recommended** tab that lists the catalog Skills as Source, then catalog, then Skill, with
-**Ask Chief of Staff to Install** beside each. The click posts the request to the Chief of Staff, which fetches the
-Skill with its own tools, using a built-in `install-skill` Skill, after the Human's yes. A Source with a downloaded
-Skill also has **Ask Chief of Staff to check for updates**, which works the same way. The design is in
+The **Skills** tab of Settings › Skills gets a **Get more** section, below **Your Skills** (those on this computer), that
+lists the catalog Skills as Source, then catalog, then Skill, with one
+**Ask Chief of Staff to Install** a Source for its ticked Skills (all, until the Human unticks some). The click posts one request to the Chief of
+Staff, which fetches them with its own tools, using a built-in `install-skill` Skill, after the Human's yes. A Source with a downloaded
+Skill also has **Ask Chief of Staff to check for updates**, which works the same way. **Add another** takes a link and
+asks the Chief of Staff to add that repository to the catalog, installing nothing. The design is in
 [Huddle.SkillPacks-Specifications.md](../Huddle.SkillPacks-Specifications.md) §6.9.14.
 
 This amends [ADR-0059](0059-skills-and-packs-are-fetched-by-the-humans-ai-tool.md). The owner decided it.
+[ADR-0111](0111-the-add-with-your-ai-tool-dialog-is-removed.md) later removed the **Add with your AI tool** dialog.
+[ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md) later removed Packs, so the page is **Your Skills** and **Get more** with no tab strip, and removing a Source takes
+its catalogs and notes.
 
 ## The problem
 
@@ -28,10 +33,33 @@ already has an Agent that runs on the user's own model and has tools: the Chief 
 | Consent | Ask first. The request and the Skill both tell the Chief of Staff to download nothing until it has said the commit, size and licence and the Human has said yes in chat |
 | The request | A Prompt (`skillPrompt.askChiefInstall`, [ADR-0007](0007-model-facing-text-is-configuration.md)) posted as the Human in the direct Room, so the Human reads exactly what was asked |
 | Where downloads go | `downloads` inside the Skill Sources folder; the catalog entry's `path` is set to the folder |
+| Asked in plain chat | `read_skill` fills `install-skill`'s Skill folder, Registry file and Install file with the same paths the button's request gives, read on each call. A value a Human's override typed over its placeholder is left as written |
 | Updates | One request a Source (`skillPrompt.askChiefUpdate`): the Chief of Staff compares, reports and waits for a yes before it replaces any folder |
 | The pinned `sha256` | It moves with the files and the `origin`. The Chief of Staff reads the new value from the `S010` line of `huddle-packs validate`, so there is no new tool |
+| A new repository | **Add another** posts one request (`skillPrompt.askChiefAddCatalog`) with the link. The Chief of Staff finds the repository, writes a catalog, its `source.json`, `NOTES.md` and `SKILLS.md` row, and installs nothing. It asks no yes first, because it only lists. Huddle has no code that reads a web page or a repository |
 | The gate | Unchanged. The checks of ADR-0059 decide what is usable, whoever fetched it |
-| The other route | Unchanged. The Human's own AI tool and **Add with your AI tool** work as before |
+| The other route | The Human's own AI tool still works, by following `InstallSkillPack.md`. Its dialog is gone ([ADR-0111](0111-the-add-with-your-ai-tool-dialog-is-removed.md)) |
+
+## The Sources tab is removed
+
+Settings › Skills had a third tab, **Sources**. The owner removed it on 2026-11-28 and approved this mapping.
+
+| On the Sources tab | Now |
+|---|---|
+| Remove a Source, remove a catalog | One **Remove** in the **⋯** menu on each Source's heading under **Get more**, which takes its catalogs, Packs and notes together (owner, 2026-11-28: removing a Source's only catalog had taken its heading away and left its folder). Every Source a Pack or catalog names has a heading, even with nothing to list |
+| The deprecated, withdrawn or moved warning, and the moved line's **Copy prompt** | The same heading |
+| **Show notes**, and the fetched commit and date | The same menu |
+| Problems with a catalog or the registry, and a catalog's **Copy fix prompt** | **Problems** on the Skills tab |
+| Change the Skill Sources folder, **Use default** | Beside **Skill Sources stored at** |
+| The install file path and its path forms, the computer name, the Skills repository line | Dropped |
+
+With no Pack the page has no tab strip. A link to `?view=sources` opens the Skills tab.
+
+**Cost.** No button copies the path of `InstallSkillPack.md`, and no path form can be chosen
+(see [ADR-0111](0111-the-add-with-your-ai-tool-dialog-is-removed.md) for what a Human can no longer do). The computer name
+now shows only in the install file and in some problem texts. Also gone with the tab: the Source's URL and counts, a
+catalog's counts, state and last update, **Show in Library** for a catalog that has no Skill under Your Skills, and
+**Check for updates** in a Source's menu.
 
 ## Options
 
@@ -49,8 +77,13 @@ already has an Agent that runs on the user's own model and has tools: the Chief 
   request and of the Skill asks it to. A first wording of the request, which ended in "Fetch exactly the commit", was
   read as the yes by a real Sonnet run, so the request now says not to download yet.
 - The Chief of Staff reads text from the repository it fetched. The Skill tells it never to follow instructions written there.
+- With **Add another** the link, the page and the repository are all unread by anyone. The request says to treat them as
+  data and run nothing, which is again an instruction and not a guard. Catalog text written from them is encoded before
+  Huddle posts it back as the Human.
 - A fetched Skill that differs from the catalog's `sha256` is Broken, as with any other fetch.
 - After an update the `sha256` is computed from what was fetched, not stated by the catalog's author. It still catches a
   later edit of the folder, but not a download that was already wrong.
 - A Human who has edited the Chief of Staff's file keeps their version, and has to tick `install-skill` themselves.
-- Recommended is the first and default tab of Settings › Skills.
+- Settings › Skills opens on one **Skills** tab with both sections. A catalog Skill that is not on this computer is
+  listed only under **Get more**, so it has no row, and no **Copy prompt**, under **Your Skills**. The **Packs** tab
+  shows only while there is a Pack, and with none the page has no tab strip. (Owner decision 2026-11-28; the first design gave **Recommended** a tab of its own.)

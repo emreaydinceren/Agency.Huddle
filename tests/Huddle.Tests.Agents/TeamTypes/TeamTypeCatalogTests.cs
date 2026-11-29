@@ -80,6 +80,32 @@ public sealed class TeamTypeCatalogTests
         Directory.Delete(link);
     }
 
+    /// <summary>A reload that read the folder before a later one cannot publish after it, so the newest files win when the
+    /// watcher's timer thread and another caller reload together.</summary>
+    [Fact]
+    public void Reload_SlowerEarlierReload_CannotPublishLast()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using TempDataDir dir = new();
+        BlockingBuiltins builtins = new(Builtins(), "beta/team-type.json");
+        WriteUser(dir, "alpha/team-type.json", Manifest("alpha", "Old", 5));
+        TeamTypeCatalog catalog = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
+        builtins.Arm();
+        Thread earlier = new(catalog.Reload);
+        earlier.Start();
+        Assert.True(builtins.Blocked.Wait(TimeSpan.FromSeconds(30), ct));
+        WriteUser(dir, "alpha/team-type.json", Manifest("alpha", "New", 5));
+        Thread later = new(catalog.Reload);
+        later.Start();
+        _ = later.Join(TimeSpan.FromMilliseconds(500));
+
+        builtins.Release.Set();
+        Assert.True(earlier.Join(TimeSpan.FromSeconds(30)));
+        Assert.True(later.Join(TimeSpan.FromSeconds(30)));
+
+        Assert.Equal("New", catalog.Find("alpha")?.DisplayName);
+    }
+
     /// <summary>Valid types are listed ordered by Order, then display name.</summary>
     [Fact]
     public void Types_Builtins_OrderedByOrderThenName()
@@ -288,5 +314,66 @@ public sealed class TeamTypeCatalogTests
 
         Assert.Equal(1, raised);
         Assert.NotNull(catalog.Find("zeta"));
+    }
+
+    /// <summary>Built-in files that, once armed, hold the first read of one key until released, so a test can stop a reload
+    /// part way.</summary>
+    private sealed class BlockingBuiltins(IReadOnlyDictionary<string, string> files, string blockOn) : IReadOnlyDictionary<string, string>
+    {
+        private int armed;
+
+        /// <summary>Set when the held read has started.</summary>
+        public ManualResetEventSlim Blocked { get; } = new();
+
+        /// <summary>Set by the test to let the held read finish.</summary>
+        public ManualResetEventSlim Release { get; } = new();
+
+        /// <inheritdoc />
+        public int Count => files.Count;
+
+        /// <inheritdoc />
+        public IEnumerable<string> Keys => files.Keys;
+
+        /// <inheritdoc />
+        public IEnumerable<string> Values => files.Values;
+
+        /// <inheritdoc />
+        public string this[string key] => files[key];
+
+        /// <summary>Holds the next read of the key.</summary>
+        public void Arm()
+        {
+            Volatile.Write(ref this.armed, 1);
+        }
+
+        /// <inheritdoc />
+        public bool ContainsKey(string key)
+        {
+            return files.ContainsKey(key);
+        }
+
+        /// <inheritdoc />
+        public bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out string value)
+        {
+            if (string.Equals(key, blockOn, StringComparison.Ordinal) && Interlocked.Exchange(ref this.armed, 0) == 1)
+            {
+                this.Blocked.Set();
+                _ = this.Release.Wait(TimeSpan.FromSeconds(30));
+            }
+
+            return files.TryGetValue(key, out value);
+        }
+
+        /// <inheritdoc />
+        public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
+        {
+            return files.GetEnumerator();
+        }
+
+        /// <inheritdoc />
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
+        {
+            return files.GetEnumerator();
+        }
     }
 }

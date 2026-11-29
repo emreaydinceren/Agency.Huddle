@@ -16,7 +16,7 @@ namespace Agency.Huddle.SkillPacks;
 /// <param name="DataDir">Huddle's data folder, absolute.</param>
 /// <param name="SkillSourcesDir">The Skill Sources folder, absolute.</param>
 /// <param name="SkillsDir">The folder holding the copies, absolute.</param>
-/// <param name="Roles">Every role a Pack may name.</param>
+/// <param name="Roles">Every role in this Huddle.</param>
 /// <param name="Installed">Every Skill in <c>Skills/</c> and each built-in default.</param>
 /// <param name="AppTools">The App Tool names only built-in Skills may grant, sorted ordinally.</param>
 /// <param name="Written">When it was written, with its offset.</param>
@@ -126,7 +126,6 @@ public sealed record InstallContext(
                 ["id"] = role.Id,
                 ["title"] = role.Title,
                 ["description"] = role.Description,
-                ["suggestedPacks"] = new JsonArray([.. role.SuggestedPacks.Select(static id => (JsonNode?)JsonValue.Create(id))]),
             })]),
             ["installed"] = new JsonArray([.. this.Installed.Select(static skill => (JsonNode)new JsonObject
             {
@@ -152,7 +151,7 @@ public sealed record InstallContext(
                 return "missing roles[].id";
             }
 
-            roles.Add(new RoleInfo(id, JsonFields.String(role, "title") ?? id, JsonFields.String(role, "description") ?? string.Empty, JsonFields.Strings(role, "suggestedPacks")));
+            roles.Add(new RoleInfo(id, JsonFields.String(role, "title") ?? id, JsonFields.String(role, "description") ?? string.Empty));
         }
 
         return null;

@@ -558,7 +558,7 @@ Everything else has a page of its own in the `UserGuide/` folder:
 
 | Page | What it covers |
 | --- | --- |
-| [🤖 Working with Agents](UserGuide/agents.md) | The Agent card and its status badge; adding, editing, renaming, removing and restarting an Agent; its file; Packs and setup warnings |
+| [🤖 Working with Agents](UserGuide/agents.md) | The Agent card and its status badge; adding, editing, renaming, removing and restarting an Agent; its file; setup warnings |
 | [🎨 Agent avatars](UserGuide/agent-avatars.md) | Initials, a label or an image, the background colour, and the avatar library |
 | [🔐 What an Agent may do](UserGuide/agent-permissions.md) | Work modes, account connectors and the Agent's own browser |
 | [📨 How Agents answer](UserGuide/agent-replies.md) | Follow-ups, several quick Messages, and what happens to unanswered Messages after a restart |
@@ -576,7 +576,7 @@ Everything else has a page of its own in the `UserGuide/` folder:
 | [🚦 The Human gate](UserGuide/human-gate.md) | Proof, the Definition of Done, and Accept, Request changes or Decline |
 | [⏰ Scheduling jobs](UserGuide/scheduling-jobs.md) | Reminders and jobs on a timetable |
 | [📚 Keeping notes in the Library](UserGuide/library.md) | Library roots, memory backups, notes, links and files |
-| [🧩 Giving Agents Skills](UserGuide/skills.md) | Assigning, writing and adding Skills; the Skills, Packs and Sources tabs |
+| [🧩 Giving Agents Skills](UserGuide/skills.md) | Assigning, writing and adding Skills; the Skills page |
 | [📱 Using Huddle from another device](UserGuide/remote-access.md) | Using Huddle from a phone, a tablet or another computer |
 | [⚙️ Settings](UserGuide/settings.md) | Settings, Helpers and Memory Tidy |
 | [💾 What happens when… (reference)](UserGuide/what-happens-when.md) | Which file each action writes |

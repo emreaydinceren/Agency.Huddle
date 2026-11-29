@@ -10,8 +10,8 @@ namespace Agency.Huddle.App.Data;
 /// column, for the reason <see cref="PersonaWorkModeStore"/> records.
 /// </summary>
 /// <remarks>
-/// <see cref="Agency.Huddle.App.Acp.PersonaStore.SetBrowser"/> is the only writer: no Agent Tool, proposal,
-/// Pack update or frontmatter key reaches <see cref="Set"/> or <see cref="Remove"/>.
+/// <see cref="Agency.Huddle.App.Acp.PersonaStore.SetBrowser"/> is the only writer: no Agent Tool, proposal
+/// or frontmatter key reaches <see cref="Set"/> or <see cref="Remove"/>.
 /// </remarks>
 public sealed class PersonaBrowserStore
 {

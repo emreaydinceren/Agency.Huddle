@@ -562,6 +562,10 @@ so, and names its [Roadmap](roadmap.md) item or its ADR. Back to the hub: [Huddl
 - **A Degraded Agent is never restarted automatically.** The Human clicks Restart
   on the Agent card. Automatic recovery would need a policy nobody has asked
   for, and a restart clears what that Agent remembers.
+- **A Skill that appears after an Agent started does not reach it.** The Skill Index
+  and tool grants are bound at session start, and `SkillsChanged` restarts nobody. The
+  Agent keeps reading "Skill 'x' does not exist." until the Human clicks Restart, even
+  once the Skill is there. A watched-folder warning stays until a restart the same way.
 - **What a Theme cannot do.** Roadmap item 6's four limits were retired on 2026-09-14
   when theming moved to MudBlazor — see
   [ADR-0010](../adr/0010-a-theme-is-a-mudblazor-theme.md) — and the list was rewritten

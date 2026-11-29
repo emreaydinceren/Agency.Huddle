@@ -47,8 +47,8 @@ internal static class PromptFieldFactory
         (static key => key.StartsWith(ToolPrefix, StringComparison.Ordinal), "Tool descriptions"),
         (static key => key.StartsWith(TaskPrefix, StringComparison.Ordinal), "Tasks"),
         (static key => key.StartsWith(PromptPrefix, StringComparison.Ordinal), "Cadence"),
-        (static key => key.StartsWith(InstallSkillPackPrefix, StringComparison.Ordinal), "Skill Packs: install file"),
-        (static key => key.StartsWith(SkillPromptPrefix, StringComparison.Ordinal), "Skill Packs: prompts you paste"),
+        (static key => key.StartsWith(InstallSkillPackPrefix, StringComparison.Ordinal), "Skills: install file"),
+        (static key => key.StartsWith(SkillPromptPrefix, StringComparison.Ordinal), "Skills: prompts you paste"),
         (static key => key.StartsWith(WelcomePromptPrefix, StringComparison.Ordinal), "Welcome page: prompt you paste"),
         (static key => key.StartsWith(HelperPrefix, StringComparison.Ordinal), "Helpers"),
     ];

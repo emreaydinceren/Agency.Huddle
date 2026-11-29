@@ -253,10 +253,9 @@ Set `Team:AvatarLibrary:Dir` to a folder with a `master.json` and pictures, and 
 
 ### Agents hired from a role
 
-These Agents have a **Complete setup** panel on their card:
+These Agents have more on their card:
 
 - **Role**, with the version they were hired as.
-- **Packs**, as chips that add or remove a named set of Skills.
 - **Warnings**, such as a Reviewer on the same vendor as the Developer, too many Skills, or Skills that
   overlap. A warning stops nothing.
 

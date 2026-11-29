@@ -35,6 +35,10 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
 
     private IElicitationScope? elicitationScope;
 
+    // Set under the gate once a session/cancel is due for the current prompt: a prompt not yet sent is never sent, and
+    // a cancelled caller token adds no second notification.
+    private bool cancelRequested;
+
     private bool disposed;
 
     private readonly bool supportsDelete;
@@ -233,22 +237,38 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
 
             promptTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             this.promptCts = promptTokenSource;
+            this.cancelRequested = false;
             this.PromptCancellation = promptTokenSource.Token;
         }
 
         try
         {
-            dotacp.protocol.PromptResponse response = await this.connection.PromptAsync(
-                new dotacp.protocol.PromptRequest
-                {
-                    SessionId = this.SessionId,
-                    Prompt = DotAcpAgentSession.MapPrompt(prompt),
-                },
-                cancellationToken).ConfigureAwait(false);
+            dotacp.protocol.PromptRequest request = new()
+            {
+                SessionId = this.SessionId,
+                Prompt = DotAcpAgentSession.MapPrompt(prompt),
+            };
 
-            await this.WaitForDispatchBarrierAsync(cancellationToken).ConfigureAwait(false);
+            // The send is started under the gate CancelAsync takes, so a session/cancel is either written after this
+            // prompt or stops it from being written at all. One written ahead of it would be ignored by the agent.
+            Task<dotacp.protocol.PromptResponse>? sent;
+            lock (this.gate)
+            {
+                sent = this.cancelRequested ? null : this.connection.PromptAsync(request, cancellationToken);
+            }
 
-            StopReason stopReason = SessionUpdateMapper.MapStopReason(response.StopReason);
+            StopReason stopReason = StopReason.Cancelled;
+            if (sent is null)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            else
+            {
+                dotacp.protocol.PromptResponse response = await this.AwaitResponseAsync(sent, cancellationToken).ConfigureAwait(false);
+                await this.WaitForDispatchBarrierAsync(cancellationToken).ConfigureAwait(false);
+                stopReason = SessionUpdateMapper.MapStopReason(response.StopReason);
+            }
+
             this.TryPublish(new TurnCompleted(this.SessionId, stopReason));
             return new PromptResult(stopReason);
         }
@@ -276,12 +296,60 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         }
     }
 
+    /// <summary>
+    /// Waits for the response to a prompt that was sent, telling the agent if the caller's token is cancelled meanwhile.
+    /// Cancelling that token alone does not end the wait (StreamJsonRpc sends <c>$/cancelRequest</c> and still waits for
+    /// the response), and a <see cref="CancelAsync"/> made before the prompt was registered did nothing.
+    /// </summary>
+    /// <param name="sent">The prompt call in flight.</param>
+    /// <param name="cancellationToken">The caller's token.</param>
+    /// <returns>The agent's response.</returns>
+    private async Task<dotacp.protocol.PromptResponse> AwaitResponseAsync(Task<dotacp.protocol.PromptResponse> sent, CancellationToken cancellationToken)
+    {
+        // A call already cancelled here was never written. Disposing the registration waits for a running callback, so
+        // its session/cancel is queued before this prompt is forgotten and can never reach the next one.
+        using CancellationTokenRegistration told = sent.IsCanceled
+            ? default
+            : cancellationToken.Register(() => _ = this.CancelForCallerAsync());
+        return await sent.ConfigureAwait(false);
+    }
+
+    /// <summary>Sends <c>session/cancel</c> unless one already went out for this prompt. A failure is logged, never thrown:
+    /// it must neither replace the Turn's outcome nor throw into whoever cancelled the token.</summary>
+    private async Task CancelForCallerAsync()
+    {
+        lock (this.gate)
+        {
+            if (this.cancelRequested)
+            {
+                return;
+            }
+
+            this.cancelRequested = true;
+        }
+
+        try
+        {
+            await this.connection.CancelAsync(
+                new dotacp.protocol.CancelNotification { SessionId = this.SessionId },
+                CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or RemoteInvocationException or ConnectionLostException)
+        {
+            DotAcpAgentSession.LogCallerCancelFailed(this.logger, this.SessionId, ex.GetType().Name);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Session {SessionId}: session/cancel for a cancelled prompt did not get through ({FailureType}).")]
+    private static partial void LogCallerCancelFailed(ILogger logger, string sessionId, string failureType);
+
     public async Task CancelAsync(CancellationToken cancellationToken)
     {
         CancellationTokenSource? currentPromptCts;
         lock (this.gate)
         {
             currentPromptCts = this.promptCts;
+            this.cancelRequested = currentPromptCts is not null;
         }
 
         if (currentPromptCts is null)

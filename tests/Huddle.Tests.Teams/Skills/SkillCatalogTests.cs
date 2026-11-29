@@ -349,14 +349,14 @@ public sealed class SkillCatalogTests
         Assert.Contains("development/", skill, StringComparison.Ordinal);
     }
 
-    /// <summary>The shipped <c>team-building</c> Skill tells the Agent what to do when <c>propose_agents</c> refuses a role whose Skill or Pack is not ready (#563).</summary>
+    /// <summary>The shipped <c>team-building</c> Skill tells the Agent what to do when <c>propose_agents</c> refuses a role whose Skill is not ready (#563).</summary>
     [Fact]
     public void TeamBuilding_TeachesWhatToDoWhenARoleCannotBeHiredYet()
     {
         string skill = SkillCatalog.All["team-building"]["SKILL.md"];
 
-        Assert.Contains("A role cannot be hired yet because a Skill or Pack it needs is not ready", skill, StringComparison.Ordinal); // contains-ok: exact row of model-facing text
-        Assert.Contains("A role whose Skills or Packs are not ready is refused", skill, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
+        Assert.Contains("A role cannot be hired yet because a Skill it needs is not ready", skill, StringComparison.Ordinal); // contains-ok: exact row of model-facing text
+        Assert.Contains("A role whose Skills are not ready is refused", skill, StringComparison.Ordinal); // contains-ok: exact rule sentence of model-facing text
     }
 
     /// <summary>

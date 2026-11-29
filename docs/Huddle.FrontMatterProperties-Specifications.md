@@ -133,7 +133,7 @@ Against the example, that gives:
 | `aliases` | Chips | The note is not found by its aliases |
 
 `PersonaFrontmatter` is shaped for its about 60 Agent-file callers: its `Value` joins list items with `"; "`, and its
-rules (block scalars, `_packs`, `consult_when`) are the Agent file's. Changing it for notes would put Agent parsing at
+rules (block scalars, `_role`, `consult_when`) are the Agent file's. Changing it for notes would put Agent parsing at
 risk, which is why D-1 gives notes their own reader.
 
 ## Decisions

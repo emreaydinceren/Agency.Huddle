@@ -6,7 +6,7 @@ A **Skill** is a folder of Markdown instructions that an Agent reads only when
 it needs them, such as how to build a team or how to write a release note. It
 keeps the Agent's main instructions short.
 
-[Assigning a Skill](#assigning-a-skill) · [Writing your own Skill](#writing-your-own-skill) · [Changing a built-in Skill](#changing-a-built-in-skill) · [Adding Skills with your AI tool](#adding-skills-with-your-ai-tool) · [The Recommended tab](#the-recommended-tab) · [The Skills tab](#the-skills-tab) · [The Packs tab](#the-packs-tab) · [The Sources tab](#the-sources-tab)
+[Assigning a Skill](#assigning-a-skill) · [Writing your own Skill](#writing-your-own-skill) · [Changing a built-in Skill](#changing-a-built-in-skill) · [Adding Skills](#adding-skills) · [The Skills page](#the-skills-page)
 
 ## Assigning a Skill
 
@@ -15,6 +15,9 @@ On an Agent's Edit card, pick Skills in the **Skills** list and save.
 **In the background:** Huddle writes `skills: ['a', 'b']` into the Agent's
 `<Name>.md` and restarts it. The Agent's system prompt then lists each Skill's
 name and description, and it gets the `read_skill` tool to read them.
+
+If a Skill the Agent names does not exist when the Agent starts, the Agent starts without it and shows **Degraded**
+with the Skill's name. It stays that way, even after you add the Skill, until you click **Restart** on the Agent's card.
 
 ## Writing your own Skill
 
@@ -69,64 +72,68 @@ Skill's **⋯** menu deletes your whole `Skills/<name>/` folder,
 including any extra files you added. It asks **Restore default?** first; the
 dialog's **Restore default** button confirms.
 
-## Adding Skills with your AI tool
+## Adding Skills
 
-Huddle does not download Skills; your AI tool does, for example Claude Code or Codex. It signs in where it needs to, fetches the Skills wherever it likes, and adds a pointer to a list called SKILLS.md in Huddle's Skill Sources folder. Huddle reads that list, checks every file it points to, and shows the result in **Settings › Skills**. Whatever passes the checks is ready to use at once; there is no approval step.
+Huddle does not download Skills; your Chief of Staff or another AI tool does. Whoever fetches them adds a pointer to a list called SKILLS.md in Huddle's Skill Sources folder. Huddle reads that list, checks every file it points to, and shows the result in **Settings › Skills**. Whatever passes the checks is ready to use at once; there is no approval step.
 
-For a Skill that a catalog already lists, your Chief of Staff can be that tool: see [The Recommended tab](#the-recommended-tab). It is told to say what it would download and to wait for your yes first.
+To add a Skill, ask your Chief of Staff in your Room with it and name the link or folder, or tick what a catalog already lists under [Get more](#get-more). It is told to say what it would download and to wait for your yes first. When it has finished, a message says what is ready, and **Show** takes you to it.
 
-To add Skills, open **Settings › Skills**, select **Add with your AI tool** on the **Packs** tab, say where the Skills are, and select **Copy prompt**. Paste the prompt into your AI tool. When it finishes, a message says what is ready, and **Show** takes you to it. **Import skill** on the **Skills** tab does the same for a single Skill from a link or folder.
+Another AI tool, such as Claude Code or Codex, can do the same: ask it to follow `InstallSkillPack.md` in Huddle's data folder.
+
+Whoever fetches is told to clone into a new temporary folder outside Huddle's data folder, to put the Skills in
+`downloads` inside the Skill Sources folder unless you name another folder, and to remove its temporary files when done,
+deleting only the folder it created, never by a wildcard.
+
+After the Skills are installed, whoever fetched them can also add them to roles in the hiring pool. The Chief of Staff
+is told to say which roles each Skill fits, or that none does, and to change nothing until you say yes, which is a
+separate yes from the one to download. Every Agent hired into that role from then on gets the Skill. Agents you already have do not change.
+The additions are kept in `HiringPool/rolemapping.json` in Huddle's data folder. The file only adds: it cannot take
+away a Skill a role ships with, add a role or add a built-in Skill. It also cannot give App Tools: a new hire goes
+without an added Skill that grants any, even one you wrote yourself. A new hire also goes without an added Skill that is
+neither in `Skills/` nor downloaded, and the hire is not held up for it. A role's Skills are matched by name, so the
+Source written beside an addition does not choose between two Skills of one name. To undo an addition, ask the Chief of
+Staff, or edit the file. What Huddle refuses or skips is listed under **Problems** on **Settings › Team Types**.
 
 When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent uses that copy. Later changes to the AI tool's files reach the Agent only when you apply an update.
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog or Pack lists the Skill, but it has no folder on this computer. | Select **Copy prompt** and paste it into your AI tool. |
+| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. | Pick it under [Get more](#get-more). For a Skill you already have a copy of, select **Copy prompt** on its row. |
 | **Update available** | The files your AI tool has now differ from the copies Agents use. | Select **Review update** to see what changed and apply it. |
-| **Needs setup** | A hire card or draft names a Pack or Skill that is not ready. | Select **Copy prompt** on the card. The card turns ready by itself when the AI tool finishes. |
+| **Needs setup** | A hire card or draft names a Skill that is not ready. | Select **Copy prompt** on the card. The card turns ready by itself when the AI tool finishes. |
 | **Broken** | A check failed or a pointer leads nowhere. | Select **Copy fix prompt** and paste it into your AI tool. |
 
 An installed Skill keeps a `.source.json` file in its folder, which records where it came from. Wherever the Skill appears, its provenance line shows the Source, repository, commit and licence. If the folder has changed since the copy, the line also shows a **modified locally** chip. A Skill you wrote yourself shows "Yours", and a shipped one shows "Built in".
 
-**Example:** Emre adds the MSBuild Authoring pack to Jane's card. The
-pack's Skills join hers, and the card's warnings, described under
-[Packs, setup warnings and the Process step](agents.md#packs-setup-warnings-and-the-process-step),
+**Example:** Emre gives Jane the `target-authoring` Skill on her Edit card. The
+Skill joins hers, and the card's warnings, described under
+[Setup warnings and the Process step](agents.md#setup-warnings-and-the-process-step),
 show whether the set now crowds or overlaps.
 
-## The Recommended tab
+## The Skills page
 
-A recommended Skill is one that a catalog lists, shown here under the Source it comes from. Open a catalog to see its Skills, and point at a name to read what it does. Ask Chief of Staff to Install sends your request to your Chief of Staff, who is told to say what it would download and wait for your yes. Once a Source has a downloaded Skill, you can also ask it to check that Source for updates. Huddle itself never downloads Skills; the Chief of Staff does, with its own tools.
+A Skill is a folder of instructions that an Agent reads when its work calls for it. Your Skills lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. Huddle itself never downloads Skills.
 
-Each catalog is a panel under its Source. A Skill already on this computer says **Downloaded** instead of showing the button, one from a withdrawn Source says **Withdrawn**, and a Skill you hid is left out. Installing a Skill does not give it to any Agent: you do that on the Agent's Edit card.
+Each row under Your Skills shows the Skill's name, description, origin, state and Agents. Search by name, filter by **State**, or turn on **Show hidden**. A row's **⋯** menu offers what applies, such as **Review update** or **Hide**. **Reload** reads the files again; **Problems** lists what failed a check. **Go to Get more** jumps to **Add another**.
 
-Selecting **Ask Chief of Staff to Install** opens your Room with the Chief of Staff and posts the request there as your own message. Reply in that Room to say yes or no. Downloaded Skills go in the `downloads` folder inside the Skill Sources folder. With no Chief of Staff, the buttons are off.
+Under **Get more**, each Source, a place Skills come from, has a heading with its catalogs. Point at a name to read what the Skill does. A downloaded Skill shows a check mark; a hidden one is left out. The others start ticked for **Ask Chief of Staff to Install**. **Add another** asks the Chief of Staff to list a linked repository's Skills. Installing gives a Skill to no Agent: use the Agent's Edit card.
 
-A Source with a downloaded Skill has **Ask Chief of Staff to check for updates** on its heading. It posts that Source's downloaded Skills in your Room with the Chief of Staff, who is told to compare them with the latest and to change nothing yet. If something changed, it is to say which Skills, the new commit and any licence change, and wait for your yes. After the update, a Skill that an Agent already has shows **Update available** on [the Skills tab](#the-skills-tab); select **Review update** in its menu to give the Agents the new files.
+A Source's **⋯** menu has **Show notes** and **Remove**, which deletes its catalogs and notes. A deprecated, withdrawn or moved Source says so in words. **Change…** beside **Skill Sources stored at** picks another Skill Sources folder, moving no files.
 
-## The Skills tab
+### Get more
 
-A Skill is a folder of instructions that an Agent reads when its work calls for it. This list shows every Skill Huddle knows about: built in, fetched by your AI tool, or listed in a catalog but not on this computer yet. A Skill marked Not downloaded has no folder here; Copy prompt gives your AI tool what it needs to fetch it. Huddle never downloads Skills itself. Giving an Agent a Skill copies it to that Agent, so later changes reach it only when you apply an update.
+Each Source has one **Ask Chief of Staff to Install** button on its heading. Every Skill that can be installed starts ticked, and the button counts the ticked ones in all that Source's catalogs, closed ones too; it is off when none is ticked. Selecting it opens your Room with the Chief of Staff and posts one request for those Skills there as your own message. Reply in that Room to say yes or no, for all of them or only some. Downloaded Skills go in the `downloads` folder inside the Skill Sources folder. With no Chief of Staff, the buttons are off.
 
-Each row shows the Skill's name and description, where it came from, its state and the Agents that use it. Search by name, narrow the list with the **State** filter, or turn on **Show hidden** to see what you hid. The **⋯** menu on a row offers **Copy prompt**, **Hide** or **Unhide**, **Show catalog in Library** and, for a built-in Skill you changed, **Restore default**.
+A Source with a downloaded Skill has **Ask Chief of Staff to check for updates** on its heading. It posts that Source's downloaded Skills in your Room with the Chief of Staff, who is told to compare them with the latest and to change nothing yet. If something changed, it is to say which Skills, the new commit and any licence change, and wait for your yes. After the update, a Skill that an Agent already has shows **Update available** under Your Skills; select **Review update** in its menu to give the Agents the new files.
 
-**Reload** reads SKILLS.md and every file it points to again, right now. **Problems** at the bottom lists what failed a check, with the file and the fix.
+To list the Skills of another repository, paste its link into **Add another**, at the top of **Get more**, and select **Add**, or press Enter. A page about the repository will do too. Huddle posts one request in your Room with the Chief of Staff, as your own message. The Chief finds the repository, adds a catalog for it, and tells you how many Skills it added and what it left out. It installs nothing: the new catalog appears under **Get more**, and you choose from it as from any other.
 
-## The Packs tab
+Each Source has a heading, and the **⋯** menu on it acts on that Source: **Show notes** opens what your AI tool recorded, and **Remove** removes the whole Source. It first lists what it deletes: the Source's catalogs (their rows in SKILLS.md, and their files in the Skill Sources folder) and your AI tool's notes. Downloaded Skills, Agents' copies and any file outside the Skill Sources folder stay. A downloaded Skill that sits inside the Source's folder stays where it is, and the list names it. A clone you keep, named in the Source's `source.json`, stays too, unless it sits inside that Source's folder, and then the list says it goes. A Source with nothing to list keeps its heading, so you can still remove it. A deprecated, withdrawn or moved Source says so, with the reason; a moved one has **Copy prompt**, which asks your AI tool to add the new place. Withdrawn Skills cannot be given to new hires; Agents who already have them keep working and are flagged. A broken catalog is listed under **Problems**, with **Copy fix prompt**.
 
-A Pack is a named set of Skills for some roles, such as MSBuild Authoring. Choosing a Pack on an Agent gives it all the Pack's Skills at once and tells its manager when to use them. Packs come from SKILLS.md, a list your AI tool keeps; Huddle never fetches one itself. To add one, select Add with your AI tool, say where it is, and paste the prompt into Claude Code, Codex or a similar tool. Whatever passes Huddle's checks is ready to use at once; there is no approval step.
-
-Each card shows the Pack's title, version and state, its Source, how many Skills it holds, when it was last updated and the roles it is for. A line under the title says what is wrong when something is. **Details** shows where the Pack came from, each Skill with its licence and warnings, and the notes your AI tool kept.
-
-A card marked **New** appeared since you last left this tab. **Check for updates** opens a prompt that asks your AI tool to look for newer versions. **Hide** leaves a Pack out of lists; Agents who have it keep it.
-
-## The Sources tab
-
-A Source is one place Skills come from: a GitHub repository, another Git server or a folder on this computer. Your AI tool keeps notes for each Source on how it found and fetched it, so the next update starts from what it learned. Everything here lives in the Skill Sources folder, which you can share with another Huddle. Removing a Source removes its notes and rows, but never the clone itself. Your AI tool reads the install file first; Copy path copies its location.
-
-The tab shows the install file and this computer's name, the Skill Sources folder with **Change…** to choose another, one row per Source and one row per catalog. A Source its owner deprecated, withdrew or moved says so on its row, in words. Withdrawn Skills cannot be given to new hires; Agents who already have them keep working and are flagged.
+Beside **Skill Sources stored at**, **Change…** picks another Skill Sources folder, for example a synced one that another Huddle shares. It moves no files. **Use default** goes back to the folder from configuration.
 
 ## See also
 
-- [Agents](agents.md): giving a Skill or a Pack on an Agent's card.
+- [Agents](agents.md): giving a Skill on an Agent's card.
 - [Second Brain](second-brain.md): the Skills that keep it tidy.
-- [Settings](settings.md): the **Skills** tab among the other Settings tabs.
+- [Settings](settings.md): the **Skills** page among the other Settings tabs.

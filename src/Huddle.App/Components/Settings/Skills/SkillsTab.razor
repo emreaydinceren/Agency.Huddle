@@ -1,16 +1,17 @@
 @*
-    The Skills tab of Settings › Skills (Skill Packs spec §6.9.3, G4e): every Skill Huddle knows about, from SkillStore (built in,
-    Yours, copies) joined by name with the registry (fetched, or listed in a catalog but not on this computer yet). It draws
-    what SkillRegistry resolved and never recomputes a state: the chips show SkillRegistry.DisplayState. The host passes
-    Revision, a copy of SkillRegistry.Current.Version, so a new snapshot redraws this part; the markup reads the registry
-    itself because its types are internal and cannot be parameters.
+    Your Skills, the first section of Settings › Skills (Skill Packs spec §6.9.3, G4e), with the page's intro above
+    it: the Skills on this computer, from SkillStore (built in, Yours, copies) joined by name with the registry (downloaded).
+    A catalog Skill with no folder here has no row (RecommendedTab, Get more, offers it); Show hidden lists everything
+    hidden, downloaded or not, so it can be brought back. It draws what SkillRegistry resolved and never recomputes a state:
+    the chips show SkillRegistry.DisplayState. The host passes Revision, a copy of SkillRegistry.Current.Version, so a new
+    snapshot redraws this part; the markup reads the registry itself because its types are internal and cannot be parameters.
 
-    Past VirtualizeAbove rows the grid is virtualised, so a Huddle with thousands of catalog Skills renders only the rows in
+    Past VirtualizeAbove rows the grid is virtualised, so a Huddle with thousands of downloaded Skills renders only the rows in
     view. Below it (the usual few hundred) every row renders, which keeps the prerendered page and a reader's find-in-page
     complete: Virtualize draws no row until the browser has measured the viewport.
 
-    Leaving the tab marks the Skill keys it listed as seen (SkillsPanel calls MarkSeenAsync with ListedKeys), so New stays on
-    a row that arrives while the tab is open until the Human leaves.
+    Leaving the page marks the registry's Skill keys as seen, those of the catalog Skills with no row too (SkillsPanel calls
+    MarkSeenAsync with ListedKeys), so New stays on a row that arrives while the page is open until the Human leaves.
 *@
 @using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Library
@@ -18,28 +19,34 @@
 @using Agency.Huddle.App.Skills.Ui
 @using Agency.Huddle.App.SkillSources
 @using CheckSeverity = Agency.Huddle.SkillPacks.Checking.Severity
+@using ItemCheckState = Agency.Huddle.SkillPacks.Checking.ItemCheckState
 @using Finding = Agency.Huddle.SkillPacks.Checking.Finding
-@using Agency.Huddle.SkillPacks.Reading
 @using Agency.Huddle.SkillPacks.Resolving
+@using RegistryRow = Agency.Huddle.SkillPacks.Reading.RegistryRow
 
 @inject SkillRegistry Registry
 @inject SkillStore Store
 @inject SkillSourcesRemover Remover
 @inject SkillPromptBuilder Prompts
-@inject PathFormatChoice PathChoice
 @inject IJSRuntime JS
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 @inject NavigationManager Navigation
 
-<SettingsIntro>@SkillGuide.SkillsIntro <SkillsLearnMore View="skills" /></SettingsIntro>
+@* Above the intro, so it shows without scrolling even on a phone, where the section menu takes most of the first screen. *@
+<div class="mb-1">
+    <MudTooltip Text="@SkillGuide.For(JumpLabel)" ShowOnFocus="true">
+        <ActionButton Class="skills-jump-get-more" EndIcon="@Icons.Material.Filled.ArrowDownward" OnClick="this.JumpToGetMoreAsync">@JumpLabel</ActionButton>
+    </MudTooltip>
+</div>
+
+<SettingsIntro>@SkillGuide.SkillsIntro <SkillsLearnMore /></SettingsIntro>
+
+<MudText Typo="Typo.subtitle1" HtmlTag="h3" Class="card-title mb-2">Your Skills</MudText>
 
 <StoredAt Label="Copies stored at" Path="@this.Store.SkillsDirectory" />
 
 <div class="skills-tab-actions d-flex flex-wrap gap-2 mb-2">
-    <MudTooltip Text="@SkillGuide.For("Import skill")" ShowOnFocus="true">
-        <ActionButton Role="ButtonRole.Secondary" Class="skills-import-button" OnClick="this.ImportSkillAsync">Import skill</ActionButton>
-    </MudTooltip>
     <MudTooltip Text="@SkillGuide.For("Reload")" ShowOnFocus="true">
         <ActionButton Role="ButtonRole.Secondary" Class="skills-reload-button" StartIcon="@Icons.Material.Filled.Refresh"
                       Busy="@this.reloading" OnClick="this.ReloadAsync">@(this.reloading ? "Reloading…" : "Reload")</ActionButton>
@@ -133,15 +140,26 @@
 </MudDataGrid>
 
 <ProblemList Count="this.Problems.Count">
-    @foreach (string problem in this.Problems)
+    @foreach (ListedProblem problem in this.Problems)
     {
-        <MudText Typo="Typo.body2" Class="skills-problem mb-1">@problem</MudText>
+        <div class="d-flex flex-wrap align-center gap-2 mb-1">
+            <MudText Typo="Typo.body2" Class="skills-problem">@problem.Text</MudText>
+            @if (problem.Catalog is { } catalog)
+            {
+                <MudTooltip Text="@SkillGuide.For("Copy fix prompt")" ShowOnFocus="true">
+                    <ActionButton Role="ButtonRole.Secondary" Class="skills-problem-copy-fix" aria-label="@($"Copy fix prompt: {catalog.Title}")"
+                                  OnClick="@(() => this.CopyFixAsync(catalog))">Copy fix prompt</ActionButton>
+                </MudTooltip>
+            }
+        </div>
     }
 </ProblemList>
 
 @code {
     /// <summary>The row count past which the grid is virtualised.</summary>
     internal const int VirtualizeAbove = 500;
+
+    private const string JumpLabel = "Go to Get more";
 
     private const string CopyPromptItem = "Copy prompt";
     private const string ReviewUpdateItem = "Review update";
@@ -163,51 +181,76 @@
     [Parameter]
     public long Revision { get; set; }
 
-    /// <summary>The <c>skill:&lt;name&gt;</c> keys of the registry rows this tab lists now, for <c>MarkSeenAsync</c> on leaving.</summary>
+    /// <summary>The <c>skill:&lt;name&gt;</c> keys of every registry Skill this tab covers, for <c>MarkSeenAsync</c> on leaving.</summary>
     public IReadOnlyList<string> ListedKeys => [.. this.AllRows.Where(static row => row.Entry is not null).Select(static row => row.SeenKey)];
 
-    /// <summary>Every row, before the filters.</summary>
-    private IReadOnlyList<SkillRow> AllRows
-    {
-        get
-        {
-            RegistrySnapshot snapshot = this.Registry.Current;
-            return SkillRow.Join(
-                this.Store.All,
-                snapshot.Resolved.Skills,
-                this.Registry.DisplayState,
-                name => snapshot.SkillHolders.TryGetValue(name, out IReadOnlyList<string>? holders) ? holders : [],
-                snapshot.HiddenSkills);
-        }
-    }
+    /// <summary>Every Skill Huddle knows about, here or not, before the filters.</summary>
+    private IReadOnlyList<SkillRow> AllRows => SkillRow.Of(this.Registry, this.Store);
 
-    /// <summary>The rows the grid shows: hidden ones only with Show hidden, then the State filter and the search.</summary>
+    /// <summary>The rows the grid shows: those on this computer, hidden ones only with Show hidden, then the State filter and
+    /// the search.</summary>
     private IReadOnlyList<SkillRow> Rows =>
         [.. this.AllRows.Where(this.Passes)];
 
     /// <summary>The filter chip's value.</summary>
     private string FilterText => this.filter is { } state ? FilterLabel(state) : "All";
 
-    /// <summary>The SkillStore issues no row shows, then the composed errors of Broken registry Skills.</summary>
-    private IReadOnlyList<string> Problems
-    {
-        get
-        {
-            RegistrySnapshot snapshot = this.Registry.Current;
-            List<string> problems = [.. this.Store.Issues
-                .Where(issue => this.Store.Get(issue.Skill) is null)
-                .Select(static issue => $"{issue.Skill}: {issue.Message}")];
-            foreach (SkillEntry entry in snapshot.Resolved.Skills.Where(entry => this.Registry.DisplayState(entry) == ItemState.Broken))
-            {
-                Finding? first = snapshot.Checked.Findings.FirstOrDefault(finding => finding.Severity == CheckSeverity.Error
-                    && entry.FolderPath is not null && finding.File.StartsWith(entry.FolderPath, StringComparison.OrdinalIgnoreCase));
-                string cause = first is null ? SkillStateText.For(ItemState.Broken).Sentence : SkillProblemText.Compose(first);
-                problems.Add($"{entry.Name}: {cause}");
-            }
+    /// <summary>The SkillStore issues no row shows, the composed errors of Broken registry Skills, the Broken catalogs, then
+    /// what is wrong with SKILLS.md and the Sources.</summary>
+    private IReadOnlyList<ListedProblem> Problems => [.. this.SkillProblems(), .. this.CatalogAndRegistryProblems()];
 
-            return problems;
+    /// <summary>The problems of Skills.</summary>
+    private IEnumerable<ListedProblem> SkillProblems()
+    {
+        RegistrySnapshot snapshot = this.Registry.Current;
+        foreach (var issue in this.Store.Issues.Where(issue => this.Store.Get(issue.Skill) is null))
+        {
+            yield return new($"{issue.Skill}: {issue.Message}");
+        }
+
+        foreach (SkillEntry entry in snapshot.Resolved.Skills.Where(entry => this.Registry.DisplayState(entry) == ItemState.Broken))
+        {
+            Finding? first = snapshot.Checked.Findings.FirstOrDefault(finding => finding.Severity == CheckSeverity.Error
+                && entry.FolderPath is not null && finding.File.StartsWith(entry.FolderPath, StringComparison.OrdinalIgnoreCase));
+            string cause = first is null ? SkillStateText.For(ItemState.Broken).Sentence : SkillProblemText.Compose(first);
+            yield return new($"{entry.Name}: {cause}");
         }
     }
+
+    /// <summary>Each Broken catalog with its fix prompt, then the registry (R) and Source (O) errors no catalog line carries.</summary>
+    private IEnumerable<ListedProblem> CatalogAndRegistryProblems()
+    {
+        RegistrySnapshot snapshot = this.Registry.Current;
+        IReadOnlyList<ResolvedCatalog> broken = [.. snapshot.Resolved.Catalogs
+            .Where(catalog => (snapshot.Checked.StateOf(catalog.StateKey) ?? ItemCheckState.Broken) == ItemCheckState.Broken)];
+        foreach (ResolvedCatalog catalog in broken)
+        {
+            Finding? first = this.FindingsOf(catalog).FirstOrDefault(static finding => finding.Severity == CheckSeverity.Error);
+            string cause = first is null ? SkillStateText.For(ItemState.Broken).Sentence : SkillProblemText.Compose(first);
+            yield return new($"{catalog.Title}: {cause}", catalog);
+        }
+
+        foreach (Finding finding in snapshot.Resolved.Findings.Where(finding => finding.Severity == CheckSeverity.Error
+            && (finding.Code.StartsWith('R') || finding.Code.StartsWith('O'))
+            && !broken.Any(catalog => catalog.Findings.Contains(finding))))
+        {
+            yield return new(SkillProblemText.Compose(finding));
+        }
+    }
+
+    /// <summary>A catalog's findings: those of reading it, then those of checking its file.</summary>
+    private IReadOnlyList<Finding> FindingsOf(ResolvedCatalog catalog) =>
+        [.. catalog.Findings, .. this.Registry.Current.Checked.Findings.Where(finding => catalog.FilePath is not null && string.Equals(finding.File, catalog.FilePath, StringComparison.OrdinalIgnoreCase))];
+
+    /// <summary>Copies the prompt that names the catalog row and its findings.</summary>
+    private async Task CopyFixAsync(ResolvedCatalog catalog)
+    {
+        string prompt = this.Prompts.Fix(RegistryRow.TableName, catalog.Row.LocalPath.FirstText, SkillStateText.For(ItemState.Broken).Text, this.FindingsOf(catalog));
+        _ = await PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompt, CancellationToken.None);
+    }
+
+    /// <summary>One line of the Problems list; a catalog's carries the catalog, for Copy fix prompt.</summary>
+    private sealed record ListedProblem(string Text, ResolvedCatalog? Catalog = null);
 
     /// <summary>The filter's word for a state.</summary>
     private static string FilterLabel(ItemState state) => state == ItemState.InUse ? "In use" : SkillStateText.For(state).Text;
@@ -236,10 +279,11 @@
         return (SkillOriginText.Short(row.Entry.Publisher, row.Entry.Origin), SkillOriginText.Detail(repository, entryCommit, row.Entry.License));
     }
 
-    /// <summary>Whether a row passes Show hidden, the State filter and the search.</summary>
+    /// <summary>Whether a row passes Show hidden, being on this computer, the State filter and the search. A hidden row is
+    /// listed with Show hidden whether it is here or not, because this is the only place to unhide a Skill.</summary>
     private bool Passes(SkillRow row)
     {
-        if (row.Hidden && !this.showHidden)
+        if (row.Hidden ? !this.showHidden : !row.IsOnThisComputer)
         {
             return false;
         }
@@ -254,7 +298,7 @@
             || row.Description.Contains(this.search.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Whether the copy names a Source the registry no longer has (§6.12.5).</summary>
+    /// <summary>Whether the copy names a Source the registry no longer has (§6.12.3).</summary>
     private bool SourceRemoved(Skill copy)
     {
         return copy.Provenance?.EffectiveSource is { Length: > 0 } source && this.Registry.Current.Resolved.FindSource(source) is null;
@@ -270,7 +314,7 @@
     private IReadOnlyList<string> MenuItemsFor(SkillRow row)
     {
         List<string> items = [];
-        if (row.State == ItemState.NotDownloaded && row.Entry is not null)
+        if (row.State == ItemState.NotDownloaded && row.Entry is not null && row.Copy is not null)
         {
             items.Add(CopyPromptItem);
         }
@@ -306,8 +350,8 @@
             return null;
         }
 
-        string? id = row.Entry.Claims.Select(static claim => claim.ViaCatalog ?? (claim.Kind == RowKind.Catalog ? claim.Provider["catalog:".Length..] : null))
-            .FirstOrDefault(static candidate => candidate is not null);
+        string? id = row.Entry.Claims.Select(static claim => claim.CatalogId)
+            .FirstOrDefault();
         return id is null ? null : this.Registry.Current.Resolved.FindCatalog(id);
     }
 
@@ -320,7 +364,7 @@
                 await this.CopyPromptAsync(row);
                 break;
             case ReviewUpdateItem:
-                _ = await SkillDialogs.OpenUpdateAsync(this.DialogService, row.Name, null, row.Name);
+                _ = await SkillDialogs.OpenUpdateAsync(this.DialogService, row.Name);
                 break;
             case HideItem:
             case UnhideItem:
@@ -341,13 +385,13 @@
     private async Task CopyPromptAsync(SkillRow row)
     {
         ResolvedCatalog? catalog = this.CatalogOf(row);
-        string prompt = this.Prompts.FetchSkill(row.Name, catalog?.Id ?? string.Empty, catalog?.FilePath, row.Entry?.Origin, this.PathChoice.Format);
+        string prompt = this.Prompts.FetchSkill(row.Name, catalog?.Id ?? string.Empty, catalog?.FilePath, row.Entry?.Origin);
         _ = await PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompt, CancellationToken.None);
     }
 
     /// <summary>Hides or unhides the Skill, with Undo.</summary>
     private Task SetHiddenAsync(SkillRow row, bool hide) =>
-        HideFlow.SetAsync(this.Remover, this.Registry, this.Snackbar, HiddenKind.Skill, row.Name, row.Name, row.Entry?.Source, hide);
+        HideFlow.SetAsync(this.Remover, this.Registry, this.Snackbar, row.Name, row.Entry?.Source, hide);
 
     /// <summary>Opens the catalog file, read only, in the Library.</summary>
     private void ShowCatalog(SkillRow row)
@@ -378,10 +422,11 @@
         this.Snackbar.Add(SkillsReload.Message(problems), Severity.Success, configure: null, key: SkillsReload.SnackbarKey);
     }
 
-    /// <summary>Opens the prompt dialog on Add from a link or folder (it replaced the old import dialog, §6.9.3).</summary>
-    private async Task ImportSkillAsync()
+    /// <summary>Brings Get more to the top of the view and puts the cursor in Add another, which otherwise sits far below the
+    /// grid. A scroll, not a <c>#fragment</c> link: under <c>base href</c> that would leave the page.</summary>
+    private async Task JumpToGetMoreAsync()
     {
-        _ = await SkillDialogs.OpenAddWithAiAsync(this.DialogService, "add");
+        _ = await BrowserCall.InvokeAsync<bool>(this.JS, JsModule.Scroll, "intoView", RecommendedTab.SectionId, new { block = "start", focus = RecommendedTab.AddFieldSelector });
     }
 
     /// <summary>Sets the search text.</summary>

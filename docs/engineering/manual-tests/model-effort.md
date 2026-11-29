@@ -1063,7 +1063,7 @@ If `Set-TeamDb` errors with 'database is locked', the app is still running - sto
 If `Probe One` never reaches `Online` at all in this lane, this test cannot run - read the reason line on its card (and the avatar badge's status tooltip), fix the environment, and mark INCONCLUSIVE. If the status transition is too fast to see, judge on the PID evidence instead and say so.
 
 > [!NOTE]
-> Do not use the log line `The agent process disconnected.` or an `[agent stderr]` burst as restart evidence. Every catalog probe logs the same line when its throwaway adapter is disposed (`DotAcpAgentHost.cs:586-594`, `AdapterProcessProbeRunner.cs:45-48`), and opening Edit or changing the Model probes, so both appear with or without a restart. A restart forgets the Room Sessions (ADR-0024): the next Turn starts a fresh session whose first Turn carries the last 20 Messages, so the agent can still seem to remember earlier text - expected, not a defect. Starting a session is not a prompt turn, so this test spends nothing.
+> Do not use the log line `The agent process was closed by this host.` (Debug) or an `[agent stderr]` burst as restart evidence. Every catalog probe logs both when its throwaway adapter runs and is disposed (`AdapterProcessProbeRunner.cs`), and opening Edit or changing the Model probes, so both appear with or without a restart. The Warning `The agent process disconnected.` means a process ended on its own. A restart forgets the Room Sessions (ADR-0024): the next Turn starts a fresh session whose first Turn carries the last 20 Messages, so the agent can still seem to remember earlier text - expected, not a defect. Starting a session is not a prompt turn, so this test spends nothing.
 
 ### MODELEFFORT-23 — RESTART LANE: changing Effort Low to Medium restarts, with no catalog warning
 
@@ -1107,7 +1107,7 @@ If `Probe One` never reaches `Online` at all in this lane, this test cannot run 
 If MODELEFFORT-02 found no model advertising both `Low` and `Medium`, this test has no fixture: record INCONCLUSIVE with the adapter version. If the agent is not `Online` to begin with, fix that first - a restart cannot be observed from an agent that was never running.
 
 > [!NOTE]
-> This is manual checklist step 17. Do not use `The agent process disconnected.` or an `[agent stderr]` burst as restart evidence: every catalog probe logs them when its throwaway adapter is disposed, and opening Edit probes (`DotAcpAgentHost.cs:586-594`). The card deliberately shows the STORED effort, not the session's live value, so if the adapter clamps a level the card will not say so - that is a recorded limit, not a defect.
+> This is manual checklist step 17. Do not use `The agent process was closed by this host.` or an `[agent stderr]` burst as restart evidence: every catalog probe logs them when its throwaway adapter is disposed, and opening Edit probes. The card deliberately shows the STORED effort, not the session's live value, so if the adapter clamps a level the card will not say so - that is a recorded limit, not a defect.
 
 ### MODELEFFORT-24 — RESTART LANE: saving with nothing changed does NOT restart the runner
 
@@ -1137,7 +1137,7 @@ If MODELEFFORT-02 found no model advertising both `Low` and `Medium`, this test 
 
 - The status reads `Online` continuously throughout - no flicker, no `Starting`, no `Offline`, on both the card and the avatar badge.
 - The adapter PIDs are identical before and after both saves (list B equals list A). This is the deciding evidence.
-- The log since step 4 shows no sign of a restart: no `Persona '<Name>' failed to start.` line and no new `[agent stderr] …` burst from a new agent process. (`The agent process disconnected.` alone proves nothing here, because a probe's disposal logs it too.)
+- The log since step 4 shows no sign of a restart: no `Persona '<Name>' failed to start.` line and no new `[agent stderr] …` burst from a new agent process. (`The agent process was closed by this host.` alone proves nothing here, because a probe's disposal logs it too.)
 - The second consecutive no-op save behaves identically to the first.
 
 **Fail if — any of these**
@@ -1278,7 +1278,7 @@ If you cannot produce an `Offline` or `Degraded` agent (the process restarts its
 **Pass if — all of these**
 
 - The first reply names a Haiku-family model; the second reply names a Sonnet-family model. The two answers DIFFER in the model they name.
-- Between each pair of turns the agent's adapter PID changed (one PID gone, one new) and the avatar badge went through `Offline` or `Starting` back to `Online` - the restart evidence. The log line `The agent process disconnected.` is NOT evidence, because every catalog probe logs it too when opening Edit.
+- Between each pair of turns the agent's adapter PID changed (one PID gone, one new) and the avatar badge went through `Offline` or `Starting` back to `Online` - the restart evidence. The log line `The agent process was closed by this host.` is NOT evidence, because every catalog probe logs it too when opening Edit.
 - Across all three turns the log contains NO `Requested model '…' is not in the agent's advertised model catalog` and NO `Requested effort '…' is not in the agent's advertised effort catalog for the current model` warning.
 - The database holds the ids matching what was selected: SONNET's wire id and `medium` after step 9.
 

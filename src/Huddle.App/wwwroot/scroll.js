@@ -23,8 +23,7 @@ const scroll = {
         setTimeout(clear, 2000);
         return true;
     },
-    // Scrolls the element with this id into the middle of the view (the Pack card a "ready" snackbar's Show points at,
-    // Skill Packs spec 6.9.9). Returns false when no element has the id.
+    // Scrolls the element with this id into the middle of the view. Returns false when no element has the id.
     // Optional second argument { block, smooth, focus }: block defaults to "center"; smooth animates the scroll; focus is a selector
     // inside the element whose match takes focus without scrolling again (Build a team's Team name after a type is picked).
     intoView(id, options) {

@@ -1,7 +1,6 @@
-# Skills and Skill Packs
+# Skills
 
-A **Skill** is a folder of Markdown instructions an Agent reads when it needs them. A **Pack** is a named
-set of Skills for a role. For step-by-step help, see the
+A **Skill** is a folder of Markdown instructions an Agent reads when it needs them. For step-by-step help, see the
 [User Guide](../../UserGuide/skills.md).
 
 [Back to Features & Capabilities](../Features-&-Capabilities.md) · 📖 [In more detail](#in-more-detail) for rules, limits and fixes
@@ -55,25 +54,32 @@ Start with what the user can now do. One bullet per change.
 ## Add Skills from elsewhere
 
 > [!NOTE]
-> Huddle never downloads Skills itself. Your AI tool, such as Claude Code or Codex, fetches them and adds a
-> pointer to Huddle's `SKILLS.md` list.
+> Huddle never downloads Skills itself. Your Chief of Staff, or an AI tool such as Claude Code or Codex, fetches
+> them and adds a pointer to Huddle's `SKILLS.md` list.
 
-For a recommended Skill, you can ask your Chief of Staff instead. The **Recommended** tab of **Settings > Skills**
-lists the Skills in your catalogs by where they come from, and **Ask Chief of Staff to Install** sends the request.
+For a recommended Skill, ask your Chief of Staff. **Get more**, in
+**Settings > Skills**, lists the Skills in your catalogs by where they come from, and **Ask Chief of Staff to Install**
+sends the request.
 **Ask Chief of Staff to check for updates** does the same for the Skills you already downloaded from a Source.
 The Chief of Staff is told to say what it would change and to wait for your yes.
 
-**Copy prompt** gives the tool what it needs.
+To add a repository that no catalog lists yet, paste its link into **Add another**. The Chief of Staff lists its Skills
+under **Get more** and installs none of them.
+
+Once a Skill is installed, the Chief of Staff can add it to roles in the hiring pool, so Agents hired into them from
+then on get it. It is told to suggest the roles and wait for your yes.
+
+For a Skill from a link or folder, ask the Chief of Staff in its Room. Your own AI tool can also add Skills
+by following `InstallSkillPack.md` in your data folder.
 
 Huddle then checks every file and shows each Skill's state in **Settings > Skills**, such as **Not
 downloaded**, **Update available** or **Broken**. Whatever passes the checks is ready to use at once.
 
-![The Skills tab with its Import skill and Reload buttons, a Search Skills box, a State filter, a Show hidden switch and a list of Skills, each with a Not downloaded state.](../../images/components/skills-table-toolbar.png)
+![Your Skills with a Search Skills box, a State filter, a Show hidden switch and three built-in Skills, each with its source, its state and the Agents using it.](../../images/components/skills-table-toolbar.png)
 
-*The Skills tab, with its search box, State filter, Show hidden switch and a Not downloaded state.*
+*Your Skills, with its search box, State filter, Show hidden switch and a Not downloaded state.*
 
-The same page has four tabs: **Recommended**, **Skills**, **Packs** and **Sources**. Choosing a Pack gives an Agent all
-its Skills with one chip.
+The same page lists more Skills you can get, under **Get more**.
 
 ## Good to know
 
@@ -123,19 +129,19 @@ including any extra files you added.
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog or Pack lists the Skill, and it has no folder here | Select **Copy prompt** and paste it into your AI tool |
+| **Not downloaded** | A catalog lists the Skill, and it has no folder here | Select **Copy prompt** and paste it into your AI tool |
 | **Update available** | Your AI tool's files differ from the copies Agents use | Select **Review update** to see what changed and apply it |
-| **Needs setup** | A hire card or draft names a Pack or Skill that isn't ready | Select **Copy prompt** on the card, and it turns ready when the tool finishes |
+| **Needs setup** | A hire card or draft names a Skill that isn't ready | Select **Copy prompt** on the card, and it turns ready when the tool finishes |
 | **Broken** | A check failed, or a pointer leads nowhere | Select **Copy fix prompt** and paste it into your AI tool |
 
 ### Adding Skills step by step
 
-1. Open **Settings > Skills**, then select **Add with your AI tool** on the **Packs** tab.
-2. Say where the Skills are, and select **Copy prompt**.
-3. Paste the prompt into your AI tool. When it finishes, a message says what's ready, and **Show** takes you there.
+1. Ask the Chief of Staff in its Room, and give the link or folder where the Skills are. For a Skill listed under
+   **Get more**, tick it and select **Ask Chief of Staff to Install** instead.
+2. Answer yes when it says what it would fetch. It is told to download nothing before that.
+3. When it finishes, a message says what's ready, and **Show** takes you there.
 
-**Import skill** on the **Skills** tab does the same for a single Skill from a link or folder. Giving an Agent a Skill
-copies it to `Skills/`, so later changes reach the Agent only when you apply an update.
+Giving an Agent a Skill copies it to `Skills/`, so later changes reach the Agent only when you apply an update.
 
 ### Provenance
 
@@ -143,16 +149,17 @@ An installed Skill keeps a `.source.json` file recording where it came from. Its
 repository and licence, and a **modified locally** chip if the folder changed since the copy. Your own Skills show
 "Yours", and shipped ones show "Built in".
 
-### The four tabs
+### The Skills page
 
-| Tab | What's there |
+| Section | What's there |
 | --- | --- |
-| **Recommended** | Catalog Skills by Source, each with its description and **Ask Chief of Staff to Install**; a Source's **Ask Chief of Staff to check for updates** |
-| **Skills** | Every Skill with its description, origin, state and the Agents using it. Search by name, filter by **State**, or turn on **Show hidden**. **Reload** rereads everything, and **Problems** lists what failed |
-| **Packs** | A card per Pack with its version, state, Source, Skill count and roles. **Details** shows each Skill's licence and warnings. **Check for updates** opens a prompt for your AI tool. **Hide** leaves a Pack out of lists, and Agents keep it |
-| **Sources** | One row per Source and catalog. A Source can be a GitHub repository, another Git server or a local folder. **Change…** picks another Skill Sources folder, which you can share with another Huddle |
+| **Your Skills** | Those on your computer, with description, origin, state and the Agents using them. Search by name, filter by **State**, or turn on **Show hidden**. **Reload** rereads everything, and **Problems** lists what failed |
+| **Get more** | Catalog Skills by Source, each with its description; **Ask Chief of Staff to Install** for the Skills you pick from a Source; a Source's **Ask Chief of Staff to check for updates**; **Add another** to list a repository from a link |
 
-Removing a Source removes its notes and rows, never the clone. Withdrawn Skills can't go to new hires, and Agents who
+A Source can be a GitHub repository, another Git server or a local folder. You can pick another Skill Sources
+folder, which you can share with another Huddle.
+
+Removing a Source removes its catalogs and notes folder, and downloaded Skills stay. Withdrawn Skills can't go to new hires, and Agents who
 already have them keep working and are flagged.
 
 ### Choosing how many Skills
@@ -164,6 +171,6 @@ nothing. See [Agents](agents.md#agents-hired-from-a-role).
 
 | Symptom | Cause and fix |
 | --- | --- |
-| A new Skill doesn't show | Check **Problems** on the **Skills** tab. The `name` must match the folder name |
+| A new Skill doesn't show | Check **Problems** under **Your Skills**. The `name` must match the folder name |
 | An import says the Skill already exists | The name belongs to a built-in Skill or another source. Nothing was changed |
 | **Approve & hire** says "Skills not ready" | A Skill can't be copied. Use **Copy prompt** on the card, or untick the Skill on the draft |

@@ -49,7 +49,7 @@ internal static class FindingWriter
     public static string Summary(CheckSummary summary)
     {
         ArgumentNullException.ThrowIfNull(summary);
-        return string.Create(CultureInfo.InvariantCulture, $"PACKS-VALIDATE Rows={summary.Rows} Packs={summary.Packs} Skills={summary.Skills} Errors={summary.Errors} Warnings={summary.Warnings}");
+        return string.Create(CultureInfo.InvariantCulture, $"PACKS-VALIDATE Rows={summary.Rows} Skills={summary.Skills} Errors={summary.Errors} Warnings={summary.Warnings}");
     }
 
     /// <summary>The <c>--json</c> document: the summary and the findings (errors only with <paramref name="quiet"/>).</summary>
@@ -61,7 +61,6 @@ internal static class FindingWriter
             ["summary"] = new JsonObject
             {
                 ["rows"] = result.Summary.Rows,
-                ["packs"] = result.Summary.Packs,
                 ["skills"] = result.Summary.Skills,
                 ["errors"] = result.Summary.Errors,
                 ["warnings"] = result.Summary.Warnings,

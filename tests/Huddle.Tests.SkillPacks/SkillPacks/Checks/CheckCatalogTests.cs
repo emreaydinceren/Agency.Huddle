@@ -9,8 +9,7 @@ public sealed partial class CheckCatalogTests
 {
     private static readonly string[] PinnedCodes =
     [
-        "R001", "R002", "R003", "R004", "R005", "R006", "R007", "R008", "R009", "R010", "R011", "R012", "R013",
-        "P001", "P002", "P003", "P004", "P005", "P006", "P007", "P008", "P009",
+        "R001", "R002", "R003", "R004", "R005", "R006", "R007", "R009", "R010", "R011", "R012", "R013",
         "D001", "D002", "D003", "D004", "D005",
         "S001", "S002", "S003", "S004", "S005", "S006", "S007", "S008", "S009", "S010", "S011", "S012",
         "O001", "O002", "O003", "O004", "O005",
@@ -19,7 +18,7 @@ public sealed partial class CheckCatalogTests
 
     private static readonly string[] PinnedWarnings =
     [
-        "R006", "R007", "R008", "R009", "R012", "P006", "P007", "D004", "S001", "S007", "S008", "S009", "S010", "S012",
+        "R006", "R007", "R009", "R012", "D004", "S001", "S007", "S008", "S009", "S010", "S012",
         "O002", "O004", "O005", "X002",
     ];
 

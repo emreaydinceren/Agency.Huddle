@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins what Huddle shows after the Chief of Staff updates a downloaded catalog Skill that is in no Pack: new files,
+/// <summary>Pins what Huddle shows after the Chief of Staff updates a downloaded catalog Skill: new files,
 /// the new commit in <c>origin</c> and the new <c>sha256</c> (Skill Packs spec §6.9.14, ADR-0110).</summary>
 public sealed class CatalogSkillUpdateTests : IDisposable
 {
@@ -36,7 +36,7 @@ public sealed class CatalogSkillUpdateTests : IDisposable
         host.Source();
         string folder = host.CloneSkill(Name);
         this.WriteCatalog(folder, OldCommit);
-        host.SkillsMd([], ["catalogs/extra.skillcatalog.json"]);
+        host.SkillsMd("catalogs/extra.skillcatalog.json");
         await host.ReadAsync();
         SkillCopier copier = new(host.Registry, host.Settings, host.Log, NullLogger<SkillCopier>.Instance, host.Clock);
         CopyResult copied = await copier.CopyAsync([Entry(host)], ct);
@@ -49,7 +49,7 @@ public sealed class CatalogSkillUpdateTests : IDisposable
         }
 
         Assert.NotNull(host.Skills.Get(Name)?.Provenance);
-        host.Agent("Jane", [Name], []);
+        host.Agent("Jane", [Name]);
         await host.ReadAsync();
         Assert.Equal(ItemState.InUse, host.Registry.DisplayState(Entry(host)));
 

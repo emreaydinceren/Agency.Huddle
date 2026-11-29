@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.App.Components.Pages;
 using Agency.Huddle.App.HiringPool;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.App.TeamTypes;
+using Agency.Huddle.Tests.Teams;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -52,9 +54,10 @@ public sealed class TeamTypesPanelTests
         File.WriteAllText(path, text);
     }
 
-    private static IRenderedComponent<ContainerFragment> RenderPanel(MudBunitContext ctx, TeamTypeCatalog catalog)
+    private static IRenderedComponent<ContainerFragment> RenderPanel(MudBunitContext ctx, TeamTypeCatalog catalog, ISkillAvailability? skills = null)
     {
         ctx.Services.AddSingleton(catalog);
+        ctx.Services.AddSingleton<ISkillAvailability>(skills ?? new FakeSkillAvailability());
         return ctx.RenderWithPopovers(builder =>
         {
             builder.OpenComponent<Agency.Huddle.App.Components.Settings.TeamTypesPanel>(0);
@@ -80,6 +83,87 @@ public sealed class TeamTypesPanelTests
         IElement problem = cut.Find(".teamtypes-pool-problem");
         Assert.Equal("ghost", problem.QuerySelector(".teamtypes-problem-id")?.TextContent.Trim());
         Assert.Equal("The job has no persona file at 'personas/missing.md'.", problem.QuerySelector(".teamtypes-problem-message")?.TextContent.Trim());
+    }
+
+    /// <summary>A Skill the role mapping added that a new hire will not get is listed with the reason, under its role and the
+    /// mapping file, so the Human can see why (ADR-0113).</summary>
+    [Fact]
+    public async Task Panel_MappedSkillThatIsSkipped_IsListedWithItsReason()
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> poolFiles = new(StringComparer.Ordinal)
+        {
+            ["hiringpool.json"] = """{ "schemaVersion": 1, "jobs": [ { "id": "tutor", "title": "Tutor" } ] }""",
+            ["personas/tutor.md"] = Candidate,
+        };
+        Directory.CreateDirectory(Path.Combine(dir.Path, "HiringPool"));
+        File.WriteAllText(
+            Path.Combine(dir.Path, "HiringPool", "rolemapping.json"),
+            """{ "schemaVersion": 1, "roles": [ { "id": "tutor", "skillRefs": [ { "name": "grants", "source": "local/a" }, { "name": "gone", "source": "local/a" }, { "name": "fine", "source": "local/a" } ] } ] }""");
+        HiringPoolCatalog pool = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance, poolFiles);
+        TeamTypeCatalog catalog = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, new Dictionary<string, string>(StringComparer.Ordinal), pool);
+        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("gone", SkillAvailability.Unknown);
+        _ = skills.Granting.Add("grants");
+        await using MudBunitContext ctx = new();
+
+        IRenderedComponent<ContainerFragment> cut = RenderPanel(ctx, catalog, skills);
+
+        IReadOnlyList<IElement> rows = cut.FindAll(".teamtypes-pool-problem");
+        Assert.Equal(["Tutor role (rolemapping.json)", "Tutor role (rolemapping.json)"], rows.Select(static row => row.QuerySelector(".teamtypes-problem-id")?.TextContent.Trim()));
+        Assert.Equal(pool.RoleMappingPath, rows[0].QuerySelector(".teamtypes-problem-file")?.TextContent.Trim());
+        Assert.Equal(
+            [
+                "'grants' would give an Agent extra abilities inside Huddle, which this file is not allowed to do. New hires don't get it.",
+                "There is no Skill called 'gone' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
+            ],
+            rows.Select(static row => row.QuerySelector(".teamtypes-problem-message")?.TextContent.Trim()));
+    }
+
+    /// <summary>A Skill that is there to be had but cannot be given says which of the ways it is unusable, so a Human is not
+    /// told to check the spelling of a Skill that only needs downloading.</summary>
+    /// <param name="state">The Skill's state, by name.</param>
+    /// <param name="message">The reason shown.</param>
+    [Theory]
+    [InlineData("NotDownloaded", "'ledger' is listed in a catalog but has not been downloaded. New hires don't get it.")]
+    [InlineData("Broken", "'ledger' is broken, as Settings › Skills shows. New hires don't get it.")]
+    [InlineData("Withdrawn", "'ledger' was withdrawn by its Source. New hires don't get it.")]
+    public void SkipReason_UnusableSkill_SaysWhy(string state, string message)
+    {
+        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("ledger", Enum.Parse<SkillAvailability>(state));
+
+        Assert.Equal(message, MappedSkills.SkipReason("ledger", skills));
+    }
+
+    /// <summary>One role's mapping problems are listed next to each other even when another role's entry comes between them in
+    /// the file or is found only when the tab is drawn; each is titled as a role of rolemapping.json, and a problem with the
+    /// file itself or from the pool keeps its own title.</summary>
+    [Fact]
+    public async Task Panel_MappingProblems_AreGroupedByRoleAndTitledAsRoles()
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> poolFiles = new(StringComparer.Ordinal)
+        {
+            ["hiringpool.json"] = """{ "schemaVersion": 1, "jobs": [ { "id": "ghost", "title": "Ghost", "persona": "personas/missing.md" }, { "id": "tutor", "title": "Tutor" } ] }""",
+            ["personas/tutor.md"] = Candidate,
+        };
+        Directory.CreateDirectory(Path.Combine(dir.Path, "HiringPool"));
+        File.WriteAllText(
+            Path.Combine(dir.Path, "HiringPool", "rolemapping.json"),
+            """
+            { "schemaVersion": 1, "roles": [
+              { "id": "tutor", "skillRefs": [ { "name": "gone", "source": "local/a" }, { "name": "Bad Name", "source": "local/a" } ] },
+              { "id": "writer", "skillRefs": [] },
+              { "skillRefs": [] } ] }
+            """);
+        HiringPoolCatalog pool = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance, poolFiles);
+        TeamTypeCatalog catalog = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, new Dictionary<string, string>(StringComparer.Ordinal), pool);
+        await using MudBunitContext ctx = new();
+
+        IRenderedComponent<ContainerFragment> cut = RenderPanel(ctx, catalog, new FakeSkillAvailability().WithSkill("gone", SkillAvailability.Unknown));
+
+        Assert.Equal(
+            ["ghost", "Tutor role (rolemapping.json)", "Tutor role (rolemapping.json)", "writer role (rolemapping.json)", "rolemapping.json"],
+            cut.FindAll(".teamtypes-pool-problem .teamtypes-problem-id").Select(static title => title.TextContent.Trim()));
     }
 
     /// <summary>Reload rereads the hiring pool, not only the types, so a job added to the user pool shows without a restart.</summary>
@@ -202,6 +286,7 @@ public sealed class TeamTypesPanelTests
         ctx.Services.AddSingleton(factory.Services.GetRequiredService<Agency.Huddle.App.Prompts.PromptStore>());
         ctx.Services.AddSingleton(factory.Services.GetRequiredService<Agency.Huddle.App.Appearance.AppearanceStore>());
         ctx.Services.AddSingleton(Create(dir, Builtins()));
+        ctx.Services.AddSingleton(factory.Services.GetRequiredService<ISkillAvailability>());
         ctx.Services.AddSingleton(factory.Services.GetRequiredService<Agency.Huddle.App.Skills.SkillStore>());
         SkillsTestServices.AddFromFactory(ctx.Services, factory);
 

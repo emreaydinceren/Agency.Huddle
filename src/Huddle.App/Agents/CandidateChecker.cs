@@ -214,7 +214,7 @@ internal sealed partial class CandidateChecker(
 
     /// <summary>
     /// Adds a problem if <paramref name="candidate"/>'s role is not <c>typeId/roleId</c>, names an
-    /// unknown type or role, needs a Skill or Pack that is not ready to hire, names no Team to join,
+    /// unknown type or role, needs a Skill that is not ready to hire, names no Team to join,
     /// or is the manager role of a Team that already has a manager (HR-13). A Candidate without a role has nothing to check here.
     /// </summary>
     private void AddRoleProblems(Candidate candidate, List<string> problems)
@@ -268,7 +268,7 @@ internal sealed partial class CandidateChecker(
     }
 
     /// <summary>
-    /// Adds one problem when the Skills or Packs of <paramref name="role"/> are not ready to hire, by the same rule a hire card
+    /// Adds one problem when the Skills of <paramref name="role"/> are not ready to hire, by the same rule a hire card
     /// uses (<see cref="CardResolver.SkillSetupOf"/>), and names the roles of the type that are ready.
     /// </summary>
     private void AddSkillSetupProblem(Candidate candidate, TeamTypeManifest type, RoleSpec role, List<string> problems)

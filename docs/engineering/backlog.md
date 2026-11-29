@@ -13,7 +13,7 @@ Delete an entry in the same commit that delivers it.
 **Raised:** 2026-10-17, while evaluating the MudBlazor add-on packages (see
 [Packages evaluated and declined](#packages-evaluated-and-declined)).
 
-Five places copy text through the same `copy` export of `wwwroot/clipboard.js`
+Four places copy text through the same `copy` export of `wwwroot/clipboard.js`
 and then show a success or warning snackbar. Each repeats the same steps: call the helper,
 branch on the `bool` it returns, and show a message under a fixed snackbar key. Only the
 text, the wording and the key differ.
@@ -24,12 +24,11 @@ text, the wording and the key differ.
 | `Components/Shared/RoomLinkCopier.cs` | A Room's reference text | `copy` |
 | `Library/LibraryClipboard.cs` | A Library file path | `library-copy` |
 | `Skills/Ui/PromptClipboard.cs` | A prompt for the Human's AI tool | `skill-prompt-copied` |
-| `Components/Settings/Skills/CopyPathMenu.razor` | An install file path (calls the helper inline) | its own |
 
 **Change:** add one internal helper that takes the text, the success message, the
 refusal message and the snackbar key. It should return whether the copy succeeded. Keep
 each caller's wording as a constant on the caller, because the wording is fixed by the
-spec. Then make the five callers use it.
+spec. Then make the four callers use it.
 
 **Done when:**
 

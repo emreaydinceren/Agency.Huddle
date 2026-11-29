@@ -4,10 +4,13 @@ using Microsoft.Extensions.Options;
 using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App;
 using Agency.Huddle.App.Acp;
+using Agency.Huddle.App.Data;
 using Agency.Huddle.App.FileChanges;
+using Agency.Huddle.App.Services;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Fakes;
 using Agency.Huddle.Tests.Pipes;
+using Agency.Huddle.Tests.Waiting;
 using static Agency.Huddle.Tests.Acp.PersonaSupervisorTestSupport;
 
 namespace Agency.Huddle.Tests.Acp;
@@ -109,6 +112,82 @@ public sealed class PersonaSupervisorHealthTests
         Assert.Equal(PersonaState.Degraded, status.State);
         Assert.Equal("Skill 'nonexistent' does not exist.", status.Reason);
         Assert.Single(factory.Calls, call => call.Persona.Name == "nova");
+    }
+
+    /// <summary>A Skill that was missing at the start stays reported after Turns complete: the session still runs without it.</summary>
+    [Fact]
+    public async Task Start_UnknownSkill_StaysDegradedAfterACompletedTurn()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var factory = new FakeAgentHostFactory();
+        factory.Session.EnqueueReply("one");
+        factory.Session.EnqueueReply("two");
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore);
+
+        personaStore.Add(Identity("nova") with { Skills = ["nonexistent"] }, "You are Nova.");
+        await supervisor.StartAsync(ct);
+
+        var (_, roomId) = await Eventually.DirectRoomAsync(fixture.Services, "nova", ct);
+        var chat = fixture.Services.GetRequiredService<ChatService>();
+        var store = fixture.Services.GetRequiredService<IChatStore>();
+        await chat.PostAsync(roomId, KnownIds.Human, "first", ct: ct);
+        await Eventually.HistoryCountAsync(store, roomId, 2, ct);
+
+        // The second Turn reaching the session proves the first one's completion has been reported.
+        await chat.PostAsync(roomId, KnownIds.Human, "second", ct: ct);
+        await WaitUntilAsync(() => factory.Session.Prompts.Count >= 2, ct);
+
+        var status = health.Get("nova");
+        await supervisor.StopAsync(ct);
+
+        Assert.NotNull(status);
+        Assert.Equal(PersonaState.Degraded, status.State);
+        Assert.Equal("Skill 'nonexistent' does not exist.", status.Reason);
+    }
+
+    /// <summary>A Model the Adapter does not offer is reported beside the start warnings, not in their place.</summary>
+    [Fact]
+    public async Task Start_UnknownSkillAndUnknownModel_ReportsBoth()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var factory = new FakeAgentHostFactory();
+        factory.Session.Models = [new AgentModelOption("claude-3", "Claude 3", null)];
+        factory.Session.EnqueueReply("one");
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore);
+
+        personaStore.Add(Identity("nova") with { Skills = ["nonexistent"] }, "You are Nova.", model: "claude-9");
+        await supervisor.StartAsync(ct);
+
+        var (_, roomId) = await Eventually.DirectRoomAsync(fixture.Services, "nova", ct);
+        var chat = fixture.Services.GetRequiredService<ChatService>();
+        var store = fixture.Services.GetRequiredService<IChatStore>();
+        await chat.PostAsync(roomId, KnownIds.Human, "first", ct: ct);
+        await Eventually.HistoryCountAsync(store, roomId, 2, ct);
+
+        var status = health.Get("nova");
+        await supervisor.StopAsync(ct);
+
+        Assert.NotNull(status);
+        Assert.Equal(PersonaState.Degraded, status.State);
+        Assert.Equal("Skill 'nonexistent' does not exist. The Model 'claude-9' is not in the Adapter's catalog; running on its default.", status.Reason);
     }
 
     /// <summary>

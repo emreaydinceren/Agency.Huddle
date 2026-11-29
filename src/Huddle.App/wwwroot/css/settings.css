@@ -617,7 +617,30 @@
     padding: 16px 24px 24px;
 }
 
-/* Settings › Skills: a Pack card's title is the card's name, at weight 600 (Skill Packs spec 6.9.5, G4c). */
-.pack-card-title {
-    font-weight: 600;
+/* Settings › Skills › Get more: one outlined pill a Skill, holding its checkbox or its state (Skill Packs spec 6.9.14). */
+.recommended-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--ink-line);
+    border-radius: var(--hu-radius-full);
+}
+
+/* A tickable pill: the checkbox brings its own touch padding on the left and no margin of MudBlazor's around it. */
+.recommended-pill-tickable {
+    padding-left: 2px;
+}
+
+.recommended-pill .mud-input-control {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+/* The downloads path sits in a row with Change… and Use default, so it drops its own bottom margin and may break anywhere. */
+.recommended-folder .settings-stored-at {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
 }

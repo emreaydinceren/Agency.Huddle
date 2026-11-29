@@ -31,7 +31,7 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         this.RowChecks();
         this.SourceChecks();
         this.SkillChecks();
-        this.PackAndCatalogStates();
+        this.CatalogStates();
         return this.Result();
     }
 
@@ -54,7 +54,7 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         string key = skill.StateKey;
         this.states[key] = ItemCheckState.Usable;
         this.FolderChecks(skill, folder, null, key);
-        this.PackAndCatalogStates();
+        this.CatalogStates();
         CheckResult result = this.Result();
         return result with { Summary = result.Summary with { Skills = 1 } };
     }
@@ -62,25 +62,19 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
     /// <summary>The resolved file of a row.</summary>
     private string? FileOf(RegistryRow row)
     {
-        return row.Kind == RowKind.Pack ? registry.Packs[row.Index].FilePath : registry.Catalogs[row.Index].FilePath;
+        return registry.Catalogs[row.Index].FilePath;
     }
 
     /// <summary>The state key of a row's item.</summary>
     private string KeyOf(RegistryRow row)
     {
-        return row.Kind == RowKind.Pack ? registry.Packs[row.Index].StateKey : registry.Catalogs[row.Index].StateKey;
+        return registry.Catalogs[row.Index].StateKey;
     }
 
     /// <summary>The line a row sorts by.</summary>
     private static int LineOf(RegistryRow row)
     {
         return row.IsVirtual ? VirtualLine : row.Span.FirstLine;
-    }
-
-    /// <summary>The row at a table and index.</summary>
-    private RegistryRow RowAt(RowKind kind, int index)
-    {
-        return kind == RowKind.Pack ? registry.Registry.Packs[index] : registry.Registry.Catalogs[index];
     }
 
     /// <summary>Files a finding once, under a row (or the registry) and the items whose state it sets.</summary>
@@ -100,7 +94,7 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         this.placed.Add(new Placed(adjusted, row is null ? RegistryLine : LineOf(row), row is null ? null : this.KeyOf(row), items));
     }
 
-    /// <summary>Registry-level findings: the reader's, X002 and R008.</summary>
+    /// <summary>Registry-level findings: the reader's and X002.</summary>
     private void RegistryChecks()
     {
         HashSet<Finding> rowFindings = [.. registry.Registry.FindingsOfRows.Select(static item => item.Finding)];
@@ -111,46 +105,33 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
 
         foreach (RowFinding item in registry.Registry.FindingsOfRows)
         {
-            RegistryRow row = this.RowAt(item.Kind, item.Index);
+            RegistryRow row = registry.Registry.Catalogs[item.Index];
             this.Add(item.Finding, row, this.KeyOf(row));
         }
 
-        string file = registry.Registry.FilePath;
         if (options.ToolVersion is not null && !string.Equals(options.ToolVersion, context.HuddleVersion, StringComparison.Ordinal))
         {
-            this.Add(Finding.Warning("X002", file, $"huddle-packs {options.ToolVersion} is checking data written by Huddle {context.HuddleVersion}; use the command line in InstallSkillPack.md."), null);
-        }
-
-        if (options.OnlyPath is null)
-        {
-            foreach (RoleInfo role in context.Roles)
-            {
-                foreach (string packId in role.SuggestedPacks.Where(id => registry.FindPack(id) is null))
-                {
-                    this.Add(Finding.Warning("R008", file, $"Role \"{role.Id}\" suggests Pack \"{packId}\", which no Packs row provides."), null);
-                }
-            }
+            this.Add(Finding.Warning("X002", registry.Registry.FilePath, $"huddle-packs {options.ToolVersion} is checking data written by Huddle {context.HuddleVersion}; use the command line in InstallSkillPack.md."), null);
         }
     }
 
-    /// <summary>Per-row findings: the loading findings, R003 to R005, R009, P004 to P009 and D004, D005, X001.</summary>
+    /// <summary>Per-row findings: the loading findings, R003 to R005, R009, D004, D005, X001.</summary>
     private void RowChecks()
     {
         Dictionary<string, RegistryRow> byFile = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> packIds = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> catalogIds = new(StringComparer.Ordinal);
         foreach (RegistryRow row in registry.Registry.AllRows)
         {
             cancellationToken.ThrowIfCancellationRequested();
             string key = this.KeyOf(row);
             string? path = this.FileOf(row);
-            IReadOnlyList<Finding> loading = row.Kind == RowKind.Pack ? registry.Packs[row.Index].Findings : registry.Catalogs[row.Index].Findings;
+            IReadOnlyList<Finding> loading = registry.Catalogs[row.Index].Findings;
             foreach (Finding finding in loading)
             {
                 this.Add(finding, row, key);
             }
 
-            string where = row.IsVirtual ? path ?? row.LocalPath.FirstText : string.Create(CultureInfo.InvariantCulture, $"{row.TableName} row {row.Index + 1}");
+            string where = row.IsVirtual ? path ?? row.LocalPath.FirstText : string.Create(CultureInfo.InvariantCulture, $"{RegistryRow.TableName} row {row.Index + 1}");
             string rowFile = row.IsVirtual ? path ?? registry.Registry.FilePath : registry.Registry.FilePath;
             if (!row.LocalPath.IsEmpty && path is null && !row.LocalPath.HasEntryFor(context.ComputerName))
             {
@@ -159,14 +140,13 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
 
             if (path is not null && SafeExists(path))
             {
-                string suffix = row.Kind == RowKind.Pack ? PackFile.Suffix : CatalogFile.Suffix;
-                if (!path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                if (!path.EndsWith(CatalogFile.Suffix, StringComparison.OrdinalIgnoreCase))
                 {
-                    this.Add(Finding.Error("R005", rowFile, $"{where}: {Path.GetFileName(path)} is not a {suffix} file."), row, key);
+                    this.Add(Finding.Error("R005", rowFile, $"{where}: {Path.GetFileName(path)} is not a {CatalogFile.Suffix} file."), row, key);
                 }
                 else if (byFile.TryGetValue(path, out RegistryRow? earlier))
                 {
-                    this.Add(Finding.Error("R004", rowFile, $"{where} points at the same file as {earlier.TableName} row {earlier.Index + 1}."), row, key);
+                    this.Add(Finding.Error("R004", rowFile, $"{where} points at the same file as {RegistryRow.TableName} row {earlier.Index + 1}."), row, key);
                 }
                 else
                 {
@@ -174,78 +154,8 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
                 }
             }
 
-            if (row.Kind == RowKind.Pack)
-            {
-                this.PackChecks(row, registry.Packs[row.Index], packIds);
-            }
-            else
-            {
-                this.CatalogChecks(row, registry.Catalogs[row.Index], catalogIds);
-            }
+            this.CatalogChecks(row, registry.Catalogs[row.Index], catalogIds);
         }
-    }
-
-    /// <summary>P004 to P007, P009 (catalog part), D004 and X001 for one Pack.</summary>
-    private void PackChecks(RegistryRow row, PackEntry pack, HashSet<string> ids)
-    {
-        if (pack.File is not { } file || pack.FilePath is not { } path)
-        {
-            return;
-        }
-
-        string key = pack.StateKey;
-        if (pack.DuplicateId || !ids.Add(pack.Id))
-        {
-            this.Add(Finding.Error("P004", path, $"Another Pack already uses the id \"{pack.Id}\"."), row, key);
-            return;
-        }
-
-        HashSet<string> roles = new(context.Roles.Select(static role => role.Id), StringComparer.OrdinalIgnoreCase);
-        foreach (string role in file.AppliesTo.Where(role => !roles.Contains(role)))
-        {
-            this.Add(Finding.Error("P005", path, $"appliesTo: \"{role}\" is not a role in this Huddle; see huddle-packs roles"), row, key);
-        }
-
-        if (file.AppliesTo.Count == 0)
-        {
-            this.Add(Finding.Warning("P006", path, "appliesTo is empty, so no Agent card will offer this Pack."), row, key);
-        }
-
-        if (string.IsNullOrWhiteSpace(file.ConsultWhenAdds))
-        {
-            this.Add(Finding.Warning("P007", path, "consultWhenAdds is empty."), row, key);
-        }
-        else if (file.ConsultWhenAdds.Length > Checks.MaxConsultWhen)
-        {
-            this.Add(Finding.Warning("P007", path, string.Create(CultureInfo.InvariantCulture, $"consultWhenAdds is {file.ConsultWhenAdds.Length} characters; the limit is {Checks.MaxConsultWhen}.")), row, key);
-        }
-
-        foreach (PackSkill skill in file.Skills)
-        {
-            if (skill.Catalog is not null)
-            {
-                ResolvedCatalog? catalog = registry.FindCatalog(skill.Catalog);
-                if (catalog?.File is null)
-                {
-                    this.Add(Finding.Error("P009", path, $"Skill \"{skill.Name}\": no catalog \"{skill.Catalog}\" in SKILLS.md."), row, key);
-                }
-                else if (catalog.File.Find(skill.Name) is null)
-                {
-                    this.Add(Finding.Error("P009", path, $"Skill \"{skill.Name}\": catalog \"{skill.Catalog}\" has no Skill of that name."), row, key);
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(skill.Origin) && !OriginIdentity.IsPinned(skill.Origin))
-            {
-                this.Add(Finding.Warning("D004", path, $"Skill \"{skill.Name}\": origin {skill.Origin} is not pinned to a commit."), row, key);
-            }
-
-            if (skill.Path is not null && skill.Path.HasEntryFor(context.ComputerName) && skill.Path.Resolve(context.ComputerName) is null)
-            {
-                this.Add(Finding.Warning("S001", path, $"Skill \"{skill.Name}\" has an empty path: it is not fetched on this computer yet."), row, key, $"skill:{skill.Name}");
-            }
-        }
-
-        this.ScanSecrets(path, row, key);
     }
 
     /// <summary>D005, D004 and X001 for one catalog.</summary>
@@ -344,31 +254,19 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
     /// <summary>The first row, in file order, whose file names the Source.</summary>
     private RegistryRow? FirstRowOfSource(string sourceId)
     {
-        return registry.Registry.AllRows.FirstOrDefault(row => row.Kind == RowKind.Pack
-            ? registry.Packs[row.Index].File is not null && string.Equals(registry.Packs[row.Index].Source, sourceId, StringComparison.Ordinal)
-            : registry.Catalogs[row.Index].File is not null && string.Equals(registry.Catalogs[row.Index].Source, sourceId, StringComparison.Ordinal));
+        return registry.Registry.AllRows.FirstOrDefault(row => registry.Catalogs[row.Index].File is not null && string.Equals(registry.Catalogs[row.Index].Source, sourceId, StringComparison.Ordinal));
     }
 
-    /// <summary>The state keys of the Packs, catalogs and Skills a Source's error makes Broken.</summary>
+    /// <summary>The state keys of the catalogs a Source's error makes Broken.</summary>
     private IEnumerable<string> ItemsOfSource(string sourceId)
     {
-        foreach (PackEntry pack in registry.PacksOfSource(sourceId).Where(static pack => pack.File is not null))
-        {
-            yield return pack.StateKey;
-        }
-
-        foreach (ResolvedCatalog catalog in registry.CatalogsOfSource(sourceId).Where(static catalog => catalog.File is not null))
-        {
-            yield return catalog.StateKey;
-        }
+        return registry.CatalogsOfSource(sourceId).Where(static catalog => catalog.File is not null).Select(static catalog => catalog.StateKey);
     }
 
-    /// <summary>Whether some pack or catalog entry naming the Source fails D004.</summary>
+    /// <summary>Whether some catalog entry naming the Source fails D004.</summary>
     private bool SourceHasUnpinnedEntry(string sourceId)
     {
-        bool packs = registry.PacksOfSource(sourceId).Any(static pack => pack.File?.Skills.Any(static skill => skill.Catalog is null && !string.IsNullOrWhiteSpace(skill.Origin) && !OriginIdentity.IsPinned(skill.Origin)) == true);
-        bool catalogs = registry.CatalogsOfSource(sourceId).Any(static catalog => catalog.File?.Skills.Any(static entry => !OriginIdentity.IsPinned(entry.Origin)) == true);
-        return packs || catalogs;
+        return registry.CatalogsOfSource(sourceId).Any(static catalog => catalog.File?.Skills.Any(static entry => !OriginIdentity.IsPinned(entry.Origin)) == true);
     }
 
     /// <summary>The Skill checks, once per Skill, filed under the first row that reaches it.</summary>
@@ -378,8 +276,8 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         {
             cancellationToken.ThrowIfCancellationRequested();
             SkillClaim first = skill.Claims[0];
-            RegistryRow row = this.RowAt(first.Kind, first.RowIndex);
-            if (!skill.Claims.Any(claim => this.checkedRows.Contains(this.RowAt(claim.Kind, claim.RowIndex))))
+            RegistryRow row = registry.Registry.Catalogs[first.RowIndex];
+            if (!skill.Claims.Any(claim => this.checkedRows.Contains(registry.Registry.Catalogs[claim.RowIndex])))
             {
                 continue;
             }
@@ -387,8 +285,8 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
             string key = skill.StateKey;
             foreach (SkillClaim later in skill.Claims.Skip(1).Where(claim => !string.Equals(claim.Origin, first.Origin, StringComparison.Ordinal)))
             {
-                RegistryRow laterRow = this.RowAt(later.Kind, later.RowIndex);
-                string laterKey = later.Kind == RowKind.Pack ? registry.Packs[later.RowIndex].StateKey : registry.Catalogs[later.RowIndex].StateKey;
+                RegistryRow laterRow = registry.Registry.Catalogs[later.RowIndex];
+                string laterKey = registry.Catalogs[later.RowIndex].StateKey;
                 this.Add(Finding.Error("D003", later.ProviderFile, $"Skill \"{skill.Name}\": origin {later.Origin} differs from {first.Origin} in {first.Provider}; the first row keeps the name."), laterRow, laterKey);
             }
 
@@ -641,8 +539,8 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         }
     }
 
-    /// <summary>Applies every finding to the states it sets, then derives each Pack's and catalog's state (§8.3 step 6).</summary>
-    private void PackAndCatalogStates()
+    /// <summary>Applies every finding to the states it sets, then derives each catalog's state (§8.3 step 6).</summary>
+    private void CatalogStates()
     {
         Dictionary<string, ItemCheckState> fromFindings = new(StringComparer.Ordinal);
         foreach (Placed item in this.placed)
@@ -662,20 +560,6 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         foreach ((string key, ItemCheckState state) in fromFindings.Where(pair => pair.Key.StartsWith("skill:", StringComparison.Ordinal)))
         {
             this.states[key] = Worst(this.states.GetValueOrDefault(key, ItemCheckState.Usable), state);
-        }
-
-        foreach (PackEntry pack in registry.Packs)
-        {
-            ItemCheckState state = this.RowState(pack.Row, pack.FilePath, pack.File is not null, fromFindings.GetValueOrDefault(pack.StateKey, ItemCheckState.Usable));
-            if (pack.File is not null)
-            {
-                foreach (string name in pack.File.Skills.Select(static skill => skill.Name))
-                {
-                    state = Worst(state, this.states.GetValueOrDefault($"skill:{name}", ItemCheckState.Broken));
-                }
-            }
-
-            this.states[pack.StateKey] = Worst(this.states.GetValueOrDefault(pack.StateKey, ItemCheckState.Usable), state);
         }
 
         foreach (ResolvedCatalog catalog in registry.Catalogs)
@@ -740,7 +624,6 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
             List<Placed> mine = [.. ordered.Where(item => string.Equals(item.RowKey, key, StringComparison.Ordinal) && item.Line == LineOf(row))];
             string shown = this.FileOf(row) ?? row.LocalPath.FirstText;
             rows.Add(new RowCheck(
-                row.Kind,
                 row.Index,
                 shown,
                 row.IsVirtual ? 0 : row.Span.FirstLine,
@@ -748,7 +631,7 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
                 mine.Count(static item => item.Finding.Severity == Severity.Error),
                 mine.Count(static item => item.Finding.Severity == Severity.Warning)));
 
-            foreach (SkillEntry skill in registry.Skills.Where(skill => skill.Claims.Any(claim => claim.Kind == row.Kind && claim.RowIndex == row.Index)))
+            foreach (SkillEntry skill in registry.Skills.Where(skill => skill.Claims.Any(claim => claim.RowIndex == row.Index)))
             {
                 reached.Add(skill.Name);
             }
@@ -757,7 +640,6 @@ internal sealed class CheckRun(ResolvedRegistry registry, CheckContext context, 
         List<Finding> findings = [.. ordered.Select(static item => item.Finding)];
         CheckSummary summary = new(
             rows.Count,
-            rows.Count(static row => row.Kind == RowKind.Pack),
             reached.Count,
             findings.Count(static finding => finding.Severity == Severity.Error),
             findings.Count(static finding => finding.Severity == Severity.Warning));

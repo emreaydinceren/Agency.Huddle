@@ -47,19 +47,19 @@ CREATE TABLE IF NOT EXISTS persona_browser_off (
 | Read as | `Persona.BrowserOff` (a trailing `bool`, default `false`), filled by `PersonaStore.Get`. It is a scalar on the record, so `PersonaSupervisor.NeedsRestart` restarts the host when it changes |
 | Writer | `PersonaStore.SetBrowser(name, on)`. It takes the write gate, publishes the index and posts a Feed item. The same value again does nothing. A missing Persona is a `ChatException` |
 | Not in the Agent's file | No frontmatter key is read for it |
-| Not reachable by an Agent | `PersonaStore.Update` does not take the flag, so Pack updates, Team membership changes and retrospective proposals cannot change it. `Candidate` has no field for it, so `propose_agents` cannot set it |
+| Not reachable by an Agent | `PersonaStore.Update` does not take the flag, so Team membership changes and retrospective proposals cannot change it. `Candidate` has no field for it, so `propose_agents` cannot set it |
 
 ### 2.1 Lifecycle
 
 | Event | Rule |
 | --- | --- |
-| Hire, accepting `propose_agents`, Pack install | `PersonaStore.Add` writes no row, so the browser is on. It also clears a stale row left under the same name |
+| Hire, accepting `propose_agents` | `PersonaStore.Add` writes no row, so the browser is on. It also clears a stale row left under the same name |
 | Rename | The row moves with the Agent: off stays off. The new name takes the old name's value, so a stale row under it cannot decide it. This differs from connectors, which clear both names. A rename the file watcher finds (a hand-edited `name:`) carries an "off" the same way |
 | Delete | The row is deleted and so is the profile folder (section 5) |
 | Team duplicate | A member's "off" is copied to its copy, in the same write as the hire (`HireRequest.BrowserOff`, `PersonaStore.Add(..., browserOff)`), so no host of the copy ever starts with the browser on. A member that is on gives a copy that is on |
 | Reset to default | `BuiltinAgentReset` calls `SetBrowser(name, true)`, which deletes the row: the browser is on |
 | Work Mode | `EffectiveBrowser = !BrowserOff && !WorkModePolicy.SkipsApproval(WorkMode)`. In `bypassPermissions` or `auto` the server is not configured, whatever the row says. The Work Mode is on the record, so the host restarts when it changes |
-| Agent route | None. No Agent tool, `propose_agents`, Pack update or frontmatter key changes the switch |
+| Agent route | None. No Agent tool, `propose_agents` or frontmatter key changes the switch |
 | Helpers | A Helper session never gets the browser: it passes `askRules: false`, and the browser is only added where the ask rule is |
 | Agent start | The server is passed only when `BrowserPassed` holds: `EffectiveBrowser`, an isolating Adapter Profile, a profile that runs Claude, and `BrowserLaunchFacts.Available` |
 

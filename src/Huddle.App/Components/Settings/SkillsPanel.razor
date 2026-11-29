@@ -1,103 +1,63 @@
 @*
-    Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): four tabs, Recommended, Skills, Packs and Sources, over one
-    SkillRegistry snapshot. It draws what the registry resolved and writes almost nothing itself.
-    ?view=recommended|skills|packs|sources picks the tab (an unknown or missing view is Recommended).
+    Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): two sections over one SkillRegistry snapshot, Your Skills
+    (SkillsTab) and Get more (RecommendedTab). It draws what the registry resolved and writes almost nothing itself.
 
     The parts take only plain values, because Razor components are public types and the registry's are internal: each reads
     SkillRegistry itself, and this host passes Revision, which it bumps on every SkillRegistry.Changed,
     SkillStore.SkillsChanged and SkillSourcesSettings.Changed, so a part redraws when its picture changed. The three events
     arrive on a thread-pool thread and are marshalled through RendererDispatch, as the old panel's SkillsChanged was.
 
-    Each tab header with New items carries a badge with their count; the Recommended and Sources headers carry none, and a tab label never
-    shows problems (the section menu's badge does). Leaving the Skills or Packs tab, by switching tabs or leaving the page,
-    marks the keys that tab listed as seen, so a row that arrives while the tab is open stays New until then.
+    "N new" at the top counts the rows Your Skills marks New. Leaving the page marks its Skill and catalog keys as seen, so
+    a row that arrives while the page is open stays New until then.
 *@
 @using Agency.Huddle.App.Components.Settings.Skills
 @using Agency.Huddle.App.Skills
+@using Agency.Huddle.App.Skills.Ui
 @using Agency.Huddle.App.SkillSources
-@using Microsoft.AspNetCore.WebUtilities
 @implements IDisposable
 
 @inject SkillRegistry Registry
 @inject SkillStore Store
 @inject SkillSourcesSettings SourcesSettings
-@inject NavigationManager Navigation
 
-<MudTabs ActivePanelIndex="@this.active" ActivePanelIndexChanged="this.OnTabChanged" KeepPanelsAlive="false" Elevation="0"
-         ApplyEffectsToContainer="true" TabPanelsClass="pt-3" Class="skills-panel-tabs">
-    <MudTabPanel Text="Recommended" Class="skills-panel-tab skills-panel-tab-recommended">
-        <RecommendedTab Revision="@this.revision" />
-    </MudTabPanel>
-    <MudTabPanel Text="Skills" BadgeData="@Badge(this.NewSkillCount)" BadgeColor="Color.Info" Class="skills-panel-tab skills-panel-tab-skills">
-        <SkillsTab @ref="this.skillsTab" Revision="@this.revision" />
-    </MudTabPanel>
-    <MudTabPanel Text="Packs" BadgeData="@Badge(this.NewRowCount)" BadgeColor="Color.Info" Class="skills-panel-tab skills-panel-tab-packs">
-        <PacksTab @ref="this.packsTab" Revision="@this.revision" />
-    </MudTabPanel>
-    <MudTabPanel Text="Sources" Class="skills-panel-tab skills-panel-tab-sources">
-        <SourcesTab Revision="@this.revision" />
-    </MudTabPanel>
-</MudTabs>
+@if (this.NewSkillCount > 0)
+{
+    <StatusChip Color="Color.Info" Icon="@Icons.Material.Filled.FiberNew" Class="skills-panel-new mb-2">@this.NewSkillCount new</StatusChip>
+}
+
+<SkillsTab @ref="this.skillsTab" Revision="@this.revision" />
+<RecommendedTab Revision="@this.revision" />
 
 @code {
-    /// <summary>The <c>view</c> values, in tab order.</summary>
-    private static readonly string[] Views = ["recommended", "skills", "packs", "sources"];
-
-    private int active;
     private long revision;
     private SkillsTab? skillsTab;
-    private PacksTab? packsTab;
 
-    /// <summary>The <c>skill:</c> keys that are New.</summary>
-    private int NewSkillCount => this.Registry.Current.NewKeys.Count(static key => key.StartsWith("skill:", StringComparison.Ordinal));
+    /// <summary>The rows Your Skills marks New: not a held or updatable one, which says that instead, nor a hidden one.</summary>
+    private int NewSkillCount => SkillRow.Of(this.Registry, this.Store).Count(static row => row.IsNew && !row.Hidden);
 
-    /// <summary>The Pack and catalog row keys that are New.</summary>
-    private int NewRowCount => this.Registry.Current.NewKeys.Count(static key => !key.StartsWith("skill:", StringComparison.Ordinal));
-
-    /// <summary>Marks the open tab's keys as seen and unsubscribes from all three events.</summary>
+    /// <summary>Marks the page's keys as seen and unsubscribes from all three events.</summary>
     public void Dispose()
     {
-        this.MarkLeftTabSeen(this.active);
+        this.MarkSeen();
         this.Registry.Changed -= this.OnRegistryChanged;
         this.Store.SkillsChanged -= this.OnChanged;
         this.SourcesSettings.Changed -= this.OnChanged;
     }
 
-    /// <summary>Picks the tab from <c>?view=</c> and subscribes.</summary>
+    /// <summary>Subscribes.</summary>
     protected override void OnInitialized()
     {
-        string? view = QueryHelpers.ParseQuery(new Uri(this.Navigation.Uri).Query).TryGetValue("view", out var values) ? values.ToString() : null;
-        int index = Array.FindIndex(Views, candidate => string.Equals(candidate, view, StringComparison.OrdinalIgnoreCase));
-        this.active = index < 0 ? 0 : index;
         this.revision = this.Registry.Current.Version;
         this.Registry.Changed += this.OnRegistryChanged;
         this.Store.SkillsChanged += this.OnChanged;
         this.SourcesSettings.Changed += this.OnChanged;
     }
 
-    /// <summary>The badge content: the count, or null for none so no badge draws.</summary>
-    private static object? Badge(int count) => count > 0 ? count : null;
-
-    /// <summary>Marks the tab being left as seen, then switches.</summary>
-    private void OnTabChanged(int index)
+    /// <summary>Marks the Skill rows and the catalog rows as seen.</summary>
+    private void MarkSeen()
     {
-        if (index != this.active)
-        {
-            this.MarkLeftTabSeen(this.active);
-        }
-
-        this.active = index;
-    }
-
-    /// <summary>Marks the keys the left tab listed as seen; Recommended and Sources have none.</summary>
-    private void MarkLeftTabSeen(int index)
-    {
-        IReadOnlyList<string> keys = index switch
-        {
-            1 => this.skillsTab?.ListedKeys ?? [],
-            2 => this.packsTab?.ListedKeys ?? [],
-            _ => [],
-        };
+        RegistrySnapshot snapshot = this.Registry.Current;
+        IReadOnlyList<string> keys = [.. this.skillsTab?.ListedKeys ?? [], .. snapshot.Resolved.Catalogs.Select(snapshot.Resolved.RowKey)];
         if (keys.Count > 0)
         {
             _ = this.Registry.MarkSeenAsync(keys, CancellationToken.None);

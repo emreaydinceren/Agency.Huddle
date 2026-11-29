@@ -1,4 +1,3 @@
-using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Components.Settings.Skills;
 using Agency.Huddle.App.Skills.Ui;
 using Agency.Huddle.App.SkillSources;
@@ -16,8 +15,8 @@ using Agency.Huddle.Tests.Waiting;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>A Pack <c>documents</c> (docx copied, and a second Skill <c>sheets</c>) held by Jane, with docx's files changed at
-/// the pointer, for the update card's tests.</summary>
+/// <summary>A catalog Skill <c>docx</c>, copied and held by Jane, with its files changed at the pointer, for the update
+/// card's tests.</summary>
 internal sealed class UpdateFixture : IDisposable
 {
     /// <summary>The UI fixture.</summary>
@@ -29,28 +28,20 @@ internal sealed class UpdateFixture : IDisposable
     /// <summary>The pointer folder of docx.</summary>
     public string Docx { get; private set; } = string.Empty;
 
-    /// <summary>Builds it: version 1.0.0 with docx copied and held, then version 1.1.0 adding sheets and changing docx.</summary>
-    public async Task SeedAsync(bool addSheets = true, bool changeDocx = true, bool holder = true)
+    /// <summary>The <c>SKILL.md</c> of the copy.</summary>
+    public string CopyFile => Path.Combine(this.Host.Settings.SkillsDir, "docx", "SKILL.md");
+
+    /// <summary>Builds it: docx copied and held by Jane, then (unless told not to) changed at the pointer.</summary>
+    public async Task SeedAsync(bool changeDocx = true)
     {
         this.Host.Source();
         this.Docx = this.Host.CloneSkill("docx");
-        string sheets = this.Host.CloneSkill("sheets");
-        this.Host.PackOf("documents", "1.0.0", ("docx", this.Docx));
-        this.Host.SkillsMd(["packs/documents.skillpack.json"]);
+        this.Host.SkillsMd(this.Host.Catalog("extra", ["docx"], _ => this.Docx));
         await this.Host.ReadAsync();
         SkillCopier copier = new(this.Host.Registry, this.Host.Settings, this.Host.Log, NullLogger<SkillCopier>.Instance, this.Host.Clock);
         Assert.True((await copier.CopyAsync([.. this.Host.Registry.Current.Resolved.Skills], Xunit.TestContext.Current.CancellationToken)).Ok);
         await Eventually.UntilAsync(() => this.Host.Skills.Get("docx") is not null, Xunit.TestContext.Current.CancellationToken, timeout: TestBudgets.Slow, interval: TimeSpan.FromMilliseconds(50));
-        if (holder)
-        {
-            this.Host.Agent("Jane", ["docx"], [new VersionedRef("documents", "1.0.0")]);
-        }
-
-        if (addSheets)
-        {
-            this.Host.PackOf("documents", "1.1.0", ("docx", this.Docx), ("sheets", sheets));
-        }
-
+        this.Host.Agent("Jane", ["docx"]);
         if (changeDocx)
         {
             File.WriteAllText(Path.Combine(this.Docx, "extra.md"), "More.");
@@ -60,11 +51,10 @@ internal sealed class UpdateFixture : IDisposable
         await this.Host.ReadAsync();
     }
 
-    /// <summary>The plan for documents.</summary>
-    public PackUpdatePlan Plan()
+    /// <summary>The plan for docx.</summary>
+    public SkillUpdatePlan Plan()
     {
-        IReadOnlyList<Persona> agents = [.. this.Host.Personas.Entries.Select(entry => this.Host.Personas.Get(entry.Name)).OfType<Persona>()];
-        return PackUpdatePlanner.Plan("documents", this.Host.Registry, this.Host.Skills, agents, PhysicalFileReader.Instance);
+        return SkillUpdatePlanner.Plan("docx", this.Host.Registry, this.Host.Skills, PhysicalFileReader.Instance);
     }
 
     /// <summary>Disposes it.</summary>
@@ -74,8 +64,8 @@ internal sealed class UpdateFixture : IDisposable
     }
 }
 
-/// <summary>Pins <see cref="PackUpdatePlanner"/> (Skill Packs spec §6.9.8, §8.4).</summary>
-public sealed class PackUpdatePlannerTests : IDisposable
+/// <summary>Pins <see cref="SkillUpdatePlanner"/> (Skill Packs spec §6.9.8, §8.4).</summary>
+public sealed class SkillUpdatePlannerTests : IDisposable
 {
     private readonly UpdateFixture fixture = new();
 
@@ -85,43 +75,30 @@ public sealed class PackUpdatePlannerTests : IDisposable
         this.fixture.Dispose();
     }
 
-    /// <summary>A changed Skill file is in FileChanges with its affected Agents, counting the changed and added files, and
-    /// is never an Agent checkbox; an added Skill is in Added and on the holder's row.</summary>
+    /// <summary>A changed Skill file is in the plan with the Agents it affects, counting the changed and added files.</summary>
     [Fact]
-    public async Task Plan_FileChangeShared_AddedIsMembership()
+    public async Task Plan_ChangedSkill_CountsFilesAndHolders()
     {
         await this.fixture.SeedAsync();
 
-        PackUpdatePlan plan = this.fixture.Plan();
+        SkillUpdatePlan plan = this.fixture.Plan();
 
         SkillFileChange change = Assert.Single(plan.FileChanges);
         Assert.Equal("docx", change.Name);
         Assert.Equal(2, change.FilesChanged);
         Assert.Equal(["Jane"], change.AffectedAgents);
         Assert.Equal("0123456", change.ToCommit);
-        Assert.Equal(["sheets"], plan.Added.Select(static added => added.Name));
-        AgentChange jane = Assert.Single(plan.Agents);
-        Assert.Equal(["sheets"], jane.AddSkills);
-        Assert.True(jane.VersionChanges);
-        Assert.Equal("adds sheets; updates consult when; restarts", jane.Summary);
-        Assert.Equal(("1.0.0", "1.1.0"), (plan.FromVersion, plan.ToVersion));
-        Assert.Empty(plan.Removed);
     }
 
-    /// <summary>An Agent that already has every Skill, the phrase and the version is not listed.</summary>
+    /// <summary>A copy that matches its pointer gives an empty plan.</summary>
     [Fact]
-    public async Task Plan_AgentUpToDate_NotListed()
+    public async Task Plan_UnchangedSkill_IsEmpty()
     {
-        await this.fixture.SeedAsync(addSheets: false, holder: false);
-        this.fixture.Host.Agent("Omar", ["docx"], []);
-        Persona omar = this.fixture.Host.Personas.Get("Omar") ?? throw new InvalidOperationException("Omar");
-        this.fixture.Host.Personas.Update("Omar", PackMembership.Add(omar.Text, PackContents.From(this.fixture.Host.Registry.FindPack("documents") ?? throw new InvalidOperationException("documents"))), null, null, null);
-        await this.fixture.Host.ReadAsync();
+        await this.fixture.SeedAsync(changeDocx: false);
 
-        PackUpdatePlan plan = this.fixture.Plan();
+        SkillUpdatePlan plan = this.fixture.Plan();
 
-        Assert.Empty(plan.Agents);
-        Assert.Single(plan.FileChanges);
+        Assert.True(plan.IsEmpty);
     }
 
     /// <summary>A line-ending difference is not a changed file; content and files on one side only are.</summary>
@@ -143,8 +120,8 @@ public sealed class PackUpdatePlannerTests : IDisposable
     }
 }
 
-/// <summary>Pins <see cref="UpdateDialog"/> (Skill Packs spec §6.9.8): the two sections, the button's words, Not now, and that
-/// Update copies before it rewrites any Agent.</summary>
+/// <summary>Pins <see cref="UpdateDialog"/> (Skill Packs spec §6.9.8): the affected Agents, the button's words, Not now, and
+/// that Update copies without writing any Agent file.</summary>
 public sealed class UpdateDialogTests : IDisposable
 {
     private readonly UpdateFixture fixture = new();
@@ -155,23 +132,18 @@ public sealed class UpdateDialogTests : IDisposable
         this.fixture.Dispose();
     }
 
-    /// <summary>The Skill files section has no checkbox; the membership section has one per Agent, checked; the button
-    /// reads Update 1, then Update files with nobody ticked.</summary>
+    /// <summary>The dialog names who is affected, offers no checkbox, and the button reads Update.</summary>
     [Fact]
-    public async Task Sections_AndButtonWords()
+    public async Task ShowsAffectedAgents_WithNoCheckbox()
     {
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.Ui.NewContext();
+
         IRenderedComponent<ContainerFragment> cut = await OpenAsync(ctx);
 
-        Assert.Empty(cut.FindAll(".update-dialog-file input[type=checkbox]"));
+        Assert.Empty(cut.FindAll(".update-dialog input[type=checkbox]"));
         Assert.Equal("Used by Jane. Their copy changes as soon as you update; they do not restart.", cut.Find(".update-dialog-affected").TextContent.Trim());
-        Assert.Single(cut.FindAll(".update-dialog-agent input[type=checkbox]"));
-        Assert.Equal("Update 1", cut.Find(".update-dialog-apply").TextContent.Trim());
-
-        await cut.InvokeAsync(() => cut.Find(".update-dialog-agent input").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = false }));
-
-        Assert.Equal("Update files", cut.Find(".update-dialog-apply").TextContent.Trim());
+        Assert.Equal("Update", cut.Find(".update-dialog-apply").TextContent.Trim());
     }
 
     /// <summary>A copy edited on this computer shows the warning, and the button reads Update and replace my edits.</summary>
@@ -179,7 +151,7 @@ public sealed class UpdateDialogTests : IDisposable
     public async Task ModifiedLocally_WarnsAndRenamesTheButton()
     {
         await this.fixture.SeedAsync();
-        File.AppendAllText(Path.Combine(this.fixture.Host.Settings.SkillsDir, "docx", "SKILL.md"), "My edit.\n");
+        File.AppendAllText(this.fixture.CopyFile, "My edit.\n");
         await Eventually.UntilAsync(() => this.fixture.Host.Skills.Get("docx")?.ModifiedLocally == true, Xunit.TestContext.Current.CancellationToken, timeout: TestBudgets.Slow, interval: TimeSpan.FromMilliseconds(50));
         await using MudBunitContext ctx = this.fixture.Ui.NewContext();
 
@@ -189,25 +161,11 @@ public sealed class UpdateDialogTests : IDisposable
         Assert.Equal("Update and replace my edits", cut.Find(".update-dialog-apply").TextContent.Trim());
     }
 
-    /// <summary>A Pack whose Source deprecated it says so on top, with the Source's reason.</summary>
-    [Fact]
-    public async Task DeprecatedSource_SaysSoOnTop()
-    {
-        await this.fixture.SeedAsync();
-        this.fixture.Host.Source("deprecated");
-        await this.fixture.Host.ReadAsync();
-        await using MudBunitContext ctx = this.fixture.Ui.NewContext();
-
-        IRenderedComponent<ContainerFragment> cut = await OpenAsync(ctx);
-
-        Assert.Equal("local/test marks this Pack Deprecated: Because.", cut.Find(".update-dialog-status").TextContent.Trim());
-    }
-
     /// <summary>An empty plan disables the button.</summary>
     [Fact]
     public async Task EmptyPlan_Disabled()
     {
-        await this.fixture.SeedAsync(addSheets: false, changeDocx: false, holder: false);
+        await this.fixture.SeedAsync(changeDocx: false);
         await using MudBunitContext ctx = this.fixture.Ui.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = await OpenAsync(ctx);
@@ -216,61 +174,56 @@ public sealed class UpdateDialogTests : IDisposable
         Assert.True(cut.Find(".update-dialog-apply").HasAttribute("disabled"));
     }
 
-    /// <summary>Not now writes nothing: Jane's file and the copy are as they were.</summary>
+    /// <summary>Not now writes nothing: the file of Jane and the copy are as they were.</summary>
     [Fact]
     public async Task NotNow_WritesNothing()
     {
         await this.fixture.SeedAsync();
         string jane = this.fixture.Host.Personas.Get("Jane")?.Text ?? string.Empty;
-        string copy = File.ReadAllText(Path.Combine(this.fixture.Host.Settings.SkillsDir, "docx", "SKILL.md"));
+        string copy = File.ReadAllText(this.fixture.CopyFile);
         await using MudBunitContext ctx = this.fixture.Ui.NewContext();
         IRenderedComponent<ContainerFragment> cut = await OpenAsync(ctx);
 
         await cut.InvokeAsync(() => cut.Find(".update-dialog-not-now").ClickAsync());
 
         Assert.Equal(jane, this.fixture.Host.Personas.Get("Jane")?.Text);
-        Assert.Equal(copy, File.ReadAllText(Path.Combine(this.fixture.Host.Settings.SkillsDir, "docx", "SKILL.md")));
+        Assert.Equal(copy, File.ReadAllText(this.fixture.CopyFile));
     }
 
-    /// <summary>Update copies the files first, then changes the ticked Agent: the copy has the new files and Jane holds
-    /// sheets at the new version.</summary>
+    /// <summary>Update copies the changed files, says so, and leaves the file of the holder as it was.</summary>
     [Fact]
-    public async Task Update_CopiesThenChangesAgents()
+    public async Task Update_CopiesFiles_LeavesAgents()
     {
         await this.fixture.SeedAsync();
+        string jane = this.fixture.Host.Personas.Get("Jane")?.Text ?? string.Empty;
         await using MudBunitContext ctx = this.fixture.Ui.NewContext();
         IRenderedComponent<ContainerFragment> cut = await OpenAsync(ctx);
 
         await cut.InvokeAsync(() => cut.Find(".update-dialog-apply").ClickAsync());
 
+        cut.WaitForAssertion(() => Assert.Equal("docx updated.", ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Last().Message));
         Assert.True(File.Exists(Path.Combine(this.fixture.Host.Settings.SkillsDir, "docx", "extra.md")));
-        Assert.True(File.Exists(Path.Combine(this.fixture.Host.Settings.SkillsDir, "sheets", "SKILL.md")));
-        Assert.True(PersonaFrontmatter.TryReadIdentity(this.fixture.Host.Personas.Get("Jane")?.Text ?? string.Empty, out PersonaIdentity? identity, out _));
-        Assert.Equal(["docx", "sheets"], identity.Skills);
-        Assert.Equal([new VersionedRef("documents", "1.1.0")], identity.Packs);
-        Assert.Equal("documents title updated for 1 Agent.", ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars.Last().Message);
-    }
-
-    /// <summary>A copy failure stops the update and leaves every Agent file untouched.</summary>
-    [Fact]
-    public async Task Update_CopyFails_NoAgentChanged()
-    {
-        await this.fixture.SeedAsync();
-        string jane = this.fixture.Host.Personas.Get("Jane")?.Text ?? string.Empty;
-        PackUpdater updater = new(this.fixture.Host.Registry, new FailingCopier(), this.fixture.Host.Personas, this.fixture.Host.Log);
-
-        RemovalOutcome outcome = await updater.ApplyAsync(this.fixture.Plan(), ["Jane"], Xunit.TestContext.Current.CancellationToken);
-
-        Assert.Equal(new RemovalOutcome(false, "docx could not be copied: The disk is full. No Agent was changed."), outcome);
         Assert.Equal(jane, this.fixture.Host.Personas.Get("Jane")?.Text);
     }
 
-    /// <summary>Opens the update card for documents.</summary>
+    /// <summary>A copy failure is reported with the Skill and the reason.</summary>
+    [Fact]
+    public async Task Update_CopyFails_SaysWhy()
+    {
+        await this.fixture.SeedAsync();
+        SkillUpdater updater = new(this.fixture.Host.Registry, new FailingCopier(), this.fixture.Host.Log);
+
+        RemovalOutcome outcome = await updater.ApplyAsync(this.fixture.Plan(), Xunit.TestContext.Current.CancellationToken);
+
+        Assert.Equal(new RemovalOutcome(false, "docx could not be copied: The disk is full."), outcome);
+    }
+
+    /// <summary>Opens the update card for docx.</summary>
     private static async Task<IRenderedComponent<ContainerFragment>> OpenAsync(MudBunitContext ctx)
     {
         IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(static _ => { });
         IDialogService dialogs = ctx.Services.GetRequiredService<IDialogService>();
-        await cut.InvokeAsync(() => SkillDialogs.OpenUpdateAsync(dialogs, "documents title", "documents"));
+        await cut.InvokeAsync(() => SkillDialogs.OpenUpdateAsync(dialogs, "docx"));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".update-dialog-apply")));
         return cut;
     }

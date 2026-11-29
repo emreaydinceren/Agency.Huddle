@@ -10,31 +10,22 @@ using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.SkillPacks.Folders;
 using Agency.Huddle.SkillPacks.Reading;
-using Microsoft.Extensions.Options;
 
 namespace Agency.Huddle.App.SkillSources.Move;
 
 /// <summary>
-/// Moves today's Packs, catalog and imported Skills into the Skill Sources folder, once, on the first start of this version
+/// Moves today's catalog and imported Skills into the Skill Sources folder, once, on the first start of this version
 /// (§6.13). It writes exactly the files an AI tool following <c>InstallSkillPack.md</c> would have written: everything is staged
 /// in <c>SkillSources/.move-&lt;random&gt;/</c>, placed, and SKILLS.md last. It changes no Agent, writes nothing in
 /// <c>Skills/</c>, and opens no network connection.
 /// </summary>
 internal sealed partial class SkillSourcesMove : ISkillSourcesMove
 {
-    /// <summary>The two Packs Huddle used to ship, in row order.</summary>
-    public static readonly IReadOnlyList<string> ShippedPacks = ["msbuild-authoring", "code-review-and-quality"];
-
     /// <summary>How old a <c>.move-*</c> folder must be before it is treated as abandoned.</summary>
     public static readonly TimeSpan StaleStaging = TimeSpan.FromMinutes(10);
 
-    private const string SkillsRepoSource = "local/skills";
-    private const string MyPacksSource = "local/my-packs";
-    private const string GitHubPrefix = "https://github.com/";
-
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, IndentSize = 2, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    private readonly TeamOptions options;
     private readonly SkillSourcesSettings settings;
     private readonly IMoveFiles files;
     private readonly MoveReportStore reports;
@@ -43,10 +34,8 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
     private readonly ILogger<SkillSourcesMove> logger;
 
     /// <summary>Creates the move. It has no parameter that could reach the network.</summary>
-    public SkillSourcesMove(IOptions<TeamOptions> options, SkillSourcesSettings settings, IMoveFiles files, MoveReportStore reports, SourceLog log, ILogger<SkillSourcesMove> logger, TimeProvider? timeProvider = null)
+    public SkillSourcesMove(SkillSourcesSettings settings, IMoveFiles files, MoveReportStore reports, SourceLog log, ILogger<SkillSourcesMove> logger, TimeProvider? timeProvider = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        this.options = options.Value;
         this.settings = settings;
         this.files = files;
         this.reports = reports;
@@ -76,12 +65,12 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
 
         if (this.logger.IsEnabled(LogLevel.Information))
         {
-            this.logger.LogInformation("Moving Packs and Skills into {Dir}", dir);
+            this.logger.LogInformation("Moving Skills into {Dir}", dir);
         }
         string staging = Path.Combine(dir, $".move-{Guid.NewGuid().ToString("N")[..8]}");
         try
         {
-            Directory.CreateDirectory(Path.Combine(dir, "sources", "local", "my-packs"));
+            Directory.CreateDirectory(dir);
             Plan plan = await Task.Run(() => this.Stage(staging, ct), ct).ConfigureAwait(false);
             if (!this.Place(staging, dir, skillsMd))
             {
@@ -98,12 +87,11 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
             if (this.logger.IsEnabled(LogLevel.Information))
             {
                 this.logger.LogInformation(
-                    "Moved {Catalogs} catalogs ({Skills} Skills, {Omitted} omitted), {Packs} Pack rows, {Pointed} Skills pointed at, {Left} left in place",
+                    "Moved {Catalogs} catalogs ({Skills} Skills, {Omitted} omitted), {Pointed} Skills pointed at, {Left} left in place",
 #pragma warning disable HAA0601 // Boxing a value-type log argument is the cost of ILogger params object[]; accepted together with HAA0101.
                     report.Catalogs,
                     report.CatalogSkills,
                     report.OmittedDuplicates,
-                    report.ShippedPackRows + report.UserPacksMoved,
                     report.SkillsPointedAt,
                     report.SkillsLeftInPlace);
 #pragma warning restore HAA0601
@@ -146,7 +134,7 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
     private static bool MovedNothingOfTheHumans(Plan plan, MoveReport report)
     {
         return !plan.UsedUserCatalog
-            && report.ShippedPackRows + report.UserPacksMoved + report.SkillsPointedAt + report.SkillsLeftInPlace == 0
+            && report.SkillsPointedAt + report.SkillsLeftInPlace == 0
             && report.Problems.Count == 0;
     }
 
@@ -211,14 +199,11 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
             this.WriteCatalog(plan, build);
         }
 
-        List<TemplateRow> packRows = [];
-        HashSet<string> userIds = this.MoveUserPacks(plan, catalogs, imported, packRows);
-        packRows.InsertRange(0, this.ShippedRows(plan, userIds));
         List<TemplateRow> catalogRows = [.. catalogs.Where(static build => build.Entries.Count > 0)
             .OrderByDescending(static build => build.Entries.Count)
             .ThenBy(static build => build.Id, StringComparer.Ordinal)
             .Select(build => new TemplateRow($"catalogs/{build.Id}.skillcatalog.json", build.Repo, plan.Date, build.Notes()))];
-        plan.Write(RegistryReader.FileName, SkillsMdTemplate.Build(packRows, catalogRows));
+        plan.Write(RegistryReader.FileName, SkillsMdTemplate.Build(catalogRows));
         foreach (string source in plan.SourcesWritten)
         {
             plan.Line(source, "completed", "file:SKILLS.md", "Move finished.");
@@ -395,7 +380,6 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
             ["schemaVersion"] = 1,
             ["kind"] = build.IsGitHub ? "github" : "git",
             ["url"] = build.Repo,
-            ["fetchedAt"] = plan.Time,
             ["fetchedBy"] = "Huddle catalog",
             ["signIn"] = "none",
             ["status"] = "active",
@@ -434,202 +418,11 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
             """.ReplaceLineEndings("\n");
     }
 
-    /// <summary>Step 3, the Human's own Packs: each old file becomes a Pack in the Source <c>local/my-packs</c>.</summary>
-    /// <returns>The ids moved, so a shipped Pack with the same id gets no row.</returns>
-    private HashSet<string> MoveUserPacks(Plan plan, List<CatalogBuild> catalogs, List<ImportedSkill> imported, List<TemplateRow> rows)
-    {
-        HashSet<string> ids = new(StringComparer.Ordinal);
-        string folder = Path.Combine(this.settings.DataDir, TeamPaths.SkillPacksDir);
-        List<LegacyPack> packs = ReadLegacyPacks(plan, folder, ids);
-
-        foreach (LegacyPack pack in packs.OrderBy(static pack => pack.Id, StringComparer.Ordinal))
-        {
-            JsonArray skills = [.. pack.Skills.Select(skill => (JsonNode)MapPackSkill(skill, catalogs, imported, plan))];
-            JsonObject file = new()
-            {
-                ["schemaVersion"] = 1,
-                ["id"] = pack.Id,
-                ["version"] = pack.Version,
-                ["title"] = pack.Title,
-                ["source"] = MyPacksSource,
-                ["appliesTo"] = new JsonArray([.. pack.AppliesTo.Select(static role => (JsonNode?)JsonValue.Create(role))]),
-                ["consultWhenAdds"] = pack.ConsultWhenAdds,
-                ["skills"] = skills,
-            };
-            plan.Write($"packs/{pack.Id}.skillpack.json", file.ToJsonString(JsonOptions) + "\n");
-            rows.Add(new TemplateRow($"packs/{pack.Id}.skillpack.json", string.Empty, plan.Date, "Your own Pack; moved from SkillPacks/"));
-            plan.UserPacksMoved++;
-            plan.Line(MyPacksSource, "pack-moved", $"pack:{pack.Id}", $"Pack {pack.Id} {pack.Version} moved from SkillPacks/{pack.File}.");
-            if (ShippedPacks.Contains(pack.Id, StringComparer.Ordinal))
-            {
-                plan.Line(MyPacksSource, "pack-replaced", $"pack:{pack.Id}", $"Pack {pack.Id} replaces the one Huddle shipped; no row was added for the shipped one.");
-            }
-        }
-
-        WriteMyPacksSource(plan, folder);
-        return [.. packs.Select(static pack => pack.Id)];
-    }
-
-    /// <summary>Reads the old Pack files, recording a problem and a log line for each one that cannot move.</summary>
-    /// <param name="plan">The plan receiving problems and log lines.</param>
-    /// <param name="folder">The folder holding the old Pack files.</param>
-    /// <param name="ids">The ids accepted so far; each accepted Pack's id is added.</param>
-    /// <returns>The Packs that can move.</returns>
-    private static List<LegacyPack> ReadLegacyPacks(Plan plan, string folder, HashSet<string> ids)
-    {
-        List<LegacyPack> packs = [];
-        if (Directory.Exists(folder))
-        {
-            foreach (string file in Directory.GetFiles(folder, "*.json").Order(StringComparer.Ordinal))
-            {
-                string name = Path.GetFileName(file);
-                (LegacyPack? pack, string? problem) = LegacyPackReader.Parse(File.ReadAllText(file), name);
-                string? reason = SkipReason(pack, problem, ids);
-                if (reason is not null || pack is null)
-                {
-                    if (pack is not null && reason is not null && !reason.StartsWith("another", StringComparison.Ordinal))
-                    {
-                        ids.Remove(pack.Id);
-                    }
-
-                    plan.Problems.Add(new MoveProblem(name, $"{name}: {reason}."));
-                    plan.Line(MyPacksSource, "pack-skipped", $"file:{name}", $"{name} not moved: {reason}.");
-                    continue;
-                }
-
-                packs.Add(pack);
-            }
-        }
-
-        return packs;
-    }
-
-    /// <summary>Writes <c>source.json</c> and <c>NOTES.md</c> for the <c>local/my-packs</c> Source.</summary>
-    /// <param name="plan">The plan receiving the Source files.</param>
-    /// <param name="folder">The folder the old Pack files were kept in.</param>
-    private static void WriteMyPacksSource(Plan plan, string folder)
-    {
-        JsonObject source = new()
-        {
-            ["schemaVersion"] = 1,
-            ["kind"] = "local",
-            ["localPath"] = folder,
-            ["fetchedAt"] = plan.Time,
-            ["fetchedBy"] = "Huddle move",
-            ["signIn"] = "none",
-            ["status"] = "active",
-        };
-        string notes = $"---\nlayout: huddle-my-packs\nmanifest: packs/*.skillpack.json\n---\n# Your own Packs\n\nThe Packs you kept in {folder}, moved here on {plan.Date}. Edit them here; Huddle no longer reads SkillPacks/.\n";
-        plan.WriteSource(MyPacksSource, source.ToJsonString(JsonOptions) + "\n", notes);
-    }
-
-    /// <summary>Why an old Pack file is not moved, or null when it is (§6.13, "A Pack that does not move"). Adds a new id to <paramref name="ids"/>.</summary>
-    private static string? SkipReason(LegacyPack? pack, string? problem, HashSet<string> ids)
-    {
-        if (pack is null)
-        {
-            return $"not a valid Pack file ({problem})";
-        }
-
-        if (!Agency.Huddle.SkillPacks.Files.Names.IsId(pack.Id))
-        {
-            return $"id '{pack.Id}' must be lowercase letters, digits and single hyphens";
-        }
-
-        if (!ids.Add(pack.Id))
-        {
-            return $"another file already defines Pack '{pack.Id}'";
-        }
-
-        return pack.Skills.FirstOrDefault(static skill => string.Equals(skill.Source, "builtin", StringComparison.Ordinal)) is { Name: { } builtIn }
-            ? $"Skill '{builtIn}' is built in and cannot be in a Pack"
-            : null;
-    }
-
-    /// <summary>A Pack Skill in the new form, by the first of the three rules of Step 3 that applies.</summary>
-    private static JsonObject MapPackSkill((string Name, string Source, string? Path) skill, List<CatalogBuild> catalogs, List<ImportedSkill> imported, Plan plan)
-    {
-        string repo = GitHubPrefix + skill.Source.Trim('/');
-        string key = LegacyCatalogReader.RepoPathKey(repo, skill.Path ?? string.Empty);
-        CatalogBuild? catalog = catalogs.FirstOrDefault(build => build.Legacy.Any(entry => entry.Name == skill.Name && LegacyCatalogReader.RepoPathKey(entry.Repo, entry.Path) == key)
-            && build.Entries.Any(entry => (string?)entry["name"] == skill.Name));
-        if (catalog is not null)
-        {
-            return new JsonObject { ["name"] = skill.Name, ["catalog"] = catalog.Id };
-        }
-
-        ImportedSkill? copied = imported.FirstOrDefault(item => item.Name == skill.Name && LegacyCatalogReader.RepoPathKey(item.Provenance.Repo, item.Provenance.Path) == key);
-        if (copied is not null && plan.Pointed.TryGetValue(skill.Name, out string? origin))
-        {
-            return new JsonObject { ["name"] = skill.Name, ["path"] = $"../fetched/{skill.Name}", ["origin"] = origin };
-        }
-
-        return new JsonObject { ["name"] = skill.Name, ["path"] = string.Empty, ["origin"] = $"{repo}/tree/HEAD/{(skill.Path ?? string.Empty).Trim('/')}" };
-    }
-
-    /// <summary>Rows for the two shipped Packs, from <c>Team:SkillsRepositoryDir</c>, which is read here and nowhere else.</summary>
-    private List<TemplateRow> ShippedRows(Plan plan, HashSet<string> userIds)
-    {
-        List<TemplateRow> rows = [];
-        string configured = this.options.SkillsRepositoryDir;
-        if (string.IsNullOrWhiteSpace(configured))
-        {
-            return rows;
-        }
-
-        string dir = Path.GetFullPath(configured).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (!Directory.Exists(dir))
-        {
-            plan.Problems.Add(new MoveProblem(configured, $"Team:SkillsRepositoryDir '{configured}' does not exist."));
-            return rows;
-        }
-
-        string computer = this.settings.ComputerName;
-        bool validComputer = ComputerName().IsMatch(computer);
-        if (!validComputer)
-        {
-            plan.Problems.Add(new MoveProblem("Team:ComputerName", $"The computer name '{computer}' is not 2 to 15 letters, digits or hyphens, so the Pack rows use a plain path that every computer reads."));
-        }
-
-        foreach (string id in ShippedPacks.Where(id => !userIds.Contains(id)))
-        {
-            string file = Path.Combine(dir, "packs", $"{id}.skillpack.json");
-            if (!File.Exists(file))
-            {
-                plan.Problems.Add(new MoveProblem(id, $"{dir} has no packs/{id}.skillpack.json."));
-                plan.Line(SkillsRepoSource, "pack-missing", $"pack:{id}", $"{dir} has no packs/{id}.skillpack.json.");
-                continue;
-            }
-
-            string cell = CodeSpanIfNeeded(file);
-            rows.Add(new TemplateRow(validComputer ? $"{computer}: {cell}" : cell, string.Empty, plan.Date, "Shipped with Huddle; moved from the old format"));
-            plan.ShippedPackRows++;
-            plan.Line(SkillsRepoSource, "pack-row", $"pack:{id}", $"Row added for {id} at {file}.");
-        }
-
-        JsonObject source = new()
-        {
-            ["schemaVersion"] = 1,
-            ["kind"] = "local",
-            ["localPath"] = dir,
-            ["fetchedAt"] = plan.Time,
-            ["fetchedBy"] = "Huddle move",
-            ["signIn"] = "none",
-            ["status"] = "active",
-        };
-        string notesFile = Path.Combine(dir, "NOTES.md");
-        string notes = File.Exists(notesFile)
-            ? File.ReadAllText(notesFile)
-            : $"---\nlayout: huddle-skillpacks\n---\n# skills\n\nThe Packs Huddle used to ship, in {dir}.\n";
-        plan.WriteSource(SkillsRepoSource, source.ToJsonString(JsonOptions) + "\n", notes, copyNotes: File.Exists(notesFile) ? notesFile : null);
-        return rows;
-    }
-
-    /// <summary>Place: <c>fetched/</c>, <c>sources/</c>, <c>catalogs/</c>, <c>packs/</c>, then SKILLS.md with no overwrite.</summary>
+    /// <summary>Place: <c>fetched/</c>, <c>sources/</c>, <c>catalogs/</c>, then SKILLS.md with no overwrite.</summary>
     /// <returns>False when another Huddle placed SKILLS.md first.</returns>
     private bool Place(string staging, string dir, string skillsMd)
     {
-        foreach (string top in (string[])["fetched", "sources", "catalogs", "packs"])
+        foreach (string top in (string[])["fetched", "sources", "catalogs"])
         {
             string from = Path.Combine(staging, top);
             if (!Directory.Exists(from))
@@ -739,13 +532,6 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
         }
     }
 
-    /// <summary>A path as a SKILLS.md cell: in a code span when it holds a backslash before punctuation or a Markdown character.</summary>
-    internal static string CodeSpanIfNeeded(string path)
-    {
-        bool needs = path.IndexOfAny(['`', '*', '_', '[', ']', '<', '>', '|', '&', '!']) >= 0 || BackslashPunctuation().IsMatch(path);
-        return needs ? $"`{path.Replace("|", "\\|", StringComparison.Ordinal)}`" : path;
-    }
-
     /// <summary>Whether a relative path is <c>.source.json</c> or in a <c>.git</c> folder.</summary>
     private static bool IsExcluded(string folder, string file)
     {
@@ -811,12 +597,6 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
             // As above.
         }
     }
-
-    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9-]{1,14}\z", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex ComputerName();
-
-    [GeneratedRegex(@"\\[!-/:-@\[-`{-~]", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex BackslashPunctuation();
 
     /// <summary>An imported Skill: a folder in <c>Skills/</c> with a valid record.</summary>
     /// <param name="Name">The folder name.</param>
@@ -902,9 +682,6 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
         /// <summary>The date written in rows, <c>yyyy-MM-dd</c>.</summary>
         public string Date { get; } = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        /// <summary>The time written in Source records.</summary>
-        public string Time { get; } = now.ToString(Agency.Huddle.SkillPacks.InstallContext.TimeFormat, CultureInfo.InvariantCulture);
-
         /// <summary>The problems.</summary>
         public List<MoveProblem> Problems { get; } = [];
 
@@ -933,12 +710,6 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
         public int OmittedDuplicates { get; set; }
 
         /// <summary>Counts for the report.</summary>
-        public int ShippedPackRows { get; set; }
-
-        /// <summary>Counts for the report.</summary>
-        public int UserPacksMoved { get; set; }
-
-        /// <summary>Counts for the report.</summary>
         public int SkillsPointedAt { get; set; }
 
         /// <summary>Counts for the report.</summary>
@@ -952,21 +723,12 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
             File.WriteAllText(path, text.ReplaceLineEndings("\n"), new UTF8Encoding(false));
         }
 
-        /// <summary>Writes a Source's <c>source.json</c> and <c>NOTES.md</c> (copied byte for byte when <paramref name="copyNotes"/> is set).</summary>
-        public void WriteSource(string sourceId, string sourceJson, string notes, string? copyNotes = null)
+        /// <summary>Writes a Source's <c>source.json</c> and <c>NOTES.md</c>.</summary>
+        public void WriteSource(string sourceId, string sourceJson, string notes)
         {
             string folder = $"sources/{sourceId}";
             this.Write($"{folder}/source.json", sourceJson);
-            if (copyNotes is not null)
-            {
-                string target = Path.Combine(this.Staging, folder.Replace('/', Path.DirectorySeparatorChar), "NOTES.md");
-                Directory.CreateDirectory(Path.GetDirectoryName(target) ?? this.Staging);
-                File.Copy(copyNotes, target, overwrite: true);
-            }
-            else
-            {
-                this.Write($"{folder}/NOTES.md", notes);
-            }
+            this.Write($"{folder}/NOTES.md", notes);
 
             if (!this.SourcesWritten.Contains(sourceId, StringComparer.Ordinal))
             {
@@ -998,7 +760,7 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
         /// <summary>The report.</summary>
         public MoveReport Report(DateTimeOffset at)
         {
-            return new MoveReport(at, false, this.Catalogs, this.CatalogSkills, this.OmittedDuplicates, this.ShippedPackRows, this.UserPacksMoved, this.SkillsPointedAt, this.SkillsLeftInPlace, [.. this.IgnoredTools], [.. this.Problems]);
+            return new MoveReport(at, false, this.Catalogs, this.CatalogSkills, this.OmittedDuplicates, this.SkillsPointedAt, this.SkillsLeftInPlace, [.. this.IgnoredTools], [.. this.Problems]);
         }
     }
 }

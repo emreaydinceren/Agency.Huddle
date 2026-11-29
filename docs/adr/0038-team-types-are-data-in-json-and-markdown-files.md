@@ -8,6 +8,8 @@ date: 2026-10-08
 > **Amended by [ADR-0049](0049-a-hiring-pool-holds-the-jobs-and-a-team-type-lists-them.md).** Roles
 > and their candidates now live in a global hiring pool; a type's `roles` name the jobs it uses,
 > and presets are gone. Everything else here stands.
+>
+> **Amended by [ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md):** there are no Skill packs; a job names its Skills in `skillRefs`.
 
 A **team type** describes a kind of Team: its roles, the candidates that fill them, its
 process and its skill packs. Every team type is a set of files. The built-in types ship

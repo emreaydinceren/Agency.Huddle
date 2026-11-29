@@ -413,11 +413,10 @@ public sealed class ProposalServiceTests
 
     /// <summary>
     /// A Candidate with a role is hired through <see cref="App.Teams.HireService"/>: its file carries
-    /// the role's skills, the pack's skills, the <c>_role</c> reference and the pack's consult-when
-    /// text, while a plain Candidate in the same Proposal is written as before, with none of them.
+    /// the role's skills and the <c>_role</c> reference, while a plain Candidate in the same Proposal is written as before, with none of them.
     /// </summary>
     [Fact]
-    public async Task Approve_RoleCandidate_ArrivesWithRoleSkillsAndPackText()
+    public async Task Approve_RoleCandidate_ArrivesWithRoleSkills()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using Fixture fixture = await Fixture.CreateAsync(ct, withRoles: true);
@@ -439,11 +438,11 @@ public sealed class ProposalServiceTests
         Assert.NotNull(jane);
         Assert.True(PersonaFrontmatter.TryReadIdentity(jane.Text, out PersonaIdentity? identity, out _));
         Assert.Equal("web/dev@1.2.0", identity.Role?.ToString());
-        Assert.Equal(["test-driven-development", "target-authoring"], identity.Skills);
+        Assert.Equal(["test-driven-development"], identity.Skills);
         Assert.Equal("Developer", identity.Title);
         Assert.Equal("sonnet", jane.Model);
         (IReadOnlyList<PersonaFrontmatterField> fields, _) = PersonaFrontmatter.Parse(jane.Text);
-        Assert.Equal("code changes; .csproj changes", fields.Single(f => string.Equals(f.Key, "consult_when", StringComparison.Ordinal)).Value);
+        Assert.Equal("code changes", fields.Single(f => string.Equals(f.Key, "consult_when", StringComparison.Ordinal)).Value);
         Persona? quill = fixture.Personas.Get("Quill");
         Assert.NotNull(quill);
         Assert.True(PersonaFrontmatter.TryReadIdentity(quill.Text, out PersonaIdentity? plain, out _));
@@ -660,10 +659,10 @@ public sealed class ProposalServiceTests
             RoleHirer? roleHirer = null;
             if (types is not null)
             {
-                FakeSkillAvailability packs = RoleFixtures.Packs(dataDir);
+                FakeSkillAvailability skills = RoleFixtures.Skills();
                 AvatarStore avatars = new(options, NullLogger<AvatarStore>.Instance);
-                HireService hires = new(personas, types, packs, avatars, limits.Guard, new FakeSkillCopier(), new FakeStartGate(), NullLogger<HireService>.Instance);
-                roleHirer = new RoleHirer(hires, types, packs, new RoleFixtures.Context(emptyTierMap));
+                HireService hires = new(personas, types, avatars, limits.Guard, new FakeSkillCopier(), skills, new FakeStartGate(), NullLogger<HireService>.Instance);
+                roleHirer = new RoleHirer(hires, types, skills, new RoleFixtures.Context(emptyTierMap));
             }
 
             var service = new ProposalService(proposals, checker, personas, chat, directory, limits.Guard, NullLogger<ProposalService>.Instance, roleHirer, catalog);

@@ -9,12 +9,11 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Agency.Huddle.Tests.SkillPacks.Move;
 
-/// <summary>A temporary data folder for the move (§6.13, "Tests"): the embedded catalog, a fake <c>Skills/</c>, optional user
-/// Packs, an optional skills repository, a clock at 2026-10-17 16:25 +02:00 and the computer DESK-01.</summary>
+/// <summary>A temporary data folder for the move (§6.13, "Tests"): the embedded catalog, a fake <c>Skills/</c>, a clock at
+/// 2026-10-17 16:25 +02:00 and the computer DESK-01.</summary>
 internal sealed class MoveFixture : IDisposable
 {
     private readonly TempDataDir dir = new();
-    private string repositoryDir = string.Empty;
 
     /// <summary>Creates the folders.</summary>
     public MoveFixture()
@@ -35,35 +34,6 @@ internal sealed class MoveFixture : IDisposable
     /// <summary>The copies' folder.</summary>
     public string SkillsDir => Path.Combine(this.dir.Path, "Skills");
 
-    /// <summary>The fixture copy of the skills repository, in the test output.</summary>
-    public static string FixtureRepository => Path.Combine(AppContext.BaseDirectory, "SkillPacks", "Fixtures", "skills-repo");
-
-    /// <summary>
-    /// Copies <see cref="FixtureRepository"/> into the data folder and returns the copy's path. SKILLS.md quotes a path holding a
-    /// Markdown-significant character, so a test comparing rendered text must not depend on where the checkout lives: a worktree
-    /// under <c>.claude</c> puts a <c>\.</c> in the test output's path and quotes every repository row.
-    /// </summary>
-    /// <returns>The full path of the copy, under the data folder.</returns>
-    public string CopyOfFixtureRepository()
-    {
-        string copy = Path.Combine(this.dir.Path, "skills-repo");
-        foreach (string file in Directory.EnumerateFiles(FixtureRepository, "*", SearchOption.AllDirectories))
-        {
-            string target = Path.Combine(copy, Path.GetRelativePath(FixtureRepository, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(target) ?? copy);
-            File.Copy(file, target);
-        }
-
-        return copy;
-    }
-
-    /// <summary>Points <c>Team:SkillsRepositoryDir</c> at a folder.</summary>
-    public MoveFixture WithRepository(string folder)
-    {
-        this.repositoryDir = folder;
-        return this;
-    }
-
     /// <summary>Writes an imported Skill into <c>Skills/</c> with a valid record whose hash matches.</summary>
     public string Imported(string name, string repo, string path, string commit, string publisher = "Pub", string license = "MIT", string? extraFrontmatter = null)
     {
@@ -76,14 +46,6 @@ internal sealed class MoveFixture : IDisposable
         return folder;
     }
 
-    /// <summary>Writes one of the Human's old Pack files.</summary>
-    public void UserPack(string file, string json)
-    {
-        string folder = Path.Combine(this.dir.Path, "SkillPacks");
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, file), json);
-    }
-
     /// <summary>The settings the move runs with.</summary>
     public SkillSourcesSettings Settings()
     {
@@ -93,14 +55,14 @@ internal sealed class MoveFixture : IDisposable
     /// <summary>The options the move runs with.</summary>
     public IOptions<TeamOptions> Options()
     {
-        return Microsoft.Extensions.Options.Options.Create(new TeamOptions { DataDir = this.dir.Path, ComputerName = "DESK-01", SkillsRepositoryDir = this.repositoryDir });
+        return Microsoft.Extensions.Options.Options.Create(new TeamOptions { DataDir = this.dir.Path, ComputerName = "DESK-01" });
     }
 
     /// <summary>A move over this folder, with an optional placement seam.</summary>
     public SkillSourcesMove Move(IMoveFiles? files = null)
     {
         SkillSourcesSettings settings = this.Settings();
-        return new SkillSourcesMove(this.Options(), settings, files ?? new PhysicalMoveFiles(), new MoveReportStore(settings), new SourceLog(settings, this.Clock), NullLogger<SkillSourcesMove>.Instance, this.Clock);
+        return new SkillSourcesMove(settings, files ?? new PhysicalMoveFiles(), new MoveReportStore(settings), new SourceLog(settings, this.Clock), NullLogger<SkillSourcesMove>.Instance, this.Clock);
     }
 
     /// <summary>Runs the move.</summary>

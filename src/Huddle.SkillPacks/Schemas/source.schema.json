@@ -4,7 +4,7 @@
   "title": "Huddle Source record (sources/<source>/source.json)",
   "description": "Where a Source's files came from and whether it is still in use. Never holds a credential. Property names are matched ignoring case; unknown properties are ignored.",
   "type": "object",
-  "required": ["schemaVersion", "kind", "fetchedAt", "fetchedBy", "signIn", "status"],
+  "required": ["schemaVersion", "kind", "fetchedBy", "signIn", "status"],
   "properties": {
     "schemaVersion": { "const": 1, "description": "Always 1 (O001)." },
     "kind": { "enum": ["github", "git", "local"] },
@@ -18,7 +18,6 @@
         { "type": "object", "additionalProperties": { "type": "string" } }
       ]
     },
-    "fetchedAt": { "type": "string", "format": "date-time", "description": "ISO-8601 with an offset." },
     "fetchedBy": { "type": "string", "minLength": 1 },
     "signIn": { "enum": ["none", "required"] },
     "status": { "enum": ["active", "deprecated", "withdrawn", "moved"] },

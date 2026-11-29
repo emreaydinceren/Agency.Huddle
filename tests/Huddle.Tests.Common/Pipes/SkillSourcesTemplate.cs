@@ -29,8 +29,8 @@ internal static class SkillSourcesTemplate
 
     /// <summary>
     /// Whether the template is what the move would write for this host: the data folder is the fixture's own, the Skill Sources
-    /// folder is its default, there is no skills repository to add Pack rows from, and <c>Skills/</c> is the default folder.
-    /// The fixture's folder is new and empty, so there is no <c>SkillsCatalog.json</c>, old Pack or imported Skill to move.
+    /// folder is its default and <c>Skills/</c> is the default folder.
+    /// The fixture's folder is new and empty, so there is no <c>SkillsCatalog.json</c> or imported Skill to move.
     /// </summary>
     /// <param name="options">The host's bound options.</param>
     /// <param name="settings">The host's Skill Sources settings.</param>
@@ -41,15 +41,13 @@ internal static class SkillSourcesTemplate
         TeamOptions defaults = new() { DataDir = full };
         return string.Equals(settings.DataDir, full, StringComparison.Ordinal)
             && string.Equals(settings.Dir, Path.Combine(full, "SkillSources"), StringComparison.Ordinal)
-            && string.IsNullOrWhiteSpace(options.SkillsRepositoryDir)
             && string.Equals(options.Acp.SkillsDir, defaults.Acp.SkillsDir, StringComparison.Ordinal)
             && !Directory.EnumerateFileSystemEntries(full).Any();
     }
 
     /// <summary>
-    /// Copies the template's files into <paramref name="dataDir"/>, making the template first if this process has none. The move
-    /// writes the data folder's own path into two files (the my-packs source's <c>localPath</c> and its <c>NOTES.md</c>), so a
-    /// file naming the template's folder is rewritten to name <paramref name="dataDir"/>, in each spelling the move uses.
+    /// Copies the template's files into <paramref name="dataDir"/>, making the template first if this process has none. A
+    /// file naming the template's folder is rewritten to name <paramref name="dataDir"/>, in each spelling it may use.
     /// </summary>
     /// <param name="dataDir">The fixture's empty data folder.</param>
     /// <param name="ct">Bounds the wait for the template; making it is not cancelled, since other fixtures share it.</param>
@@ -88,7 +86,7 @@ internal static class SkillSourcesTemplate
         AppDomain.CurrentDomain.ProcessExit += (_, _) => dir.Dispose();
         IOptions<TeamOptions> options = Microsoft.Extensions.Options.Options.Create(new TeamOptions { DataDir = dir.Path });
         SkillSourcesSettings settings = new(options, NullLogger<SkillSourcesSettings>.Instance);
-        SkillSourcesMove move = new(options, settings, new PhysicalMoveFiles(), new MoveReportStore(settings), new SourceLog(settings, TimeProvider.System), NullLogger<SkillSourcesMove>.Instance);
+        SkillSourcesMove move = new(settings, new PhysicalMoveFiles(), new MoveReportStore(settings), new SourceLog(settings, TimeProvider.System), NullLogger<SkillSourcesMove>.Instance);
         MoveReport? report = await move.RunAsync(CancellationToken.None);
         if (report is null || !File.Exists(Path.Combine(settings.Dir, "SKILLS.md")))
         {

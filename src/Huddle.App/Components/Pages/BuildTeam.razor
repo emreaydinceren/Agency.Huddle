@@ -39,6 +39,7 @@
 @inject PersonaHealth Health
 @inject IRemoteAccessState RemoteAccess
 @inject IOptions<TeamOptions> TeamConfig
+@inject ILogger<BuildTeam> Logger
 @implements IDisposable
 
 @*
@@ -308,7 +309,7 @@
                     @this.approveError
                     @if (this.skillsBlocked)
                     {
-                        <MudLink Href="/settings/skills?view=skills" Class="build-team-skills-link">Open Settings › Skills</MudLink>
+                        <MudLink Href="/settings/skills" Class="build-team-skills-link">Open Settings › Skills</MudLink>
                     }
                 </Notice>
             }
@@ -915,7 +916,7 @@
         PoolJob? job = roleId.Length == 0 ? null : this.Pool.FindJob(roleId);
         IReadOnlyList<SkillRef> skills = [.. (identity?.Skills ?? []).Select(this.SkillRefFor)];
         return new DraftMember(MemberKeyPrefix + entry.Name, roleId, entry.Title, job?.Description ?? string.Empty, job?.Model.Tier ?? role?.Model?.Tier ?? ModelTier.Balanced,
-            role?.Manager ?? false, entry.Name, string.Empty, [], this.Avatars.Get(entry.Name), [], null, null, null, skills, identity?.Packs ?? [], persona.Adapter, persona.Model, persona.Effort, [], Existing: true);
+            role?.Manager ?? false, entry.Name, string.Empty, [], this.Avatars.Get(entry.Name), [], null, null, null, skills, persona.Adapter, persona.Model, persona.Effort, [], Existing: true);
     }
 
     /// <summary>Starts the details from the chosen type: its name and description, unless the Human has already typed their own; the Library folder starts as the Team's own folder (empty for a type that requires a repository), and the process starts on the type's default.</summary>
@@ -971,17 +972,16 @@
     /// <param name="AvatarFile">The library file drawn, or <see langword="null"/> when the library gave none.</param>
     /// <param name="Image">The bytes of the drawn library image, or <see langword="null"/>.</param>
     /// <param name="ImageExtension">The extension, with its dot, of <paramref name="Image"/>.</param>
-    /// <param name="Skills">The Skills the Agent carries: the role's own plus its packs'.</param>
-    /// <param name="Packs">The skill packs the role draws from.</param>
+    /// <param name="Skills">The Skills the Agent carries.</param>
     /// <param name="Adapter">The adapter the role's model strength resolved to, or <see langword="null"/> when none qualified.</param>
     /// <param name="Model">The model on that adapter, or <see langword="null"/> for the adapter's default.</param>
     /// <param name="Effort">The effort chosen in the Agent card, or <see langword="null"/> for the default.</param>
     /// <param name="Reasons">Why the draft needs setup before it runs well, such as no adapter for its strength; empty when nothing is missing.</param>
     /// <param name="Existing">Whether this is a member of the Team being edited rather than a new draft; a member is never hired again.</param>
-    /// <param name="Setup">The Packs and Skills that are not ready, from the card resolver and again after each edit or registry change.</param>
+    /// <param name="Setup">The Skills that are not ready, from the card resolver and again after each edit or registry change.</param>
     /// <param name="Unconnected">The role's connectors that are not connected, from the card resolver; shown as information, never a reason.</param>
     /// <param name="DefaultModel">The id taken from the Adapter's own default when the draft was added because its tier named no model; <see langword="null"/> when the Model was named by the tier or chosen. It is only there so the tier chip is worked out as if no model was chosen.</param>
-    private sealed record DraftMember(string Key, string RoleId, string Title, string Description, ModelTier Tier, bool Manager, string Name, string Text, IReadOnlyList<string> NameChoices, Avatar Avatar, IReadOnlyList<string> AvatarChoices, string? AvatarFile, byte[]? Image, string? ImageExtension, IReadOnlyList<SkillRef> Skills, IReadOnlyList<VersionedRef> Packs, string? Adapter, string? Model, string? Effort, IReadOnlyList<string> Reasons, bool Existing = false, IReadOnlyList<SkillSetupItem>? Setup = null, IReadOnlyList<string>? Unconnected = null, string? DefaultModel = null)
+    private sealed record DraftMember(string Key, string RoleId, string Title, string Description, ModelTier Tier, bool Manager, string Name, string Text, IReadOnlyList<string> NameChoices, Avatar Avatar, IReadOnlyList<string> AvatarChoices, string? AvatarFile, byte[]? Image, string? ImageExtension, IReadOnlyList<SkillRef> Skills, string? Adapter, string? Model, string? Effort, IReadOnlyList<string> Reasons, bool Existing = false, IReadOnlyList<SkillSetupItem>? Setup = null, IReadOnlyList<string>? Unconnected = null, string? DefaultModel = null)
     {
         /// <summary>The role's connectors that are not connected yet; informational, never blocks a hire; empty when all are.</summary>
         public IReadOnlyList<string> UnconnectedConnectors => this.Unconnected ?? [];
@@ -1079,7 +1079,7 @@
                 string text = new[] { saved.Text, saved.Title }.FirstOrDefault(static candidate => !string.IsNullOrWhiteSpace(candidate)) ?? saved.Name;
                 IReadOnlyList<SkillRef> skills = [.. saved.Skills.Select(this.SkillRefFor)];
                 DraftMember draft = new(Guid.NewGuid().ToString("N"), string.Empty, saved.Title, string.Empty, ModelTier.Balanced, false, saved.Name, text, [], saved.Avatar, [], null,
-                    saved.Image, saved.ImageExtension, skills, [], saved.Adapter, saved.Model, saved.Effort, []);
+                    saved.Image, saved.ImageExtension, skills, saved.Adapter, saved.Model, saved.Effort, []);
                 this.drafts.Add(this.Rechecked(draft));
                 this.StateHasChanged();
                 await this.CheckSignInAsync(saved.Adapter, false);
@@ -1185,7 +1185,7 @@
 
             // The type's role, not the job, says what this draft carries: a manager's role adds the Second Brain Skills.
             IReadOnlyList<SkillRef>? roleSkills = this.selected is { } type ? TypeRole(type, job.Id)?.Skills : null;
-            RoleSpec spec = new(job.Id, job.Title, job.Persona, Model: job.Model, Skills: roleSkills ?? job.SkillRefs, Packs: job.Packs, Requires: job.Requires, SuggestedNames: job.SuggestedNames, Job: job.Id, Pooled: true);
+            RoleSpec spec = new(job.Id, job.Title, job.Persona, Model: job.Model, Skills: roleSkills ?? job.SkillRefs, Requires: job.Requires, SuggestedNames: job.SuggestedNames, Job: job.Id, Pooled: true);
             draft = WithPicture(this.NewDraft(job.Id, job.Title, job.Description, job.Model.Tier, this.IsManagerRole(job.Id), drawn, text, job.SuggestedNames, job.Avatars, spec), file, bytes, extension);
         }
 
@@ -1286,11 +1286,13 @@
     /// <param name="name">The Skill's name.</param>
     private SkillRef SkillRefFor(string name) => new(name, CardResolver.RegistrySource, null);
 
-    /// <summary>The draft with its setup items worked out again from its Skills and Packs, and its reasons with the old Skill
+    /// <summary>The draft with its setup items worked out again from its Skills, and its reasons with the old Skill
     /// lines replaced by the new ones; the name and adapter reasons stay, and so does the list of unconnected connectors (§6.10.6).</summary>
     private DraftMember Rechecked(DraftMember draft)
     {
-        IReadOnlyList<SkillSetupItem> setup = SkillSetupCheck.For([.. draft.Skills.Select(static skill => skill.Name)], draft.Packs, this.Availability);
+        // A mapped Skill that could not be given when the draft was made is not on it and does not come back. One that stops
+        // being usable afterwards stays on the draft: it asks for no setup, and counts again once it can be given.
+        IReadOnlyList<SkillSetupItem> setup = SkillSetupCheck.For([.. MappedSkills.Usable(draft.Skills, this.Availability).Select(static skill => skill.Name)], this.Availability);
         HashSet<string> oldLines = new(draft.SkillSetup.Select(SkillSetupText.Reason), StringComparer.Ordinal);
         IReadOnlyList<string> reasons = [.. draft.Reasons.Where(reason => !oldLines.Contains(reason)), .. setup.Select(SkillSetupText.Reason)];
         return draft with { Setup = setup, Reasons = reasons };
@@ -1315,7 +1317,7 @@
         });
     }
 
-    /// <summary>Copies the Needs setup prompt for a draft, every item grouped by Pack.</summary>
+    /// <summary>Copies the Needs setup prompt for a draft, naming every Skill that is not ready.</summary>
     private async Task CopySetupPromptAsync(DraftMember draft)
     {
         if (this.Services.GetService<Agency.Huddle.App.SkillSources.SkillRegistry>() is not { } registry
@@ -1324,15 +1326,11 @@
             return;
         }
 
-        HashSet<string> inPacks = new(draft.Packs.Select(pack => registry.FindPack(pack.Id)).OfType<Agency.Huddle.SkillPacks.Resolving.PackEntry>().SelectMany(static pack => pack.SkillNames), StringComparer.Ordinal);
-        IReadOnlyList<Agency.Huddle.App.SkillSources.MissingItem> missing = registry.CheckReady(
-            [.. draft.Packs.Select(static pack => pack.Id)],
-            [.. draft.Skills.Select(static skill => skill.Name).Where(name => !inPacks.Contains(name))]).Missing;
-        Agency.Huddle.App.SkillSources.PathFormat format = this.Services.GetService<Agency.Huddle.App.SkillSources.PathFormatChoice>()?.Format ?? Agency.Huddle.App.SkillSources.PathFormat.Windows;
-        _ = await Agency.Huddle.App.Skills.Ui.PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompts.NeedsSetup(draft.RoleId, draft.Title, missing, format), this.pageCancellation.Token);
+        IReadOnlyList<Agency.Huddle.App.SkillSources.MissingItem> missing = registry.CheckReady([.. MappedSkills.Usable(draft.Skills, this.Availability).Select(static skill => skill.Name)]).Missing;
+        _ = await Agency.Huddle.App.Skills.Ui.PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompts.NeedsSetup(draft.RoleId, draft.Title, missing), this.pageCancellation.Token);
     }
 
-    /// <summary>A draft for a role, its Skills, packs, adapter, model and setup reasons resolved the way a hire card was (the card resolver).</summary>
+    /// <summary>A draft for a role, its Skills, adapter, model and setup reasons resolved the way a hire card was (the card resolver).</summary>
     /// <param name="roleId">The role's id.</param>
     /// <param name="title">The role's title.</param>
     /// <param name="description">The role's description.</param>
@@ -1345,9 +1343,9 @@
     /// <param name="spec">The role as the card resolver reads it.</param>
     private DraftMember NewDraft(string roleId, string title, string description, ModelTier tier, bool manager, string name, string text, IReadOnlyList<string> nameChoices, IReadOnlyList<string> avatarChoices, RoleSpec spec)
     {
-        CardState card = CardResolver.Resolve(spec, [], this.HireContext.Answered, this.HireContext.TierMap, this.HireContext.AvoidAdapters, this.Availability, this.HireContext.Connectors, name);
+        CardState card = CardResolver.Resolve(spec, [], this.HireContext.Answered, this.HireContext.TierMap, this.HireContext.AvoidAdapters, this.Availability, this.HireContext.Connectors, name, this.Logger);
         return new DraftMember(Guid.NewGuid().ToString("N"), roleId, title, description, tier, manager, name, text, nameChoices, RandomAvatar(), avatarChoices, null, null, null,
-            card.Skills, card.Packs, card.Pick?.AdapterId, card.Pick?.Model, null, card.Reasons, Setup: card.SkillSetup, Unconnected: card.Unconnected);
+            card.Skills, card.Pick?.AdapterId, card.Pick?.Model, null, card.Reasons, Setup: card.SkillSetup, Unconnected: card.Unconnected);
     }
 
     /// <summary>The draft with a library avatar drawn for it.</summary>
@@ -1580,7 +1578,10 @@
                 }
             }
 
-            hires.Add(new DraftHire(draft.Name, draft.Title, draft.Text, roleRef, draft.Avatar, draft.Image, draft.ImageExtension, draft.Adapter, draft.Model, draft.Effort, [.. draft.Skills.Select(static skill => skill.Name)], draft.Packs));
+            hires.Add(new DraftHire(draft.Name, draft.Title, draft.Text, roleRef, draft.Avatar, draft.Image, draft.ImageExtension, draft.Adapter, draft.Model, draft.Effort, [.. draft.Skills.Select(static skill => skill.Name)])
+            {
+                MappedSkills = [.. draft.Skills.Where(static skill => skill.Mapped).Select(static skill => skill.Name)],
+            });
         }
 
         return hires;
@@ -1595,7 +1596,7 @@
 
     /// <summary>Checks the new drafts' names and imports their Skills; the refusal to show, or <see langword="null"/> when hiring may go on.</summary>
     /// <param name="team">The Team they join.</param>
-    /// <param name="hires">The new drafts as hires.</param>
+    /// <param name="hires">The new drafts as hires; a mapped Skill that could not be copied is taken off its hire.</param>
     private async Task<string?> PrepareHiresAsync(string team, List<DraftHire> hires)
     {
         string? refusal = this.Hiring.CheckDrafts(team, hires);
@@ -1604,15 +1605,32 @@
             return refusal;
         }
 
-        IReadOnlyList<SkillRef> needed = [.. this.drafts.Where(static draft => !draft.Existing).SelectMany(static draft => draft.Skills).DistinctBy(static skill => skill.Name, StringComparer.Ordinal)];
+        IReadOnlyList<SkillRef> needed = [.. this.drafts.Where(static draft => !draft.Existing).SelectMany(static draft => draft.Skills)];
         IReadOnlyList<SkillSetupItem> notReady = await this.Hiring.EnsureSkillsAsync(needed, this.pageCancellation.Token);
-        if (notReady.Count > 0)
+
+        // Only a Skill a draft needs in its own right stops the hire; one only the role mapping added is left off instead.
+        HashSet<string> required = new(needed.Where(static skill => !skill.Mapped).Select(static skill => skill.Name), StringComparer.Ordinal);
+        string blocking = string.Join(", ", notReady.Select(static item => item.Name).Where(required.Contains));
+        if (blocking.Length > 0)
         {
             this.skillsBlocked = true;
-            return $"Skills not ready: {string.Join(", ", notReady.Select(static item => item.Name))}. Copy a prompt for your AI tool from the cards that need setup, then try again.";
+            return $"Skills not ready: {blocking}. Copy a prompt for your AI tool from the cards that need setup, then try again.";
         }
 
+        LeaveOffMapped(hires, new HashSet<string>(notReady.Select(static item => item.Name), StringComparer.Ordinal));
         return null;
+    }
+
+    /// <summary>Takes the mapped Skills that are not ready off the hires that carry them.</summary>
+    /// <param name="hires">The new drafts as hires.</param>
+    /// <param name="failed">The names of the Skills that are not ready.</param>
+    private static void LeaveOffMapped(List<DraftHire> hires, HashSet<string> failed)
+    {
+        for (int index = 0; index < hires.Count; index++)
+        {
+            DraftHire hire = hires[index];
+            hires[index] = hire with { Skills = [.. hire.Skills.Where(name => !failed.Contains(name) || !hire.MappedSkills.Contains(name, StringComparer.Ordinal))] };
+        }
     }
 
     /// <summary>Creates the Team and hires the roster into it; the manager is the draft the template makes its manager. Names and limits are checked, and the Skills the roster needs are imported, before anything is written, so a refusal leaves nothing behind. When editing, saves the changes instead.</summary>
@@ -1876,6 +1894,12 @@
     /// <summary>Redraws; in the Members tab the roster follows the catalog too, wholly (manager included) while nothing is pending, otherwise only the members.</summary>
     private void OnCatalogChanged() => _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
     {
+        // A role's Skills are fixed in the manifest at load, so keeping the old one would miss a new role mapping.
+        if (this.selected is { } shown)
+        {
+            this.selected = this.FindType(shown.Id) ?? shown;
+        }
+
         if (this.MembersOnly && !this.approving && this.Team is { } team)
         {
             if (!this.HasMemberChanges)

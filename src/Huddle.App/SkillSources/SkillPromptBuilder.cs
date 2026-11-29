@@ -1,5 +1,6 @@
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.SkillPacks.Checking;
+using Agency.Huddle.SkillPacks.Resolving;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -14,58 +15,37 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     /// <summary>The folder under the Skill Sources folder that the Chief of Staff downloads Skills into (ADR-0110).</summary>
     public const string DownloadsFolderName = "downloads";
 
+    /// <summary>The built-in Skill whose settings <see cref="FillInstallSkill"/> fills in.</summary>
+    public const string InstallSkillName = "install-skill";
+
     private const int MaxWhere = 500;
     private const int MaxPurpose = 300;
     private const int MaxProblems = 20;
     private const int MaxProblemLine = 300;
     private const string Indent = "    ";
 
-    /// <summary>The install file's path in the chosen format, unquoted; what <b>Copy path</b> copies.</summary>
-    public string InstallFilePath(PathFormat format)
-    {
-        return PathFormats.Convert(installFile.InstallFilePath, format);
-    }
+    /// <summary>The install file's path as every prompt gives it, unquoted.</summary>
+    private string InstallPath => FullPaths.Windows(installFile.InstallFilePath);
 
-    /// <summary>Task <b>Add from a link or folder</b>.</summary>
-    public string Add(string where, string? purpose, PathFormat format = PathFormat.Windows)
+    /// <summary><b>Copy prompt</b> on a moved Source: add Skills from where it moved to.</summary>
+    public string Add(string where, string? purpose)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(where);
-        return this.Render("skillPrompt.add", format, new()
+        return this.Render("skillPrompt.add", new()
         {
             ["{{where}}"] = OneLine(where, MaxWhere),
             ["{{purposeLine}}"] = PurposeLine("What they are for: ", purpose),
         });
     }
 
-    /// <summary>Task <b>Find Packs for a role</b>.</summary>
-    public string FindForRole(string roleId, string roleTitle, string? purpose, PathFormat format = PathFormat.Windows)
-    {
-        ArgumentNullException.ThrowIfNull(roleId);
-        ArgumentNullException.ThrowIfNull(roleTitle);
-        return this.Render("skillPrompt.findForRole", format, new()
-        {
-            ["{{roleId}}"] = OneLine(roleId, MaxPurpose),
-            ["{{roleTitle}}"] = OneLine(roleTitle, MaxPurpose),
-            ["{{purposeLine}}"] = PurposeLine("It should get better at: ", purpose),
-        });
-    }
-
-    /// <summary>Task <b>Check for updates</b>; no Source ids means every Source.</summary>
-    public string Update(IReadOnlyList<string> sourceIds, PathFormat format = PathFormat.Windows)
-    {
-        ArgumentNullException.ThrowIfNull(sourceIds);
-        string sources = sourceIds.Count == 0 ? "all the Sources in SKILLS.md" : string.Join('\n', sourceIds.Select(static id => $"- {OneLine(id, MaxPurpose)}"));
-        return this.Render("skillPrompt.update", format, new() { ["{{sources}}"] = sources });
-    }
-
-    /// <summary>Task <b>Fix a problem</b>, and <b>Copy fix prompt</b> on a Broken or Not downloaded row.</summary>
-    public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings, PathFormat format = PathFormat.Windows)
+    /// <summary><b>Copy fix prompt</b> on a Broken or Not downloaded row.</summary>
+    public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings)
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(localPath);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(findings);
-        return this.Render("skillPrompt.fix", format, new()
+        return this.Render("skillPrompt.fix", new()
         {
             ["{{table}}"] = OneLine(table, MaxPurpose),
             ["{{localPath}}"] = OneLine(localPath, MaxWhere),
@@ -75,11 +55,11 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     }
 
     /// <summary><b>Copy prompt</b> beside a Not downloaded Skill.</summary>
-    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin, PathFormat format = PathFormat.Windows)
+    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin)
     {
         ArgumentNullException.ThrowIfNull(skillName);
         ArgumentNullException.ThrowIfNull(catalogId);
-        return this.Render("skillPrompt.fetchSkill", format, new()
+        return this.Render("skillPrompt.fetchSkill", new()
         {
             ["{{skillName}}"] = OneLine(skillName, MaxPurpose),
             ["{{catalogId}}"] = OneLine(catalogId, MaxPurpose),
@@ -88,26 +68,64 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         });
     }
 
-    /// <summary><b>Ask Chief of Staff to Install</b>: the Message posted for the Chief, with the two settings the
-    /// install-skill Skill asks for (ADR-0110). Downloads go in <c>downloads</c> under the Skill Sources folder. The Message
-    /// is drawn as Markdown in the Room, so each path is filled in as <see cref="ShownPath"/> writes it.</summary>
-    public string AskChiefInstall(string skillName, string catalogId, string catalogPath, string? origin, string skillSourcesDir, string registryPath)
+    /// <summary><b>Ask Chief of Staff to Install</b>: the Message posted for the Chief, listing the ticked Skills, with the two
+    /// settings the install-skill Skill asks for (ADR-0110). Downloads go in <c>downloads</c> under the Skill Sources folder.
+    /// Each Skill is a nested list, and the Message is drawn as Markdown in the Room, so each path is filled in as
+    /// <see cref="ShownPath"/> writes it.</summary>
+    public string AskChiefInstall(IReadOnlyList<ChiefInstallSkill> skills, string skillSourcesDir, string registryPath)
     {
-        ArgumentNullException.ThrowIfNull(skillName);
-        ArgumentNullException.ThrowIfNull(catalogId);
-        ArgumentNullException.ThrowIfNull(catalogPath);
+        ArgumentNullException.ThrowIfNull(skills);
         ArgumentException.ThrowIfNullOrWhiteSpace(skillSourcesDir);
         ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
-        return this.Render("skillPrompt.askChiefInstall", PathFormat.Windows, new()
+        (string skillFolder, string registryFile, string installPath) = this.InstallSettings(skillSourcesDir, registryPath);
+        return this.Render("skillPrompt.askChiefInstall", new()
         {
-            ["{{skillName}}"] = OneLine(skillName, MaxPurpose),
-            ["{{catalogId}}"] = OneLine(catalogId, MaxPurpose),
-            ["{{catalogPath}}"] = ShownPath(OneLine(catalogPath, MaxWhere)),
-            ["{{origin}}"] = ShownOrigin(origin),
-            ["{{skillFolder}}"] = ShownPath(Path.Combine(skillSourcesDir, DownloadsFolderName)),
-            ["{{registryPath}}"] = ShownPath(registryPath),
-            ["{{installFile}}"] = ShownPath(this.InstallFilePath(PathFormat.Windows)),
+            ["{{requestedSkills}}"] = string.Join('\n', skills.Select(InstallLines)),
+            ["{{skillFolder}}"] = ShownPath(skillFolder),
+            ["{{registryPath}}"] = ShownPath(registryFile),
+            ["{{installFile}}"] = ShownPath(installPath),
         });
+    }
+
+    /// <summary>The <c>install-skill</c> Skill's text with <c>&lt;SKILL_FOLDER&gt;</c>, <c>&lt;SKILLS_MD&gt;</c> and
+    /// <c>&lt;INSTALL_FILE&gt;</c> replaced by the values <see cref="AskChiefInstall"/> gives, without the quotes a chat
+    /// Message needs. A placeholder is filled only while a table cell still holds it: a Human's override that typed a value
+    /// there is left as written, other mentions of that placeholder included.</summary>
+    /// <param name="text">The Skill's <c>SKILL.md</c>.</param>
+    /// <param name="skillSourcesDir">The Skill Sources folder.</param>
+    /// <param name="registryPath">SKILLS.md.</param>
+    public string FillInstallSkill(string text, string skillSourcesDir, string registryPath)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillSourcesDir);
+        ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
+        (string skillFolder, string registryFile, string installPath) = this.InstallSettings(skillSourcesDir, registryPath);
+        HashSet<string> cells = new(
+            text.Split('\n')
+                .Where(static line => line.StartsWith('|'))
+                .SelectMany(static line => line.Split('|'))
+                .Select(static cell => cell.Trim().Trim('`')),
+            StringComparer.Ordinal);
+        (string Placeholder, string Value)[] settings =
+            [("<SKILL_FOLDER>", skillFolder), ("<SKILLS_MD>", registryFile), ("<INSTALL_FILE>", installPath)];
+        return settings
+            .Where(setting => cells.Contains(setting.Placeholder))
+            .Aggregate(text, static (filled, setting) => filled.Replace(setting.Placeholder, setting.Value, StringComparison.Ordinal));
+    }
+
+    /// <summary>The three settings the install-skill Skill asks for: the downloads folder, the registry file and the install
+    /// file.</summary>
+    private (string SkillFolder, string RegistryFile, string InstallFile) InstallSettings(string skillSourcesDir, string registryPath) =>
+        (Path.Combine(skillSourcesDir, DownloadsFolderName), registryPath, this.InstallPath);
+
+    /// <summary>One Skill of the install request: its name, then its catalog, catalog file and origin.</summary>
+    private static string InstallLines(ChiefInstallSkill skill)
+    {
+        return string.Join('\n',
+            $"- {OneLine(skill.Name, MaxPurpose)}",
+            $"  - Catalog: {OneLine(skill.CatalogId, MaxPurpose)}",
+            $"  - Catalog file: {ShownPath(OneLine(skill.CatalogPath, MaxWhere))}",
+            $"  - Origin: {ShownOrigin(skill.Origin)}");
     }
 
     /// <summary><b>Ask Chief of Staff to check for updates</b>: the Message posted for the Chief with one Source's downloaded
@@ -117,12 +135,12 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentNullException.ThrowIfNull(skills);
         ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
-        return this.Render("skillPrompt.askChiefUpdate", PathFormat.Windows, new()
+        return this.Render("skillPrompt.askChiefUpdate", new()
         {
-            ["{{sourceId}}"] = OneLine(sourceId, MaxPurpose),
+            ["{{sourceId}}"] = ShownSourceId(sourceId),
             ["{{downloadedSkills}}"] = string.Join('\n', skills.Select(UpdateLines)),
             ["{{registryPath}}"] = ShownPath(registryPath),
-            ["{{installFile}}"] = ShownPath(this.InstallFilePath(PathFormat.Windows)),
+            ["{{installFile}}"] = ShownPath(this.InstallPath),
         });
     }
 
@@ -140,14 +158,40 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     /// <summary>The <c>sha256</c> line's value: the entry's own in a code span, or that the entry has none, so the Chief of
     /// Staff does not have to find it in the catalog file.</summary>
     private static string ShownSha256(string? sha256) =>
-        sha256 is null ? "none (the catalog entry has no \"sha256\")" : $"`{OneLine(sha256, MaxWhere)}`";
+        sha256 is null ? "none (the catalog entry has no \"sha256\")" : CodeSpan(OneLine(sha256, MaxWhere));
 
     /// <summary>A path for a chat Message: quoted, inside a code span. The chat renderer shows a bare path, or a code span
     /// holding exactly a path, as a link with only the file's name; the quotes keep the whole path on screen as text, and
     /// the code span keeps Markdown from eating its backslashes.</summary>
-    private static string ShownPath(string path) => $"`\"{path}\"`";
+    private static string ShownPath(string path) => CodeSpan($"\"{path}\"");
 
-    /// <summary>The <c>origin</c> line's value: a web address as it is, a folder as <see cref="ShownPath"/>.</summary>
+    /// <summary>Text in a code span it cannot close: the fence is one backtick longer than the longest run in the text, with
+    /// the space Markdown drops again when the text starts or ends with one.</summary>
+    private static string CodeSpan(string text)
+    {
+        int longest = 0;
+        int run = 0;
+        foreach (char c in text)
+        {
+            run = c == '`' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        string fence = new('`', longest + 1);
+        string pad = text.StartsWith('`') || text.EndsWith('`') ? " " : string.Empty;
+        return $"{fence}{pad}{text}{pad}{fence}";
+    }
+
+    /// <summary>A Source id as it is when it follows the rule; any other text a catalog gave as its Source is encoded.</summary>
+    private static string ShownSourceId(string sourceId)
+    {
+        string line = OneLine(sourceId, MaxPurpose);
+        return SourceId.IsValid(line) ? line : Encoded(line);
+    }
+
+    /// <summary>The <c>origin</c> line's value: a web address with every character that Markdown or a mention would read, or
+    /// that a reader could not see, percent-encoded (the Message is posted as the Human); a folder as
+    /// <see cref="ShownPath"/>.</summary>
     private static string ShownOrigin(string? origin)
     {
         if (string.IsNullOrWhiteSpace(origin))
@@ -157,18 +201,56 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
 
         string line = OneLine(origin, MaxWhere);
         return line.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || line.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            ? line
+            ? Encoded(line)
             : ShownPath(line);
     }
 
+    /// <summary>A web address with only the characters an ordinary address needs left as they are. Markdown still reads
+    /// three of those (<c>&amp;#64;</c> is drawn as <c>@</c>, <c>_a_</c> and <c>~~a~~</c> as formatting), and encoding
+    /// <c>&amp;</c> would change which address it is, so a text holding one of the three goes in a code span.</summary>
+    private static string Encoded(string address)
+    {
+        StringBuilder shown = new(address.Length);
+        foreach (Rune rune in address.EnumerateRunes())
+        {
+            // The ellipsis is the cut OneLine makes.
+            bool keep = rune.IsAscii
+                ? Rune.IsLetterOrDigit(rune) || "-._~:/?#=&%+,;!$'".Contains((char)rune.Value)
+                : rune.Value == '…';
+            _ = shown.Append(keep ? rune.ToString() : Uri.EscapeDataString(rune.ToString()));
+        }
+
+        string result = shown.ToString();
+        return result.AsSpan().IndexOfAny('&', '~', '_') < 0 ? result : CodeSpan(result);
+    }
+
+    /// <summary><b>Add another</b>: the Message posted for the Chief of Staff, asking it to list the Skills of the repository a
+    /// link means in a catalog, installing none (ADR-0110). The link is encoded as a web origin is, and never cut.</summary>
+    /// <param name="link">The link, as <see cref="SkillLink"/> read it.</param>
+    /// <param name="skillSourcesDir">The Skill Sources folder.</param>
+    /// <param name="registryPath">SKILLS.md.</param>
+    public string AskChiefAddCatalog(string link, string skillSourcesDir, string registryPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(link);
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillSourcesDir);
+        ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
+        return this.Render("skillPrompt.askChiefAddCatalog", new()
+        {
+            ["{{link}}"] = Encoded(link),
+            ["{{skillSourcesDir}}"] = ShownPath(skillSourcesDir),
+            ["{{registryPath}}"] = ShownPath(registryPath),
+            ["{{installFile}}"] = ShownPath(this.InstallPath),
+        });
+    }
+
     /// <summary><b>Copy prompt</b> on a Needs setup draft in Build a team.</summary>
-    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing, PathFormat format = PathFormat.Windows)
+    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing)
     {
         ArgumentNullException.ThrowIfNull(roleId);
         ArgumentNullException.ThrowIfNull(roleTitle);
         ArgumentNullException.ThrowIfNull(missing);
         string lines = string.Join('\n', missing.Select(MissingLine));
-        return this.Render("skillPrompt.needsSetup", format, new()
+        return this.Render("skillPrompt.needsSetup", new()
         {
             ["{{roleId}}"] = OneLine(roleId, MaxPurpose),
             ["{{roleTitle}}"] = OneLine(roleTitle, MaxPurpose),
@@ -176,14 +258,9 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         });
     }
 
-    /// <summary>One <c>{{missing}}</c> line: <c>Pack "Title" (id)</c>, <c>Skill "name" (catalog id)</c> or <c>Skill "name" (not in any catalog)</c>.</summary>
+    /// <summary>One <c>{{missing}}</c> line: <c>Skill "name" (catalog id)</c> or <c>Skill "name" (not in any catalog)</c>.</summary>
     private static string MissingLine(MissingItem item)
     {
-        if (item.IsPack)
-        {
-            return $"Pack \"{OneLine(item.Title, MaxPurpose)}\" ({item.Name})";
-        }
-
         return item.CatalogId is { } catalog ? $"Skill \"{item.Name}\" (catalog {catalog})" : $"Skill \"{item.Name}\" (not in any catalog)";
     }
 
@@ -234,9 +311,9 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
 
     /// <summary>Renders a key with the install file filled in, unless <paramref name="values"/> already holds it, then tidies
     /// the result.</summary>
-    private string Render(string key, PathFormat format, Dictionary<string, string> values)
+    private string Render(string key, Dictionary<string, string> values)
     {
-        string path = this.InstallFilePath(format);
+        string path = this.InstallPath;
         _ = values.TryAdd("{{installFile}}", path.Any(char.IsWhiteSpace) ? $"\"{path}\"" : path);
         return Tidy(prompts.Render(key, values));
     }

@@ -24,10 +24,10 @@ internal static class StoreFixture
     }
 }
 
-/// <summary>Pins the four configuration keys of §8.7 and their defaults.</summary>
+/// <summary>Pins the three configuration keys of §8.7 and their defaults.</summary>
 public sealed class TeamOptionsSkillSourcesTests
 {
-    /// <summary>All four keys default to empty, which means the documented default.</summary>
+    /// <summary>All three keys default to empty, which means the documented default.</summary>
     [Fact]
     public void Defaults_AreEmpty()
     {
@@ -35,7 +35,6 @@ public sealed class TeamOptionsSkillSourcesTests
 
         Assert.Equal(string.Empty, options.SkillSourcesDir);
         Assert.Equal(string.Empty, options.ComputerName);
-        Assert.Equal(string.Empty, options.SkillsRepositoryDir);
         Assert.Equal(string.Empty, options.HuddlePacksPath);
     }
 
@@ -80,11 +79,11 @@ public sealed class SkillSourcesSettingsTests
         SkillSourcesSettings settings = StoreFixture.Settings(dir);
         Assert.True(settings.SetDir(shared).Changed);
 
-        settings.SetSeen(["skill:docx", "packs:X"]);
+        settings.SetSeen(["skill:docx", "catalog:X"]);
 
         SkillSourcesSettings reread = StoreFixture.Settings(dir);
         Assert.Equal(shared, reread.Dir);
-        Assert.Equal(["packs:X", "skill:docx"], reread.Seen);
+        Assert.Equal(["catalog:X", "skill:docx"], reread.Seen);
     }
 
     /// <summary>A <c>skill-sources.json</c> that is not JSON is treated as absent: no dir, no baseline.</summary>
@@ -140,15 +139,13 @@ public sealed class HiddenStoreTests
         using TempDataDir dir = new();
         HiddenStore store = new(StoreFixture.Settings(dir));
 
-        Assert.Equal(HiddenWriteResult.Written, store.Hide(HiddenKind.Skill, "qa-kit"));
-        Assert.Equal(HiddenWriteResult.Written, store.Hide(HiddenKind.Pack, "document-skills"));
+        Assert.Equal(HiddenWriteResult.Written, store.Hide("qa-kit"));
         Assert.Contains("qa-kit", store.Read().Skills);
-        Assert.Contains("DOCUMENT-SKILLS", store.Read().Packs);
 
-        Assert.Equal(HiddenWriteResult.Written, store.Unhide(HiddenKind.Skill, "qa-kit"));
-        Assert.Equal(HiddenWriteResult.Unchanged, store.Unhide(HiddenKind.Skill, "qa-kit"));
+        Assert.Equal(HiddenWriteResult.Written, store.Unhide("qa-kit"));
+        Assert.Equal(HiddenWriteResult.Unchanged, store.Unhide("qa-kit"));
         Assert.Empty(store.Read().Skills);
-        Assert.Equal("""{"schemaVersion":1,"packs":["document-skills"],"skills":[]}""", File.ReadAllText(store.FilePath).Trim());
+        Assert.Equal("""{"schemaVersion":1,"skills":[]}""", File.ReadAllText(store.FilePath).Trim());
     }
 
     /// <summary>A malformed file reads as nothing hidden and is never overwritten.</summary>
@@ -160,7 +157,7 @@ public sealed class HiddenStoreTests
         Directory.CreateDirectory(Path.GetDirectoryName(store.FilePath) ?? dir.Path);
         File.WriteAllText(store.FilePath, "[ broken");
 
-        HiddenWriteResult result = store.Hide(HiddenKind.Skill, "qa-kit");
+        HiddenWriteResult result = store.Hide("qa-kit");
 
         Assert.Equal(HiddenWriteResult.Refused, result);
         Assert.True(store.Read().Malformed);
@@ -174,7 +171,7 @@ public sealed class HiddenStoreTests
         using TempDataDir dir = new();
         HiddenStore store = new(StoreFixture.Settings(dir));
 
-        store.Hide(HiddenKind.Skill, "qa-kit");
+        store.Hide("qa-kit");
 
         Assert.Equal([HiddenStore.FileName], Directory.GetFiles(Path.GetDirectoryName(store.FilePath) ?? dir.Path).Select(Path.GetFileName));
     }
@@ -255,7 +252,7 @@ public sealed class SourceLogTests
 /// <summary>Pins removing a row from SKILLS.md (§8.8): every other byte unchanged, CRLF kept, a retry when the file changed.</summary>
 public sealed class SkillsMdWriterTests
 {
-    private const string Text = "# Skills registry\r\n\r\n## Packs\r\n\r\n| Local path | Notes |\r\n| --- | --- |\r\n| packs/a.skillpack.json | first |\r\n| packs/b.skillpack.json | second |\r\n\r\n## Catalogs\r\n\r\n| Local path |\r\n| --- |\r\n| catalogs/c.skillcatalog.json |\r\n";
+    private const string Text = "# Skills registry\r\n\r\n## Packs\r\n\r\n| Local path |\r\n| --- |\r\n| packs/old.skillpack.json |\r\n\r\n## Catalogs\r\n\r\n| Local path | Notes |\r\n| --- | --- |\r\n| catalogs/a.skillcatalog.json | first |\r\n| catalogs/c.skillcatalog.json | second |\r\n";
 
     /// <summary>Removing a row deletes exactly its line and leaves every other byte, CRLF included.</summary>
     [Fact]
@@ -263,11 +260,25 @@ public sealed class SkillsMdWriterTests
     {
         string dir = InMemoryFileReader.At("SS");
 
-        byte[]? edited = SkillsMdWriter.Remove(Encoding.UTF8.GetBytes(Text), RowKind.Pack, Path.Combine(dir, "packs", "a.skillpack.json"), dir, "DESK-01");
+        byte[]? edited = SkillsMdWriter.Remove(Encoding.UTF8.GetBytes(Text), Path.Combine(dir, "catalogs", "a.skillcatalog.json"), dir, "DESK-01", StringComparison.Ordinal);
 
         Assert.NotNull(edited);
-        Assert.Equal(Text.Replace("| packs/a.skillpack.json | first |\r\n", string.Empty, StringComparison.Ordinal), Encoding.UTF8.GetString(edited));
-        Assert.Null(SkillsMdWriter.Remove(Encoding.UTF8.GetBytes(Text), RowKind.Catalog, Path.Combine(dir, "packs", "a.skillpack.json"), dir, "DESK-01"));
+        Assert.Equal(Text.Replace("| catalogs/a.skillcatalog.json | first |\r\n", string.Empty, StringComparison.Ordinal), Encoding.UTF8.GetString(edited));
+        Assert.Null(SkillsMdWriter.Remove(Encoding.UTF8.GetBytes(Text), Path.Combine(dir, "packs", "old.skillpack.json"), dir, "DESK-01", StringComparison.Ordinal));
+    }
+
+    /// <summary>A row is matched by the comparison the caller gives, which is the file system's: where names differ by
+    /// case, removing one file leaves the row of the other.</summary>
+    [Theory]
+    [InlineData(StringComparison.Ordinal, false)]
+    [InlineData(StringComparison.OrdinalIgnoreCase, true)]
+    public void RemoveRow_RowDifferingOnlyInCase_FollowsTheComparison(StringComparison comparison, bool removed)
+    {
+        string dir = InMemoryFileReader.At("SS");
+
+        byte[]? edited = SkillsMdWriter.Remove(Encoding.UTF8.GetBytes(Text), Path.Combine(dir, "catalogs", "A.skillcatalog.json"), dir, "DESK-01", comparison);
+
+        Assert.Equal(removed, edited is not null);
     }
 
     /// <summary>On disk: the row goes and the file is written whole.</summary>
@@ -280,11 +291,11 @@ public sealed class SkillsMdWriterTests
         SkillsMdWriter writer = new(settings);
         File.WriteAllText(writer.FilePath, Text);
 
-        RemoveRowResult result = writer.RemoveRow(RowKind.Catalog, Path.Combine(settings.Dir, "catalogs", "c.skillcatalog.json"));
+        RemoveRowResult result = writer.RemoveRows([Path.Combine(settings.Dir, "catalogs", "c.skillcatalog.json")]);
 
         Assert.Equal(RemoveRowResult.Removed, result);
         Assert.DoesNotContain("c.skillcatalog.json", File.ReadAllText(writer.FilePath), StringComparison.Ordinal);
-        Assert.Equal(RemoveRowResult.NotFound, writer.RemoveRow(RowKind.Catalog, Path.Combine(settings.Dir, "catalogs", "c.skillcatalog.json")));
+        Assert.Equal(RemoveRowResult.NotFound, writer.RemoveRows([Path.Combine(settings.Dir, "catalogs", "c.skillcatalog.json")]));
     }
 
     /// <summary>The template the move writes reads back with its rows, and empty cells are one space wide.</summary>
@@ -292,14 +303,13 @@ public sealed class SkillsMdWriterTests
     public void Template_RoundTripsThroughReader()
     {
         string text = SkillsMdTemplate.Build(
-            [new TemplateRow(@"DESK-01: E:\Repos\skills\packs\a.skillpack.json", string.Empty, "2026-10-17", "Shipped with Huddle")],
-            [new TemplateRow("catalogs/c.skillcatalog.json", "https://github.com/o/r", "2026-10-17", "From SkillsCatalog.json; 3 Skills")]);
+            [new TemplateRow(@"DESK-01: E:\Repos\skills\catalogs\a.skillcatalog.json", string.Empty, "2026-10-17", "Shipped with Huddle")]);
 
         Registry registry = RegistryReader.Read(text, InMemoryFileReader.At("SS"), "DESK-01");
 
         Assert.Empty(registry.Findings);
-        Assert.Equal(@"E:\Repos\skills\packs\a.skillpack.json", Assert.Single(registry.Packs).LocalPath.Resolve("DESK-01"));
-        Assert.Contains(@"| DESK-01: E:\Repos\skills\packs\a.skillpack.json | | 2026-10-17 | Shipped with Huddle |", text, StringComparison.Ordinal);
+        Assert.Equal(@"E:\Repos\skills\catalogs\a.skillcatalog.json", Assert.Single(registry.Catalogs).LocalPath.Resolve("DESK-01"));
+        Assert.Contains(@"| DESK-01: E:\Repos\skills\catalogs\a.skillcatalog.json | | 2026-10-17 | Shipped with Huddle |", text, StringComparison.Ordinal); // contains-ok: the template holds the whole file
         Assert.EndsWith("|\n", text, StringComparison.Ordinal);
     }
 }

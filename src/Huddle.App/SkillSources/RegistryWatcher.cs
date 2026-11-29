@@ -98,13 +98,19 @@ internal sealed class RegistryWatcher : IHostedService, IDisposable
 
         try
         {
-            SkillCopyFolders.Repair(this.settings.SkillsDir, this.logger);
+            if (SkillCopyFolders.Repair(this.settings.SkillsDir, this.logger).Count > 0)
+            {
+                // Agents start next, and must find what was just put back.
+                this.registry.RefreshInstalled();
+            }
         }
         catch (IOException exception)
         {
             this.logger.LogWarning(exception, "Skills/.trash could not be repaired; it is tried again at the next start.");
         }
 
+        // Watch before the first read, so a write that finishes while it runs is still seen.
+        this.Replan();
         try
         {
             await this.registry.ReloadAsync(cancellationToken).ConfigureAwait(false);
@@ -244,8 +250,7 @@ internal sealed class RegistryWatcher : IHostedService, IDisposable
                 return RebuildScope.All;
             }
 
-            if (path.EndsWith(PackFile.Suffix, StringComparison.OrdinalIgnoreCase)
-                || path.EndsWith(CatalogFile.Suffix, StringComparison.OrdinalIgnoreCase)
+            if (path.EndsWith(CatalogFile.Suffix, StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith(SourceFile.FileName, StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith("NOTES.md", StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith("hidden.json", StringComparison.OrdinalIgnoreCase))
@@ -297,7 +302,7 @@ internal sealed class RegistryWatcher : IHostedService, IDisposable
         this.Replan();
     }
 
-    /// <summary>The Skill Sources folder changed on the Sources tab: rebuild the watchers, then a full read.</summary>
+    /// <summary>The Skill Sources folder changed under Get more: rebuild the watchers, then a full read.</summary>
     private void OnFolderChanged()
     {
         try

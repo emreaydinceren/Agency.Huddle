@@ -98,6 +98,32 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Empty(catalog.Problems);
     }
 
+    /// <summary>The app's hiring pool watches its role mapping, so a mapping written while Huddle runs applies without a restart.</summary>
+    [Fact]
+    public async Task AddTeamServices_HiringPoolReloadsWhenTheRoleMappingIsWritten()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using TempDataDir dataDir = new();
+        using ServiceProvider provider = BuildTeamProvider(dataDir);
+        Agency.Huddle.App.HiringPool.HiringPoolCatalog pool = provider.GetRequiredService<Agency.Huddle.App.HiringPool.HiringPoolCatalog>();
+        Agency.Huddle.App.HiringPool.PoolJob job = pool.Jobs[0];
+        TaskCompletionSource reloaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        pool.Changed += () =>
+        {
+            if (pool.FindJob(job.Id)?.SkillRefs.Any(static skill => skill.Name == "watched-skill") == true)
+            {
+                reloaded.TrySetResult();
+            }
+        };
+
+        File.WriteAllText(
+            pool.RoleMappingPath,
+            $$"""{ "schemaVersion": 1, "roles": [ { "id": "{{job.Id}}", "skillRefs": [ { "name": "watched-skill", "source": "local/a" } ] } ] }""");
+
+        await reloaded.Task.WaitAsync(Agency.Huddle.Tests.Waiting.TestBudgets.Slow, ct);
+        Assert.Equal("watched-skill", pool.FindJob(job.Id)?.SkillRefs[^1].Name);
+    }
+
     private static ServiceProvider BuildTeamProvider(TempDataDir dataDir)
     {
         var configuration = new ConfigurationBuilder()

@@ -679,8 +679,8 @@ internal sealed class PersonaStore : IDisposable, IMentionAliasSource
 
     /// <summary>
     /// Switches the Persona's browser (the Playwright MCP server, issue #551) on or off. The only writer of
-    /// <see cref="PersonaBrowserStore"/> besides <see cref="Add"/> for a new Agent: no Agent Tool, proposal, Pack
-    /// update or frontmatter key reaches it, and <see cref="Update"/> does not take the flag. A change raises
+    /// <see cref="PersonaBrowserStore"/> besides <see cref="Add"/> for a new Agent: no Agent Tool, proposal
+    /// or frontmatter key reaches it, and <see cref="Update"/> does not take the flag. A change raises
     /// <see cref="PersonasChanged"/> once, so the supervisor restarts the host and the new session
     /// <c>_meta</c> takes the setting; the same value again does nothing. Records the change in the Feed.
     /// </summary>

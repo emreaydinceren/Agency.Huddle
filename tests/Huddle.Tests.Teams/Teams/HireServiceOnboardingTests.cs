@@ -36,19 +36,18 @@ public sealed class HireServiceOnboardingTests
             ["web/processes/flow.md"] = "# Flow",
         };
         TeamTypeCatalog types = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
-        FakeSkillAvailability packs = new();
         HireLimitHarness harness = new(Microsoft.Extensions.Options.Options.Create(new TeamOptions()));
         AvatarStore avatars = new(dir.Options(), NullLogger<AvatarStore>.Instance);
         installer = new FakeSkillCopier();
         gate = new FakeStartGate();
-        return new HireService(personas, types, packs, avatars, harness.Guard, installer, gate, NullLogger<HireService>.Instance, makeProvisioner?.Invoke(types), makeOnboarding?.Invoke(types));
+        return new HireService(personas, types, avatars, harness.Guard, installer, new FakeSkillAvailability(), gate, NullLogger<HireService>.Instance, makeProvisioner?.Invoke(types), makeOnboarding?.Invoke(types));
     }
 
     private static HireRequest Request(string name, string roleId, CardReadiness readiness = CardReadiness.Ready)
     {
         CardState card = new(roleId, name, new ModelPick("claude-agent-acp", "sonnet"),
             [new SkillRef("tdd", "builtin", null), new SkillRef(roleId == "lead" ? "planning" : "coding", "builtin", null)],
-            [], readiness, [], [], []);
+            readiness, [], [], []);
         return new HireRequest(TeamName, "web", roleId, card);
     }
 

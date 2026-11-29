@@ -11,6 +11,7 @@ using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.Acp.DotAcp;
 using Agency.Huddle.Acp.Hosting;
 using Agency.Huddle.Acp.Tests.Fakes;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 public sealed class DotAcpAgentHostTests
@@ -751,6 +752,64 @@ public sealed class DotAcpAgentHostTests
             }
 
             await host.DisposeAsync();
+        }
+    }
+
+    /// <summary>A host the app closes itself, as every probe and one-off run does, does not warn that the agent process
+    /// disconnected: nothing went wrong.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task DisposeAsync_ByThisHost_LogsNoDisconnectWarning()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        ListLoggerFactory loggers = new ListLoggerFactory();
+        DotAcpAgentHost host = new DotAcpAgentHost(new AgentProcessOptions("fake", []), new FakeAgentProcessLauncher(), new DotAcpHostOptions(), loggers);
+        await host.StartAsync(cancellationToken);
+
+        await host.DisposeAsync();
+
+        LogEntry entry = await DotAcpAgentHostTests.WaitForDisconnectEntryAsync(loggers, cancellationToken);
+        Assert.Equal(LogLevel.Debug, entry.Level);
+        Assert.DoesNotContain(loggers.Logger.Entries, logged => logged.Level >= LogLevel.Warning);
+    }
+
+    /// <summary>An agent process that ends on its own is still a warning.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task AgentProcessExits_OnItsOwn_LogsDisconnectWarning()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        ListLoggerFactory loggers = new ListLoggerFactory();
+        FakeAgentProcessLauncher launcher = new FakeAgentProcessLauncher();
+        DotAcpAgentHost host = new DotAcpAgentHost(new AgentProcessOptions("fake", []), launcher, new DotAcpHostOptions(), loggers);
+
+        try
+        {
+            await host.StartAsync(cancellationToken);
+
+            launcher.Process.ExitSource.TrySetResult(1);
+
+            LogEntry entry = await DotAcpAgentHostTests.WaitForDisconnectEntryAsync(loggers, cancellationToken);
+            Assert.Equal(LogLevel.Warning, entry.Level);
+        }
+        finally
+        {
+            await host.DisposeAsync();
+        }
+    }
+
+    /// <summary>Waits for the line the host writes when its connection to the agent ends, whatever its level.</summary>
+    private static async Task<LogEntry> WaitForDisconnectEntryAsync(ListLoggerFactory loggers, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            foreach (LogEntry entry in loggers.Logger.Entries)
+            {
+                if (entry.Message.StartsWith("The agent process", StringComparison.Ordinal))
+                {
+                    return entry;
+                }
+            }
+
+            await Task.Delay(10, cancellationToken);
         }
     }
 

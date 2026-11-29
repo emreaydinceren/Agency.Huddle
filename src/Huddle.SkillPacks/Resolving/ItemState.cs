@@ -1,6 +1,6 @@
 namespace Agency.Huddle.SkillPacks.Resolving;
 
-/// <summary>The state a Pack, catalog or Skill is shown in (§8.3, §8.4).</summary>
+/// <summary>The state a catalog or Skill is shown in (§8.3, §8.4).</summary>
 public enum ItemState
 {
     /// <summary>Passes the checks and is downloaded; no Agent holds it and nothing changed.</summary>

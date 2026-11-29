@@ -27,7 +27,7 @@ internal static class SkillProblemText
 
         if (NothingBlocked.Contains(finding.Code))
         {
-            parts.Add("Nothing is blocked. Open Details to see the files.");
+            parts.Add("Nothing is blocked.");
         }
 
         if (noEntryFor is not null && PerComputer.Contains(finding.Code))

@@ -3,7 +3,7 @@ using MudBlazor;
 
 namespace Agency.Huddle.App.Skills.Ui;
 
-/// <summary>The only place that maps a Skill, Pack or catalog state to a look (Skill Packs spec §6.9.4): the sibling of
+/// <summary>The only place that maps a Skill or catalog state to a look (Skill Packs spec §6.9.4): the sibling of
 /// <c>TaskColors</c> and <c>StatusColors</c>. UI text, not model-facing text.</summary>
 internal static class SkillStateText
 {
@@ -27,7 +27,7 @@ internal static class SkillStateText
         return state switch
         {
             ItemState.New => new("New", Color.Info, Icons.Material.Filled.FiberNew,
-                "Its row appeared since you last opened this tab. It is usable already; the chip only draws your eye."),
+                "Its row appeared since you last opened this page. It is usable already; the chip only draws your eye."),
             ItemState.Available => new("Available", Color.Success, Icons.Material.Filled.CheckCircle,
                 "It passes Huddle's checks and no Agent has it yet. You can give it to an Agent now."),
             ItemState.InUse => new("In use", Color.Primary, Icons.Material.Filled.Group,
@@ -41,7 +41,7 @@ internal static class SkillStateText
             ItemState.Withdrawn => new("Withdrawn", Color.Error, Icons.Material.Filled.Block,
                 "Its Source pulled it: {reason}. New hires cannot take it. Agents who have it keep working and are flagged."),
             ItemState.Broken => new("Broken", Color.Error, Icons.Material.Filled.Error,
-                "A check failed or a pointer leads nowhere. The card names the check and the file. The rest of SKILLS.md still works."),
+                "A check failed or a pointer leads nowhere. Problems names the check and the file. The rest of SKILLS.md still works."),
 #pragma warning disable HAA0601 // Exception path only: the boxed value lives just long enough to build the exception.
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown state."),
 #pragma warning restore HAA0601

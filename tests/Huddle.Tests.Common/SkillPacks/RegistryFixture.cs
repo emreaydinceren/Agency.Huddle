@@ -6,11 +6,10 @@ using CheckRunner = Agency.Huddle.SkillPacks.Checking.Checks;
 
 namespace Agency.Huddle.Tests.SkillPacks;
 
-/// <summary>Builds a Skill Sources tree in an <see cref="InMemoryFileReader"/>: SKILLS.md rows, pack and catalog files,
+/// <summary>Builds a Skill Sources tree in an <see cref="InMemoryFileReader"/>: SKILLS.md rows, catalog files,
 /// Source records and Skill folders, plus the <see cref="CheckContext"/> to resolve and check them with.</summary>
 internal sealed class RegistryFixture
 {
-    private readonly List<string> packRows = [];
     private readonly List<string> catalogRows = [];
 
     /// <summary>The Skill Sources folder.</summary>
@@ -29,7 +28,7 @@ internal sealed class RegistryFixture
     public string Computer { get; set; } = "DESK-01";
 
     /// <summary>The roles in the context.</summary>
-    public List<RoleInfo> Roles { get; } = [new("developer", "Developer", "Writes code.", []), new("bookkeeper", "Bookkeeper", "Keeps the books.", [])];
+    public List<RoleInfo> Roles { get; } = [new("developer", "Developer", "Writes code."), new("bookkeeper", "Bookkeeper", "Keeps the books.")];
 
     /// <summary>The installed Skills in the context.</summary>
     public List<InstalledSkill> Installed { get; } = [];
@@ -40,29 +39,11 @@ internal sealed class RegistryFixture
     /// <summary>The "now" the context carries.</summary>
     public DateTimeOffset Now { get; set; } = new(2026, 10, 17, 12, 0, 0, TimeSpan.Zero);
 
-    /// <summary>Adds a Packs row with the given Local path cell.</summary>
-    public RegistryFixture PackRow(string cell)
-    {
-        this.packRows.Add(cell);
-        return this;
-    }
-
     /// <summary>Adds a Catalogs row with the given Local path cell.</summary>
     public RegistryFixture CatalogRow(string cell)
     {
         this.catalogRows.Add(cell);
         return this;
-    }
-
-    /// <summary>Writes <c>packs/&lt;id&gt;.skillpack.json</c> and adds its row. <paramref name="skills"/> is the JSON list.</summary>
-    public RegistryFixture Pack(string id, string skills, string source = "local/test", string appliesTo = """["developer"]""", string version = "1.0.0")
-    {
-        string json = $$"""
-            { "schemaVersion": 1, "id": "{{id}}", "version": "{{version}}", "title": "{{id}} title", "source": "{{source}}",
-              "appliesTo": {{appliesTo}}, "consultWhenAdds": "when {{id}} applies", "skills": {{skills}} }
-            """;
-        this.Files.Add(Path.Combine(this.Dir, "packs", id + ".skillpack.json"), json);
-        return this.PackRow($"packs/{id}.skillpack.json");
     }
 
     /// <summary>Writes <c>catalogs/&lt;id&gt;.skillcatalog.json</c> and adds its row. <paramref name="skills"/> is the JSON list.</summary>
@@ -77,7 +58,7 @@ internal sealed class RegistryFixture
     public RegistryFixture Source(string id = "local/test", string status = "active", string? extra = null)
     {
         string folder = SourceId.FolderOf(this.Dir, id);
-        string json = $$"""{ "schemaVersion": 1, "kind": "local", "fetchedAt": "2026-10-17T10:00:00+02:00", "fetchedBy": "Test", "signIn": "none", "status": "{{status}}"{{extra}} }""";
+        string json = $$"""{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Test","signIn": "none", "status": "{{status}}"{{extra}} }""";
         this.Files.Add(Path.Combine(folder, "source.json"), json);
         this.Files.Add(Path.Combine(folder, "NOTES.md"), "---\nlayout: skills/<name>/\n---\nNotes.");
         return this;
@@ -111,13 +92,7 @@ internal sealed class RegistryFixture
     public RegistryFixture WriteSkillsMd()
     {
         StringBuilder text = new();
-        text.Append("# Skills registry\n\n## Packs\n\n| Local path | Notes |\n| --- | --- |\n");
-        foreach (string row in this.packRows)
-        {
-            text.Append("| ").Append(row).Append(" | |\n");
-        }
-
-        text.Append("\n## Catalogs\n\n| Local path | Notes |\n| --- | --- |\n");
+        text.Append("# Skills registry\n\n## Catalogs\n\n| Local path | Notes |\n| --- | --- |\n");
         foreach (string row in this.catalogRows)
         {
             text.Append("| ").Append(row).Append(" | |\n");

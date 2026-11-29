@@ -22,7 +22,7 @@ public sealed class RegistryWatcherTests
     {
         Registry registry = new(SkillSources, [], [], []);
         List<SkillEntry> skills = [.. folders.Select(static (folder, i) => new SkillEntry($"s{i}", "d", null, null, null, null, [], "o", null, folder, [], null, null, [], SkillPathState.Present, []))];
-        return new ResolvedRegistry(registry, [], [], skills, [], [], DateTimeOffset.UnixEpoch, []);
+        return new ResolvedRegistry(registry, [], skills, [], [], DateTimeOffset.UnixEpoch, []);
     }
 
     /// <summary>33 distinct roots plus the Skill Sources folder: 32 watchers, the rest polled.</summary>
@@ -68,7 +68,7 @@ public sealed class RegistryWatcherTests
         Assert.Equal(2, plan.Polled.Count);
     }
 
-    /// <summary>A path under SKILLS.md re-reads everything; a pack file and a Skill folder are partial scopes.</summary>
+    /// <summary>A path under SKILLS.md re-reads everything; a catalog file and a Skill folder are partial scopes.</summary>
     [Fact]
     public void ScopeFor_MapsPaths()
     {
@@ -76,7 +76,7 @@ public sealed class RegistryWatcherTests
         ResolvedRegistry registry = WithSkillFolders([folder]);
 
         RebuildScope all = RegistryWatcher.ScopeFor([Path.Combine(SkillSources, "SKILLS.md")], SkillSources, registry);
-        RebuildScope partial = RegistryWatcher.ScopeFor([Path.Combine(SkillSources, "packs", "a.skillpack.json"), Path.Combine(folder, "SKILL.md")], SkillSources, registry);
+        RebuildScope partial = RegistryWatcher.ScopeFor([Path.Combine(SkillSources, "catalogs", "a.skillcatalog.json"), Path.Combine(folder, "SKILL.md")], SkillSources, registry);
 
         Assert.True(all.Everything);
         Assert.False(partial.Everything);
@@ -154,8 +154,7 @@ public sealed class RegistryWatcherTests
         using RegistryHost host = new();
         string folder = Path.Combine(host.Clone, "skills", "docx");
         host.Source();
-        host.Pack("documents", "docx", folder);
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"], _ => folder));
         using RegistryWatcher watcher = new(host.Registry, new NoSkillSourcesMove(), host.Settings, NullLogger<RegistryWatcher>.Instance, host.Clock);
         await watcher.StartAsync(ct);
         Assert.Equal(ItemCheckState.NotDownloaded, host.Registry.Current.Checked.StateOf("skill:docx"));

@@ -1,5 +1,4 @@
 using Agency.Huddle.SkillPacks.Checking;
-using Agency.Huddle.SkillPacks.Reading;
 using Agency.Huddle.SkillPacks.Resolving;
 using static Agency.Huddle.Tests.SkillPacks.Checks.RegistryChecksTests;
 
@@ -12,7 +11,7 @@ public sealed class StrictTests
     private static RegistryFixture WithR009AndS001()
     {
         RegistryFixture fixture = Healthy();
-        fixture.PackRow("LAPTOP: C:/x.skillpack.json");
+        fixture.CatalogRow("LAPTOP: C:/x.skillcatalog.json");
         fixture.Catalog("c", $$"""[{ "name": "pdf", "description": "d", "origin": "{{Pinned}}pdf", "path": "{{Json(fixture.CloneSkill("pdf"))}}" }]""");
         return fixture;
     }
@@ -34,11 +33,13 @@ public sealed class StrictTests
     [Fact]
     public void Strict_NothingElseChanges()
     {
+        const string unpinned = """[{ "name": "pdf", "description": "d", "origin": "https://github.com/o/r/tree/main/pdf" }]""";
         RegistryFixture loose = Healthy();
-        loose.Roles.Add(new RoleInfo("reviewer", "Reviewer", "Reviews.", ["absent"]));
+        loose.Catalog("c", unpinned);
         RegistryFixture strict = Healthy();
-        strict.Roles.Add(new RoleInfo("reviewer", "Reviewer", "Reviews.", ["absent"]));
+        strict.Catalog("c", unpinned);
 
+        Assert.NotEmpty(loose.Check().Findings);
         Assert.Equal(loose.Check().Findings, strict.Check(new CheckOptions(Strict: true)).Findings);
     }
 
@@ -65,13 +66,12 @@ public sealed class OrderingTests
     public void Findings_AreSortedByRowThenFileThenCode()
     {
         RegistryFixture fixture = Healthy();
-        fixture.Roles.Add(new RoleInfo("reviewer", "Reviewer", "Reviews.", ["absent"]));
-        fixture.PackRow(InMemoryFileReader.At("gone.skillpack.json"));
+        fixture.CatalogRow(InMemoryFileReader.At("gone.skillcatalog.json"));
         fixture.Catalog("c", """[{ "name": "pdf", "description": "d", "origin": "https://github.com/o/r/tree/main/pdf" }]""");
 
-        CheckResult result = fixture.Check();
+        CheckResult result = fixture.Check(new CheckOptions(ToolVersion: "2.5.0"));
 
-        Assert.Equal(["R008", "R003", "D004"], Codes(result));
+        Assert.Equal(["X002", "R003", "D004"], Codes(result));
     }
 
     /// <summary>Two runs over the same inputs give the same list, byte for byte.</summary>
@@ -85,23 +85,22 @@ public sealed class OrderingTests
         Assert.Equal(first.States.OrderBy(static pair => pair.Key, StringComparer.Ordinal), second.States.OrderBy(static pair => pair.Key, StringComparer.Ordinal));
     }
 
-    /// <summary>A Skill reached by a Pack and by a catalog is checked once, on the first row.</summary>
+    /// <summary>A Skill listed by two catalogs is checked once, on the first row.</summary>
     [Fact]
     public void SharedSkill_ReportedOnceOnFirstRow()
     {
         RegistryFixture fixture = new();
         string folder = fixture.CloneSkill("docx");
+        string entry = $$"""[{ "name": "docx", "description": "d", "license": "MIT", "origin": "{{Pinned}}docx", "path": "{{Json(folder)}}" }]""";
         fixture.SkillFolder(folder, frontmatterExtra: "tools: propose_sprint\n").Source()
-            .Pack("documents", """[{ "name": "docx", "catalog": "c" }]""")
-            .Catalog("c", $$"""[{ "name": "docx", "description": "d", "license": "MIT", "origin": "{{Pinned}}docx", "path": "{{Json(folder)}}" }]""");
+            .Catalog("first", entry)
+            .Catalog("second", entry);
 
         CheckResult result = fixture.Check();
 
         Assert.Single(result.Findings, static finding => finding.Code == "S011");
-        RowCheck packRow = result.Rows.Single(static row => row.Kind == RowKind.Pack);
-        Assert.Equal(1, packRow.Errors);
-        Assert.Equal(0, result.Rows.Single(static row => row.Kind == RowKind.Catalog).Errors);
-        Assert.Equal(ItemCheckState.Broken, result.StateOf("pack:documents"));
+        Assert.Equal([1, 0], result.Rows.Select(static row => row.Errors));
+        Assert.Equal(ItemCheckState.Broken, result.StateOf("skill:docx"));
     }
 
     /// <summary>Each loading finding appears once in the result.</summary>
@@ -109,7 +108,7 @@ public sealed class OrderingTests
     public void LoadingFindings_AppearOnce()
     {
         RegistryFixture fixture = Healthy();
-        fixture.PackRow(InMemoryFileReader.At("gone.skillpack.json"));
+        fixture.CatalogRow(InMemoryFileReader.At("gone.skillcatalog.json"));
 
         ResolvedRegistry resolved = fixture.Resolve();
         CheckResult result = fixture.Check();
@@ -122,13 +121,13 @@ public sealed class OrderingTests
     private static RegistryFixture StrictTestsHelper()
     {
         RegistryFixture fixture = Healthy();
-        fixture.PackRow("LAPTOP: C:/x.skillpack.json");
+        fixture.CatalogRow("LAPTOP: C:/x.skillcatalog.json");
         fixture.Catalog("c", """[{ "name": "pdf", "description": "d", "origin": "https://github.com/o/r/tree/main/pdf", "path": "missing" }]""");
         return fixture;
     }
 }
 
-/// <summary>Pins the context checks of §6.3: X002, R008 without suggestions, O002 and <c>CheckContext</c> use.</summary>
+/// <summary>Pins the context checks of §6.3: X002, O002 and <c>CheckContext</c> use.</summary>
 public sealed class ContextTests
 {
     /// <summary>A caller version that differs from the context's Huddle version is X002.</summary>
@@ -150,15 +149,14 @@ public sealed class ContextTests
         Assert.Empty(Healthy().Check(new CheckOptions(ToolVersion: "2.4.0")).Findings);
     }
 
-    /// <summary>OnlyPath checks only rows under it; registry findings stay and R008 is skipped.</summary>
+    /// <summary>OnlyPath checks only rows under it; registry findings stay.</summary>
     [Fact]
     public void OnlyPath_ChecksOnlyRowsUnderIt()
     {
         RegistryFixture fixture = Healthy();
-        fixture.Roles.Add(new RoleInfo("reviewer", "Reviewer", "Reviews.", ["absent"]));
-        fixture.PackRow(InMemoryFileReader.At("gone.skillpack.json"));
+        fixture.CatalogRow(InMemoryFileReader.At("gone.skillcatalog.json"));
 
-        CheckResult result = fixture.Check(new CheckOptions(OnlyPath: Path.Combine(fixture.Dir, "packs")));
+        CheckResult result = fixture.Check(new CheckOptions(OnlyPath: Path.Combine(fixture.Dir, "catalogs")));
 
         Assert.Empty(result.Findings);
         Assert.Equal(1, result.Summary.Rows);

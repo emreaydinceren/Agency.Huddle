@@ -1,17 +1,22 @@
 using System.Reflection;
 using Agency.Huddle.App.Components.Settings;
+using Agency.Huddle.App.Components.Shared;
 using Agency.Huddle.App.Skills.Ui;
 using Agency.Huddle.Tests.Waiting;
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins <see cref="SkillsPanel"/> (Skill Packs spec §6.9.1, §6.9.2): the four tabs and <c>?view=</c>, repainting on
-/// a snapshot raised off the UI thread, unsubscribing, the New badges, and the section badge's count.</summary>
+/// <summary>Pins <see cref="SkillsPanel"/> (Skill Packs spec §6.9.1, §6.9.2): its two sections and no tab strip, repainting on a
+/// snapshot raised off the UI thread, unsubscribing, the New count, and the section badge's count.</summary>
 public sealed class SkillsPanelTests : IDisposable
 {
+    /// <summary>The catalog row <see cref="SkillsUiFixture.SeedAsync"/> writes for the downloaded Skill.</summary>
+    private const string DocumentsRow = "catalogs/documents.skillcatalog.json";
+
     private readonly SkillsUiFixture fixture = new();
 
     /// <summary>Disposes the fixture.</summary>
@@ -20,37 +25,58 @@ public sealed class SkillsPanelTests : IDisposable
         this.fixture.Dispose();
     }
 
-    /// <summary>The four tabs render in order Recommended, Skills, Packs, Sources.</summary>
+    /// <summary>The page holds Your Skills then Get more, under one intro, with no tabs.</summary>
     [Fact]
-    public async Task Tabs_RenderInOrder()
+    public async Task Page_HoldsBothSections_UnderOneIntro_WithNoTabs()
     {
-        await this.fixture.SeedAsync();
+        await this.fixture.SeedAsync("alpha");
         await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
-        Assert.Equal(["Recommended", "Skills", "Packs", "Sources"], cut.FindAll(".mud-tab").Select(static tab => tab.TextContent.Trim()));
+        Assert.Equal(["Your Skills", "Get more"], cut.FindAll("h3").Select(static heading => heading.TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".mud-tabs, .mud-tab"));
+        Assert.Single(cut.FindAll(".settings-intro"));
+        Assert.NotEmpty(cut.FindAll(".skills-grid"));
+        Assert.NotEmpty(cut.FindAll(".recommended-add-link"));
+        Assert.NotEmpty(cut.FindAll(".recommended-catalog[data-catalog='extra']"));
     }
 
-    /// <summary><c>?view=packs</c> selects Packs; an unknown or missing view selects Recommended.</summary>
+    /// <summary>Go to Get more stands above the intro, so it shows without scrolling on a phone, where the section menu takes
+    /// most of the first screen. It scrolls that section to the top and puts focus in Add another, however the page was
+    /// opened. It is a button, so Enter and Space work, and it changes no address.</summary>
     [Theory]
-    [InlineData("recommended", "Recommended")]
-    [InlineData("skills", "Skills")]
-    [InlineData("packs", "Packs")]
-    [InlineData("nonsense", "Recommended")]
-    [InlineData(null, "Recommended")]
-    public async Task View_SelectsTheTab(string? view, string expected)
+    [InlineData("/settings/skills")]
+    [InlineData("/settings/skills?view=skills")]
+    public async Task JumpToGetMore_ScrollsToTheSection_AndFocusesAddAnother(string address)
     {
-        await this.fixture.SeedAsync();
+        await this.fixture.SeedAsync("alpha");
         await using MudBunitContext ctx = this.fixture.NewContext();
-        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(view is null ? "/settings/skills" : $"/settings/skills?view={view}");
-
+        ctx.Module(JsModule.Scroll).Setup<bool>("intoView", static _ => true).SetResult(true);
+        NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo(address);
+        string before = navigation.Uri;
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
+        IElement jump = cut.Find("button.skills-jump-get-more");
+        Assert.Equal("Go to Get more", jump.TextContent.Trim());
+        IElement first = cut.FindAll("button.skills-jump-get-more, .settings-intro")[0];
+        Assert.Equal("BUTTON", first.TagName);
 
-        Assert.Equal(expected, cut.Find(".mud-tab-active").TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find(".skills-jump-get-more").ClickAsync());
+
+        JSRuntimeInvocation call = Assert.Single(ctx.Module(JsModule.Scroll).Invocations["intoView"]);
+        string id = Assert.IsType<string>(call.Arguments[0]);
+        object options = Assert.IsAssignableFrom<object>(call.Arguments[1]);
+        Assert.Equal("start", options.GetType().GetProperty("block")?.GetValue(options));
+        string focus = Assert.IsType<string>(options.GetType().GetProperty("focus")?.GetValue(options));
+        IElement section = cut.Find($"#{id}");
+        Assert.Equal("Get more", section.QuerySelector("h3")?.TextContent.Trim());
+        IElement field = Assert.IsAssignableFrom<IElement>(section.QuerySelector(focus));
+        Assert.NotNull(field.Closest(".recommended-add-link"));
+        Assert.Equal(before, navigation.Uri);
     }
 
-    /// <summary>A snapshot published on a thread-pool thread repaints the open tab.</summary>
+    /// <summary>A snapshot published on a thread-pool thread repaints the grid.</summary>
     [Fact]
     public async Task RegistryChanged_OffTheUiThread_Repaints()
     {
@@ -60,16 +86,16 @@ public sealed class SkillsPanelTests : IDisposable
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
         Assert.Empty(cut.FindAll("[data-skill='late']"));
 
-        string catalog = this.fixture.Host.Catalog("late", ["late"]);
-        this.fixture.Host.SkillsMd(["packs/documents.skillpack.json"], [catalog]);
+        string catalog = this.fixture.Host.Catalog("late", ["late"], name => this.fixture.Host.CloneSkill(name));
+        this.fixture.Host.SkillsMd(DocumentsRow, catalog);
         await Task.Run(this.fixture.Host.ReadAsync, Xunit.TestContext.Current.CancellationToken);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-skill='late']")));
     }
 
-    /// <summary>The default Recommended tab repaints too, so a catalog that arrives appears without a reload.</summary>
+    /// <summary>Get more repaints too, so a catalog that arrives appears without a reload.</summary>
     [Fact]
-    public async Task RegistryChanged_RepaintsTheRecommendedTab()
+    public async Task RegistryChanged_RepaintsGetMore()
     {
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
@@ -77,7 +103,7 @@ public sealed class SkillsPanelTests : IDisposable
         Assert.Empty(cut.FindAll(".recommended-catalog[data-catalog='late']"));
 
         string catalog = this.fixture.Host.Catalog("late", ["late"]);
-        this.fixture.Host.SkillsMd(["packs/documents.skillpack.json"], [catalog]);
+        this.fixture.Host.SkillsMd(DocumentsRow, catalog);
         await Task.Run(this.fixture.Host.ReadAsync, Xunit.TestContext.Current.CancellationToken);
 
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".recommended-catalog[data-catalog='late']")));
@@ -102,25 +128,41 @@ public sealed class SkillsPanelTests : IDisposable
         Assert.Equal(settings, Subscribers(this.fixture.Host.Settings, "Changed"));
     }
 
-    /// <summary>A tab header's badge counts that tab's New items (a downloaded Skill on Skills; Pack and catalog rows on
-    /// Packs), and Sources has none.</summary>
+    /// <summary>A New Skill row is counted at the top of the page, and leaving the page marks every New key seen.</summary>
     [Fact]
-    public async Task TabBadges_CountNewItems()
+    public async Task NewSkill_IsCounted_AndSeenOnLeaving()
     {
         this.fixture.Host.Settings.SetSeen([]);
-        await this.fixture.SeedAsync("alpha", "beta");
+        await this.fixture.SeedAsync("alpha");
         await using MudBunitContext ctx = this.fixture.NewContext();
-        int newSkills = this.fixture.Host.Registry.Current.NewKeys.Count(static key => key.StartsWith("skill:", StringComparison.Ordinal));
-        int newRows = this.fixture.Host.Registry.Current.NewKeys.Count - newSkills;
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
-        Assert.Equal(1, newSkills);
-        Assert.Equal(2, newRows);
-        Assert.Equal(newSkills.ToString(System.Globalization.CultureInfo.InvariantCulture), cut.FindAll(".mud-tab")[1].QuerySelector(".mud-badge")?.TextContent.Trim());
-        Assert.Equal(newRows.ToString(System.Globalization.CultureInfo.InvariantCulture), cut.FindAll(".mud-tab")[2].QuerySelector(".mud-badge")?.TextContent.Trim());
-        Assert.Null(cut.FindAll(".mud-tab")[0].QuerySelector(".mud-badge"));
-        Assert.Null(cut.FindAll(".mud-tab")[3].QuerySelector(".mud-badge"));
+        Assert.Equal("1 new", cut.Find(".skills-panel-new").TextContent.Trim());
+        Assert.NotNull(cut.Find("tr:has([data-skill='docx'])").QuerySelector(".skill-state-chip-new"));
+        Assert.Contains("skill:docx", this.fixture.Host.Registry.Current.NewKeys); // contains-ok: membership; the set holds other keys
+
+        await ctx.DisposeComponentsAsync();
+
+        cut.WaitForAssertion(() => Assert.Empty(this.fixture.Host.Registry.Current.NewKeys));
+        Assert.Contains("skill:docx", this.fixture.Host.Settings.Seen ?? []); // contains-ok: membership; the set holds other keys
+    }
+
+    /// <summary>A new catalog whose Skills are not downloaded has no row marked New, so the page counts nothing.</summary>
+    [Fact]
+    public async Task CatalogNotDownloaded_ShowsNoNewCount()
+    {
+        this.fixture.Host.Settings.SetSeen([]);
+        this.fixture.Host.Source();
+        this.fixture.Host.SkillsMd(this.fixture.Host.Catalog("extra", ["alpha"]));
+        await this.fixture.Host.ReadAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        Assert.NotEmpty(this.fixture.Host.Registry.Current.NewKeys);
+
+        IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
+
+        Assert.Empty(cut.FindAll(".skill-state-chip-new"));
+        Assert.Empty(cut.FindAll(".skills-panel-new"));
     }
 
     /// <summary>The section badge counts Broken rows plus SkillStore issues; with neither it is zero.</summary>
@@ -133,8 +175,8 @@ public sealed class SkillsPanelTests : IDisposable
         string broken = Path.Combine(this.fixture.Host.Clone, "skills", "broken");
         Directory.CreateDirectory(broken);
         File.WriteAllText(Path.Combine(broken, "README.md"), "No SKILL.md.");
-        this.fixture.Host.Pack("bad", "broken", broken);
-        this.fixture.Host.SkillsMd(["packs/documents.skillpack.json", "packs/bad.skillpack.json"]);
+        string bad = this.fixture.Host.Catalog("bad", ["broken"], _ => broken);
+        this.fixture.Host.SkillsMd(DocumentsRow, bad);
         await this.fixture.Host.ReadAsync();
         int broke = SkillProblemCount.Of(this.fixture.Host.Registry, this.fixture.Host.Skills);
         Assert.True(broke >= 1);

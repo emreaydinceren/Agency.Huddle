@@ -9,28 +9,39 @@ namespace Agency.Huddle.Tests.SkillPacks.RegistryService;
 /// readiness, availability, merged rebuilds and a throwing subscriber.</summary>
 public sealed class SkillRegistryTests
 {
-    /// <summary>A host with one Pack whose one Skill is downloaded.</summary>
-    private static RegistryHost WithPack()
+    /// <summary>A host with one catalog whose one Skill is downloaded.</summary>
+    private static RegistryHost WithCatalog()
     {
         RegistryHost host = new();
         host.Source();
-        host.Pack("documents", "docx", host.CloneSkill("docx"));
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"], _ => host.CloneSkill("docx")));
         return host;
     }
 
-    /// <summary>Reload publishes version 1 with the Pack usable.</summary>
+    /// <summary>Adds a second catalog, <c>sheets</c>, with one downloaded Skill.</summary>
+    private static void AddSheets(RegistryHost host)
+    {
+        host.SkillsMd("catalogs/documents.skillcatalog.json", host.Catalog("sheets", ["xlsx"], _ => host.CloneSkill("xlsx")));
+    }
+
+    /// <summary>The Skill of that name in the current snapshot.</summary>
+    private static SkillEntry Skill(RegistryHost host, string name)
+    {
+        return host.Registry.Current.Resolved.FindSkill(name) ?? throw new InvalidOperationException($"{name} is missing");
+    }
+
+    /// <summary>Reload publishes version 1 with the Skill usable.</summary>
     [Fact]
     public async Task Reload_PublishesFirstSnapshot()
     {
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
 
         await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
 
         RegistrySnapshot snapshot = host.Registry.Current;
         Assert.Equal(1, snapshot.Version);
-        PackEntry pack = Assert.Single(snapshot.Resolved.Packs);
-        Assert.Equal(ItemState.Available, host.Registry.DisplayState(pack));
+        SkillEntry docx = Assert.Single(snapshot.Resolved.Skills);
+        Assert.Equal(ItemState.Available, host.Registry.DisplayState(docx));
         Assert.DoesNotContain(snapshot.Checked.Findings, static finding => finding.Severity == Severity.Error);
     }
 
@@ -38,7 +49,7 @@ public sealed class SkillRegistryTests
     [Fact]
     public async Task FirstRead_WritesSeenBaseline_NothingNew()
     {
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
 
         await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
 
@@ -52,22 +63,22 @@ public sealed class SkillRegistryTests
     public async Task NewRow_IsNewUntilMarkedSeen()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         await host.Registry.ReloadAsync(ct);
         List<RegistryChange> changes = [];
         host.Registry.Changed += changes.Add;
-        host.Pack("sheets", "xlsx", host.CloneSkill("xlsx"));
-        host.SkillsMd(["packs/documents.skillpack.json", "packs/sheets.skillpack.json"]);
+        AddSheets(host);
 
         await host.Registry.RebuildAsync(RebuildScope.All, ct);
 
-        PackEntry sheets = host.Registry.FindPack("sheets") ?? throw new InvalidOperationException("sheets is missing");
-        Assert.Equal(ItemState.New, host.Registry.DisplayState(sheets));
-        Assert.Contains(host.Registry.Current.Resolved.RowKey(sheets), changes[^1].AppearedKeys);
+        ResolvedRegistry resolved = host.Registry.Current.Resolved;
+        string sheets = resolved.RowKey(resolved.Catalogs.Single(static catalog => catalog.Id == "sheets"));
+        Assert.Contains(sheets, changes[^1].AppearedKeys); // contains-ok: membership; the set holds other keys
+        Assert.Contains(sheets, host.Registry.Current.NewKeys); // contains-ok: membership; the set holds other keys
 
-        await host.Registry.MarkSeenAsync([host.Registry.Current.Resolved.RowKey(sheets), "skill:xlsx"], ct);
+        await host.Registry.MarkSeenAsync([sheets], ct);
 
-        Assert.Equal(ItemState.Available, host.Registry.DisplayState(sheets));
+        Assert.DoesNotContain(sheets, host.Registry.Current.NewKeys);
     }
 
     /// <summary>A Skill's state reads both its check state and the New overlay by its <c>skill:</c> key: a Skill added after
@@ -76,58 +87,43 @@ public sealed class SkillRegistryTests
     public async Task SkillDisplayState_NewThenAvailableThenInUse()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         await host.Registry.ReloadAsync(ct);
-        host.Pack("sheets", "xlsx", host.CloneSkill("xlsx"));
-        host.SkillsMd(["packs/documents.skillpack.json", "packs/sheets.skillpack.json"]);
+        AddSheets(host);
         await host.Registry.RebuildAsync(RebuildScope.All, ct);
-        SkillEntry xlsx = host.Registry.Current.Resolved.FindSkill("xlsx") ?? throw new InvalidOperationException("xlsx is missing");
+        SkillEntry xlsx = Skill(host, "xlsx");
 
         ItemState fresh = host.Registry.DisplayState(xlsx);
         await host.Registry.MarkSeenAsync(["skill:xlsx"], ct);
         ItemState seen = host.Registry.DisplayState(xlsx);
-        host.Agent("Jane", ["xlsx"], []);
+        host.Agent("Jane", ["xlsx"]);
         ItemState held = host.Registry.DisplayState(xlsx);
 
         Assert.Equal([ItemState.New, ItemState.Available, ItemState.InUse], [fresh, seen, held]);
     }
 
-    /// <summary>An Agent holding the Pack makes it In use; the republish reuses the resolved registry.</summary>
+    /// <summary>An Agent holding the Skill makes it In use; the republish reuses the resolved registry.</summary>
     [Fact]
     public async Task Holders_RepublishedWithoutReread()
     {
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
         ResolvedRegistry resolved = host.Registry.Current.Resolved;
 
-        host.Agent("Jane", ["docx"], [new VersionedRef("documents", "1.0.0")]);
+        host.Agent("Jane", ["docx"]);
 
-        PackEntry pack = host.Registry.FindPack("documents") ?? throw new InvalidOperationException("documents is missing");
+        SkillEntry docx = Skill(host, "docx");
         Assert.Same(resolved, host.Registry.Current.Resolved);
-        Assert.Equal(["Jane"], host.Registry.HolderNames(pack));
-        Assert.Equal(ItemState.InUse, host.Registry.DisplayState(pack));
-    }
-
-    /// <summary>A holder whose <c>_packs</c> version differs from the file shows Update available.</summary>
-    [Fact]
-    public async Task HolderOnOldVersion_UpdateAvailable()
-    {
-        using RegistryHost host = WithPack();
-        await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
-
-        host.Agent("Jane", ["docx"], [new VersionedRef("documents", "0.9.0")]);
-
-        PackEntry pack = host.Registry.FindPack("documents") ?? throw new InvalidOperationException("documents is missing");
-        Assert.Equal(ItemState.UpdateAvailable, host.Registry.DisplayState(pack));
+        Assert.Equal(["Jane"], host.Registry.HolderNames(docx));
+        Assert.Equal(ItemState.InUse, host.Registry.DisplayState(docx));
     }
 
     /// <summary>Availability: a built-in Skill is Present, a downloaded one Copyable, an empty path Not downloaded, anything else Unknown.</summary>
     [Fact]
     public async Task Of_MapsEveryCase()
     {
-        using RegistryHost host = WithPack();
-        host.Pack("later", "pdf", folder: null);
-        host.SkillsMd(["packs/documents.skillpack.json", "packs/later.skillpack.json"]);
+        using RegistryHost host = WithCatalog();
+        host.SkillsMd("catalogs/documents.skillcatalog.json", host.Catalog("later", ["pdf"]));
 
         await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
 
@@ -137,19 +133,18 @@ public sealed class SkillRegistryTests
         Assert.Equal(SkillAvailability.Unknown, host.Registry.Of("no-such-skill"));
     }
 
-    /// <summary>CheckReady expands Pack Skills and names what is missing.</summary>
+    /// <summary>CheckReady splits the Skills into the ready ones and the missing ones, each missing one naming its catalog.</summary>
     [Fact]
-    public async Task CheckReady_ExpandsPacksAndNamesMissing()
+    public async Task CheckReady_NamesWhatIsMissing()
     {
-        using RegistryHost host = WithPack();
-        host.Pack("later", "pdf", folder: null);
-        host.SkillsMd(["packs/documents.skillpack.json", "packs/later.skillpack.json"]);
+        using RegistryHost host = WithCatalog();
+        host.SkillsMd("catalogs/documents.skillcatalog.json", host.Catalog("later", ["pdf"]));
         await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
 
-        SkillReadiness ready = host.Registry.CheckReady(["documents", "later", "absent"], ["team-building"]);
+        SkillReadiness ready = host.Registry.CheckReady(["docx", "pdf", "absent", "team-building"]);
 
         Assert.Equal(["docx"], ready.Ready.Select(static skill => skill.Name));
-        Assert.Equal(["absent", "pdf"], ready.Missing.Select(static item => item.Name).Order(StringComparer.Ordinal));
+        Assert.Equal([("pdf", "later"), ("absent", null)], ready.Missing.Select(static item => (item.Name, item.CatalogId)));
         Assert.False(ready.IsReady);
     }
 
@@ -162,7 +157,7 @@ public sealed class SkillRegistryTests
     public async Task Rebuild_BurstOfScopes_MergesIntoOneFollowUp()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         using ManualResetEventSlim firstPublishReached = new(false);
         using ManualResetEventSlim burstIssued = new(false);
         int publishes = 0;
@@ -189,13 +184,13 @@ public sealed class SkillRegistryTests
     public async Task Rebuild_SkillsMdDeleted_PublishesR001AndNoRows()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         await host.Registry.ReloadAsync(ct);
 
         File.Delete(host.Registry.RegistryPath);
         await host.Registry.RebuildAsync(RebuildScope.All, ct);
 
-        Assert.Empty(host.Registry.Current.Resolved.Packs);
+        Assert.Empty(host.Registry.Current.Resolved.Catalogs);
         Assert.Equal("R001", Assert.Single(host.Registry.Current.Checked.Findings, static finding => finding.Severity == Severity.Error).Code);
     }
 
@@ -203,7 +198,7 @@ public sealed class SkillRegistryTests
     [Fact]
     public async Task ThrowingSubscriber_OthersStillRun()
     {
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         bool second = false;
         host.Registry.Changed += _ => throw new InvalidOperationException("boom");
         host.Registry.Changed += _ => second = true;
@@ -227,25 +222,25 @@ public sealed class SkillRegistryTests
         Assert.Contains(context.Roles, static role => role.Id == "dev");
     }
 
-    /// <summary>A pack file that fails to parse right after a write is not Broken; two seconds later it is read again.</summary>
+    /// <summary>A catalog file that fails to parse right after a write is not Broken; two seconds later it is read again.</summary>
     [Fact]
     public async Task HalfWrittenFile_RereadAfterGrace()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        using RegistryHost host = WithPack();
+        using RegistryHost host = WithCatalog();
         await host.Registry.ReloadAsync(ct);
-        string path = Path.Combine(host.Dir, "packs", "documents.skillpack.json");
+        string path = Path.Combine(host.Dir, "catalogs", "documents.skillcatalog.json");
         File.WriteAllText(path, "{ \"schemaVersion\": 1, \"id\": \"docu");
         host.Clock.SetUtcNow(new DateTimeOffset(File.GetLastWriteTimeUtc(path)).AddMilliseconds(500));
         TaskCompletionSource reread = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await host.Registry.RebuildAsync(new RebuildScope(false, [path], []), ct);
         Assert.Equal([path], host.Registry.Current.Resolved.Retry);
-        Assert.Equal(ItemCheckState.NotDownloaded, host.Registry.Current.Checked.StateOf("row:pack:0"));
+        Assert.Equal(ItemCheckState.NotDownloaded, host.Registry.Current.Checked.StateOf("row:catalog:0"));
         host.Registry.Changed += _ => reread.TrySetResult();
         host.Clock.Advance(TimeSpan.FromSeconds(3));
         await reread.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
 
-        Assert.Equal(ItemCheckState.Broken, host.Registry.Current.Checked.StateOf("row:pack:0"));
+        Assert.Equal(ItemCheckState.Broken, host.Registry.Current.Checked.StateOf("row:catalog:0"));
     }
 }

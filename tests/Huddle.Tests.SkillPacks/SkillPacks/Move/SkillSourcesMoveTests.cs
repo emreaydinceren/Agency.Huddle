@@ -27,14 +27,13 @@ public sealed class MoveDetectionTests
         Assert.Equal(tree, MoveFixture.Tree(fixture.Dir));
     }
 
-    /// <summary>When SKILLS.md exists the move reads nothing, not even the skills repository folder, and writes nothing.</summary>
+    /// <summary>When SKILLS.md exists the move does nothing and writes nothing.</summary>
     [Fact]
     public async Task RunAsync_SkillsMdExists_TouchesNothing()
     {
         using MoveFixture fixture = new();
         Directory.CreateDirectory(fixture.Dir);
         File.WriteAllText(Path.Combine(fixture.Dir, "SKILLS.md"), "mine");
-        fixture.WithRepository(Path.Combine(fixture.DataDir, "no-such-folder"));
 
         MoveReport? report = await fixture.RunAsync();
 
@@ -215,7 +214,8 @@ public sealed class CatalogSplitTests
         Assert.Equal("MSBuild Authoring", entry.GetProperty("subCategory").GetString());
         using JsonDocument source = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "dotnet", "skills", "source.json")));
         Assert.False(source.RootElement.TryGetProperty("commit", out _));
-        Assert.Equal("Huddle catalog", source.RootElement.GetProperty("fetchedBy").GetString());
+        Assert.False(source.RootElement.TryGetProperty("fetchedAt", out _));
+        Assert.Equal("Huddle catalog",source.RootElement.GetProperty("fetchedBy").GetString());
         Assert.StartsWith("---\nlayout: huddle-catalog\n", File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "dotnet", "skills", "NOTES.md")), StringComparison.Ordinal);
     }
 
@@ -232,94 +232,6 @@ public sealed class CatalogSplitTests
 
         Assert.Equal(1, report?.Catalogs);
         Assert.Equal(["a-b.skillcatalog.json"], Directory.GetFiles(Path.Combine(fixture.Dir, "catalogs")).Select(Path.GetFileName));
-    }
-}
-
-/// <summary>Pins the rows for the two Packs Huddle used to ship (§6.13, Step 3).</summary>
-public sealed class ShippedPackRowsTests
-{
-    /// <summary>With no skills repository there is no row for either Pack and no <c>sources/local/skills</c>.</summary>
-    [Fact]
-    public async Task NoRepository_NoRows()
-    {
-        using MoveFixture fixture = new();
-
-        MoveReport? report = await fixture.RunAsync();
-
-        Assert.Equal(0, report?.ShippedPackRows);
-        Assert.False(Directory.Exists(Path.Combine(fixture.Dir, "sources", "local", "skills")));
-    }
-
-    /// <summary>A repository that does not exist is a problem, not a failure.</summary>
-    [Fact]
-    public async Task MissingRepository_Problem()
-    {
-        using MoveFixture fixture = new();
-        fixture.WithRepository(Path.Combine(fixture.DataDir, "absent"));
-
-        MoveReport? report = await fixture.RunAsync();
-
-        Assert.False(report?.Failed);
-        Assert.Contains(report?.Problems ?? [], static problem => problem.Message.EndsWith("does not exist.", StringComparison.Ordinal));
-    }
-
-    /// <summary>With the fixture repository: one row per Pack with a DESK-01 entry, and the notes copied byte for byte.</summary>
-    [Fact]
-    public async Task FixtureRepository_TwoRowsAndNotes()
-    {
-        using MoveFixture fixture = new();
-        fixture.WithRepository(MoveFixture.FixtureRepository);
-
-        MoveReport? report = await fixture.RunAsync();
-
-        Assert.Equal(2, report?.ShippedPackRows);
-        Registry registry = RegistryReader.Read(File.ReadAllText(Path.Combine(fixture.Dir, "SKILLS.md")), fixture.Dir, "DESK-01");
-        Assert.Equal([Path.Combine(MoveFixture.FixtureRepository, "packs", "msbuild-authoring.skillpack.json"), Path.Combine(MoveFixture.FixtureRepository, "packs", "code-review-and-quality.skillpack.json")], registry.Packs.Select(static row => row.LocalPath.Resolve("DESK-01")));
-        Assert.Null(registry.Packs[0].LocalPath.Resolve("LAPTOP"));
-        Assert.Equal(File.ReadAllBytes(Path.Combine(MoveFixture.FixtureRepository, "NOTES.md")), File.ReadAllBytes(Path.Combine(fixture.Dir, "sources", "local", "skills", "NOTES.md")));
-    }
-}
-
-/// <summary>Pins the Human's own Packs (§6.13, Step 3).</summary>
-public sealed class UserPacksMoveTests
-{
-    /// <summary>An old Pack becomes a new one in <c>local/my-packs</c>, version kept, a catalog Skill named by catalog; a Pack
-    /// with a built-in Skill is skipped; the old folder is untouched.</summary>
-    [Fact]
-    public async Task UserPack_MovedAndMapped()
-    {
-        using MoveFixture fixture = new();
-        const string mine = """{ "id": "my-pack", "version": "2.1.0", "title": "Mine", "appliesTo": ["developer"], "skills": [{ "name": "target-authoring", "source": "dotnet/skills", "path": "plugins/dotnet-msbuild/skills/target-authoring" }, { "name": "elsewhere", "source": "x/y", "path": "z" }] }""";
-        fixture.UserPack("my-pack.json", mine);
-        fixture.UserPack("bad.json", """{ "id": "bad", "version": "1", "title": "Bad", "skills": [{ "name": "team-building", "source": "builtin" }] }""");
-
-        MoveReport? report = await fixture.RunAsync();
-
-        using JsonDocument pack = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Dir, "packs", "my-pack.skillpack.json")));
-        Assert.Equal("local/my-packs", pack.RootElement.GetProperty("source").GetString());
-        Assert.Equal("2.1.0", pack.RootElement.GetProperty("version").GetString());
-        JsonElement[] skills = [.. pack.RootElement.GetProperty("skills").EnumerateArray()];
-        Assert.Equal("dotnet-skills", skills[0].GetProperty("catalog").GetString());
-        Assert.Equal("https://github.com/x/y/tree/HEAD/z", skills[1].GetProperty("origin").GetString());
-        Assert.Equal(1, report?.UserPacksMoved);
-        Assert.Contains(report?.Problems ?? [], static problem => problem.Message == "bad.json: Skill 'team-building' is built in and cannot be in a Pack.");
-        Assert.Equal(mine, File.ReadAllText(Path.Combine(fixture.DataDir, "SkillPacks", "my-pack.json")));
-    }
-
-    /// <summary>A user Pack with a shipped id gets the only row; the shipped one gets none.</summary>
-    [Fact]
-    public async Task UserPackWithShippedId_OnlyRow()
-    {
-        using MoveFixture fixture = new();
-        fixture.WithRepository(MoveFixture.FixtureRepository);
-        fixture.UserPack("msbuild-authoring.json", """{ "id": "msbuild-authoring", "version": "9.0.0", "title": "Mine", "skills": [] }""");
-
-        MoveReport? report = await fixture.RunAsync();
-
-        Registry registry = RegistryReader.Read(File.ReadAllText(Path.Combine(fixture.Dir, "SKILLS.md")), fixture.Dir, "DESK-01");
-        Assert.Equal(1, report?.ShippedPackRows);
-        Assert.Contains(registry.Packs, static row => row.LocalPath.FirstText == "packs/msbuild-authoring.skillpack.json");
-        Assert.DoesNotContain(registry.Packs, static row => row.LocalPath.FirstText.EndsWith(@"msbuild-authoring.skillpack.json", StringComparison.Ordinal) && row.LocalPath.FirstText.Contains("DESK-01", StringComparison.Ordinal));
     }
 }
 
@@ -378,20 +290,23 @@ public sealed class ImportedSkillsMoveTests
 /// <summary>Pins what the move must never do (§6.13): Skills/ and the old inputs are byte-identical afterwards.</summary>
 public sealed class MoveBoundaryTests
 {
-    /// <summary><c>Skills/</c> and <c>SkillPacks/</c> are unchanged by the move.</summary>
+    /// <summary><c>Skills/</c> and the Packs an earlier version left in <c>SkillPacks/</c> are unchanged by the move, and
+    /// nothing is made from those Packs.</summary>
     [Fact]
-    public async Task Move_LeavesSkillsAndOldInputsAlone()
+    public async Task Move_LeavesSkillsAndOldPacksAlone()
     {
         using MoveFixture fixture = new();
         fixture.Imported("target-authoring", "https://github.com/dotnet/skills", "plugins/dotnet-msbuild/skills/target-authoring", "a660de83c2f9cad071a5d568f7d77041ccd07059");
-        fixture.UserPack("my-pack.json", """{ "id": "my-pack", "version": "1", "title": "Mine", "skills": [] }""");
+        string oldPacks = Directory.CreateDirectory(Path.Combine(fixture.DataDir, "SkillPacks")).FullName;
+        File.WriteAllText(Path.Combine(oldPacks, "my-pack.json"), """{ "id": "my-pack", "version": "1", "title": "Mine", "skills": [] }""");
         SortedDictionary<string, string> skills = MoveFixture.Tree(fixture.SkillsDir);
-        SortedDictionary<string, string> packs = MoveFixture.Tree(Path.Combine(fixture.DataDir, "SkillPacks"));
+        SortedDictionary<string, string> packs = MoveFixture.Tree(oldPacks);
 
         await fixture.RunAsync();
 
         Assert.Equal(skills, MoveFixture.Tree(fixture.SkillsDir));
-        Assert.Equal(packs, MoveFixture.Tree(Path.Combine(fixture.DataDir, "SkillPacks")));
+        Assert.Equal(packs, MoveFixture.Tree(oldPacks));
+        Assert.False(Directory.Exists(Path.Combine(fixture.Dir, "packs")));
     }
 
     /// <summary>The move's types take no <see cref="HttpClient"/>.</summary>
@@ -413,12 +328,10 @@ public sealed class MoveOutputChecksTests
     public async Task Move_FullFixture_ProducesNoErrorFindings()
     {
         using MoveFixture fixture = new();
-        fixture.WithRepository(MoveFixture.FixtureRepository);
         fixture.Imported("target-authoring", "https://github.com/dotnet/skills", "plugins/dotnet-msbuild/skills/target-authoring", "a660de83c2f9cad071a5d568f7d77041ccd07059", "Microsoft dotnet");
-        fixture.UserPack("my-pack.json", """{ "id": "my-pack", "version": "1", "title": "Mine", "appliesTo": ["developer"], "consultWhenAdds": "x", "skills": [{ "name": "target-authoring", "source": "dotnet/skills", "path": "plugins/dotnet-msbuild/skills/target-authoring" }] }""");
         await fixture.RunAsync();
         CheckContext context = new("1.0.0", 1, "DESK-01", fixture.DataDir, fixture.Dir, fixture.SkillsDir,
-            [new RoleInfo("developer", "Developer", "d", []), new RoleInfo("release-engineer", "Release engineer", "d", []), new RoleInfo("reviewer", "Reviewer", "d", [])],
+            [new RoleInfo("developer", "Developer", "d")],
             [new InstalledSkill("target-authoring", "https://github.com/dotnet/skills/tree/a660de83c2f9cad071a5d568f7d77041ccd07059/plugins/dotnet-msbuild/skills/target-authoring", "x", false)],
             ["propose_sprint"],
             fixture.Clock.GetLocalNow());
@@ -435,7 +348,7 @@ public sealed class MoveOutputChecksTests
         string[] errors = [.. result.Findings.Where(static finding => finding.Severity == Severity.Error && finding.Code != "S010").Select(static finding => $"{finding.Code} {Path.GetFileName(finding.File)}: {finding.Message}")];
         Assert.True(errors.Length == 0, string.Join("\n", errors));
         Assert.DoesNotContain(result.Findings, static finding => finding.Code is "O002" or "D003");
-        Assert.Equal(9, registry.Packs.Count + registry.Catalogs.Count);
+        Assert.Equal(6, registry.Catalogs.Count);
     }
 }
 
@@ -446,12 +359,12 @@ public sealed class MoveReportTests
     [Fact]
     public void SnackbarText_ThreeCases()
     {
-        MoveReport clean = new(DateTimeOffset.UnixEpoch, false, 6, 263, 2, 2, 0, 1, 0, [], []);
+        MoveReport clean = new(DateTimeOffset.UnixEpoch, false, 6, 263, 2, 1, 0, [], []);
 
-        Assert.Equal("Packs and Skills moved to SKILLS.md", clean.SnackbarText());
-        Assert.Equal("Packs and Skills moved to SKILLS.md · 1 could not be moved", (clean with { Problems = [new MoveProblem("a", "b")] }).SnackbarText());
-        Assert.Equal("Packs and Skills moved to SKILLS.md · 2 Skills no longer grant tools", (clean with { SkillsWithIgnoredTools = ["x", "y"] }).SnackbarText());
-        Assert.StartsWith("Huddle could not move", MoveReport.Failure(DateTimeOffset.UnixEpoch, []).SnackbarText(), StringComparison.Ordinal);
+        Assert.Equal("Skills moved to SKILLS.md", clean.SnackbarText());
+        Assert.Equal("Skills moved to SKILLS.md · 1 could not be moved", (clean with { Problems = [new MoveProblem("a", "b")] }).SnackbarText());
+        Assert.Equal("Skills moved to SKILLS.md · 2 Skills no longer grant tools", (clean with { SkillsWithIgnoredTools = ["x", "y"] }).SnackbarText());
+        Assert.Equal("Huddle could not move Skills to SKILLS.md. It will try again next start.", MoveReport.Failure(DateTimeOffset.UnixEpoch, []).SnackbarText());
     }
 
     /// <summary>The store returns the report once, then null, across a new instance.</summary>
@@ -459,7 +372,7 @@ public sealed class MoveReportTests
     public async Task ReportStore_TakeUnshown_ReturnsOnceThenNull()
     {
         using MoveFixture fixture = new();
-        fixture.UserPack("my-pack.json", MyPackJson);
+        fixture.Imported("target-authoring", "https://github.com/dotnet/skills", "plugins/dotnet-msbuild/skills/target-authoring", "a660de83c2f9cad071a5d568f7d77041ccd07059");
         await fixture.RunAsync();
 
         MoveReport? first = new MoveReportStore(fixture.Settings()).TakeUnshown();
@@ -487,19 +400,6 @@ public sealed class MoveReportTests
         Assert.Null(new MoveReportStore(fixture.Settings()).TakeUnshown());
     }
 
-    /// <summary>A user Pack that moved leaves the report unshown.</summary>
-    [Fact]
-    public async Task UserPackMoved_ReportUnshown()
-    {
-        using MoveFixture fixture = new();
-        fixture.UserPack("my-pack.json", MyPackJson);
-
-        MoveReport? report = await fixture.RunAsync();
-
-        Assert.Equal(1, report?.UserPacksMoved);
-        Assert.NotNull(new MoveReportStore(fixture.Settings()).TakeUnshown());
-    }
-
     /// <summary>The Human's own <c>SkillsCatalog.json</c> leaves the report unshown although every counter but the catalog's stays zero.</summary>
     [Fact]
     public async Task UserCatalog_ReportUnshown()
@@ -513,7 +413,7 @@ public sealed class MoveReportTests
 
         Assert.NotNull(report);
         Assert.Equal(1, report.CatalogSkills);
-        Assert.Equal(0, report.ShippedPackRows + report.UserPacksMoved + report.SkillsPointedAt + report.SkillsLeftInPlace);
+        Assert.Equal(0, report.SkillsPointedAt + report.SkillsLeftInPlace);
         Assert.Empty(report.Problems);
         Assert.NotNull(new MoveReportStore(fixture.Settings()).TakeUnshown());
     }
@@ -531,37 +431,22 @@ public sealed class MoveReportTests
         Assert.NotNull(new MoveReportStore(fixture.Settings()).TakeUnshown());
     }
 
-    /// <summary>Shipped Pack rows leave the report unshown.</summary>
-    [Fact]
-    public async Task ShippedPackRows_ReportUnshown()
-    {
-        using MoveFixture fixture = new();
-        fixture.WithRepository(fixture.CopyOfFixtureRepository());
-
-        MoveReport? report = await fixture.RunAsync();
-
-        Assert.Equal(2, report?.ShippedPackRows);
-        Assert.NotNull(new MoveReportStore(fixture.Settings()).TakeUnshown());
-    }
-
     /// <summary>A problem alone, with nothing moved, still leaves the report unshown so the Human reads it.</summary>
     [Fact]
     public async Task ProblemOnly_ReportUnshown()
     {
         using MoveFixture fixture = new();
-        string absent = Path.Combine(fixture.DataDir, "absent");
-        fixture.WithRepository(absent);
+        string unreadable = Path.Combine(fixture.DataDir, "SkillsCatalog.json");
+        File.WriteAllText(unreadable, "{ not json");
 
         MoveReport? report = await fixture.RunAsync();
 
         Assert.NotNull(report);
-        Assert.Equal(0, report.ShippedPackRows + report.UserPacksMoved + report.SkillsPointedAt + report.SkillsLeftInPlace);
+        Assert.Equal(0, report.SkillsPointedAt + report.SkillsLeftInPlace);
         MoveProblem problem = Assert.Single(report.Problems);
-        Assert.Equal($"Team:SkillsRepositoryDir '{absent}' does not exist.", problem.Message);
+        Assert.Equal($"{unreadable} could not be read, so the catalog Huddle shipped was used.", problem.Message);
         Assert.NotNull(new MoveReportStore(fixture.Settings()).TakeUnshown());
     }
-
-    private const string MyPackJson = """{ "id": "my-pack", "version": "1", "title": "Mine", "skills": [] }""";
 }
 
 /// <summary>Pins the SKILLS.md the move writes for the spec's fixture, byte for byte against a reviewed golden file.</summary>
@@ -573,22 +458,17 @@ public sealed class SkillsMdGoldenTests
         return Path.Combine(Path.GetDirectoryName(here) ?? ".", "Golden", "SKILLS.expected.md");
     }
 
-    /// <summary>The fixture of §6.13 gives the golden SKILLS.md, with <c>{{skillsRepo}}</c> standing for the fixture's repository.</summary>
+    /// <summary>The fixture of §6.13 gives the golden SKILLS.md.</summary>
     [Fact]
     public async Task SkillsMd_ForFixture_MatchesGolden()
     {
         using MoveFixture fixture = new();
-        string repository = fixture.CopyOfFixtureRepository();
-        fixture.WithRepository(repository);
         fixture.Imported("target-authoring", "https://github.com/dotnet/skills", "plugins/dotnet-msbuild/skills/target-authoring", "a660de83c2f9cad071a5d568f7d77041ccd07059", "Microsoft dotnet");
         fixture.Imported("code-review-and-quality", "https://github.com/addyosmani/agent-skills", "skills/code-review-and-quality", "1401c8b8030e023baeebb31781a6653fe8e93026", "Addy Osmani");
-        fixture.UserPack("my-pack.json", """{ "id": "my-pack", "version": "1", "title": "Mine", "skills": [] }""");
 
         await fixture.RunAsync();
 
-        string actual = File.ReadAllText(Path.Combine(fixture.Dir, "SKILLS.md"))
-            .Replace(repository, "{{skillsRepo}}", StringComparison.Ordinal)
-            .Replace($"{{{{skillsRepo}}}}{Path.DirectorySeparatorChar}packs{Path.DirectorySeparatorChar}", "{{skillsRepo}}\\packs\\", StringComparison.Ordinal);
+        string actual = File.ReadAllText(Path.Combine(fixture.Dir, "SKILLS.md"));
         string golden = GoldenPath();
         if (!File.Exists(golden))
         {

@@ -49,26 +49,39 @@ internal sealed partial class SkillCopier : ISkillCopier
         ArgumentNullException.ThrowIfNull(skills);
         List<CopiedSkill> copied = [];
         List<CopyFailure> failed = [];
-        foreach (SkillEntry skill in skills)
+        try
         {
-            SemaphoreSlim gate = this.gates.GetOrAdd(skill.Name, static _ => new SemaphoreSlim(1, 1));
-            await gate.WaitAsync(ct).ConfigureAwait(false);
-            try
+            foreach (SkillEntry skill in skills)
             {
-                (CopiedSkill? done, CopyFailure? failure) = await this.CopyOneAsync(skill, ct).ConfigureAwait(false);
-                if (done is not null)
+                SemaphoreSlim gate = this.gates.GetOrAdd(skill.Name, static _ => new SemaphoreSlim(1, 1));
+                await gate.WaitAsync(ct).ConfigureAwait(false);
+                try
                 {
-                    copied.Add(done);
-                }
+                    (CopiedSkill? done, CopyFailure? failure) = await this.CopyOneAsync(skill, ct).ConfigureAwait(false);
+                    if (done is not null)
+                    {
+                        copied.Add(done);
+                    }
 
-                if (failure is not null)
+                    if (failure is not null)
+                    {
+                        failed.Add(failure);
+                    }
+                }
+                finally
                 {
-                    failed.Add(failure);
+                    gate.Release();
                 }
             }
-            finally
+        }
+        finally
+        {
+            // The caller goes on to use what is now in Skills/ (a hire starts the Agent at once), so it must resolve before
+            // this returns. AlreadyCurrent counts: another call may have just put the folder there. A cancelled batch
+            // still publishes what it did copy.
+            if (copied.Count > 0)
             {
-                gate.Release();
+                this.registry.RefreshInstalled();
             }
         }
 
@@ -96,11 +109,11 @@ internal sealed partial class SkillCopier : ISkillCopier
                 continue;
             }
 
-            problems.Add(new SkillSetupItem(SkillSetupKind.Skill, name, availability, this.DetailOf(entry)));
+            problems.Add(new SkillSetupItem(name, availability, this.DetailOf(entry)));
         }
 
         CopyResult result = await this.CopyAsync(copyable, ct).ConfigureAwait(false);
-        problems.AddRange(result.Failed.Select(static failure => new SkillSetupItem(SkillSetupKind.Skill, failure.Name, SkillAvailability.Broken, failure.Message)));
+        problems.AddRange(result.Failed.Select(static failure => new SkillSetupItem(failure.Name, SkillAvailability.Broken, failure.Message)));
         return problems;
     }
 

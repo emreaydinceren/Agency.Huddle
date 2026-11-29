@@ -447,7 +447,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAgentGateway>(sp => sp.GetRequiredService<AgentGateway>());
 
         services.AddSingleton<AgentPaths>();
-        services.AddSingleton<HiringPoolCatalog>();
+        services.AddSingleton(static sp => WatchingHiringPool(sp));
         services.AddSingleton<CustomRoleStore>();
         services.AddSingleton<TeamTypeCatalog>();
         services.AddSingleton<IConnectorStatus, FileConnectorStatus>();
@@ -462,6 +462,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PersonaStore>();
 
         return services;
+    }
+
+    /// <summary>Builds the hiring pool the app serves: the one that also watches its role mapping file.</summary>
+    /// <param name="sp">Supplies the options and logger.</param>
+    /// <returns>The catalog; the container disposes it.</returns>
+    private static HiringPoolCatalog WatchingHiringPool(IServiceProvider sp)
+    {
+        HiringPoolCatalog pool = new(sp.GetRequiredService<IOptions<TeamOptions>>(), sp.GetRequiredService<ILogger<HiringPoolCatalog>>());
+        pool.StartWatching();
+        return pool;
     }
 
     /// <summary>
@@ -608,8 +618,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Agency.Huddle.App.SkillSources.IInstallFileLocation>(static sp => sp.GetRequiredService<Agency.Huddle.App.SkillSources.InstallFileWriter>());
         services.AddSingleton<Agency.Huddle.App.SkillSources.SkillPromptBuilder>();
         services.AddSingleton<Agency.Huddle.App.SkillSources.SkillSourcesRemover>();
-        services.AddSingleton<Agency.Huddle.App.SkillSources.PackUpdater>();
-        services.AddScoped<Agency.Huddle.App.SkillSources.PathFormatChoice>();
+        services.AddSingleton<Agency.Huddle.App.SkillSources.SkillUpdater>();
 
         return services;
     }

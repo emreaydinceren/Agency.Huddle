@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins <see cref="SkillsHelpDialog"/> and <see cref="SkillGuide.HelpFor"/> (Skill Packs spec §6.9.12): Learn more on
-/// each tab opens that tab's help with Close and navigates nowhere, and every help paragraph is in the User Guide word for word.</summary>
+/// <summary>Pins <see cref="SkillsHelpDialog"/> and <see cref="SkillGuide.Help"/> (Skill Packs spec §6.9.12): Learn more
+/// opens the page's help with Close and navigates nowhere, and every help paragraph is in the User Guide word for word.</summary>
 public sealed partial class SkillsHelpTests : IDisposable
 {
     private readonly SkillsUiFixture fixture = new();
@@ -21,74 +21,48 @@ public sealed partial class SkillsHelpTests : IDisposable
         this.fixture.Dispose();
     }
 
-    /// <summary>Learn more on each tab opens the help titled with the tab, showing its text and a Close button, and the
-    /// address does not change.</summary>
-    [Theory]
-    [InlineData(0, "recommended", "Recommended")]
-    [InlineData(1, "skills", "Skills")]
-    [InlineData(2, "packs", "Packs")]
-    [InlineData(3, "sources", "Sources")]
-    public async Task LearnMore_OpensThatTabsHelp_NavigatesNowhere(int tab, string view, string title)
+    /// <summary>Learn more opens the help titled Skills, showing its text and a Close button, and the address does not
+    /// change.</summary>
+    [Fact]
+    public async Task LearnMore_OpensTheHelp_NavigatesNowhere()
     {
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo($"/settings/skills?view={view}");
+        navigation.NavigateTo("/settings/skills");
         string address = navigation.Uri;
         IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(static builder =>
         {
             builder.OpenComponent<SkillsPanel>(0);
             builder.CloseComponent();
         });
-        Assert.Equal(title, cut.FindAll(".mud-tab")[tab].TextContent.Trim());
 
         await cut.InvokeAsync(() => cut.Find(".skills-learn-more").ClickAsync());
 
-        cut.WaitForAssertion(() => Assert.Equal(title, cut.Find(".mud-dialog-title").TextContent.Trim()));
-        Assert.Equal(Normalise(StripMarkdown(SkillGuide.HelpFor(view))), Normalise(cut.Find(".skills-help-text").TextContent));
+        cut.WaitForAssertion(() => Assert.Equal("Skills", cut.Find(".mud-dialog-title").TextContent.Trim()));
+        Assert.Equal(Normalise(StripMarkdown(SkillGuide.Help)), Normalise(cut.Find(".skills-help-text").TextContent));
         Assert.Empty(cut.FindAll(".skills-help-dialog .mud-dialog-actions"));
         Assert.NotEmpty(cut.FindAll(".skills-help-dialog .mud-button-close"));
         Assert.Equal(address, navigation.Uri);
     }
 
-    /// <summary>The empty state's Learn more opens the Packs help.</summary>
+    /// <summary>Every paragraph of the help text occurs word for word in the User Guide's section, and the help text does
+    /// not exceed 250 words.</summary>
     [Fact]
-    public async Task EmptyState_LearnMore_OpensPacksHelp()
+    public void SkillsHelpText_IsInTheUserGuide()
     {
-        this.fixture.Host.SkillsMd([]);
-        await this.fixture.Host.ReadAsync();
-        await using MudBunitContext ctx = this.fixture.NewContext();
-        IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(static builder =>
-        {
-            builder.OpenComponent<PacksTab>(0);
-            builder.CloseComponent();
-        });
-
-        await cut.InvokeAsync(() => cut.Find(".empty-state .skills-learn-more").ClickAsync());
-
-        cut.WaitForAssertion(() => Assert.Equal("Packs", cut.Find(".mud-dialog-title").TextContent.Trim()));
-    }
-
-    /// <summary>Every paragraph of each help text occurs word for word in the matching User Guide subsection, and no help
-    /// text exceeds 250 words.</summary>
-    [Theory]
-    [InlineData("recommended", "The Recommended tab")]
-    [InlineData("skills", "The Skills tab")]
-    [InlineData("packs", "The Packs tab")]
-    [InlineData("sources", "The Sources tab")]
-    public void SkillsHelpText_IsInTheUserGuide(string view, string heading)
-    {
+        const string heading = "The Skills page";
         string guide = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "UserGuide", "skills.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
         int start = guide.IndexOf($"## {heading}\n", StringComparison.Ordinal);
         Assert.True(start >= 0, $"The User Guide's Skills page has no '{heading}' section.");
         int end = guide.IndexOf("\n#", start + 4, StringComparison.Ordinal);
         string subsection = guide[start..(end < 0 ? guide.Length : end)];
-        string help = SkillGuide.HelpFor(view).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string help = SkillGuide.Help.Replace("\r\n", "\n", StringComparison.Ordinal);
 
         IReadOnlyList<string> paragraphs = [.. help.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
         Assert.NotEmpty(paragraphs);
-        Assert.All(paragraphs, paragraph => Assert.Contains(paragraph, subsection, StringComparison.Ordinal)); // contains-ok: each paragraph must occur in the guide's subsection, which holds more
+        Assert.All(paragraphs, paragraph => Assert.Contains(paragraph, subsection, StringComparison.Ordinal)); // contains-ok: each paragraph must occur in the guide's section, which holds more
         Assert.InRange(Words().Count(help), 1, 250);
     }
 

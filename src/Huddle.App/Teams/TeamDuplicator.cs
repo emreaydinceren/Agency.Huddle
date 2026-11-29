@@ -19,7 +19,8 @@ internal sealed class TeamDuplicator(
     PersonaStore personas,
     ISkillAvailability skills,
     IHireContext context,
-    AvatarStore avatars)
+    AvatarStore avatars,
+    ILogger<TeamDuplicator>? logger = null)
 {
     /// <summary>The refusal for a target name that is taken.</summary>
     internal const string ExistsMessage = "A Team with that name exists.";
@@ -143,7 +144,7 @@ internal sealed class TeamDuplicator(
     /// <summary>Resolves a fresh card for the member's role and hires it into <paramref name="target"/>.</summary>
     private void CopyOne(SourceMember member, string target, List<string> hired, List<SkippedMember> skipped)
     {
-        CardState card = CardResolver.Resolve(member.Spec, personas.ListNames(), context.Answered, context.TierMap, context.AvoidAdapters, skills, context.Connectors);
+        CardState card = CardResolver.Resolve(member.Spec, personas.ListNames(), context.Answered, context.TierMap, context.AvoidAdapters, skills, context.Connectors, logger: logger);
         if (card.Readiness != CardReadiness.Ready)
         {
             skipped.Add(new SkippedMember(member.Name, string.Join(", ", card.Reasons)));

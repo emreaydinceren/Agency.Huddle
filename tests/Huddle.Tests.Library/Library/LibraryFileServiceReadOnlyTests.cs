@@ -9,12 +9,12 @@ public sealed class LibraryFileServiceReadOnlyTests : IDisposable
 {
     private readonly LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
 
-    /// <summary>Writes the Skill Sources folder: SKILLS.md and one Pack file.</summary>
+    /// <summary>Writes the Skill Sources folder: SKILLS.md and one catalog file.</summary>
     public LibraryFileServiceReadOnlyTests()
     {
-        Directory.CreateDirectory(Path.Combine(this.Folder, "packs"));
+        Directory.CreateDirectory(Path.Combine(this.Folder, "catalogs"));
         File.WriteAllText(Path.Combine(this.Folder, "SKILLS.md"), "# Skills\n\nThe brief list.\n");
-        File.WriteAllText(Path.Combine(this.Folder, "packs", "writing.skillpack.json"), "{}");
+        File.WriteAllText(Path.Combine(this.Folder, "catalogs", "writing.skillcatalog.json"), "{}");
         Directory.CreateDirectory(Path.Combine(this.fixture.DataDir, "Teams", "Marketing"));
         File.WriteAllText(Path.Combine(this.fixture.DataDir, "Teams", "Marketing", "plan.md"), "plan\n");
     }
@@ -47,7 +47,7 @@ public sealed class LibraryFileServiceReadOnlyTests : IDisposable
     /// <summary>A new note and a new folder in the root or a sub-folder are refused, and nothing is created.</summary>
     [Theory]
     [InlineData("")]
-    [InlineData("packs")]
+    [InlineData("catalogs")]
     public async Task CreateFileAndFolderAsync_ReadOnly_RefusedAndNothingCreated(string folderPath)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
@@ -93,7 +93,7 @@ public sealed class LibraryFileServiceReadOnlyTests : IDisposable
     /// <summary>Renaming a file or folder in the folder is refused.</summary>
     [Theory]
     [InlineData("SKILLS.md", "Other.md")]
-    [InlineData("packs", "bundles")]
+    [InlineData("catalogs", "bundles")]
     public async Task RenameAsync_ReadOnly_RefusedAndUnchanged(string item, string newName)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
@@ -115,7 +115,7 @@ public sealed class LibraryFileServiceReadOnlyTests : IDisposable
         LibraryPath plan = this.fixture.ResolveTeams("Marketing/plan.md");
 
         LibraryResult<LibraryMoveResult> outOf = await service.MoveAsync(this.SkillSources("SKILLS.md"), this.fixture.ResolveTeams("Marketing"), ct);
-        LibraryResult<LibraryMoveResult> into = await service.MoveAsync(plan, this.SkillSources("packs"), ct);
+        LibraryResult<LibraryMoveResult> into = await service.MoveAsync(plan, this.SkillSources("catalogs"), ct);
 
         this.AssertRefusedAndUnchanged(outOf.Value, outOf.Error, before);
         this.AssertRefusedAndUnchanged(into.Value, into.Error, before);
@@ -126,7 +126,7 @@ public sealed class LibraryFileServiceReadOnlyTests : IDisposable
     /// <summary>Deleting a file or folder in the folder is refused and nothing goes to the recycle bin.</summary>
     [Theory]
     [InlineData("SKILLS.md")]
-    [InlineData("packs")]
+    [InlineData("catalogs")]
     public async Task RecycleAsync_ReadOnly_RefusedAndNothingRecycled(string item)
     {
         CancellationToken ct = TestContext.Current.CancellationToken;

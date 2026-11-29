@@ -1,186 +1,160 @@
-using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Library;
-using Agency.Huddle.App.Teams;
-using Agency.Huddle.App.TeamTypes;
+using Agency.Huddle.App.Skills.Ui;
 using Agency.Huddle.SkillPacks.Reading;
 using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.App.SkillSources;
 
 /// <summary>The remove and hide flows of §6.12. Huddle deletes only inside the Skill Sources folder and only what each flow
-/// names; a clone, a file outside the folder and a <c>Skills/</c> copy are never deleted. Order is safest first, Agents,
-/// then the row, then the file, then notes, so a failure leaves something re-runnable. Every flow logs to the Source's
-/// <c>log.jsonl</c> when it has one. Callers rebuild the registry afterwards.</summary>
+/// names; a downloaded Skill folder, a clone outside a removed Source's folder, a file outside the folder and a
+/// <c>Skills/</c> copy are never deleted. Order is safest first, the rows, then the files, then notes, so a failure leaves
+/// something re-runnable or named. A hide logs to the Source's <c>log.jsonl</c> when it has one; removing a Source deletes
+/// that file, so it logs to the application log. Callers rebuild the registry afterwards.</summary>
 internal sealed partial class SkillSourcesRemover(
     SkillRegistry registry,
     SkillSourcesSettings settings,
     SkillsMdWriter writer,
     HiddenStore hidden,
     SourceLog log,
-    PersonaStore personas,
-    TeamTypeCatalog types,
     ILogger<SkillSourcesRemover> logger)
 {
     /// <summary>The refusal for a Source id that resolves outside <c>sources/</c>.</summary>
     public const string OutsideSourcesRefusal = "That Source is not in the Skill Sources folder, so Huddle did not touch it.";
 
-    /// <summary>The outcome when SKILLS.md cannot be changed.</summary>
-    public const string RowNotRemoved = "SKILLS.md could not be changed, so the row is still there. Try again.";
-
-    /// <summary>The start of the outcome when the Source's notes folder could not be deleted; the system's reason follows.</summary>
-    public const string NotesNotDeleted = "The rows are gone, but the Source's notes could not be deleted: ";
+    /// <summary>The outcome when a Source's rows cannot be taken out of SKILLS.md.</summary>
+    public const string NothingRemoved = "SKILLS.md could not be changed, so nothing was removed. Try again.";
 
     /// <summary>Whether <paramref name="path"/>, made full, lies inside <paramref name="folder"/> (§6.12.1 rule 2).</summary>
     public static bool IsInside(string path, string folder) => PathContainment.IsInside(path, folder, includeRoot: false, PathContainment.Comparison);
 
-    /// <summary>Removes a Pack: its holders first (as <paramref name="choice"/> says), then its SKILLS.md row, then its file
-    /// when it is inside the folder, then its <c>hidden.json</c> entry, then the log line.</summary>
-    public RemovalOutcome RemovePack(PackEntry pack, HolderChoice choice)
-    {
-        ArgumentNullException.ThrowIfNull(pack);
-        IReadOnlyList<string> holders = registry.HolderNames(pack);
-        if (holders.Count > 0 && choice != HolderChoice.None && this.ChangeHolders(pack, holders, choice) is { } failure)
-        {
-            return failure;
-        }
-
-        if (pack.FilePath is null || !this.TryRemoveRow(RowKind.Pack, pack.FilePath))
-        {
-            return new RemovalOutcome(false, RowNotRemoved);
-        }
-
-        (bool deleted, RemovalOutcome? fileFailure) = this.DeleteIfInside(pack.FilePath);
-        _ = hidden.Unhide(HiddenKind.Pack, pack.Id);
-        string agents = choice == HolderChoice.RemoveToo ? "removed" : "kept";
-        if (holders.Count == 0)
-        {
-            agents = "none";
-        }
-
-        log.Append(pack.Source, new LogLine("removed", $"pack:{pack.Id}", Data: new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["row"] = this.Relative(pack.FilePath),
-            ["fileDeleted"] = deleted,
-            ["agents"] = agents,
-            ["holders"] = holders,
-        }));
-        return fileFailure ?? new RemovalOutcome(true, $"{pack.Title} removed.");
-    }
-
-    /// <summary>Takes a withdrawn Pack off every Agent that holds it (step 1 of Remove too only); its row and file stay.</summary>
-    public RemovalOutcome UnholdPack(PackEntry pack)
-    {
-        ArgumentNullException.ThrowIfNull(pack);
-        IReadOnlyList<string> holders = registry.HolderNames(pack);
-        if (this.ChangeHolders(pack, holders, HolderChoice.RemoveToo) is { } failure)
-        {
-            return failure;
-        }
-
-        log.Append(pack.Source, new LogLine("unheld", $"pack:{pack.Id}", Data: new Dictionary<string, object?>(StringComparer.Ordinal) { ["holders"] = holders }));
-        string count = Agency.Huddle.App.Components.Shared.Plural.Of(holders.Count, "Agent", "Agents");
-        return new RemovalOutcome(true, $"{pack.Title} was taken off {count}.");
-    }
-
-    /// <summary>Removes a catalog: its SKILLS.md row, its file when inside the folder, and the log line. <c>hidden.json</c>
-    /// is not touched.</summary>
-    public RemovalOutcome RemoveCatalog(ResolvedCatalog catalog)
-    {
-        ArgumentNullException.ThrowIfNull(catalog);
-        IReadOnlyList<string> broken = [.. registry.Current.Resolved.PacksUsingCatalog(catalog.Id).Select(static pack => pack.Id)];
-        if (catalog.FilePath is null || !this.TryRemoveRow(RowKind.Catalog, catalog.FilePath))
-        {
-            return new RemovalOutcome(false, RowNotRemoved);
-        }
-
-        (bool deleted, RemovalOutcome? fileFailure) = this.DeleteIfInside(catalog.FilePath);
-        log.Append(catalog.Source, new LogLine("removed", $"catalog:{catalog.Id}", Data: new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["row"] = this.Relative(catalog.FilePath),
-            ["fileDeleted"] = deleted,
-            ["skills"] = catalog.SkillNames.Count,
-            ["packsBroken"] = broken,
-        }));
-        return fileFailure ?? new RemovalOutcome(true, $"Catalog {catalog.Title} removed.");
-    }
-
-    /// <summary>Removes a Source: each row that names it, in SKILLS.md order, and their files inside the folder; then the
-    /// Source's folder (a reparse point inside is unlinked, never followed) and its empty parents up to <c>sources/</c>.</summary>
-    public RemovalOutcome RemoveSource(string sourceId)
+    /// <summary>What <see cref="RemoveSource"/> would do now, for the confirm to list.</summary>
+    public SourceRemovalPlan Plan(string sourceId)
     {
         ArgumentNullException.ThrowIfNull(sourceId);
-        string sources = Path.Combine(settings.Dir, "sources");
-        string? folder = SourceId.IsValid(sourceId) ? SourceId.FolderOf(settings.Dir, sourceId) : null;
-        if (folder is null || !IsInside(folder, sources))
+        ResolvedRegistry resolved = registry.Current.Resolved;
+        IReadOnlyList<SourceRemovalItem> items =
+        [
+            .. resolved.CatalogsOfSource(sourceId).Select(catalog => this.Item(catalog.Title, catalog.FilePath)).OfType<SourceRemovalItem>(),
+        ];
+        string? folder = this.NotesFolder(sourceId);
+        folder = folder is not null && Directory.Exists(folder) ? folder : null;
+        return new SourceRemovalPlan(sourceId, items, folder)
+        {
+            SkillFolders = folder is null ? [] : SkillFoldersTouching(resolved, folder),
+        };
+    }
+
+    /// <summary>Removes a Source: the rows of every catalog that names it, all in one write; then their files
+    /// inside the folder; then the Source's notes folder (a reparse point inside is unlinked, never followed) and its empty
+    /// parents up to <c>sources/</c>. A downloaded Skill folder in the notes folder stays, with the folders above it. A Source whose id breaks the rule has no folder, so only its rows and files go.
+    /// A file or folder that cannot be deleted is named in the outcome, because nothing in Huddle lists it afterwards.
+    /// It never deletes what <paramref name="confirmed"/> did not list: when a row or the folder has appeared since, nothing
+    /// is removed and the outcome says so.</summary>
+    /// <param name="confirmed">The <see cref="Plan"/> the Human was shown.</param>
+    public RemovalOutcome RemoveSource(SourceRemovalPlan confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(confirmed);
+        string sourceId = confirmed.SourceId;
+        SourceRemovalPlan plan = this.Plan(sourceId);
+        if (plan.Items.Count == 0 && this.NotesFolder(sourceId) is null)
         {
             return new RemovalOutcome(false, OutsideSourcesRefusal);
         }
 
-        ResolvedRegistry resolved = registry.Current.Resolved;
-        List<(RowKind Kind, string? File)> rows =
+        if (plan.Items.Except(confirmed.Items).Any()
+            || (plan.Folder is not null && !string.Equals(plan.Folder, confirmed.Folder, StringComparison.Ordinal))
+            || confirmed.SkillFolders.Except(plan.SkillFolders, StringComparer.OrdinalIgnoreCase).Any(Directory.Exists))
+        {
+            return new RemovalOutcome(false, $"{sourceId} changed while you were deciding, so nothing was removed. Choose Remove again to see what it deletes now.");
+        }
+
+        if (!this.TryRemoveRows([.. plan.Items.Select(static item => item.File)]))
+        {
+            return new RemovalOutcome(false, NothingRemoved);
+        }
+
+        List<string> left =
         [
-            .. resolved.Packs.Where(pack => string.Equals(pack.Source, sourceId, StringComparison.OrdinalIgnoreCase)).Select(static pack => (RowKind.Pack, pack.FilePath)),
-            .. resolved.Catalogs.Where(catalog => string.Equals(catalog.Source, sourceId, StringComparison.OrdinalIgnoreCase)).Select(static catalog => (RowKind.Catalog, catalog.FilePath)),
+            .. plan.Items.Where(item => this.DeleteIfInside(item.File).Failure is not null)
+                .Select(static item => item.File)
+                .Distinct(StringComparer.OrdinalIgnoreCase),
         ];
-        foreach ((RowKind kind, string? file) in rows)
+        if (plan.Folder is { } folder && !this.TryDeleteNotes(folder, plan.SkillFolders))
         {
-            if (file is not null && !this.TryRemoveRow(kind, file))
-            {
-                return new RemovalOutcome(false, "SKILLS.md could not be changed, so the Source and its notes are still there. Try again.");
-            }
+            left.Add(folder);
         }
 
-        foreach ((_, string? file) in rows)
+        LogSourceRemoved(logger, sourceId, plan.Items.Count);
+        if (left.Count == 0)
         {
-            if (file is not null)
-            {
-                _ = this.DeleteIfInside(file);
-            }
+            return new RemovalOutcome(true, $"{sourceId} removed. Downloaded Skills and Agents' copies stay.");
         }
 
-        try
-        {
-            if (Directory.Exists(folder))
-            {
-                DeleteTree(new DirectoryInfo(folder));
-            }
-
-            DeleteEmptyParents(folder, sources);
-        }
-        catch (IOException ex)
-        {
-            return new RemovalOutcome(false, NotesNotDeleted + ex.Message);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return new RemovalOutcome(false, NotesNotDeleted + ex.Message);
-        }
-
-        LogSourceRemoved(logger, sourceId, rows.Count);
-        string removed = Agency.Huddle.App.Components.Shared.Plural.Of(rows.Count, "row", "rows");
-        return new RemovalOutcome(true, $"Source removed. {removed} and their files are gone; the clone and Agents' copies are untouched.");
+        string them = left.Count == 1 ? "it" : "them";
+        return new RemovalOutcome(false, $"{sourceId} was removed from SKILLS.md, but Huddle could not delete {SkillStateText.AndList(left)}. Delete {them} yourself.");
     }
 
-    /// <summary>Hides or unhides a Pack or Skill in <c>hidden.json</c> and logs it in its Source's log (§6.12.4).</summary>
+    /// <summary>Hides or unhides a Skill in <c>hidden.json</c> and logs it in its Source's log (§6.12.4).</summary>
     /// <returns>The written result; <see cref="HiddenWriteResult.Refused"/> leaves a malformed file as it is.</returns>
-    public HiddenWriteResult SetHidden(HiddenKind kind, string name, string? sourceId, bool hide)
+    public HiddenWriteResult SetHidden(string name, string? sourceId, bool hide)
     {
         ArgumentNullException.ThrowIfNull(name);
-        HiddenWriteResult result = hide ? hidden.Hide(kind, name) : hidden.Unhide(kind, name);
+        HiddenWriteResult result = hide ? hidden.Hide(name) : hidden.Unhide(name);
         if (result == HiddenWriteResult.Written && sourceId is not null)
         {
-            log.Append(sourceId, new LogLine(hide ? "hidden" : "unhidden", kind == HiddenKind.Pack ? $"pack:{name}" : $"skill:{name}"));
+            log.Append(sourceId, new LogLine(hide ? "hidden" : "unhidden", $"skill:{name}"));
         }
 
         return result;
     }
 
-    /// <summary>Deletes a directory tree, unlinking a reparse point instead of following it.</summary>
-    private static void DeleteTree(DirectoryInfo directory)
+    /// <summary>The folders, on disk now, that a catalog of any Source names as a downloaded Skill and that lie
+    /// in <paramref name="folder"/> or hold it. Every computer's path counts, and case is ignored: what this finds is
+    /// kept, so matching too much is the safe direction.</summary>
+    private static IReadOnlyList<string> SkillFoldersTouching(ResolvedRegistry resolved, string folder)
     {
+        IEnumerable<(string? File, PathEntries? Path)> listed = resolved.Catalogs.SelectMany(static catalog => catalog.File?.Skills.Select(skill => (catalog.FilePath, (PathEntries?)skill.Path)) ?? []);
+        HashSet<string> found = new(StringComparer.OrdinalIgnoreCase);
+        foreach ((string? file, PathEntries? path) in listed)
+        {
+            if (path is null || Path.GetDirectoryName(file) is not { } directory)
+            {
+                continue;
+            }
+
+            foreach (PathEntry entry in path.Entries.Where(static entry => entry.Path.Length > 0))
+            {
+                string full = Path.TrimEndingDirectorySeparator(PathEntries.MakeFull(entry.Path, directory));
+                if (Directory.Exists(full) && (IsAtOrBelow(full, folder) || IsAtOrBelow(folder, full)))
+                {
+                    _ = found.Add(full);
+                }
+            }
+        }
+
+        return [.. found.Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>Whether <paramref name="path"/> is <paramref name="root"/> or lies below it, ignoring case.</summary>
+    private static bool IsAtOrBelow(string path, string root) => PathContainment.IsInside(path, root, includeRoot: true, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Deletes a directory tree except the <paramref name="kept"/> folders and the folders that lead to them,
+    /// unlinking a reparse point instead of following it.</summary>
+    private static void DeleteTree(DirectoryInfo directory, IReadOnlyList<string> kept)
+    {
+        if (kept.Any(folder => IsAtOrBelow(directory.FullName, folder)))
+        {
+            return;
+        }
+
+        bool holdsKept = kept.Any(folder => IsAtOrBelow(folder, directory.FullName));
         if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
         {
-            directory.Delete(recursive: false);
+            if (!holdsKept)
+            {
+                directory.Delete(recursive: false);
+            }
+
             return;
         }
 
@@ -188,7 +162,7 @@ internal sealed partial class SkillSourcesRemover(
         {
             if (entry is DirectoryInfo child)
             {
-                DeleteTree(child);
+                DeleteTree(child, kept);
             }
             else
             {
@@ -197,7 +171,10 @@ internal sealed partial class SkillSourcesRemover(
             }
         }
 
-        directory.Delete(recursive: false);
+        if (!holdsKept || !directory.EnumerateFileSystemInfos().Any())
+        {
+            directory.Delete(recursive: false);
+        }
     }
 
     /// <summary>Deletes the empty folders above <paramref name="folder"/>, stopping at <paramref name="stop"/>.</summary>
@@ -215,69 +192,50 @@ internal sealed partial class SkillSourcesRemover(
     [LoggerMessage(Level = LogLevel.Information, Message = "Source {SourceId} removed with {Rows} rows")]
     private static partial void LogSourceRemoved(ILogger logger, string sourceId, int rows);
 
-    /// <summary>Step 1 for each holder; the first failure stops before SKILLS.md is touched.</summary>
-    private RemovalOutcome? ChangeHolders(PackEntry pack, IReadOnlyList<string> holders, HolderChoice choice)
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not delete the Source folder {Folder}")]
+    private static partial void LogNotesLeft(ILogger logger, string folder, Exception exception);
+
+    /// <summary>The folder a Source's notes live in, whether or not it exists; null when the id does not put it under
+    /// <c>sources/</c>.</summary>
+    private string? NotesFolder(string sourceId)
     {
-        PackContents contents = PackContents.From(pack);
-        foreach (string name in holders)
-        {
-            if (personas.Get(name) is not { } persona)
-            {
-                continue;
-            }
-
-            string text = choice == HolderChoice.Keep
-                ? PackMembership.DropRecord(persona.Text, pack.Id)
-                : PackMembership.Remove(persona.Text, contents, this.RoleSkills(persona.Text), this.OtherPacks(persona.Text, pack.Id));
-            try
-            {
-                if (!string.Equals(text, persona.Text, StringComparison.Ordinal))
-                {
-                    _ = personas.Update(persona.Name, text, persona.Model, persona.Effort, persona.WorkMode);
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Agency.Huddle.App.Services.ChatException)
-            {
-                return new RemovalOutcome(false, $"Could not change {name}: {ex.Message} The Pack and its row are still there.");
-            }
-        }
-
-        return null;
+        string? folder = SourceId.IsValid(sourceId) ? SourceId.FolderOf(settings.Dir, sourceId) : null;
+        return folder is not null && IsInside(folder, Path.Combine(settings.Dir, "sources")) ? folder : null;
     }
 
-    /// <summary>The Skills the Agent's role carries.</summary>
-    private IReadOnlyList<string> RoleSkills(string text)
-    {
-        if (!PersonaFrontmatter.TryReadIdentity(text, out PersonaIdentity? identity, out _) || identity.Role is not { } role)
-        {
-            return [];
-        }
+    /// <summary>The item for a row's file; null when the row has no path on this computer.</summary>
+    private SourceRemovalItem? Item(string title, string? file) =>
+        file is null ? null : new SourceRemovalItem(title, file, IsInside(file, settings.Dir));
 
-        RoleSpec? spec = types.Find(role.TypeId)?.Roles.FirstOrDefault(candidate => string.Equals(candidate.Id, role.RoleId, StringComparison.Ordinal));
-        return [.. spec?.Skills.Select(static skill => skill.Name) ?? []];
-    }
-
-    /// <summary>The Agent's other Packs, as the registry has them.</summary>
-    private IReadOnlyList<PackContents> OtherPacks(string text, string removing)
-    {
-        if (!PersonaFrontmatter.TryReadIdentity(text, out PersonaIdentity? identity, out _))
-        {
-            return [];
-        }
-
-        return [.. (identity.Packs ?? [])
-            .Where(entry => !string.Equals(entry.Id, removing, StringComparison.OrdinalIgnoreCase))
-            .Select(entry => registry.FindPack(entry.Id))
-            .OfType<PackEntry>()
-            .Select(PackContents.From)];
-    }
-
-    /// <summary>Removes a row; false when SKILLS.md kept changing or could not be written. A row already gone counts as removed.</summary>
-    private bool TryRemoveRow(RowKind kind, string file)
+    /// <summary>Deletes the notes folder, apart from the <paramref name="kept"/> folders, and its empty parents; false
+    /// when something could not be deleted and the folder is still there.</summary>
+    private bool TryDeleteNotes(string folder, IReadOnlyList<string> kept)
     {
         try
         {
-            return writer.RemoveRow(kind, file) != RemoveRowResult.KeptChanging;
+            DeleteTree(new DirectoryInfo(folder), kept);
+            DeleteEmptyParents(folder, Path.Combine(settings.Dir, "sources"));
+            return true;
+        }
+        catch (IOException ex)
+        {
+            LogNotesLeft(logger, folder, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            LogNotesLeft(logger, folder, ex);
+        }
+
+        return !Directory.Exists(folder);
+    }
+
+    /// <summary>Removes every row of these files in one write; false when SKILLS.md kept changing or could not be written,
+    /// and then no row is gone.</summary>
+    private bool TryRemoveRows(IReadOnlyList<string> files)
+    {
+        try
+        {
+            return writer.RemoveRows(files) != RemoveRowResult.KeptChanging;
         }
         catch (IOException)
         {
@@ -289,7 +247,7 @@ internal sealed partial class SkillSourcesRemover(
         }
     }
 
-    /// <summary>Deletes a pack or catalog file when it is inside the folder.</summary>
+    /// <summary>Deletes a catalog file when it is inside the folder.</summary>
     private (bool Deleted, RemovalOutcome? Failure) DeleteIfInside(string file)
     {
         if (!IsInside(file, settings.Dir) || !File.Exists(file))
@@ -310,11 +268,5 @@ internal sealed partial class SkillSourcesRemover(
         {
             return (false, new RemovalOutcome(false, $"Removed the row, but could not delete {file}. Delete it yourself."));
         }
-    }
-
-    /// <summary>The file's path relative to the folder, with <c>/</c>, or the full path when it is outside.</summary>
-    private string Relative(string file)
-    {
-        return IsInside(file, settings.Dir) ? PathContainment.RelativeSlashPath(settings.Dir, file) : file;
     }
 }

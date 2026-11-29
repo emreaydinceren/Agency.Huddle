@@ -10,10 +10,10 @@ internal static class HelpText
         huddle-packs <command> [options]
 
           validate [<path>]        Check SKILLS.md and what it points at, or only the rows at <path>
-          roles                    List the role ids a Pack may name
+          roles                    List the role ids in this Huddle
           installed                List the Skills installed in Huddle
-          skills [<text>]          List the Skills in every catalog and Pack
-          schema pack|catalog|source
+          skills [<text>]          List the Skills in every catalog
+          schema catalog|source
                                    Print a JSON Schema
           --version, --help
 
