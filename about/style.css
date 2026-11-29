@@ -363,7 +363,7 @@ html:not(.js) .wpre{display:none}
 .wtwo{grid-template-columns:minmax(0,1fr)}
 .wcase ol{padding:2px 16px 8px}.wcase li{grid-template-columns:34px minmax(0,1fr);column-gap:10px;padding:10px 0}.wcase .av{flex-basis:34px;height:34px}
 }
-.wintro{max-width:980px;margin:auto}.wintro h2{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.12}.wintro .g{display:block}.wintro .lede{margin:1em auto 0;max-width:42em}
+.wintro{max-width:980px;margin:auto}.wintro h2{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.12}.wintro .g{display:block}.wintro .lede{margin:1em auto 0;max-width:42em}.wintro .byo{margin:1.6em auto 0;text-align:left}
 
 /* The narrowest phones: the top switch has to fit beside the logo. */
 @media(max-width:380px){.nav{gap:8px;padding-inline:10px}.nav .switch button{padding:6px 8px;font-size:12px}}

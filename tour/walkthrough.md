@@ -54,8 +54,9 @@ job, and you talk to them in Rooms, like a group chat. They don't just answer: t
 work, hand it to each other and bring you the result.
 
 One rule makes a Room easy. Alone with you, an Agent answers everything you say. In a bigger
-Room, an Agent answers when you mention it, like `@hattie`, and `@all` wakes everyone. You're
-in every Room, so you see all the work, even the bits nobody asked you about.
+Room, an Agent answers when you mention it, like `@hattie`, and `@all` wakes everyone. Each
+Agent has its own job, its own Skills and its own context, so they don't just agree with each
+other. You're in every Room, so you see all the work, even the bits nobody asked you about.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/team-room--cobalt-dark.png">
@@ -78,7 +79,8 @@ happened. Assigning a Task to an Agent wakes that Agent up to work on it.
 
 You don't have to make Tasks yourself: say "remind me to…" or "can someone…" and the right
 Agent files it. Each Task is one Markdown file in the Team's `_tasks/` folder, so you can edit
-it by hand and Huddle picks the change up.
+it by hand and Huddle picks the change up. If you ever stop using Huddle, the files are still
+yours.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/task--cobalt-dark.png">
@@ -240,8 +242,9 @@ Three honest answers people usually want:
 - **Cost.** Every Agent uses your own Claude plan while it works (no API key, no second bill),
   so small teams are the norm. A Room pauses and asks you before it runs on for long, and **Settings › Spending** shows what
   each Team and Agent has cost. Spending is reported, not capped.
-- **Your data.** Everything is plain files on your own computer. The Agents run on your Claude
-  account, which sees what they work on.
+- **Your data.** Everything is plain files on your own computer, except Huddle's own settings,
+  orchestration and activity records. The Agents run on your Claude account, which sees what
+  they work on.
 - **Permissions.** Each Agent has its own browser: reading is free, and every click or typed
   character asks you first. Account connectors such as email start off, are switched on per
   Agent, and each use asks first.

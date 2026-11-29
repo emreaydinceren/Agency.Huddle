@@ -27,6 +27,7 @@
     <h1>The real app, <span class="g">screen by screen.</span></h1>
     <p class="lede" data-for="life">Eight screens of Huddle with its demo data: a family’s week, from building the team to catching up. As you scroll, each step points at one part of the screen. Click any screen to explore it yourself.</p>
     <p class="lede" data-for="dev">Eight screens of Huddle with its demo data: a small shop’s coupon field, from hiring the team to the merge that waits for you. As you scroll, each step points at one part of the screen. Click any screen to explore it yourself.</p>
+    <p class="byo"><b>Bring your own subscription.</b> Free and open source, on the Claude plan you already have: no API key, no second bill.</p>
     <div class="pickwrap"><p id="picklbl">Which tour shall we take?</p><div class="switch big" role="group" aria-labelledby="picklbl"><button type="button" data-set="life">Personal and family</button><button type="button" data-set="dev">Development team</button></div></div>
   </div>
   <nav aria-label="Stops on the tour">
@@ -67,7 +68,7 @@
 <section class="scene tour" id="l-room" data-for="life" data-pair="2" aria-label="The Team Room">
   <div class="stage"><a class="screen" href="img/tour/team-room--nordic-light.png" aria-label="Open the Team Room screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/team-room--nordic-light.png" width="2048" height="1024" alt="The Home and Family Room: Iris says the museum trip is the morning you fly and asks who does pick-up; you say Sam can; Iris puts it on Sam’s list, Theo packs a lunch with no nuts and Hattie updates the school feed. The Tasks in this Room are listed beside it"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 2 of 8 · The Room</p><h2>Talk to the team like a group chat.</h2><p>Everyone’s in the Team’s Room, and so are you.</p></div>
+    <div class="step"><p class="kicker">Stop 2 of 8 · The Room</p><h2>Talk to the team like a group chat.</h2><p>Everyone’s in the Team’s Room, and so are you. Each Agent has its own job, its own Skills and its own context, so they don’t just agree with each other.</p></div>
     <div class="step" data-box="23.7 21 48 9"><p class="kicker">Message list</p><h2>An Agent spots the clash.</h2><p>The museum trip is the morning you fly. Iris, who keeps the family calendar, asks who collects Mia.</p><p class="note">She can only see it because your travel is on record: you told an Agent, or a calendar connector is on.</p></div>
     <div class="step" data-box="23.7 32.5 45 33.5"><p class="kicker">Message list</p><h2>They sort out the rest.</h2><p>Iris puts it on Sam’s list, Theo packs a lunch with no nuts, and Hattie adds both to the school feed.</p></div>
     <div class="step" data-box="81.7 45 17.2 38.5"><p class="kicker">Right sidebar</p><h2>The work sits beside the talk.</h2><p>Every Task the Room mentions, and below it the Team’s Task order.</p></div>
@@ -80,8 +81,24 @@
   <div class="steps">
     <div class="step"><p class="kicker">Stop 3 of 8 · A Task</p><h2>Chat is talk. Tasks are the work.</h2><p>Every Team’s Tasks, in one list.</p></div>
     <div class="step" data-box="21.5 40.3 58 5.2"><p class="kicker">Task list</p><h2>One owner, one date.</h2><p>The consent form is yours, and it’s due today.</p></div>
-    <div class="step" data-box="81.7 31 17.2 63.5"><p class="kicker">Task panel</p><h2>Everything about it, in one place.</h2><p>Status, priority, Team, Project and tags. It’s a Markdown file you can open in any editor, and Huddle picks up your change.</p></div>
+    <div class="step" data-box="81.7 31 17.2 63.5"><p class="kicker">Task panel</p><h2>Everything about it, in one place.</h2><p>Status, priority, Team, Project and tags.</p></div>
     <div class="step" data-box="21.5 50.7 58 15.3"><p class="kicker">Task list</p><h2>What waits for you stands out.</h2><p>Tasks that need you are tinted, wherever they sit in the list.</p></div>
+    <div class="step"><p class="kicker">The file</p><h2>Same Task, as a file.</h2><p>One Markdown file in the Team’s folder. Open it in any editor, and Huddle picks up your change.</p><pre>---
+id: HOME-0001
+title: Sign the school-trip consent form
+status: To Do
+priority: High
+assignee: You
+tags:
+  - kid/mia
+  - school
+due_date: 2026-11-28
+---
+Mia's Year 4 trip to the town museum is next Thursday…
+
+## Timeline
+- 2026-11-26T09:48:00Z | Hattie | comment | Made from the museum trip email in raw/
+…</pre></div>
   </div>
 </section>
 
@@ -108,7 +125,7 @@
 <section class="scene tour" id="l-library" data-for="life" data-pair="6" aria-label="The Library">
   <div class="stage"><a class="screen" href="img/tour/library--nordic-light.png" aria-label="Open the Library screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/library--nordic-light.png" width="2048" height="1024" alt="The Library: the Kids and School folder unfolded to memory, outputs and raw, with Hattie’s School-Feed.md open: this week’s dates, forms and payments, and who’s doing what, with its outline and backlinks"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 6 of 8 · The Library</p><h2>A wiki your Agents read, too.</h2><p>Plain Markdown files on your own computer.</p></div>
+    <div class="step"><p class="kicker">Stop 6 of 8 · The Library</p><h2>A wiki your Agents read, too.</h2><p>Plain Markdown files on your own computer. Open them in any editor, or back the folder up like any other.</p></div>
     <div class="step" data-box="5 22.5 14.8 77.5"><p class="kicker">Library tree</p><h2>Every Team keeps the same folders.</h2><p><code>raw/</code> for what came in, <code>memory/</code> for what lasts, <code>outputs/</code> for what was made.</p></div>
     <div class="step" data-box="24.7 22.8 51.4 12.2"><p class="kicker">Properties</p><h2>Each note says when to read it.</h2><p>Agents start from an index of what exists, and open a note when it’s needed.</p></div>
     <div class="step" data-box="24.7 38.5 38 61.5"><p class="kicker">The note</p><h2>What was made is kept.</h2><p>This week at school: the dates, the forms, and who’s doing what.</p></div>
@@ -148,7 +165,7 @@
 <section class="scene tour" id="d-roster" data-for="dev" data-pair="2" aria-label="The roster">
   <div class="stage"><a class="screen" href="img/tour/dev-team--cobalt-dark.png" aria-label="Open the roster screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/dev-team--cobalt-dark.png" width="2048" height="1024" alt="The Storefront Team’s Agents: Amara and Kenji, developers; Jonas, tech lead; Noor, QA engineer; Priya, the manager; and a tile to add an Agent"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 2 of 8 · The roster</p><h2>A roster, with a job on every card.</h2><p>Each Agent has its own instructions and its own memory.</p></div>
+    <div class="step"><p class="kicker">Stop 2 of 8 · The roster</p><h2>A roster, with a job on every card.</h2><p>Each Agent has its own instructions, its own Skills and its own memory, so they don’t just agree with each other.</p></div>
     <div class="step" data-box="73.3 75.2 24.5 24.8"><p class="kicker">The manager</p><h2>One manager.</h2><p>Priya plans and assigns the work, and gets each Task to you with its evidence in place.</p></div>
     <div class="step" data-box="48 75.2 24.5 24.8"><p class="kicker">QA engineer</p><h2>The checker isn’t the builder.</h2><p>Noor runs the Team’s checks and records the result as evidence.</p></div>
     <div class="step" data-box="22.6 32.2 24.5 41.3"><p class="kicker">Add an Agent</p><h2>Add a role when you need one.</h2><p>From the roles catalog, from another Team, or from scratch.</p></div>
@@ -179,7 +196,7 @@
 <section class="scene tour" id="d-evidence" data-for="dev" data-pair="5" aria-label="Evidence">
   <div class="stage"><a class="screen" href="img/tour/dev-task--cobalt-dark.png" aria-label="Open the Evidence screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/dev-task--cobalt-dark.png" width="2048" height="1024" alt="The Tasks list with STOR-0003’s Timeline beside it: three Evidence lines from Noor, each a command with exit 0, then Done"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 5 of 8 · Evidence</p><h2>Every Task remembers what happened.</h2><p>Its Timeline, oldest first, beside the list.</p></div>
+    <div class="step"><p class="kicker">Stop 5 of 8 · Evidence</p><h2>Every Task remembers what happened.</h2><p>Its Timeline, oldest first, beside the list. The Task is one Markdown file in your own folders: open it in any editor, and keep it if you stop using Huddle.</p></div>
     <div class="step" data-box="83 21 16.5 50"><p class="kicker">Timeline</p><h2>Commands, with exit codes.</h2><p><code>dotnet test</code> exits 0, recorded by Noor. A command without an exit code is refused.</p></div>
     <div class="step" data-box="83 93.5 16.5 6.5"><p class="kicker">Timeline</p><h2>Done comes after the evidence.</h2><p>Nothing on the Timeline can be edited or deleted in Huddle, by you or an Agent.</p></div>
   </div>

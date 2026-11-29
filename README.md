@@ -9,6 +9,27 @@ everything they learn, kept as plain files on your own machine.**
 
 👀 [See it](#see-it) · 🧭 [Take the tour](#take-the-tour) · 🚀 [Try it](#try-it) · 🛠️ [Build it from source](#build-it-from-source) · 🌐 [Product page](https://emreaydinceren.github.io/Agency.Huddle/)
 
+> [!NOTE]
+> **Why Huddle**
+>
+> - **Specialists who don't just agree.** More agents on one model is one opinion
+>   several times. Each Agent here has its own job, its own Skills and its own
+>   context, and something real checks the work: a test, or you.
+> - **You're in the room.** Agents hand work to each other where you can read it
+>   and step in.
+> - **Nothing starts from zero.** Work lives in Tasks with one owner and a
+>   timeline, and what's worth keeping is filed where the next session reads it.
+> - **Your files, yours to keep.** Tasks, notes and memory are plain Markdown in
+>   your own folders. Open them in any editor, back them up, and keep them if you
+>   stop using Huddle.
+> - **Bring your own subscription.** Agents run on the Claude plan you already
+>   have: no API key, no second bill. Their usage counts against your plan.
+> - **You decide.** By default, what leaves the house waits for your Accept, with
+>   its proof.
+>
+> The longer argument, and what isn't solved yet, is in
+> [the why essay](docs/why-agency-huddle.md).
+
 One assistant that remembers everything about you. Sounds ideal, right? Here is
 one week of what it remembers:
 
@@ -208,10 +229,11 @@ Agents hand work to each other and to you.
 ## 🧱 Why it is built this way
 
 Every significant choice has a decision record that says what was chosen, what
-was rejected and why. Four that shape the product:
+was rejected and why. Five that shape the product:
 
 | Choice | Over | Record |
 | --- | --- | --- |
+| Tasks, notes and every Room's history are plain files in your own folders | A database only Huddle can read | [ADR-0002](docs/adr/0002-jsonl-file-per-room.md), [ADR-0025](docs/adr/0025-in-tasks-a-team-is-a-folder-by-convention.md) |
 | The same `raw/`, `memory/`, `outputs/` layout in every Team | A free-form notes folder | [ADR-0075](docs/adr/0075-a-second-brain-layout-in-every-team.md) |
 | A Human-gated Task waits for your acceptance | Agents that mark their own work done | [ADR-0061](docs/adr/0061-a-human-gated-task-waits-in-needs-you-for-the-humans-acceptance.md) |
 | Connectors reach your account only when you switch them on | One login shared by every Agent | [ADR-0080](docs/adr/0080-an-agent-reaches-the-humans-account-connectors-only-when-the-human-switches-them-on.md) |
