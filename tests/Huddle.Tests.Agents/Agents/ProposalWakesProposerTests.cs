@@ -65,7 +65,7 @@ public sealed class ProposalWakesProposerTests
 
         var outcome = await service.ApproveAsync(room.Id, proposal.Id, ct);
         Assert.Equal(ProposalOutcomeKind.Created, outcome.Kind);
-        Assert.Equal("Approved. Created Vera. @Chief of Staff go ahead.", outcome.PostedText);
+        Assert.Equal("Approved. Created Vera (sonnet). @Chief of Staff go ahead.", outcome.PostedText);
 
         var proposerDelivered = Assert.IsType<MessagePosted>(await proposer.ReadAsync(ct));
         Assert.True(proposerDelivered.Mentioned);

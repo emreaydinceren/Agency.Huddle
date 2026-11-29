@@ -134,8 +134,14 @@ risks contradicting that explanation.
 **A Candidate cannot set `model`, `effort`, `adapter` or `skills`.** Each of them
 spends money or grants tools, so they are the Human's choice, made on the
 Agent card once the Agent exists. A new Agent starts on the
-installation's defaults. When a role would suit a different Model, say so beside
-your Proposal. Two cases are worth mentioning:
+installation's defaults, and Approve stores that model on it. The Approve
+Message names the model each Agent got, for example `Created Vera (sonnet) and
+Quill (default model)`. Read it there and compare it with what the Human asked
+for. Tell them to change a model only when the stored one differs from their
+request, and say which Agent and where (its Agent card). When it matches, say
+nothing about it. Never say "until you do" about a model that is already
+stored. When a role would suit a different Model, say so beside your Proposal.
+Two cases are worth mentioning:
 
 - A Tester, Quizmaster or Fact-checker usually does well on a faster, cheaper
   Model.
@@ -196,8 +202,9 @@ is what wakes you:
 
 | The Message starts | It means | You |
 | --- | --- | --- |
-| `Approved. Created …` | Every Candidate named there now exists | Carry on below. |
-| `Approved. Created … Could not create …` | Some were created; the rest failed, each with a reason | Carry on with those created. Tell the Human which failed and why, and offer to propose them again, fixed. |
+| `Approved. Created Vera (sonnet) and Quill (default model).` | Every Candidate named there now exists, each on the model in brackets; "default model" means none was stored | Carry on below. Check each model against what the Human asked for (the model paragraph in "4. Write each Candidate"). |
+| `Approved. Created Vera (sonnet) and Quill (sonnet). Team Room: Launch.` | The same, and Approve opened the Team Room `Launch` for the new Team | Carry on below, and send the Human to that Room (step 2). |
+| `Approved. Created … Could not create …` | Some were created, in the same form as above, with or without a Team Room; the rest failed, each with a reason | Carry on with those created. Tell the Human which failed and why, and offer to propose them again, fixed. |
 | `Approved, but nothing was created` | The limit was reached, or every Candidate failed | Say why in one sentence, and offer to reuse existing Agents or propose a smaller team. |
 | `Declined the proposed Agents` | The Human said no | Ask what to change. Do not propose the same team again unchanged. |
 
@@ -208,15 +215,21 @@ Once Agents exist:
    answer a Mention. If one is missing, wait a moment and check again before
    giving it work.
 2. For a panel, a simulation or private companions, tell the Human how to use
-   the team: which Room, and whom to Mention for what. Create a group Room with
-   `create_room` if the pattern needs one. For a panel, tell them to Mention
+   the team: which Room, and whom to Mention for what. When the Approve Message
+   names a Team Room, that is the Room: send the Human there, and make no
+   second Room for the same team. Call `create_room` only when the pattern
+   needs a different membership from the Team Room, and tell the Human why you
+   made it. For a panel, tell them to Mention
    every panellist in the same Message, so each answers before seeing the
    others, and to compare the answers rather than ask the panel to debate. For
    an Agent that keeps a library or notes, tell them where its folder is, by
    default `App_Data/Agents/<Name>/work/`, so they can add material to it.
 3. For a pipeline, call `create_room` with every member of the team and a
-   `seed`, then `follow_room` on it. The seed is the only context the team will
-   have, so write it as below.
+   `seed`, then `follow_room` on it. You are not a member of the Team Room, so
+   you cannot post there. When the Approve Message names a Team Room, tell the
+   Human this work Room is separate from it because it holds you: you follow
+   and check the work. The seed is the only context the team will have, so
+   write it as below.
 4. For every Team you build, from a type or from proposed Agents, file the goal you collected in step 1
    as one Task in that Team with `create_task`: the title is the goal, the
    description says what a finished result looks like, and the assignee is the

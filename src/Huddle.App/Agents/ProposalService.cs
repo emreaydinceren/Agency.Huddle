@@ -28,6 +28,7 @@ namespace Agency.Huddle.App.Agents;
 /// <param name="logger">Used to log what an Approve did.</param>
 /// <param name="roleHirer">Hires a Candidate that carries a role from its team type; <see langword="null"/> when team types are not available, and such a Candidate is written as a plain one.</param>
 /// <param name="modelCatalog">Learns an Adapter's default model for a hire whose tier names none, role or plain Candidate alike, so its Agent stores a model as a Build a team hire does (#623); <see langword="null"/> stores nothing.</param>
+/// <param name="teamRooms">Brings the Team Rooms in line before the outcome is worded, so a Team Room this Approve created is named in it; <see langword="null"/> names only one that already exists by then.</param>
 internal sealed partial class ProposalService(
     ProposalStore proposals,
     CandidateChecker checker,
@@ -37,7 +38,8 @@ internal sealed partial class ProposalService(
     HireLimitGuard hireLimits,
     ILogger<ProposalService> logger,
     RoleHirer? roleHirer = null,
-    IModelCatalog? modelCatalog = null)
+    IModelCatalog? modelCatalog = null,
+    TeamRoomReconciler? teamRooms = null)
 {
     // Serialises Persona creation across every Proposal in the app - the same race
     // PersonaStore.Add's own writeGate closes for the Agent card (Spec §6.10's implementation
@@ -76,28 +78,88 @@ internal sealed partial class ProposalService(
             return new ProposalOutcome(ProposalOutcomeKind.OverLimit, [], [], overLimitText);
         }
 
+        HashSet<string> hadTeamRoom = await this.TeamsWithRoomAsync(proposal.Candidates, ct).ConfigureAwait(false);
         var (created, failed) = await this.CreateCandidatesAsync(proposal.Candidates, ct).ConfigureAwait(false);
+        List<string> newTeamRooms = await this.NewTeamRoomsAsync(created, hadTeamRoom, ct).ConfigureAwait(false);
 
         var (kind, text) = failed.Count switch
         {
-            0 => (ProposalOutcomeKind.Created, ProposalService.ComposeCreatedText(created, mention)),
+            0 => (ProposalOutcomeKind.Created, ProposalService.ComposeCreatedText(created, newTeamRooms, mention)),
             _ when created.Count == 0 => (ProposalOutcomeKind.NoneCreated, ProposalService.ComposeNoneCreatedText(failed, mention)),
-            _ => (ProposalOutcomeKind.PartlyCreated, ProposalService.ComposePartlyCreatedText(created, failed, mention)),
+            _ => (ProposalOutcomeKind.PartlyCreated, ProposalService.ComposePartlyCreatedText(created, newTeamRooms, failed, mention)),
         };
 
         await this.PostOutcomeAsync(roomId, text, ct).ConfigureAwait(false);
         ProposalService.LogApproved(logger, roomId, proposal.Id, created.Count, failed.Count);
-        return new ProposalOutcome(kind, created, failed, text);
+        return new ProposalOutcome(kind, [.. created.Select(static agent => agent.Name)], failed, text);
+    }
+
+    /// <summary>One Candidate that became an Agent: its Name, the model stored for it and its Teams.</summary>
+    /// <param name="Name">The Agent's Name.</param>
+    /// <param name="Model">The model stored for it, or <see langword="null"/> when none was stored.</param>
+    /// <param name="Teams">The Teams the Candidate named.</param>
+    private sealed record CreatedAgent(string Name, string? Model, IReadOnlyList<string> Teams);
+
+    /// <summary>Finds which of the Candidates' Teams already have a Team Room, archived or not, before the Approve creates anything.</summary>
+    /// <param name="candidates">The Proposal's Candidates.</param>
+    /// <param name="ct">Cancels the lookups.</param>
+    /// <returns>The Team names, compared ignoring case, that already have a Team Room.</returns>
+    private async Task<HashSet<string>> TeamsWithRoomAsync(IReadOnlyList<Candidate> candidates, CancellationToken ct)
+    {
+        HashSet<string> had = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string team in candidates.SelectMany(static candidate => candidate.Teams).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await directory.FindTeamRoomAsync(team, ct).ConfigureAwait(false) is not null)
+            {
+                _ = had.Add(team);
+            }
+        }
+
+        return had;
+    }
+
+    /// <summary>
+    /// Names the Team Rooms this Approve created: brings the Team Rooms in line first, so one the background
+    /// reconciler has not made yet exists by the time the outcome is worded, then reads back each created Agent's
+    /// Teams that had no Team Room before.
+    /// </summary>
+    /// <param name="created">The Agents this Approve created.</param>
+    /// <param name="hadTeamRoom">The Teams that already had a Team Room before the Approve.</param>
+    /// <param name="ct">Cancels the reconcile and the lookups.</param>
+    /// <returns>The new Team Rooms' names, in the order their Teams were first named.</returns>
+    private async Task<List<string>> NewTeamRoomsAsync(List<CreatedAgent> created, HashSet<string> hadTeamRoom, CancellationToken ct)
+    {
+        List<string> names = [];
+        if (created.Count == 0)
+        {
+            return names;
+        }
+
+        if (teamRooms is not null)
+        {
+            await teamRooms.ReconcileAsync(ct).ConfigureAwait(false);
+        }
+
+        foreach (string team in created.SelectMany(static agent => agent.Teams).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!hadTeamRoom.Contains(team)
+                && await directory.FindTeamRoomAsync(team, ct).ConfigureAwait(false) is { Archived: false } room)
+            {
+                names.Add(room.Name);
+            }
+        }
+
+        return names;
     }
 
     /// <summary>Creates every valid Candidate as an Agent, one at a time under the creation gate.</summary>
     /// <param name="candidates">The Proposal's Candidates.</param>
     /// <param name="ct">Cancels the gate wait and the Candidate checks.</param>
     /// <returns>The names created and the Candidates that failed, each with its reason.</returns>
-    private async Task<(List<string> Created, List<CandidateFailure> Failed)> CreateCandidatesAsync(
+    private async Task<(List<CreatedAgent> Created, List<CandidateFailure> Failed)> CreateCandidatesAsync(
         IReadOnlyList<Candidate> candidates, CancellationToken ct)
     {
-        var created = new List<string>();
+        var created = new List<CreatedAgent>();
         var failed = new List<CandidateFailure>();
 
         // One read per Adapter for the whole Approve: a failed probe caches nothing in the catalog, so without this a
@@ -121,7 +183,7 @@ internal sealed partial class ProposalService(
                     HireResult hired = await roleHirer.HireAsync(candidate, defaults, ct).ConfigureAwait(false);
                     if (hired.PersonaName is not null)
                     {
-                        created.Add(candidate.Name);
+                        created.Add(new CreatedAgent(candidate.Name, hired.Model, candidate.Teams));
                     }
                     else
                     {
@@ -136,7 +198,7 @@ internal sealed partial class ProposalService(
                 try
                 {
                     personas.Add(identity, candidate.Body, model);
-                    created.Add(candidate.Name);
+                    created.Add(new CreatedAgent(candidate.Name, model, candidate.Teams));
                 }
                 catch (ChatException ex)
                 {
@@ -237,25 +299,43 @@ internal sealed partial class ProposalService(
     }
 
     /// <summary>Composes the Created outcome text: every Candidate became an Agent.</summary>
-    /// <param name="created">The Names created, in Proposal order.</param>
+    /// <param name="created">The Agents created, in Proposal order, each with the model stored for it.</param>
+    /// <param name="teamRoomNames">The Team Rooms this Approve created; empty when it created none.</param>
     /// <param name="mention">
     /// The proposer's Mention token, or <see langword="null"/> to omit it. "Go ahead" is an
     /// instruction to the proposer, so a missing proposer drops the whole trailing clause, not just
     /// the '@' - "go ahead" addressed to nobody is as much a dangling reference as the '@' itself.
     /// </param>
-    private static string ComposeCreatedText(IReadOnlyList<string> created, string? mention)
+    private static string ComposeCreatedText(IReadOnlyList<CreatedAgent> created, IReadOnlyList<string> teamRoomNames, string? mention)
     {
-        var body = $"Approved. Created {ProposalService.FormatNameList(created)}.";
+        var body = ProposalService.ComposeCreatedClause(created, teamRoomNames);
         return mention is null ? body : $"{body} {mention} go ahead.";
     }
 
+    /// <summary>Words what was created: <c>Approved. Created A (sonnet) and B (default model). Team Room: T.</c></summary>
+    /// <param name="created">The Agents created, in Proposal order.</param>
+    /// <param name="teamRoomNames">The Team Rooms this Approve created; empty when it created none.</param>
+    private static string ComposeCreatedClause(IReadOnlyList<CreatedAgent> created, IReadOnlyList<string> teamRoomNames)
+    {
+        var agents = created.Select(static agent => $"{agent.Name} ({agent.Model ?? "default model"})").ToList();
+        var body = $"Approved. Created {ProposalService.FormatNameList(agents)}.";
+        if (teamRoomNames.Count == 0)
+        {
+            return body;
+        }
+
+        var label = teamRoomNames.Count == 1 ? "Team Room" : "Team Rooms";
+        return $"{body} {label}: {ProposalService.FormatNameList(teamRoomNames)}.";
+    }
+
     /// <summary>Composes the PartlyCreated outcome text: some Candidates became Agents, some did not.</summary>
-    /// <param name="created">The Names created, in Proposal order.</param>
+    /// <param name="created">The Agents created, in Proposal order, each with the model stored for it.</param>
+    /// <param name="teamRoomNames">The Team Rooms this Approve created; empty when it created none.</param>
     /// <param name="failed">Every Candidate that did not become an Agent, with why.</param>
     /// <param name="mention">The proposer's Mention token, or <see langword="null"/> to omit it.</param>
-    private static string ComposePartlyCreatedText(IReadOnlyList<string> created, IReadOnlyList<CandidateFailure> failed, string? mention)
+    private static string ComposePartlyCreatedText(IReadOnlyList<CreatedAgent> created, IReadOnlyList<string> teamRoomNames, IReadOnlyList<CandidateFailure> failed, string? mention)
     {
-        var body = $"Approved. Created {ProposalService.FormatNameList(created)}. Could not create {ProposalService.FormatFailures(failed)}";
+        var body = $"{ProposalService.ComposeCreatedClause(created, teamRoomNames)} Could not create {ProposalService.FormatFailures(failed)}";
         return mention is null ? body : $"{body} {mention}";
     }
 
