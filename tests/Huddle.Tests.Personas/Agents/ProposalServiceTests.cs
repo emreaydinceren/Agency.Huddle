@@ -61,7 +61,7 @@ public sealed class ProposalServiceTests
         var history = await fixture.Store.ReadAllAsync(room.Id, ct);
         var last = history[^1];
         Assert.Equal(human.Id, last.SenderId);
-        Assert.Equal("Approved. Created Vera, Quill and Iris. @Chief of Staff go ahead.", last.Text);
+        Assert.Equal("Approved. Created Vera (default model), Quill (default model) and Iris (default model). @Chief of Staff go ahead.", last.Text);
 
         Assert.Null(fixture.Proposals.Get(room.Id));
     }
@@ -103,7 +103,7 @@ public sealed class ProposalServiceTests
         Assert.Equal("Iris", failure.Name);
         CandidateCheckerTests.AssertProblemsAreModelFacing([failure.Reason]);
         Assert.Equal(
-            "Approved. Created Vera and Quill. Could not create Iris: Persona Alias 'scout' is also used by 'Agents/Rowan/Rowan.md'. @Chief of Staff",
+            "Approved. Created Vera (default model) and Quill (default model). Could not create Iris: Persona Alias 'scout' is also used by 'Agents/Rowan/Rowan.md'. @Chief of Staff",
             outcome.PostedText);
 
         Assert.True(File.Exists(fixture.Personas.Paths.DefinitionFile("Vera")));
@@ -266,7 +266,7 @@ public sealed class ProposalServiceTests
         var outcome = await fixture.Service.ApproveAsync(room.Id, proposal.Id, ct);
 
         Assert.Equal(ProposalOutcomeKind.Created, outcome.Kind);
-        Assert.Equal("Approved. Created Vera. @Ops Lead go ahead.", outcome.PostedText);
+        Assert.Equal("Approved. Created Vera (default model). @Ops Lead go ahead.", outcome.PostedText);
     }
 
     /// <summary>
@@ -294,7 +294,7 @@ public sealed class ProposalServiceTests
         // "Go ahead" is an instruction to the proposer; addressed to nobody, it is as much a
         // dangling reference as the '@' itself, so a missing proposer drops the whole trailing
         // clause, not just the Mention.
-        Assert.Equal("Approved. Created Vera.", outcome.PostedText);
+        Assert.Equal("Approved. Created Vera (default model).", outcome.PostedText);
         Assert.DoesNotContain('@', outcome.PostedText);
     }
 
@@ -326,7 +326,7 @@ public sealed class ProposalServiceTests
         var outcome = await fixture.Service.ApproveAsync(room.Id, proposal.Id, ct);
 
         Assert.Equal(ProposalOutcomeKind.Created, outcome.Kind);
-        Assert.Equal("Approved. Created Vera. @Chief of Staff go ahead.", outcome.PostedText);
+        Assert.Equal("Approved. Created Vera (default model). @Chief of Staff go ahead.", outcome.PostedText);
         Assert.True(File.Exists(fixture.Personas.Paths.DefinitionFile("Vera")));
     }
 
@@ -554,6 +554,72 @@ public sealed class ProposalServiceTests
         Assert.Equal(0, catalog.ProbeCount);
     }
 
+    /// <summary>Approve names the model stored for each created Agent, a plain Candidate and a role Candidate alike.</summary>
+    [Fact]
+    public async Task Approve_StoredModels_NamedInTheOutcome()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeModelCatalog catalog = new() { DefaultModel = "sonnet" };
+        using Fixture fixture = await Fixture.CreateAsync(ct, withRoles: true, emptyTierMap: true, catalog: catalog);
+
+        ProposalOutcome outcome = await ProposalServiceTests.ApproveAsync(
+            fixture,
+            [
+                new Candidate("Quill", "quill", "Writer", "You write things.", [], null),
+                new Candidate("Jane", "jane", "Whatever", "Body.", [RoleFixtures.TeamName], null, "web/dev"),
+            ],
+            ct);
+
+        Assert.Equal("Approved. Created Quill (sonnet) and Jane (sonnet). @Chief of Staff go ahead.", outcome.PostedText);
+    }
+
+    /// <summary>An Agent that had no model stored is worded as "default model", not left unnamed.</summary>
+    [Fact]
+    public async Task Approve_NothingStored_SaysDefaultModel()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeModelCatalog catalog = new() { ThrowOnProbe = true };
+        using Fixture fixture = await Fixture.CreateAsync(ct, catalog: catalog);
+
+        ProposalOutcome outcome = await ProposalServiceTests.ApproveAsync(fixture, [new Candidate("Quill", "quill", "Writer", "You write things.", [], null)], ct);
+
+        Assert.Equal("Approved. Created Quill (default model). @Chief of Staff go ahead.", outcome.PostedText);
+    }
+
+    /// <summary>An Approve that opens the new Team's Team Room names it in the outcome.</summary>
+    [Fact]
+    public async Task Approve_CreatesTeamRoom_NamesIt()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeModelCatalog catalog = new() { DefaultModel = "sonnet" };
+        using Fixture fixture = await Fixture.CreateAsync(ct, catalog: catalog);
+        _ = await fixture.Directory.UpsertAgentUserAsync("Quill", null, ct);
+        fixture.TeamCatalog.Teams = [new TeamSummary("Launch Crew", [], ["Quill"], true)];
+
+        ProposalOutcome outcome = await ProposalServiceTests.ApproveAsync(fixture, [new Candidate("Quill", "quill", "Writer", "You write things.", ["Launch Crew"], null)], ct);
+
+        Assert.Equal("Approved. Created Quill (sonnet). Team Room: Launch Crew. @Chief of Staff go ahead.", outcome.PostedText);
+        Assert.NotNull(await fixture.Directory.FindTeamRoomAsync("Launch Crew", ct));
+    }
+
+    /// <summary>A Team that already had its Team Room before the Approve gets no Team Room line: the Approve created none.</summary>
+    [Fact]
+    public async Task Approve_TeamRoomAlreadyExisted_DoesNotNameIt()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeModelCatalog catalog = new() { DefaultModel = "sonnet" };
+        using Fixture fixture = await Fixture.CreateAsync(ct, catalog: catalog);
+        User? existing = await fixture.Directory.UpsertAgentUserAsync("Vera", null, ct);
+        Assert.NotNull(existing);
+        _ = await fixture.Directory.CreateRoomAsync("Launch Crew", [KnownIds.Human, existing.Id], "Launch Crew", true, ct: ct);
+        _ = await fixture.Directory.UpsertAgentUserAsync("Quill", null, ct);
+        fixture.TeamCatalog.Teams = [new TeamSummary("Launch Crew", [], ["Vera", "Quill"], true)];
+
+        ProposalOutcome outcome = await ProposalServiceTests.ApproveAsync(fixture, [new Candidate("Quill", "quill", "Writer", "You write things.", ["Launch Crew"], null)], ct);
+
+        Assert.Equal("Approved. Created Quill (sonnet). @Chief of Staff go ahead.", outcome.PostedText);
+    }
+
     /// <summary>Proposes <paramref name="candidates"/> in a fresh Room and approves them.</summary>
     /// <param name="fixture">The fixture holding the service.</param>
     /// <param name="candidates">The Candidates to propose.</param>
@@ -584,8 +650,12 @@ public sealed class ProposalServiceTests
             FileChatStore store,
             ChatService chat,
             ProposalService service,
-            HireLimitHarness limits)
+            HireLimitHarness limits,
+            FakeTeamCatalog teamCatalog,
+            TeamRoomReconciler reconciler)
         {
+            this.TeamCatalog = teamCatalog;
+            this.Reconciler = reconciler;
             this.DataDir = dataDir;
             this.Directory = directory;
             this.Personas = personas;
@@ -595,6 +665,12 @@ public sealed class ProposalServiceTests
             this.Service = service;
             this.Limits = limits;
         }
+
+        /// <summary>The Teams the <see cref="Reconciler"/> sees; a test sets what the live catalog would report after the hire.</summary>
+        public FakeTeamCatalog TeamCatalog { get; }
+
+        /// <summary>The real <see cref="TeamRoomReconciler"/> the service brings the Team Rooms in line with.</summary>
+        public TeamRoomReconciler Reconciler { get; }
 
         /// <summary>The Team catalog and live-process count the hire-limit guard reads.</summary>
         public HireLimitHarness Limits { get; }
@@ -665,14 +741,17 @@ public sealed class ProposalServiceTests
                 roleHirer = new RoleHirer(hires, types, skills, new RoleFixtures.Context(emptyTierMap));
             }
 
-            var service = new ProposalService(proposals, checker, personas, chat, directory, limits.Guard, NullLogger<ProposalService>.Instance, roleHirer, catalog);
+            FakeTeamCatalog teamCatalog = new();
+            var reconciler = new TeamRoomReconciler(directory, chat, teamCatalog, events, NullLogger<TeamRoomReconciler>.Instance);
+            var service = new ProposalService(proposals, checker, personas, chat, directory, limits.Guard, NullLogger<ProposalService>.Instance, roleHirer, catalog, reconciler);
 
-            return new Fixture(dataDir, directory, personas, proposals, store, chat, service, limits);
+            return new Fixture(dataDir, directory, personas, proposals, store, chat, service, limits, teamCatalog, reconciler);
         }
 
-        /// <summary>Disposes the real <see cref="PersonaStore"/> and the underlying temp directory.</summary>
+        /// <summary>Disposes the reconciler, the real <see cref="PersonaStore"/> and the underlying temp directory.</summary>
         public void Dispose()
         {
+            this.Reconciler.Dispose();
             this.Personas.Dispose();
             this.DataDir.Dispose();
         }

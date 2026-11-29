@@ -93,7 +93,7 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
 
     /// <summary>
     /// Brings the rows already drawn up to date without a new list: a row whose resolved or dismissed state changed is replaced by its new
-    /// version in <see cref="Items"/>, and in the Needs you view a row that left the query is removed, unless the Human decided it here
+    /// version in <see cref="Items"/>, and a row that left the query (resolved out of Needs you, dismissed out of the rest) is removed, unless the Human decided it here
     /// (<see cref="Keep"/>): that row stays, redrawn as resolved. <see cref="ListKey"/> stays, so the
     /// list keeps its expanded card and its waiting new items.
     /// </summary>
@@ -113,12 +113,10 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
 
             if (now is null)
             {
-                if (this.Category == FeedCategory.NeedsYou)
-                {
-                    _ = removed.Add(id);
-                    _ = this.known.Remove(id);
-                    _ = this.kept.Remove(id);
-                }
+                // The row left the query: resolved out of Needs you, or dismissed out of any other list.
+                _ = removed.Add(id);
+                _ = this.known.Remove(id);
+                _ = this.kept.Remove(id);
             }
             else if (before != this.StateOf(now))
             {
@@ -231,8 +229,9 @@ internal sealed class FeedPager(FeedStore store, int pageSize, bool hideDismisse
         Volatile.Write(ref this.highestLoadedId, Math.Max(this.HighestLoadedId, newest));
     }
 
+    /// <summary>The store query for the list. A dismissed item is left out of every list but the Tab's Needs you, where an ask the Human dismissed keeps waiting until it is settled.</summary>
     private FeedQuery QueryFor(long? beforeId, int limit) =>
-        new(beforeId, limit, this.Agent, this.Team, this.Category, hideDismissed && this.Category == FeedCategory.NeedsYou, this.Scopes?.ToList());
+        new(beforeId, limit, this.Agent, this.Team, this.Category, hideDismissed || this.Category != FeedCategory.NeedsYou, this.Scopes?.ToList());
 
     private bool IsHidden(FeedItem item) => hideDismissed && (item.DismissedAt is not null || this.hidden.Contains(item.Id));
 

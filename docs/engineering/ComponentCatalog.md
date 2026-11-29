@@ -201,13 +201,6 @@ beside the name, which `GoldfishStamp.Apply` suffixes with " · goldfish". The R
 The Team page's Agents tab is `BuildTeam` with `MembersOnly`, so the roster cards above are
 `ProfileCard`. The caller passes the buttons in `Actions`.
 
-### The Agents page card
-
-![Two Agent summary cards in a grid: avatar with a presence badge, name, title, @alias and Online, and a Working on link to the Task](../images/components/agent-cards.png)
-
-The card on the **Agents** page is written inline in `Pages/Agents.razor` (an `AgentAvatar` in a
-`PresenceAnchor` plus text). It is not a component, and nothing else uses its markup.
-
 ## Chips and filters
 
 ### `Chip` and its wrappers

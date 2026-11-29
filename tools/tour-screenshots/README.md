@@ -25,3 +25,15 @@ off in the seed's `data/welcome.json` and puts that file back, because the Welco
 otherwise open beside the page in every picture. It reads each Team Room's id from the seed's
 `manifest.md`, because ids are minted on every seed run. It finds Chromium the same way as
 `tools/guide-screenshots/capture.js`.
+
+## The tour page's pictures
+
+`--about` takes the pictures for `about/tour.html` instead, into `about/img/tour/`. That page
+zooms into them, so they are denser: a 1440 x 720 window saved as 2048 x 1024. Each story's
+pictures are taken in its own Theme only: Personal and family in Nordic Light, Development team
+in Cobalt Dark. The window is shorter than the tour's, so each Room opens on the message its stop
+starts from. The Storefront Process tab is taken twice: `process` shows its Needs You level, and
+`process-gates` shows the rules Huddle enforces.
+
+Build the seed with `--today 2026-11-27`, as for the tour's pictures, so the release on the
+Storefront Feed falls on a Thursday.

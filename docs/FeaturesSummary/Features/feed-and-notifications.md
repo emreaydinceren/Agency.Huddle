@@ -19,7 +19,7 @@ The **Feed** tab shows cards by day: Tasks created, Rooms started, documents cha
 resolved.
 
 - **Filter** by Team and Agent.
-- **Expand** a card for a preview.
+- **Expand** a card for a preview, or **Dismiss** it once you have read it.
 - **Decide** on the card: accept a Task, answer a spend cap. The **Needs you** filter is the one list of what
   waits on you.
 
@@ -88,8 +88,8 @@ An item you caused yourself does not ring the bell, except a gated Task you move
 
 An ask fades and leaves **Needs you** once its reason is gone, such as when you post in the Room, accept the
 Task, or the Task is reassigned. A notice only tells you something, such as a Job that did not run, and leaves when you
-dismiss it, from the bell or with **Dismiss** on its card. Dismissing an ask hides it from the bell, but it keeps
-waiting in **Needs you** until it is settled. A gated Task you move to **Needs you** is posted as an ask.
+dismiss it, from the bell or with **Dismiss** on its card. Dismissing an ask hides it from the bell and **All**, but it
+keeps waiting in **Needs you** until it is settled. A gated Task you move to **Needs you** is posted as an ask.
 
 ### Reading a Feed card
 
@@ -103,8 +103,11 @@ waits for.
 Expand a card for a preview, the other items about the same thing, and **Open Task**, **Open Room** or
 **Open document**. A gated Task that's waiting also
 holds its decision, **Accept**, **Request changes** or **Decline**, and a spend cap holds its question,
-**Let it spend another** or **No**. A notice has **Dismiss**, and a card that was held while a Room was paused keeps its
-**Wake** button. Replying stays in the Room.
+**Let it spend another** or **No**. A card that was held while a Room was paused keeps its **Wake** button. Replying
+stays in the Room.
+
+Every card has **Dismiss** at its right. Press it once you have read the card, and the card leaves the Feed, a group of
+items with it. An open ask has none under **Needs you**, because it waits there until it is settled.
 
 ### Filtering
 

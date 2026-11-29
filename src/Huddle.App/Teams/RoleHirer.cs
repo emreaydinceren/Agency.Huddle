@@ -46,6 +46,7 @@ internal sealed class RoleHirer(HireService hires, TeamTypeCatalog types, ISkill
             }
         }
 
-        return hires.Hire(new HireRequest(candidate.Teams[0], type.Id, role.Id, card));
+        HireResult hired = hires.Hire(new HireRequest(candidate.Teams[0], type.Id, role.Id, card));
+        return hired with { Model = hired.PersonaName is null ? null : card.Pick?.Model };
     }
 }

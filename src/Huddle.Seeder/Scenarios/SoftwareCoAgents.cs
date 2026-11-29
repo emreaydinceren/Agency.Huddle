@@ -8,7 +8,7 @@ internal static class SoftwareCoAgents
     /// <summary>The Skill Alan holds.</summary>
     internal const string PostmortemSkill = "incident-postmortem";
 
-    /// <summary>Every seeded Agent. The built-in Chief of Staff is created by Huddle itself.</summary>
+    /// <summary>Every seeded Agent. The built-in Chief of Staff is <see cref="SeedPlan.ChiefOfStaff"/>.</summary>
     internal static IReadOnlyList<SeedAgent> All { get; } =
     [
         new(

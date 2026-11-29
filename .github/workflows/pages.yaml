@@ -1,0 +1,60 @@
+name: Pages (GitHub)
+
+# Publishes the product page in about/ (index.html, the story, and tour.html, the tour) to
+# GitHub Pages: https://emreaydinceren.github.io/Agency.Huddle/. about/ becomes the site's root,
+# so its relative links work as they do when the folder is opened locally.
+#
+# Runs only on the GitHub mirror. Gitea reads .gitea/workflows/ and ignores .github/ while that
+# folder exists, as it does for ci.yaml. Nothing is pushed to the mirror except by the guarded
+# sync (.gitea/workflows/sync-github.yaml), so the page goes live only when a sync carries a
+# change to about/ across — see agents/GiteaToGitHubPlaybook.md.
+#
+# Why a workflow, not "deploy from a branch": that mode serves only the repo root or /docs,
+# never a folder like about/.
+#
+# One-time setup this workflow cannot do: on GitHub, Settings > Pages > Source: GitHub Actions.
+# Without it the deploy step fails with "Pages site not found".
+#
+# What ships is every committed file in about/. about/PRODUCT.md and about/.impeccable/ are
+# never committed, and upload-pages-artifact leaves out dotfiles as well.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'about/**'
+      - '.github/workflows/pages.yaml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer sync replaces one still in flight.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+
+      - name: ⚙️ Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: 📦 Package about/
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: about
+
+      - name: 🚀 Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

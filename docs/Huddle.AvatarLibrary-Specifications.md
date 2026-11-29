@@ -28,6 +28,12 @@ ADR-0019 already built, so nothing downstream of the picker changes.
 > removed. The test names in §7, decision D-6 and the Appendix A task list are kept as written
 > when the picker was built, so they still name professions: read them as history.
 
+> [!NOTE]
+> **The art changed on 2026-11-29.** The same 252 people, with the same looks, tags and file
+> names, are now drawn as smooth portraits in the style of a 3D-animated film instead of pixel art
+> (§5.3). `master.json` changed only in its description and date. The file names keep their
+> `pixel-avatar_` prefix, because the hiring pool and the Seeder name them.
+
 It is written for the engineers or agents building it, with no memory of the conversation that
 produced it. Read §4 for the shape, §5 for the library's data contract, §6 for the subsystems and
 Appendix A for the ordered, test-first task list.
@@ -152,8 +158,9 @@ The mapping lives in code (`SkinGroups`), not in `master.json`. An unrecognised 
 ### 5.3 Images
 
 PNG, 256 × 256, with a transparent background, each well under `AvatarImage.MaxBytes` (512 000);
-the whole bundled library is about 300 KB. Each picture is 32 × 32 pixel art scaled 8 times with
-nearest-neighbour. `tools/avatar-pixel-art/generate.py` writes every PNG and `master.json` from
+the whole bundled library is about 8 MB, about 32 KB a picture. Each picture is a head-and-shoulders
+portrait in the style of a 3D-animated film, drawn four times oversize and scaled down, in full RGBA.
+`tools/avatar-pixel-art/generate.py` writes every PNG and `master.json` from
 code, byte-identically on every run: six for each gender × skin × outfit colour (252), dealt so that every hair colour the skin allows
 appears in each hair length (short, medium, long) with and without glasses, per gender and skin, and
 for men a shaved head with and without glasses; the rest is weighted by skin (hair colour: blonde,

@@ -6569,7 +6569,7 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-02--the-panel-opens
 
 ### FEED-03 — The dismiss cross appears on hover and hides a Notification from the bell only
 
-File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-03--the-dismiss-cross-appears-on-hover-and-hides-a-notification-from-the-bell-only)
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-03--the-dismiss-cross-appears-on-hover-and-hides-a-notification-from-the-bell-and-all)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -6768,6 +6768,13 @@ File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-29--an-agent-reads-
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 | 2026-11-27 | Pass | `cb49e3fa` |  | Paid run by an agent on the uncommitted build with the "Radar" paragraph, Keeper on Sonnet low, about 48K tokens. Step 1: Read of the inbox file, `list`, then `add` 2026-12-11 Acme, 2026-12-10 launch review and a pricing heads-up; no coffee-machine item; the OKR note became Task GROW-0001. Keeper did not load the radar schema first: its first three `add` calls passed `text` and were refused with "'title' is a required argument", then it retried with `title`. Step 3: `close` on items 1 and 2; All showed only the pricing heads-up. The Chief of Staff, left on its seeded Opus, read the team-building Skill once at startup (2 calls). |
+
+### FEED-30 — Every card has Dismiss, and a dismissed card leaves the Feed
+
+File: [`docs/engineering/manual-tests/feed.md`](feed.md#feed-30--every-card-has-dismiss-and-a-dismissed-card-leaves-the-feed)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
 
 ## Remote access: the connect page, pairing, Tailscale Serve and Funnel, the LAN bind, revocation and the Open action
 

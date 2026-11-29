@@ -35,7 +35,10 @@ internal sealed record SeedPlan
     /// <summary>The text of <c>views.json</c>.</summary>
     public required string ViewsJson { get; init; }
 
-    /// <summary>The Human's avatar; the Agents' come from <see cref="SeedAgent.AvatarFile"/>.</summary>
+    /// <summary>The built-in Chief of Staff's name and picture; Huddle adopts the file it is written to.</summary>
+    public SeedChiefOfStaff ChiefOfStaff { get; init; } = SeedChiefOfStaff.Default;
+
+    /// <summary>The Human's avatar;the Agents' come from <see cref="SeedAgent.AvatarFile"/>.</summary>
     public Avatar HumanAvatar { get; init; } = new(Label: "ME", Image: null, Background: "#d46002");
 
     /// <summary>Binary files under the data folder (Library images, avatar pictures).</summary>

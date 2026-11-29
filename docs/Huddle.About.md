@@ -51,11 +51,16 @@ working: its tool calls, file edits and running cost appear as it goes.
 
 ## Why it is different
 
-- **Your files, your machine.** Everything Huddle keeps is a Markdown or JSON file
-  or a small local database. Agents, Tasks, notes and chat transcripts are
-  readable, searchable and versionable. Edit one by hand and Huddle picks it up.
-- **A team, not a chatbot.** Agents have roles, belong to Teams and Projects,
-  and work from a shared Task list and a shared Library.
+- **Specialists who don't just agree.** Each Agent has its own job, its own
+  Skills and its own context, so a second opinion is a real one, and something
+  real checks the work: proof before it moves on, and your yes.
+- **Your files, your machine.** Tasks, notes, memory and Agents are Markdown files
+  in one data folder you control, and every Room's history is a plain text file
+  beside them. Open any of them in an editor, back the folder up or keep it in git,
+  and edit one by hand: Huddle picks it up. Stop using Huddle, and they still open.
+  Only Huddle's own settings, orchestration and activity records live apart.
+- **Bring your own subscription.** The Agents run on the Claude plan you already
+  have: no API key, no second bill. Their usage counts against your plan.
 - **Transparent by design.** Every change is logged: a Task's timeline records
   every change and nobody edits it afterwards, tool calls are recorded, and a rule
   override is written down.

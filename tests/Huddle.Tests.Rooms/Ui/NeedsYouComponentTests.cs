@@ -12,8 +12,14 @@ namespace Agency.Huddle.Tests.Ui;
 /// Renders <see cref="NeedsYouList"/> and <see cref="NeedsYouCard"/> over a real
 /// <see cref="NeedsYouTracker"/> and Team Directory (Needs You spec §6.4, §8).
 /// </summary>
-public sealed class NeedsYouComponentTests
+public sealed class NeedsYouComponentTests : IDisposable
 {
+    /// <summary>The Task source the card lists gated Tasks from; one per test, disposed with the test so its data folder goes too.</summary>
+    private readonly Agency.Huddle.Tests.Acp.Tools.TaskToolHarness harness = new();
+
+    /// <inheritdoc />
+    public void Dispose() => this.harness.Dispose();
+
     /// <summary>Each waiting Room is a row with its current Name, who asked, and a link to the Room.</summary>
     [Fact]
     public async Task List_RendersARowPerEntry()
@@ -23,7 +29,7 @@ public sealed class NeedsYouComponentTests
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.CreateRoomAsync("Backend", [nova], ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "which database, @You?", ct: ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
 
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
 
@@ -44,7 +50,7 @@ public sealed class NeedsYouComponentTests
         Room room = await fixture.Team.CreateRoomAsync("Nova", [KnownIds.Human, nova.Id], "Development Team", false, null, ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "@You?", ct: ct);
         Agency.Huddle.Tests.Teams.FakeTeamCatalog catalog = new() { Teams = [new Agency.Huddle.App.Teams.TeamSummary("Development Team", [], ["Nova"], true)] };
-        await using MudBunitContext ctx = NewContext(fixture, catalog);
+        await using MudBunitContext ctx = this.NewContext(fixture, catalog);
 
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
 
@@ -62,7 +68,7 @@ public sealed class NeedsYouComponentTests
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.Team.CreateRoomAsync("Nova", [KnownIds.Human, nova.Id], "Gone Team", false, null, ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "@You?", ct: ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
 
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
 
@@ -79,7 +85,7 @@ public sealed class NeedsYouComponentTests
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.CreateRoomAsync("Backend", [nova], ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "@You?", ct: ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
 
         await cut.InvokeAsync(() => cut.Find("button[aria-label^='Dismiss ']").ClickAsync());
@@ -97,7 +103,7 @@ public sealed class NeedsYouComponentTests
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.CreateRoomAsync("Backend", [nova], ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "@You?", ct: ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
 
         _ = await fixture.Service.SetRoomArchivedAsync(room.Id, true, ct);
@@ -117,7 +123,7 @@ public sealed class NeedsYouComponentTests
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.CreateRoomAsync("Backend", [nova], ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "@You?", ct: ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
 
         _ = await fixture.Service.RenameRoomAsync(room.Id, "API", ct);
@@ -133,7 +139,7 @@ public sealed class NeedsYouComponentTests
         using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct);
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.CreateRoomAsync("Backend", [nova], ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
         IRenderedComponent<NeedsYouList> cut = ctx.Render<NeedsYouList>();
         Assert.Empty(cut.FindAll(".needs-you-row"));
 
@@ -148,7 +154,7 @@ public sealed class NeedsYouComponentTests
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
 
         IRenderedComponent<NeedsYouCard> cut = ctx.Render<NeedsYouCard>();
 
@@ -164,7 +170,7 @@ public sealed class NeedsYouComponentTests
         User nova = await fixture.AddAgentAsync("Nova", ct);
         Room room = await fixture.CreateRoomAsync("Backend", [nova], ct);
         _ = await fixture.Service.PostAsync(room.Id, nova.Id, "@You?", ct: ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
 
         IRenderedComponent<NeedsYouCard> cut = ctx.Render<NeedsYouCard>();
 
@@ -182,7 +188,7 @@ public sealed class NeedsYouComponentTests
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         using NeedsYouFixture fixture = await NeedsYouFixture.CreateAsync(ct);
-        await using MudBunitContext ctx = NewContext(fixture);
+        await using MudBunitContext ctx = this.NewContext(fixture);
 
         IRenderedComponent<NeedsYouCard> cut = ctx.Render<NeedsYouCard>();
 
@@ -196,15 +202,14 @@ public sealed class NeedsYouComponentTests
     /// <param name="fixture">The fixture whose tracker, directory and events the components use.</param>
     /// <returns>The context; the caller disposes it.</returns>
     /// <param name="catalog">The Team catalog the list reads, or <see langword="null"/> for one with no Teams.</param>
-    private static MudBunitContext NewContext(NeedsYouFixture fixture, Agency.Huddle.Tests.Teams.FakeTeamCatalog? catalog = null)
+    private MudBunitContext NewContext(NeedsYouFixture fixture, Agency.Huddle.Tests.Teams.FakeTeamCatalog? catalog = null)
     {
         MudBunitContext ctx = new();
 
         // The card also lists the gated Tasks, so it needs a Task source; this one has none waiting, which leaves the Room tests as they were.
-        Agency.Huddle.Tests.Acp.Tools.TaskToolHarness harness = new();
-        harness.AddTo(ctx.Services);
-        ctx.Services.AddSingleton(_ => harness);
-        ctx.Services.AddSingleton(_ => new NeedsYouTaskSource(harness.Events));
+        this.harness.AddTo(ctx.Services);
+        ctx.Services.AddSingleton(this.harness);
+        ctx.Services.AddSingleton(_ => new NeedsYouTaskSource(this.harness.Events));
         ctx.Services.AddSingleton<Agency.Huddle.App.Teams.ITeamCatalog>(catalog ?? new Agency.Huddle.Tests.Teams.FakeTeamCatalog());
         ctx.Services.AddSingleton(fixture.Tracker);
         ctx.Services.AddSingleton<ITeamDirectory>(fixture.Team);

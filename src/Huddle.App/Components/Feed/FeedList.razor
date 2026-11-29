@@ -30,7 +30,7 @@
                 {
                     @if (this.Mode == FeedListMode.Cards)
                     {
-                        <FeedCard @key="group.Lead.Id" Group="group" TabSeenUpTo="this.TabSeenUpTo"
+                        <FeedCard @key="group.Lead.Id" Group="group" TabSeenUpTo="this.TabSeenUpTo" InNeedsYou="this.InNeedsYou"
                                   Expanded="this.expandedId == group.Lead.Id" OnToggle="@(() => this.Toggle(group.Lead.Id))" OnDecided="this.OnDecided" />
                     }
                     else
@@ -83,6 +83,10 @@
     /// <summary>Whether neighbouring items are drawn as one group. When false every item is its own group.</summary>
     [Parameter]
     public bool Grouped { get; set; } = true;
+
+    /// <summary>Whether the list is the Needs you list, where a card's open ask has no Dismiss.</summary>
+    [Parameter]
+    public bool InNeedsYou { get; set; }
 
     private string PillText => this.pending.Count == 1 ? "↑ 1 new item" : $"↑ {this.pending.Count} new items";
 

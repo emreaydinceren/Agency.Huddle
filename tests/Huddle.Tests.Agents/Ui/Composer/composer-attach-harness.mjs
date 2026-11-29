@@ -177,6 +177,45 @@ if (scenario === "paste-files") {
     context.window.teamComposer.detach(textarea);
     out.disconnected = observer.disconnected;
     context.window.teamComposer.detach(textarea);
+} else if (scenario === "pick-typed-during" || scenario === "pick-double-tab") {
+    // A textarea with a caret, and a PickAsync that answers only when the scenario lets it: the Human keeps typing
+    // (and may press Tab again) while the pick is in flight, as on a slow Blazor Server link.
+    textarea.value = "";
+    textarea.selectionStart = 0;
+    textarea.setSelectionRange = (s) => { textarea.selectionStart = s; };
+    textarea.setRangeText = (replacement, start, end) => {
+        textarea.value = textarea.value.slice(0, start) + replacement + textarea.value.slice(end);
+        textarea.selectionStart = start + replacement.length;
+    };
+    textarea.dispatchEvent = (e) => { void textarea.fire(e.type, ev()); return true; };
+    context.document.execCommand = () => false;
+    const type = (s) => {
+        textarea.value = textarea.value.slice(0, textarea.selectionStart) + s + textarea.value.slice(textarea.selectionStart);
+        textarea.selectionStart += s.length;
+    };
+    let releasePick;
+    let picks = 0;
+    const pickRef = {
+        invokeMethodAsync: (name) => {
+            if (name !== "PickAsync") { return Promise.resolve(undefined); }
+            picks++;
+            return new Promise((resolve) => { releasePick = () => resolve("@Marketing Expert"); });
+        },
+    };
+    context.window.teamComposer.attach(textarea, pickRef, null, null);
+    type("@mkt");
+    await textarea.fire("input", ev());
+    const tab = () => textarea.fire("keydown", ev({ key: "Tab", shiftKey: false }));
+    const firstTab = tab();
+    type(" hello there");
+    if (scenario === "pick-double-tab") {
+        await tab();
+    }
+    releasePick();
+    await firstTab;
+    out.value = textarea.value;
+    out.caret = textarea.selectionStart;
+    out.picks = picks;
 } else if (scenario === "send-legacy") {
     attach(null);
     ref.sendResult = undefined;

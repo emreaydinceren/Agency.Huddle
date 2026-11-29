@@ -56,6 +56,12 @@ For a component that needs the whole Tasks stack (stores, services, presence), r
 `TaskToolHarness.AddTo(ctx.Services)` instead of adding services one by one.
 
 - **Dispose `MudBunitContext` with `await using`.** Its services are `IAsyncDisposable` only.
+- **The test owns what it builds, not the context.** `ctx.Services.AddSingleton(_ => harness)` does not
+  hand `harness` to the container: the container disposes only what it built, and it builds this only
+  if something resolves it. Nothing did in `ArchivedPageTests` and `NeedsYouComponentTests`, so every
+  test leaked its data folder. Declare a `TaskToolHarness` or `TempDataDir` with `using`, or as a field
+  of an `IDisposable` test class. Let the container own only what its factory itself creates, as
+  `AddPersonaStore()` does.
 - **Write `Xunit.TestContext.Current`.** With `using Bunit;` in scope, a bare `TestContext`
   resolves to bUnit's obsolete type (`CS0117`/`CS0618`).
 - **Use `RenderWithPopovers`** for anything that opens a menu, select, popover or dialog. Their

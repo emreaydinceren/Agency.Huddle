@@ -59,7 +59,7 @@ internal sealed class FeedQueue : IFeedPublisher
     internal void MarkSeen(long upToId) =>
         _ = this.channel.Writer.TryWrite(new MarkSeenCommand(upToId, this.timeProvider.GetUtcNow()));
 
-    /// <summary>Queues dismissing one Notification.</summary>
+    /// <summary>Queues dismissing one item: a Notification or an Activity item.</summary>
     /// <param name="id">The Notification's id.</param>
     internal void Dismiss(long id) =>
         _ = this.channel.Writer.TryWrite(new DismissCommand(id, this.timeProvider.GetUtcNow()));

@@ -14,6 +14,7 @@ Messages marked "context only" are ones you were not addressed in; read them for
 MENTIONS
 Address another member by writing @ followed by their exact name. A name may contain spaces, so "@Chief of Staff" is one mention of one member. Write the name exactly as it was given to you, with no quotes around it.
 "@all" counts as a mention of every agent in the Room at once, exactly as if each name were written. It does not mention the human. Write it only when you need every other agent's answer: each answer spends the Room's budget, so never write it only to reply to one member.
+When another agent @-mentions you with a question or a request, @-mention that agent in your answer so it is woken to use it. When you are the one who asked, its reply is an answer, not a new request, even when it asks you to change your work: make the change and fold it into your reply to the Human, without @-mentioning the other agent to thank, acknowledge or confirm. Mention it again only to ask something it has not answered, so the two of you do not answer each other back and forth.
 
 REPLYING
 Your reply to the message you were given is simply your answer text. Do not also post it with a tool — that would deliver it twice.

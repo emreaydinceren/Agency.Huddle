@@ -170,10 +170,23 @@ const composer = {
                 // Enter picks and never sends, even with no rows (spec 5.4, OP-7); Tab picks (OP-10).
                 if ((e.key === "Enter" && !e.shiftKey) || (e.key === "Tab" && !e.shiftKey)) {
                     e.preventDefault();
-                    const text = await dotnetRef.invokeMethodAsync("PickAsync");
+                    if (picker.pending) {
+                        // A pick is already in flight: a second Tab or Enter must not start another.
+                        return;
+                    }
+                    // The token is taken now: the keys typed during the round trip move the caret past it.
+                    const hit = composer.findToken(el);
+                    const range = hit ? { start: hit.start, end: el.selectionStart } : null;
+                    picker.pending = true;
+                    let text;
+                    try {
+                        text = await dotnetRef.invokeMethodAsync("PickAsync");
+                    } finally {
+                        picker.pending = false;
+                    }
                     picker.open = false;
                     if (text) {
-                        composer.insertReference(el, text);
+                        composer.insertReference(el, text, range);
                     }
                     return;
                 }
@@ -348,11 +361,15 @@ const composer = {
     // (spec 6). One undoable edit (D-24, OP-8): execCommand("insertText") is recorded by the browser as
     // such, so Ctrl+Z brings the token back; setRangeText is the fallback where it is refused. The
     // suppression is recorded first because the insert raises `input` itself.
-    insertReference(el, text) {
+    // `range` ({ start, end }) is the token as it stood when the pick was asked for: keys typed while the pick's
+    // round trip was in flight land after it, so only that range is replaced and the typed text is kept (and
+    // shifted). Without it the token at the current caret is used (a click on a row).
+    insertReference(el, text, range = null) {
         el.focus();
-        const hit = composer.findToken(el);
-        const caret = el.selectionStart;
-        const tokenStart = hit ? hit.start : caret;
+        const hit = range ? null : composer.findToken(el);
+        const caretNow = el.selectionStart;
+        const caret = range ? range.end : caretNow;
+        const tokenStart = range ? range.start : (hit ? hit.start : caret);
         el._picker.open = false;
         el._picker.suppressFrom = tokenStart;
         el._picker.suppressPrefix = text.startsWith("@") ? text.substring(1) : "";
@@ -365,10 +382,18 @@ const composer = {
                 el._picker.suppressPrefix = earlier.token + text + " ";
             }
         }
+        // No second space when the kept text already starts with one.
+        const next = el.value.charAt(caret);
+        const inserted = (range && next !== "" && /\s/.test(next)) ? text : text + " ";
         el.setSelectionRange(tokenStart, caret);
-        if (!document.execCommand("insertText", false, text + " ")) {
-            el.setRangeText(text + " ", tokenStart, caret, "end");
+        if (!document.execCommand("insertText", false, inserted)) {
+            el.setRangeText(inserted, tokenStart, caret, "end");
             el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (range && caretNow > caret) {
+            // The Human kept typing: the caret stays after what they typed, moved by the length difference.
+            const shifted = caretNow + inserted.length - (caret - tokenStart);
+            el.setSelectionRange(shifted, shifted);
         }
     },
 };

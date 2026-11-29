@@ -155,5 +155,5 @@ default process; adding a type needs no C#.
   so it does not appear in the clouds).
 - Using a job's `avatars` to pick the avatar of a hire (the field is data only).
 - Refactoring the avatar picker onto `ChipCloud`.
-- Avatars that show the job. The bundled avatar library is pixel-art people with no professions
+- Avatars that show the job. The bundled avatar library is illustrated people with no professions
   (since 2026-11-12), so no picture is tied to a job.

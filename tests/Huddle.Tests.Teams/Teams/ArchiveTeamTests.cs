@@ -454,6 +454,7 @@ public sealed class ArchiveTeamTests
         public void Dispose()
         {
             this.tasks.Dispose();
+            this.personas.Dispose();
             this.library.Dispose();
             this.dir.Dispose();
         }

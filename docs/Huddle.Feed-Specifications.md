@@ -83,7 +83,7 @@ each fact:
 | U-4 | Miriam moves RSH-208 to Needs You with Proof 4/4 | A Notification "RSH-208 Pricing memo is waiting on you · Proof 4/4". When the Human accepts, the item stays, dimmed, and leaves the count; in Needs you the card stays in place until the list is loaded again |
 | U-5 | Zoe Mentions the Human in Pricing; later the Human posts there | A Notification "Zoe mentioned you in Pricing"; the Human's post resolves it |
 | U-6 | Ruth's move of QA-9 to Done is refused by `qa-evidence-before-done` | A Notification "A gate stopped Ruth moving QA-9 to Done: <refusal>"; resolved when QA-9's status next changes or it closes |
-| U-7 | The Human dismisses a Notification | It leaves the panel and the count. It is still in the Feed Tab. 30 days later the row is deleted |
+| U-7 | The Human dismisses a Notification | It leaves the panel and the count, and every Feed Tab list but Needs you (§14). 30 days later the row is deleted |
 | U-8 | The Human clicks Nova's avatar on an item | Nova's profile popover opens, as it does from an avatar in a Room. The Feed Tab narrows to one Agent only through `/feed?agent=Nova` in its address, which the Tab remembers |
 | U-9 | A new item arrives while the Feed Tab is open | It is inserted at the top. Older pages already loaded do not shift or repeat |
 | U-10 | The SQLite file is locked when the writer runs | A warning is logged and the batch is dropped. The Task update the Agent made succeeded and its tool result says so |
@@ -98,7 +98,7 @@ each fact:
 | Reply into the Room from a Feed item | The Composer and its Reply Gate rules live in the Room. v2 |
 | Accept from a Feed item | ADR-0061 binds Accept to a hash of what the Human saw. A Feed item would have to expand the whole decision card (`TaskDecisionCard`) with the Proof and the text to be honest. v2 |
 | Request changes, Decline, dismissing or turning a gate off from a Feed item | Same reason: each belongs to a card that shows its context. v2 |
-| Dismissing from the Feed Tab | Dismiss is a bell action. The Feed Tab is history |
+| Dismissing from the Feed Tab | Superseded 2026-11-28: every Feed Tab card has Dismiss (§14) |
 | Merging items when they are written ("Nova created 15 Tasks" as one row) | Owner decision: one stored item per event; grouping happens only when drawn (§6.12) |
 | The extra sources in the owner's row wireframe (§12) | Slice 1b |
 | Helpers | A separate specification and ADR-0064 |
@@ -186,8 +186,8 @@ Activity. Since 2026-11-27 each Feed view keeps its own mark, keyed by scope (§
 
 - `AUTOINCREMENT`, not a plain rowid: clean-up can delete the newest rows, and a reused id would
   break keyset paging and "seen up to id" (§6.7).
-- `seen_at`, `dismissed_at` and `resolved_at` are only ever set on `notify = 1` rows. The writer
-  enforces it in the `WHERE` clause of every update.
+- `seen_at` and `resolved_at` are only ever set on `notify = 1` rows. The writer
+  enforces it in the `WHERE` clause of every update. `dismissed_at` is set on any row the Human dismisses (§14).
 - Times are written with `ToString("O", CultureInfo.InvariantCulture)` on the UTC value and read
   back with `DateTimeStyles.AssumeUniversal | AdjustToUniversal`, as `CadenceStateStore` does.
 - `team.db` is already in WAL mode (`SqliteTeamDirectory.InitializeAsync` sets
@@ -447,7 +447,7 @@ folder the note sits in. Human entries are not posted (§9 D-10). `Move` posts n
 | Post | `INSERT … RETURNING id`, so the hub can hand the new rows over |
 | Resolve | `UPDATE feed_events SET resolved_at = $at WHERE target_key = $key AND source_type = $type AND notify = 1 AND resolved_at IS NULL` |
 | Mark seen | `UPDATE … SET seen_at = $at WHERE id <= $upTo AND notify = 1 AND seen_at IS NULL` |
-| Dismiss | `UPDATE … SET dismissed_at = $at WHERE id = $id AND notify = 1 AND dismissed_at IS NULL` |
+| Dismiss | `UPDATE … SET dismissed_at = $at WHERE id = $id AND dismissed_at IS NULL`, any row (§14) |
 
 - **Filling in a Room.** Before inserting a `RoomWaitPayload` with a null `RoomName` or `Team`,
   the writer reads the Room with `ITeamDirectory.GetRoomAsync` and fills them. It adds facts the
@@ -555,7 +555,7 @@ in `SidebarPanelCatalog`, because it applies to no Subject.
   and the "↑ N new items" pill, loaded by `Page` with `PanelLimit` and "Show more".
 - A ✕ revealed on hover or focus on a Notification row (`hover-reveal-row`, as `NeedsYouList`
   does) sends `Dismiss(id)` and removes the row from the panel's Needs you list at once; in All it
-  stays, because dismissing hides a Notification from the bell, not from the Feed.
+  leaves once the writer has applied it (§14).
 - The panel reports the unseen count through `SidebarPanelContext.SetCount`.
 - Empty Needs you: `EmptyState` "Nothing needs you" with "Asks from your Agents appear here."
   Empty All: "Nothing yet" with "What your Agents do appears here."
@@ -607,7 +607,7 @@ Category, and in Needs you only while it is an unresolved Notification:
 | Segment | `FeedCategory` | `category=` | Source types |
 | --- | --- | --- | --- |
 | All | `All` | (absent) | Every item |
-| Needs you | `NeedsYou` | `needs-you` | Any item with `notify = 1` and `resolved_at` null, whichever type; dismissing in the panel does not remove it here. A card the Human decided in this list (Accept, Request changes, Decline) stays in place, still expanded, redrawn as resolved, until the list is loaded again (another filter, or the Tab opened again); a row resolved anywhere else leaves by itself |
+| Needs you | `NeedsYou` | `needs-you` | Any item with `notify = 1` and `resolved_at` null, whichever type; dismissing an ask, in the panel or on its card, does not remove it here. A card the Human decided in this list (Accept, Request changes, Decline) stays in place, still expanded, redrawn as resolved, until the list is loaded again (another filter, or the Tab opened again); a row resolved anywhere else leaves by itself |
 | Tasks | `Tasks` | `tasks` | `task-created`, `task-assigned-to-you`, `request-awaits-you`, `task-changed`, `task-commented` |
 | Documents | `Documents` | `documents` | `document-changed`, `note-changed` |
 | Rooms | `Rooms` | `rooms` | `room-mention`, `room-question`, `room-form`, `room-budget`, `room-created`, `room-joined`, `room-archived` |
@@ -1219,7 +1219,7 @@ Every Notification must have an ending. Each source type that is ever posted wit
 | --- | --- |
 | The item is an unresolved Notification about a Task and the Task, read now, is not Closed and satisfies `TaskQuery.WaitsOnHuman` (the rule behind today's **Review in Needs you**) | `TaskDecisionCard` with the Task and its Proof from `IProofSource` |
 | The item is an unresolved `spend-cap-reached` and `NeedsYouCaps.Pending` holds its scope key | `NeedsYouCapAskCard` for that key |
-| The item is an unresolved notice | A **Dismiss** button (Quiet) in the buttons row, sending the existing `Dismiss(id)` |
+| The item is an unresolved notice | A **Dismiss** button, sending the existing `Dismiss(id)`. Superseded 2026-11-28: every card has Dismiss at its right (§14) |
 
 - **Review in Needs you** goes. **Open Task** stays the filled button, except while a decision block is drawn, when it is
   outlined: the block's own button is the one primary.
@@ -1308,6 +1308,28 @@ Each is one commit that leaves the build and the tests green. The order keeps ev
 | FD-23 | The decision blocks, the notice's Dismiss, no grouping in Needs you, `FeedTargetKind.SpendCap` (§13.3, §13.5) | `FeedCard`, `FeedList`, No Message text |
 | FD-24 | The sidebar card, the pill, the deletions (§13.4) | Old places |
 | FD-25 | Documents: wireframes (`S1c`, `S2a`, Figure 10 removed, `F3`, `F11`), `UXDesignGuidelines.md`, `ComponentCatalog.md`, `code-map.md`, `language.md` (**Needs You**, **Notification**, **Notice**), the Engineering Guide key, the User Guide, `FeaturesSummary`, the manual tests, the tour, its README picture and `tools/tour-screenshots/capture.js`, which show the page, and `agents/scripts/css-snapshot.mjs` and `Css-Snapshot.ps1`, which open it | `Check-All.ps1` |
+
+## 14. Dismiss on every card
+
+Owner, 2026-11-28. Every Feed Tab card ends in **Dismiss**, so the Human can clear what they have read, not only a notice.
+
+- **Where.** At the right edge of the card's main column, collapsed or expanded, the outlined Secondary button with the
+  Theme's grey fill that a radar item (§6.15) wears. Pressing it dismisses; it does not open the card.
+- **What it does.** `Dismiss(id)` for every item the card draws, so a group leaves as one. The writer sets `dismissed_at` on
+  any row. A notice is also resolved, as §13.1 says; an ask stays unresolved; an Activity item gets only `dismissed_at`.
+- **Where a dismissed item shows.** Nowhere but the Feed Tab's Needs you: All, every other segment, a Team's or a
+  Project's Feed and the Notifications panel leave it out (`FeedQuery.ExcludeDismissed`), and so do their counts. An ask
+  the Human dismissed keeps waiting in Needs you until it is settled. "In the Feed" on a related card still lists it.
+- **When there is none.** An item already dismissed, and an open ask in the Needs you list, where a dismissal would leave
+  it in place.
+- **Retention** is unchanged: a dismissed Activity item goes with the rest of the Activity, `ActivityRetentionDays` after it
+  was created.
+
+| # | Decision | Rejected |
+| --- | --- | --- |
+| D-35 | A dismissed card leaves every list but Needs you | Keep it in the list, dimmed |
+| D-36 | Dismiss sits at the card's right, always drawn | Only on the expanded card |
+| D-37 | An ask has Dismiss too, outside Needs you, and keeps waiting there | No Dismiss on an ask |
 
 ---
 

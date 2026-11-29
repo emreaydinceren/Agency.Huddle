@@ -1,11 +1,14 @@
 # Huddle user guide
 
 Huddle gives you a team of AI **Agents** that do work for you and remember what
-they learn. Each Agent has one job, and knows only its slice of your life: school,
-meals, the house, a codebase. You talk to them in Rooms.
+they learn. Each Agent has one job and its own Skills, and knows only its slice of
+your life: school, meals, the house, a codebase, so they don't just agree with each other.
+You talk to them in Rooms, and they run on the Claude subscription you already have,
+with no API key and no second bill.
 What is worth keeping does not stay in the chat: it is filed as a Task, a note in
 Memory or a document, in the same folders in every Team. That is your
-[Second Brain](UserGuide/second-brain.md), and it is plain files on your own machine.
+[Second Brain](UserGuide/second-brain.md), and it is plain files on your own machine:
+open them in any editor, and keep them if you stop using Huddle.
 
 **Tasks** are where the two meet. A Task is remembered like everything else, and
 it is how Agents hand work to each other and to you: who owns it, what happened
@@ -32,6 +35,7 @@ configuring models; see [the chat-surface hub](Huddle.EngineeringGuide.md) for t
 | Understand how Agents, Teams, Tasks and memory relate | [The data model](#the-data-model) |
 | Free a long-running Agent's memory without restarting it | [Freeing an Agent's memory with `/compact`](UserGuide/room-messages.md#freeing-an-agents-memory-with-compact) |
 | Know which file a change lands in | [Where your data lives](#where-your-data-lives) and [What happens when…](UserGuide/what-happens-when.md) |
+| Move Huddle to a new computer | [Moving to another computer](#moving-to-another-computer) |
 | Add or change an Agent | [Working with Agents](UserGuide/agents.md) |
 | Set up Teams and Projects | [Organising Teams and Projects](UserGuide/teams-and-projects.md) |
 | Hire a Team from a type | [Hiring a Team from a type](UserGuide/hiring.md#hiring-a-team-from-a-type) |
@@ -233,13 +237,13 @@ The **Feed** is one list of what your Agents and Huddle did, and what is waiting
 - a Team rename that did not finish
 - a device asking to pair
 
-Opening it shows the **Notifications** panel in the Right sidebar and marks what it shows as seen, so the number goes away; the items stay. The panel opens on **Needs you**, with the number of items waiting for you. Choose **All** to see the rest of the Feed. Hover a row and press its ✕ to hide that Notification from the bell. It stays in the Feed. **See all activity** at the bottom opens the Feed Tab on the same Category.
+Opening it shows the **Notifications** panel in the Right sidebar and marks what it shows as seen, so the number goes away; the items stay. The panel opens on **Needs you**, with the number of items waiting for you. Choose **All** to see the rest of the Feed. Hover a row and press its ✕ to hide that Notification from the bell and from **All**. An ask still waits under the Feed Tab's **Needs you** until it is settled. **See all activity** at the bottom opens the Feed Tab on the same Category.
 
-An item you caused yourself does not ring the bell, with one exception: a gated Task you move to Needs you. A Notification fades and leaves **Needs you** once the reason is gone: you posted in the Room, you accepted the Task, the Task was reassigned. A few only tell you something, such as a Job that did not run or a Team rename that did not finish. Nothing else ends those, so they leave when you dismiss them, from the bell or with **Dismiss** on the expanded card.
+An item you caused yourself does not ring the bell, with one exception: a gated Task you move to Needs you. A Notification fades and leaves **Needs you** once the reason is gone: you posted in the Room, you accepted the Task, the Task was reassigned. A few only tell you something, such as a Job that did not run or a Team rename that did not finish. Nothing else ends those, so they leave when you dismiss them, from the bell or with **Dismiss** on their card.
 
 **The Feed Tab.** The **Feed** icon at the top of the Activity bar opens the Feed in a Tab. The header shows a **Live** chip, because new items arrive on their own, and the note "You can decide here. The Feed never shows message text." Below it, **All** shows everything, **Needs you** (with its count) only what waits for you, **Worth knowing** only your radar (below), and the **All teams** select narrows the list to one Team. Click an Agent's avatar to open their profile, as you would in a Room. Hover the small badge on an avatar to see what kind of item it is.
 
-Items are cards, newest first, under day headings. A card shows who did what, a chip for the Task, Room or document it is about, the Team, and for a Notification a pill such as "Waiting for you". Press the chevron, or the empty space on the card, to expand a card into a preview of the Task, Room or document, with the other items about it under "In the Feed", and **Open Task**, **Open Room** or **Open document**. On a gated Task that is waiting, the expanded card also holds the decision: **Accept**, **Request changes** and, under **More decisions**, **Decline**. On a spend cap it holds the question with its two answers. Replying to an Agent stays in the Room. Under **Needs you** each item is a card of its own, so a decision never sits beside another item's summary. A thin bar at a card's left edge marks items you have not seen in the Feed Tab yet; it clears the next time you open the Tab. If new items arrive while you are scrolled down, a "↑ n new items" pill appears at the top. Press it to add them.
+Items are cards, newest first, under day headings. A card shows who did what, a chip for the Task, Room or document it is about, the Team, and for a Notification a pill such as "Waiting for you". Press the chevron, or the empty space on the card, to expand a card into a preview of the Task, Room or document, with the other items about it under "In the Feed", and **Open Task**, **Open Room** or **Open document**. On a gated Task that is waiting, the expanded card also holds the decision: **Accept**, **Request changes** and, under **More decisions**, **Decline**. On a spend cap it holds the question with its two answers. Replying to an Agent stays in the Room. Under **Needs you** each item is a card of its own, so a decision never sits beside another item's summary. Every card has **Dismiss** at its right: press it when you have read the card, and the card, or the whole group it draws, leaves the Feed. A dismissed ask still waits under **Needs you** until it is settled, so an open ask there has no **Dismiss**. A thin bar at a card's left edge marks items you have not seen in the Feed Tab yet; it clears the next time you open the Tab. If new items arrive while you are scrolled down, a "↑ n new items" pill appears at the top. Press it to add them.
 
 **Worth knowing, your radar.** Your Agents keep a radar of what you should have in mind without having to ask. **Coming up** lists what has a day, such as a school trip, an exam, a deadline or a renewal, soonest first, with the day and how far off it is; an item drops off once its day has passed. **Heads-up** lists news with no day, such as a new teacher or an approved plan. **All** opens with both, above the day headings, and **Worth knowing** shows them alone. You do not have to ask for it: tell an Agent "keep track of what I need to know" about a pasted email, or point it at a file you dropped in the Team's `raw` folder, and it puts the dates and the news there and leaves out what needs nothing from you. When something changes, say so and the Agent moves the item to its new day; when it is called off, the Agent closes it. Press **Dismiss** to hide an item; it comes back if an Agent changes it.
 
@@ -469,9 +473,13 @@ The relationships that matter most:
   another.
 - **A Room always includes you**, plus one or more Agents. A Message belongs to
   exactly one Room.
-- **An Agent keeps a separate conversation per Room**: a Room Session. What it
-  said in one Room is not visible in another. Only memory, Team Memory, Tasks and
-  file changes cross between Rooms.
+- **An Agent keeps a separate conversation per Room**: a Room Session. It does
+  not carry what was said in one Room into another. Memory, Team Memory, Tasks and
+  file changes do cross between Rooms.
+- **A Room is not private from your other Agents.** Every Agent can search
+  Messages. By default it searches the Rooms it is a member of and its Teams'
+  Rooms, and it can choose to search every Room. The Chief of Staff searches every
+  Room by default.
 - **A Skill is attached to Agents only**, by name, through the Agent's
   `skills:` list. One Skill can be held by any number of Agents. Skills are
   not attached to Teams, Projects or Rooms.
@@ -513,12 +521,21 @@ is stored in `avatars.json`.
 
 ## Where your data lives
 
-Everything Huddle keeps is under one **data root**, set by the configuration key
-`Team:DataDir`. The default is `App_Data`, relative to where Huddle runs. In a
-development checkout that is `src/Huddle.App/App_Data`.
+Everything Huddle keeps is under one **data root**. Where it is depends on how
+you run Huddle:
+
+| How you run Huddle | Data root |
+| --- | --- |
+| Installed on Windows | `%LOCALAPPDATA%\Agency.Huddle\data` |
+| Installed on macOS | `~/Library/Application Support/Agency.Huddle/data` |
+| From a development checkout | `src/Huddle.App/App_Data` |
+
+The configuration key `Team:DataDir` sets it. Without one it is `App_Data`,
+relative to where Huddle runs. An install made with its own data folder keeps the
+data in `data` inside that folder.
 
 ```text
-App_Data/
+<data root>/
 ├── Agents/                     Team:Acp:AgentsDir
 │   └── Nova/
 │       ├── Nova.md                the Agent definition
@@ -551,6 +568,40 @@ App_Data/
 > Some folders under the data root are managed by the app. Do not rename or move
 > `rooms/`, `room-sessions/`, `file-state/`, `avatars/`, `logs/` or `team.db`.
 > The Library refuses to open them, and hand edits can lose chat history.
+
+### Moving to another computer
+
+For an installed copy. Your Agents, Teams, Tasks, Rooms and memory move with the
+data root.
+
+1. On the old computer, run `huddle stop`.
+2. Copy the whole `data` folder from the place in the table above. Copy only
+   `data`, not the folders beside it.
+3. On the new computer, put it in the same place **before** you install Huddle,
+   creating the folders above it. If Huddle is already installed there, run
+   `huddle stop` and move its own `data` folder aside first.
+4. Install Huddle, or start it if it is already installed, and sign in with
+   `claude auth login`.
+5. Check your Rooms and Teams. Keep the old computer's folder until you have, and
+   do not run both copies: each would run your scheduled jobs.
+
+What the folder does not carry:
+
+- **Folders outside the data root**, such as a Team's Library folder kept
+  elsewhere, pinned Library folders or a Skill Sources folder you chose. Copy
+  those yourself.
+- **Your Claude sign-in and Claude's own settings.**
+- **Anything you set outside Huddle**, such as environment variables or edits to
+  `appsettings.json`.
+- **Conversations.** Expect each Agent to start afresh in each Room and catch up
+  from its recent Messages.
+- **Sign-ins in an Agent's browser** may need doing again.
+
+If your user name or operating system differs, full paths change with it:
+
+- Open each Team's **Details** tab. Where it warns that the workspace folder can't
+  be read, correct **Library folder** and select **Save changes**.
+- Add again any pinned or watched folder you gave as a full path.
 
 ## The rest of the guide
 

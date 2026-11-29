@@ -36,6 +36,10 @@ public sealed class ProposalWakesProposerTests
         var ct = cts.Token;
 
         await using var fixture = await PipeHostFixture.StartAsync(cts);
+
+        // The fixture's fake catalog stands in for the machine's Adapter: reporting "sonnet" keeps the outcome's exact text
+        // the same on every machine, and no Adapter is spawned inside the budget.
+        fixture.ModelCatalog.DefaultModel = "sonnet";
         var chat = fixture.Services.GetRequiredService<ChatService>();
         var proposals = fixture.Services.GetRequiredService<ProposalStore>();
         var service = fixture.Services.GetRequiredService<ProposalService>();
@@ -65,7 +69,7 @@ public sealed class ProposalWakesProposerTests
 
         var outcome = await service.ApproveAsync(room.Id, proposal.Id, ct);
         Assert.Equal(ProposalOutcomeKind.Created, outcome.Kind);
-        Assert.Equal("Approved. Created Vera. @Chief of Staff go ahead.", outcome.PostedText);
+        Assert.Equal("Approved. Created Vera (sonnet). @Chief of Staff go ahead.", outcome.PostedText);
 
         var proposerDelivered = Assert.IsType<MessagePosted>(await proposer.ReadAsync(ct));
         Assert.True(proposerDelivered.Mentioned);

@@ -135,7 +135,7 @@ open a seeded Room exactly as SKILL.md step 6 describes.*
 5. In `<data>\Agents\`, confirm the Agent count grew by exactly the number of Candidates the card
    showed, and that each new Agent's roster card on its Team's **Agents** tab eventually reads Online — a newly created Agent takes a moment
    to start, so wait and recheck rather than judging Offline as a failure at the first glance.
-6. Return to the Room. Confirm a Human-authored Message reading `Approved. Created <names>. @Chief
+6. Return to the Room. Confirm a Human-authored Message reading `Approved. Created <names, each with its model in brackets>.` (plus `Team Room: <name>.` when the Approve opened one) `@Chief
    of Staff go ahead.` is present in `O-TRANSCRIPT`, and that the Chief of Staff answers it without
    you typing anything further.
 7. Watch the sidebar for a new Room named after the two new Agents. Open it and confirm its first

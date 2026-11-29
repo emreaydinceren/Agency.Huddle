@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor.Utilities;
 using Agency.Huddle.App.Acp;
+using Agency.Huddle.App.Agents;
 using Agency.Huddle.App.Avatars;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Library;
@@ -42,7 +43,7 @@ public sealed class SeedRoundTripTests
         using PersonaStore store = new(new AgentPaths(options), new PersonaModelStore(options), new PersonaEffortStore(options), new PersonaWorkModeStore(options), NullLogger<PersonaStore>.Instance);
 
         Assert.Empty(store.RejectedFiles);
-        Assert.Equal(plan.Agents.Count, store.Entries.Count);
+        Assert.Equal(plan.Agents.Count + 1, store.Entries.Count);
         Assert.All(plan.Agents, seeded =>
         {
             PersonaEntry loaded = Assert.Single(store.Entries, e => e.Name == seeded.Name);
@@ -50,6 +51,26 @@ public sealed class SeedRoundTripTests
             Assert.Equal(seeded.Title, loaded.Title);
             Assert.Equal(seeded.Teams.Order(StringComparer.OrdinalIgnoreCase), loaded.Teams.Order(StringComparer.OrdinalIgnoreCase));
         });
+    }
+
+    /// <summary>SEED-RT-1: The seeded Chief of Staff carries the built-in marker under its personal name, counts as the shipped version, and is on Opus at medium.</summary>
+    [Fact]
+    public async Task ChiefOfStaff_IsAdoptedAsTheCurrentBuiltin()
+    {
+        using SeededFolder seed = await SeededFolder.CreateAsync(TestContext.Current.CancellationToken);
+        SeedChiefOfStaff chief = seed.Summary.Plan.ChiefOfStaff;
+        var options = seed.Options();
+
+        using PersonaStore store = new(new AgentPaths(options), new PersonaModelStore(options), new PersonaEffortStore(options), new PersonaWorkModeStore(options), NullLogger<PersonaStore>.Instance);
+
+        PersonaEntry loaded = Assert.Single(store.Entries, e => e.Builtin == BuiltinAgent.ChiefOfStaffMarker);
+        Assert.Equal(chief.Name, loaded.Name);
+        Assert.Equal(chief.Alias, loaded.Alias);
+        Assert.Equal(BuiltinAgentVersions.CurrentHash, BuiltinAgentVersions.Hash(File.ReadAllText(loaded.Path)));
+        Persona? persona = store.Get(chief.Name);
+        Assert.NotNull(persona);
+        Assert.Equal("opus", persona.Model);
+        Assert.Equal("medium", persona.Effort);
     }
 
     /// <summary>SEED-RT-2: Every Task loads, none is rejected, the timeline dates round-trip, and start-up reconciliation adds nothing.</summary>

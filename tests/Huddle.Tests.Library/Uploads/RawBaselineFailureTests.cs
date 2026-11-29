@@ -24,7 +24,7 @@ public sealed class RawBaselineFailureTests
     public async Task SaveAsync_BaselineStoreFails_StillReturnsTheUpload()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
-        LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
+        using LibraryFileServiceFixture fixture = LibraryFileServiceFixture.Build();
         TeamOptions teamOptions = new() { DataDir = fixture.DataDir };
         FakeTaskReferenceResolver tasks = new();
         tasks.Add(new TaskReference(new TaskId("HOME", 1), "Tidy the notes", Closed: false));
@@ -33,8 +33,8 @@ public sealed class RawBaselineFailureTests
             Path.Combine(fixture.DataDir, "Teams"),
             TestTaskStore.RelativePath("Home", null, false, "HOME-0001.md"),
             TestTasks.Make(id: "HOME-0001", location: new("Home", null, false)));
-        PersonaStore personas = options.CreatePersonaStore();
-        TaskStore store = new(options, personas, TimeProvider.System, NullLogger<TaskStore>.Instance);
+        using PersonaStore personas = options.CreatePersonaStore();
+        using TaskStore store = new(options, personas, TimeProvider.System, NullLogger<TaskStore>.Instance);
         TaskUploadFolders folders = new(fixture.Resolver, store);
         RawBaselineStore baselines = new(options);
         TaskUploadService service = new(tasks, folders, fixture.CreateService(), options, baselines);

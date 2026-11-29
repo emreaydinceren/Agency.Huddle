@@ -9,6 +9,7 @@ using Agency.Huddle.App.Search;
 using Agency.Huddle.Contracts;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Factories;
+using Agency.Huddle.Tests.Library;
 
 namespace Agency.Huddle.Tests.Acp.Tools;
 
@@ -127,6 +128,35 @@ public sealed class SearchToolTests
 
             string name = string.Concat(Enumerable.Repeat("\U0001F600", 7000));
             return Task.FromResult(new SearchResult([new TeamHit(name, null, 1, MatchTier.NameContains)], false));
+        }
+    }
+
+    /// <summary>
+    /// A Library provider that returns one Team file and one file in Nova's folder, and says it was truncated, as when one root
+    /// reached its cap.
+    /// </summary>
+    private sealed class TruncatedLibraryProvider : ISearchProvider
+    {
+        /// <inheritdoc />
+        public SearchFilter Group => SearchFilter.Library;
+
+        /// <inheritdoc />
+        public bool IsExpensive => false;
+
+        /// <inheritdoc />
+        public Task<SearchResult> SearchAsync(SearchQuery query, CancellationToken ct)
+        {
+            if (query.Scope == SearchScope.Archived)
+            {
+                return Task.FromResult(SearchResult.Empty);
+            }
+
+            List<SearchHit> hits =
+            [
+                new LibraryHit("teams", "Teams", "Platform/shared.md", "Platform", false, "the team's budget", Team, MatchTier.ContentMatch),
+                new LibraryHit("agents", "Agents", "Nova/work/draft.md", "Nova/work", false, "nova's budget", null, MatchTier.ContentMatch, "Nova"),
+            ];
+            return Task.FromResult(new SearchResult(hits, true));
         }
     }
 
@@ -719,6 +749,108 @@ public sealed class SearchToolTests
 
         Assert.EndsWith("\n... truncated", result, StringComparison.Ordinal);
         Assert.Equal(12000 + "\n... truncated".Length, result.Length);
+    }
+
+    /// <summary>
+    /// An ordinary Agent finds the files in its own Agent folder and the Team's shared files, and nothing in another Agent's
+    /// folder: neither its memory nor its other working files.
+    /// </summary>
+    [Fact]
+    public async Task Library_OrdinaryAgent_FindsItsOwnFolder_AndNotAnotherAgentsFolder()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Scene scene = await CreateSceneAsync(ct);
+        using LibraryFileServiceFixture library = WriteAgentFolders(scene);
+
+        string result = await scene.ToolFor(scene.QuinnId, NullLogger<SearchTool>.Instance, LibraryProvider(scene, library)).InvokeAsync(Args("zephyr budget", filter: "library"), ct);
+
+        Assert.Equal(
+            "Library:\n"
+            + "- teams:Platform/shared.md\n    the zephyr budget for the whole team\n"
+            + "- agents:Quinn/work/memory/notes.md\n    quinn keeps the zephyr budget here",
+            result);
+    }
+
+    /// <summary>
+    /// The Chief of Staff sees another Agent's folder, but under a heading of its own that names the Agent and says it is that
+    /// Agent's view, never mixed into the Library group.
+    /// </summary>
+    [Fact]
+    public async Task Library_ChiefOfStaff_SeesOtherAgentsFolders_UnderTheirOwnLabelledGroup()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Scene scene = await CreateSceneAsync(ct);
+        using LibraryFileServiceFixture library = WriteAgentFolders(scene);
+
+        string result = await scene.ToolFor(scene.ChiefId, NullLogger<SearchTool>.Instance, LibraryProvider(scene, library)).InvokeAsync(Args("zephyr budget", filter: "library"), ct);
+
+        Assert.Equal(
+            "Library:\n"
+            + "- agents:Jarvis/work/memory/notes.md\n    jarvis tracks the zephyr budget\n"
+            + "- teams:Platform/shared.md\n    the zephyr budget for the whole team\n\n"
+            + "Other Agents' own folders (each is that Agent's own view, not your context; say whose it is and check it before you rely on it):\n"
+            + "- Nova | agents:Nova/work/draft.md\n    nova drafts the zephyr budget\n"
+            + "- Nova | agents:Nova/work/memory/notes.md\n    nova thinks the zephyr budget is too high\n"
+            + "- Quinn | agents:Quinn/work/memory/notes.md\n    quinn keeps the zephyr budget here",
+            result);
+    }
+
+    /// <summary>
+    /// When the Library provider was truncated, the Chief of Staff is told once, under the Library group, not again under the
+    /// group of other Agents' folders, which the cap did not cut.
+    /// </summary>
+    [Fact]
+    public async Task Library_ChiefOfStaff_ProviderTruncated_SaysSoOnceUnderLibrary()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using Scene scene = await CreateSceneAsync(ct);
+
+        string result = await scene.ToolFor(scene.ChiefId, NullLogger<SearchTool>.Instance, new TruncatedLibraryProvider()).InvokeAsync(Args("budget", filter: "library"), ct);
+
+        Assert.Equal(
+            "Library:\n"
+            + "- teams:Platform/shared.md\n    the team's budget\n"
+            + "Results may be incomplete.\n\n"
+            + "Other Agents' own folders (each is that Agent's own view, not your context; say whose it is and check it before you rely on it):\n"
+            + "- Nova | agents:Nova/work/draft.md\n    nova's budget",
+            result);
+    }
+
+    /// <summary>
+    /// Writes Quinn's, Nova's and the Chief of Staff's notes into their Agent folders and one shared file into the Platform Team,
+    /// and attaches a Library over the scene's data folder.
+    /// </summary>
+    /// <param name="scene">The scene whose data folder the files go into.</param>
+    /// <returns>The Library over that folder.</returns>
+    private static LibraryFileServiceFixture WriteAgentFolders(Scene scene)
+    {
+        string dataDir = scene.Harness.Options.Value.DataDir;
+        WriteFile(dataDir, "Agents/Jarvis/work/memory/notes.md", "jarvis tracks the zephyr budget");
+        WriteFile(dataDir, "Agents/Quinn/work/memory/notes.md", "quinn keeps the zephyr budget here");
+        WriteFile(dataDir, "Agents/Nova/work/memory/notes.md", "nova thinks the zephyr budget is too high");
+        WriteFile(dataDir, "Agents/Nova/work/draft.md", "nova drafts the zephyr budget");
+        WriteFile(dataDir, "Teams/Platform/shared.md", "the zephyr budget for the whole team");
+        return LibraryFileServiceFixture.Attach(dataDir);
+    }
+
+    /// <summary>Writes <paramref name="text"/> to <paramref name="relative"/> under <paramref name="dataDir"/>, creating its folder first.</summary>
+    /// <param name="dataDir">The data folder.</param>
+    /// <param name="relative">The file's path below it, with <c>/</c> between folders.</param>
+    /// <param name="text">The file's text.</param>
+    private static void WriteFile(string dataDir, string relative, string text)
+    {
+        string path = Path.Combine(dataDir, relative.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? dataDir);
+        File.WriteAllText(path, text);
+    }
+
+    /// <summary>The real Library provider over <paramref name="library"/>, as the application wires it.</summary>
+    /// <param name="scene">The scene whose options the provider reads.</param>
+    /// <param name="library">The Library the provider walks.</param>
+    /// <returns>The provider.</returns>
+    private static LibrarySearchProvider LibraryProvider(Scene scene, LibraryFileServiceFixture library)
+    {
+        return new LibrarySearchProvider(library.RootStore, library.Resolver, library.CreateService(), scene.Harness.Options);
     }
 
     private static async Task<Scene> CreateSceneAsync(CancellationToken ct)

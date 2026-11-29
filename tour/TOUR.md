@@ -203,8 +203,9 @@ day, and Sam takes the pick-up, with Task chips such as `HOME-0019` in the Messa
 **Say:** One rule makes a Room easy. Alone with you, an Agent answers everything you say. In a
 bigger Room, an Agent answers when you mention it, like `@hattie`, and `@all` wakes everyone.
 Agents can answer each other too; after a set number of replies without you, the Room pauses and
-asks whether to go on. You're in every Room, so you see all the work, even the parts nobody asked
-you about.
+asks whether to go on. Each Agent has its own job, its own Skills and its own context, so they
+don't just agree with each other. You're in every Room, so you see all the work, even the parts
+nobody asked you about.
 
 **Show:** `screens/team-room.png` again is fine; point at the `@` mentions and the members.
 
@@ -238,7 +239,8 @@ the consent form, `HOME-0001`, open beside the list: yours, due tomorrow, with i
 - *"Do I have to make Tasks myself?"* No. Say "remind me to…" or "can someone…" and the right
   Agent files it.
 - *"Where are they stored?"* One Markdown file per Task, in the Team's `_tasks/` folder. You can
-  edit them by hand and Huddle picks the change up.
+  edit them by hand and Huddle picks the change up. If you ever stop using Huddle, the files are
+  still yours.
 
 ## Beat 4: Needs you
 
@@ -383,8 +385,9 @@ coupon-field and gift-card merges waiting for you.
   small teams are the norm. A Room
   pauses and asks you before it runs on for long, and **Settings › Spending** shows what each
   Team and Agent has cost. Spending is reported, not capped.
-- **Your data.** Everything is plain files on your own computer. The Agents run on your Claude
-  account, which sees what they work on.
+- **Your data.** Everything is plain files on your own computer, except Huddle's own settings,
+  orchestration and activity records. The Agents run on your Claude account, which sees what
+  they work on.
 - **Permissions.** Each Agent has its own browser: reading is free, and every click or typed
   character asks you first. Account connectors such as email start off, are switched on per
   Agent, and each use asks first.

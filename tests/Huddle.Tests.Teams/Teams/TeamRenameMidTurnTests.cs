@@ -122,7 +122,7 @@ public sealed class TeamRenameMidTurnTests
                 new TeamOperationGate(),
                 NullLogger<TeamRenameService>.Instance,
                 turnActivity: activity);
-            return new Rig(dir, library, directory, service, [reconciler, tasks]);
+            return new Rig(dir, library, directory, service, [reconciler, tasks, personas]);
         }
 
         public void Dispose()

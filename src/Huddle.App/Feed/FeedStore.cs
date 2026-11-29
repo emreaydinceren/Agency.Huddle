@@ -168,8 +168,11 @@ internal sealed class FeedStore
         StringBuilder sql = new("SELECT ");
         for (int i = 0; i < FeedCategories.Order.Count; i++)
         {
+            // A dismissed item counts only in Needs you, where an ask the Human dismissed keeps waiting until it is settled.
+            FeedCategory category = FeedCategories.Order[i];
+            string dismissed = category == FeedCategory.NeedsYou ? string.Empty : " AND dismissed_at IS NULL";
             _ = sql.Append(i == 0 ? string.Empty : ", ")
-                .Append("COALESCE(SUM(CASE WHEN ").Append(CategoryCondition(FeedCategories.Order[i], command)).Append(" THEN 1 ELSE 0 END), 0)");
+                .Append("COALESCE(SUM(CASE WHEN ").Append(CategoryCondition(category, command)).Append(dismissed).Append(" THEN 1 ELSE 0 END), 0)");
         }
 
         _ = sql.Append(" FROM feed_events WHERE 1 = 1");
@@ -271,7 +274,10 @@ internal sealed class FeedStore
         _ => 0,
     };
 
-    /// <summary>Dismisses one Notification. A notice ends with the dismissal, so its <c>resolved_at</c> is set too (an earlier one stays); an ask stays unresolved.</summary>
+    /// <summary>
+    /// Dismisses one item, which takes it out of every list but Needs you. A notice ends with the dismissal, so its <c>resolved_at</c> is
+    /// set too (an earlier one stays); an ask stays unresolved and keeps waiting in Needs you; an Activity item only gets its <c>dismissed_at</c>.
+    /// </summary>
     private static int Dismiss(SqliteConnection connection, SqliteTransaction transaction, DismissCommand dismiss)
     {
         IReadOnlyList<FeedSourceType> notices = FeedSourceTypes.Notices();
@@ -286,7 +292,7 @@ internal sealed class FeedStore
 
         string sql = "UPDATE feed_events SET dismissed_at = $at, "
             + "resolved_at = CASE WHEN source_type IN (" + string.Join(", ", names) + ") THEN COALESCE(resolved_at, $at) ELSE resolved_at END "
-            + "WHERE id = CAST($id AS INTEGER) AND notify = 1 AND dismissed_at IS NULL;";
+            + "WHERE id = CAST($id AS INTEGER) AND dismissed_at IS NULL;";
         return Run(connection, transaction, sql, [.. parameters]);
     }
 
