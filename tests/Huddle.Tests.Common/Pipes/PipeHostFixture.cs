@@ -10,7 +10,9 @@ using Agency.Huddle.App.Agents;
 using Agency.Huddle.App.Pipes;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.Contracts;
+using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Elicitation;
+using Agency.Huddle.Tests.Helpers;
 using Agency.Huddle.Tests.Waiting;
 
 namespace Agency.Huddle.Tests.Pipes;
@@ -37,15 +39,24 @@ public sealed class PipeHostFixture : IAsyncDisposable
     private readonly IHost host;
     private readonly RecordingLoggerProvider loggerProvider;
 
-    private PipeHostFixture(IHost host, string pipeName, TempDataDir dataDir, RecordingLoggerProvider loggerProvider)
+    private PipeHostFixture(IHost host, string pipeName, TempDataDir dataDir, RecordingLoggerProvider loggerProvider, FakeModelCatalog modelCatalog)
     {
         this.host = host;
         this.PipeName = pipeName;
         this.dataDir = dataDir;
         this.loggerProvider = loggerProvider;
+        this.ModelCatalog = modelCatalog;
     }
 
     public IServiceProvider Services => this.host.Services;
+
+    /// <summary>
+    /// The <see cref="IModelCatalog"/> the host runs on in place of the real <see cref="ModelCatalogProbe"/>, which spawns
+    /// the machine's Adapter: under a full run's load that spawn outlasted a 10 s behaviour budget inside an Approve
+    /// (<c>ProposalWakesProposerTests</c>, 2026-11-29). Set its properties before the step that reads the catalog; a test's
+    /// own <c>configureServices</c> registration still wins.
+    /// </summary>
+    public FakeModelCatalog ModelCatalog { get; }
 
     public string PipeName { get; }
 
@@ -142,6 +153,12 @@ public sealed class PipeHostFixture : IAsyncDisposable
 
         // The fixture's Agents are named by a Hello and have no Persona file, so every Name counts as a Persona unless a test says otherwise.
         builder.Services.AddSingleton<Agency.Huddle.App.Services.PersonaExists>(static _ => true);
+
+        // No test may reach a real process-spawning runner (docs/engineering/rules.md): both of these launch the
+        // machine's Adapter, and the Helper one spends money. Registered before the test's own services, so those win.
+        FakeModelCatalog modelCatalog = new();
+        builder.Services.AddSingleton<IModelCatalog>(modelCatalog);
+        builder.Services.AddSingleton<Agency.Huddle.App.Helpers.IHelperProcessRunner>(new FakeHelperProcessRunner());
         configureServices?.Invoke(builder.Services);
 
         var loggerProvider = new RecordingLoggerProvider();
@@ -159,7 +176,7 @@ public sealed class PipeHostFixture : IAsyncDisposable
 
         await host.StartAsync(ct);
 
-        return new PipeHostFixture(host, pipeName, dataDir, loggerProvider);
+        return new PipeHostFixture(host, pipeName, dataDir, loggerProvider, modelCatalog);
     }
 
     public async Task<JsonLineStream> ConnectClientAsync(CancellationToken ct = default)
