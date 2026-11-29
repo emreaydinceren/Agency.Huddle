@@ -3,7 +3,7 @@
 ## Contents
 
 - The model
-- The three workflows
+- The four workflows
 - What the scrub removes
 - One-time setup
 - Dry-running a rule change locally
@@ -29,19 +29,21 @@ or `.gitleaks.toml`.
 Gitea main --(manual workflow_dispatch: sync-github.yaml)--> disposable clone
     clone -> filter-repo scrub -> verify (fails closed) -> gitleaks (history + tree)
         -> force-push -> GitHub main --> GitHub CI (ci.yaml)
+                                     --> GitHub Pages (pages.yaml, when about/ changed)
 ```
 
 Gitea's built-in push mirror is not used: it is all-refs with no pre-push guard and no
 filtering, so an internal hostname in an old commit message would ship the moment it
 slipped through review.
 
-## The three workflows
+## The four workflows
 
 | File | Runs | Job |
 | --- | --- | --- |
 | `.gitea/workflows/ci-pr-local.yaml`, `ci-main-local.yaml` (both call `ci-shared.yaml`) | PR into `main`, push to `main` | The strict private gate. Unchanged by the mirror. |
 | `.gitea/workflows/sync-github.yaml` | Manual only | Scrub, verify, scan, force-push. Any failing step sends nothing. |
 | `.github/workflows/ci.yaml` | PR and push on GitHub | Restore, vulnerable-package check, build, test, health smoke. Proves a clean clone builds from public inputs. |
+| `.github/workflows/pages.yaml` | Push to GitHub `main` that changes `about/`, or by hand | Publishes `about/` as the site's root on GitHub Pages: `https://emreaydinceren.github.io/Agency.Huddle/`. Gitea ignores it, because `.gitea/workflows/` exists. |
 
 `ci.yaml` mirrors the Gitea `validate` job step for step. Keep them in lockstep: the SDK image
 tag lives in **three** places (`ci-shared.yaml`, which holds it twice, `ci.yaml`, plus `sync-github.yaml`,
@@ -120,6 +122,7 @@ messages, and old revisions of docs.
 | Where | What |
 | --- | --- |
 | GitHub | An empty `Agency.Huddle` repo and the fine-grained PAT above |
+| GitHub, for Pages | Settings > Pages > Source: **GitHub Actions**. A workflow cannot switch it on, and until it is on, `pages.yaml` fails at its deploy step. On GitHub Free, Pages needs the repo to be public, and the site is public either way |
 | Gitea repo secrets | `SYNC_GITHUB_TOKEN`, `SYNC_MAILMAP`, `SYNC_REPLACEMENTS` |
 | Gitea runner | The `dotnet-10-local` label (the Windows desktop runner), the same as CI. Until 2026-11-16 it named the Mac mini's retired `dotnet-10` runner, and run 1642 sat queued with no runner to take it |
 | Local clone | `git remote add github https://github.com/emreaydinceren/Agency.Huddle.git` |
@@ -168,5 +171,6 @@ Then confirm each needle returns nothing from `git log --all -S "<needle>"` and
 
 ## Not part of this mirror
 
-No NuGet publish, SBOM, Codecov, DocFX or GitHub Pages. If Huddle ever ships a package, port
+No NuGet publish, SBOM, Codecov or DocFX. GitHub Pages publishes only `about/`, the product
+page; it is not a docs site. If Huddle ever ships a package, port
 `release.yaml` from the Agency.NET playbook and add the trusted-publishing policy then.

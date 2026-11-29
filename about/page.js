@@ -21,20 +21,54 @@
       el.classList.toggle('on', n >= +el.dataset.from && n <= +(el.dataset.to ?? Infinity));
       if (el.dataset.hot) el.classList.toggle('hot', n >= +el.dataset.hot);
     });
+    aim(scene, steps[n]);
   };
   window.huddleStep = (i, n) => setStep(scenes[i], n);
+
+  // A real screen's camera. A step names the part of the picture it talks about as data-box="x y w h", in percent:
+  // the camera centres that part and zooms until it nearly fills the frame, at most 2x, without showing past the
+  // picture's edge. The spot marks the part: it hides, moves while hidden, and fades in once the camera arrives.
+  // The boxes are measured tight to the text, so each gets a little room round it: about 12px of the 2048 x 1024 picture.
+  const box = el => {
+    const b = el?.dataset.box?.trim().split(/\s+/).map(Number);
+    return b && [b[0] - .6, b[1] - 1.2, b[2] + 1.2, b[3] + 2.4];
+  };
+  const aim = (scene, step) => {
+    const cam = scene.querySelector('.cam');
+    if (!cam) return;
+    const spot = cam.querySelector('.spot');
+    const b = box(step);
+    spot.classList.remove('on');
+    if (!b) {
+      cam.style.setProperty('--z', 1);
+      cam.style.setProperty('--x', 0);
+      cam.style.setProperty('--y', 0);
+      return;
+    }
+    const [x, y, w, h] = b;
+    const z = Math.min(2, Math.max(1, .8 / Math.max(w / 100, h / 100)));
+    const edge = v => Math.min(0, Math.max(100 - 100 * z, v));
+    cam.style.setProperty('--z', z);
+    cam.style.setProperty('--x', edge(50 - (x + w / 2) * z));
+    cam.style.setProperty('--y', edge(50 - (y + h / 2) * z));
+    spot.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+    void spot.offsetWidth;
+    spot.classList.add('on');
+  };
 
   const phone = matchMedia('(max-width:860px)');
   scenes.forEach(scene => {
     const steps = [...scene.querySelectorAll('.step')];
     scene.querySelectorAll('li[data-from]').forEach((li, i) => li.style.setProperty('--i', i));
     setStep(scene, 0);
-    // On a phone the stage covers the top, so a step starts when its text is readable below it.
+    // On a phone the stage covers the top, so a step starts when its text is readable below it. A real screen's stage
+    // is only as tall as the screen, so its steps start higher up.
     let io;
+    const low = scene.querySelector('.screen') ? '-45% 0px -54% 0px' : '-76% 0px -23% 0px';
     const watch = () => {
       io?.disconnect();
       io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && setStep(scene, steps.indexOf(e.target))),
-        { rootMargin: phone.matches ? '-76% 0px -23% 0px' : '-55% 0px -44% 0px' });
+        { rootMargin: phone.matches ? low : '-55% 0px -44% 0px' });
       steps.forEach(s => io.observe(s));
     };
     watch();
@@ -129,4 +163,91 @@
     });
     pre.after(b);
   });
+
+  // Any real screen opens larger, to explore at your own pace. The parts its steps name become numbered spots that
+  // say what they are; a click on the picture shows it at full size, to scroll or drag around. Previous and next go
+  // through the pictures of the story on show. Without JavaScript the link simply opens the picture.
+  const zoom = document.querySelector('.zoom');
+  if (zoom) {
+    const view = zoom.querySelector('.zview'), pic = zoom.querySelector('.zpic'), img = pic.querySelector('img');
+    const spots = zoom.querySelector('.zspots'), note = zoom.querySelector('.znote'), title = zoom.querySelector('.ztitle');
+    const hint = note.innerHTML;
+    let shots = [], at = 0;
+    const story = () => [...document.querySelectorAll('.screen img')].filter(i => i.closest('.scene').getClientRects().length);
+    const tell = (button, step) => {
+      spots.querySelectorAll('button').forEach(s => s.setAttribute('aria-pressed', s === button));
+      const b = document.createElement('b'), p = document.createElement('span');
+      b.textContent = step.querySelector('h2').textContent;
+      p.textContent = [...step.querySelectorAll('p:not(.kicker)')].map(x => x.textContent).join(' ');
+      note.replaceChildren(b, ' ', p);
+    };
+    const full = (on, e) => {
+      const r = img.getBoundingClientRect(), v = view.getBoundingClientRect();
+      const fx = e ? (e.clientX - r.left) / r.width : .5, fy = e ? (e.clientY - r.top) / r.height : .5;
+      view.classList.toggle('full', on);
+      img.title = on ? 'Click to fit the window' : 'Click to see it full size';
+      if (on) {
+        // Keep the point that was clicked under the pointer.
+        view.scrollLeft = fx * pic.offsetWidth - (e ? e.clientX - v.left : v.width / 2);
+        view.scrollTop = fy * pic.offsetHeight - (e ? e.clientY - v.top : v.height / 2);
+      }
+    };
+    const show = i => {
+      at = (i + shots.length) % shots.length;
+      const shot = shots[at], scene = shot.closest('.scene');
+      const steps = [...scene.querySelectorAll('.step')];
+      img.src = shot.currentSrc || shot.src;
+      img.alt = shot.alt;
+      title.textContent = `${scene.getAttribute('aria-label')} · ${at + 1} of ${shots.length}`;
+      // A stop with two pictures names some parts on each: only the steps that show this picture count.
+      const from = +(shot.dataset.from ?? 0), to = +(shot.dataset.to ?? Infinity);
+      let k = 0;
+      spots.replaceChildren(...steps.flatMap((step, n) => {
+        const b = box(step);
+        if (!b || n < from || n > to) return [];
+        const li = document.createElement('li'), button = document.createElement('button'), num = document.createElement('span');
+        button.type = 'button';
+        button.style.cssText = `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', `${++k}. ${step.querySelector('h2').textContent}`);
+        num.textContent = k;
+        num.setAttribute('aria-hidden', 'true');
+        button.append(num);
+        button.addEventListener('click', e => { e.stopPropagation(); tell(button, step); });
+        li.append(button);
+        return [li];
+      }));
+      note.innerHTML = hint;
+      full(false);
+      view.scrollTo(0, 0);
+    };
+    document.querySelectorAll('a.screen').forEach(a => a.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      shots = story();
+      show(shots.indexOf(a.querySelector('img.on') ?? a.querySelector('img')));
+      zoom.showModal();
+      zoom.querySelector('.zclose').focus();
+    }));
+    zoom.querySelector('.zprev').addEventListener('click', () => show(at - 1));
+    zoom.querySelector('.znext').addEventListener('click', () => show(at + 1));
+    zoom.querySelector('.zclose').addEventListener('click', () => zoom.close());
+    // A click on the backdrop lands on the dialog itself.
+    zoom.addEventListener('click', e => { if (e.target === zoom) zoom.close(); });
+    // With a mouse, a drag pans the full-size picture; a click without a drag switches between fit and full size.
+    let drag = null;
+    view.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button || e.target.closest('.zspots')) return;
+      drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false };
+    });
+    view.addEventListener('pointermove', e => {
+      if (!drag || !view.classList.contains('full')) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+      view.scrollLeft = drag.l - dx;
+      view.scrollTop = drag.t - dy;
+    });
+    addEventListener('pointerup', () => { setTimeout(() => { drag = null; }); });
+    img.addEventListener('click', e => { if (!drag?.moved) full(!view.classList.contains('full'), e); });
+  }
 })();
