@@ -46,11 +46,13 @@ public sealed class TeamRenameBatch3FixTests
         private readonly LibraryFileServiceFixture library;
         private readonly TaskStore tasks;
         private readonly TeamRoomReconciler reconciler;
+        private readonly PersonaStore personas;
 
-        private Rig(TempDataDir dir, LibraryFileServiceFixture library, TaskStore tasks, TeamRoomReconciler reconciler, TeamRenameStore renames, TeamRenameService service)
+        private Rig(TempDataDir dir, LibraryFileServiceFixture library, PersonaStore personas, TaskStore tasks, TeamRoomReconciler reconciler, TeamRenameStore renames, TeamRenameService service)
         {
             this.dir = dir;
             this.library = library;
+            this.personas = personas;
             this.tasks = tasks;
             this.reconciler = reconciler;
             this.Renames = renames;
@@ -111,13 +113,14 @@ public sealed class TeamRenameBatch3FixTests
                 NullLogger<TeamRenameService>.Instance,
                 chat: chat,
                 prompts: cancelAtPost ? new CancellingPrompts(cts) : new EmptyPrompts());
-            return new Rig(dir, library, tasks, reconciler, renames, service);
+            return new Rig(dir, library, personas, tasks, reconciler, renames, service);
         }
 
         public void Dispose()
         {
             this.reconciler.Dispose();
             this.tasks.Dispose();
+            this.personas.Dispose();
             this.library.Dispose();
             this.dir.Dispose();
         }

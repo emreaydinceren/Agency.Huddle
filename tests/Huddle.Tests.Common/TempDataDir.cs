@@ -39,26 +39,51 @@ public sealed class TempDataDir : IDisposable
     /// reports as leftover foreground threads. Only this directory's pools are cleared, never all pools:
     /// <c>SqliteConnection.ClearAllPools</c> would close connections other, parallel tests are using.
     /// </summary>
+    /// <remarks>
+    /// A locked file gets a few short retries, each after clearing the pools again. The test has already
+    /// passed or failed by now; what holds the file is work it started that is still winding down (a Helper
+    /// run, a runner's last write, a host's background task) and that opens <c>team.db</c> once more after
+    /// the first clear. Its connection is in use while the delete runs, or goes back to the pool afterwards
+    /// and stays open. Measured on a full run, every such delete succeeded within 250 ms. Before the retry,
+    /// each one left a folder behind for good, about 56 per run, and they filled the shared test drive.
+    /// A delete that still fails after the last wait is given up, as before: a leftover is not a test failure.
+    /// </remarks>
     public void Dispose()
     {
-        ClearPools(this.Path);
-
-        try
+        for (int attempt = 0; ; attempt++)
         {
-            if (Directory.Exists(this.Path))
+            ClearPools(this.Path);
+            try
             {
-                Directory.Delete(this.Path, recursive: true);
+                if (Directory.Exists(this.Path))
+                {
+                    Directory.Delete(this.Path, recursive: true);
+                }
+
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == DeleteRetryWaits.Length)
+                {
+                    // Best-effort cleanup of a temp directory; a leftover is not a test failure.
+                    return;
+                }
+
+                Thread.Sleep(DeleteRetryWaits[attempt]);
             }
         }
-        catch (IOException)
-        {
-            // Best-effort cleanup of a temp directory; a leftover is not a test failure.
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Best-effort cleanup of a temp directory; a leftover is not a test failure.
-        }
     }
+
+    /// <summary>The waits between delete attempts, about 1.5 s in all; see <see cref="Dispose"/>.</summary>
+    private static readonly TimeSpan[] DeleteRetryWaits =
+    [
+        TimeSpan.FromMilliseconds(50),
+        TimeSpan.FromMilliseconds(100),
+        TimeSpan.FromMilliseconds(200),
+        TimeSpan.FromMilliseconds(400),
+        TimeSpan.FromMilliseconds(800),
+    ];
 
     /// <summary>Clears the connection pool of every SQLite database file under <paramref name="directory"/>, using the connection string the stores build (<c>Data Source={path}</c>) so the pool key matches.</summary>
     private static void ClearPools(string directory)

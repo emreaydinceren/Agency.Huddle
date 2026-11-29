@@ -567,6 +567,7 @@ public sealed class TeamRenameProjectTests
             this.Reconciler.Dispose();
             this.tasks.Dispose();
             this.Views.Dispose();
+            this.Personas.Dispose();
             this.library.Dispose();
             this.dir.Dispose();
         }

@@ -220,6 +220,7 @@ public sealed class TeamRenameRoomLineTests
         private readonly TempDataDir? foreignDir;
         private readonly LibraryFileServiceFixture library;
         private readonly TaskStore tasks;
+        private readonly PersonaStore personas;
         private readonly SqliteTeamDirectory directory;
         private int probes;
 
@@ -229,6 +230,7 @@ public sealed class TeamRenameRoomLineTests
             this.foreignDir = foreignDir;
             this.library = library;
             this.tasks = tasks;
+            this.personas = personas;
             this.directory = directory;
             this.Events = new RoomEvents(NullLogger<RoomEvents>.Instance);
             this.Renames = new TeamRenameStore(dir.Options());
@@ -360,6 +362,7 @@ public sealed class TeamRenameRoomLineTests
         {
             this.Reconciler.Dispose();
             this.tasks.Dispose();
+            this.personas.Dispose();
             this.library.Dispose();
             this.foreignDir?.Dispose();
             this.dir.Dispose();
