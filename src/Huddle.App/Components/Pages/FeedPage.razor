@@ -91,7 +91,7 @@
             <EmptyState Title="@this.EmptyTitle" Text="@this.EmptyText" />
         }
 
-        <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" OnDecided="this.OnDecided" />
+        <FeedList @key="this.Pager.ListKey" @ref="this.list" Items="this.Pager.Items" Mode="FeedListMode.Cards" Grouped="@(this.category != FeedCategory.NeedsYou)" InNeedsYou="@(this.category == FeedCategory.NeedsYou)" TabSeenUpTo="this.tabSeenUpTo" OnDecided="this.OnDecided" />
 
         @if (this.Pager.HasMore)
         {

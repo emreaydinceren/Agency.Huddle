@@ -52,13 +52,17 @@ public sealed class FeedCardDecisionTests
     };
 
     /// <summary>Renders the card; only the first render in a context may ask for <paramref name="dialogs"/>, because the providers can be present once.</summary>
-    private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx, FeedItem item, bool expanded = true, bool dialogs = false)
+    private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx, FeedItem item, bool expanded = true, bool dialogs = false, bool inNeedsYou = false) =>
+        Render(ctx, new FeedGroup([item]), expanded, dialogs, inNeedsYou);
+
+    private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx, FeedGroup group, bool expanded = true, bool dialogs = false, bool inNeedsYou = false)
     {
         RenderFragment content = builder =>
         {
             builder.OpenComponent<FeedCard>(0);
-            builder.AddComponentParameter(1, nameof(FeedCard.Group), new FeedGroup([item]));
+            builder.AddComponentParameter(1, nameof(FeedCard.Group), group);
             builder.AddComponentParameter(2, nameof(FeedCard.Expanded), expanded);
+            builder.AddComponentParameter(3, nameof(FeedCard.InNeedsYou), inNeedsYou);
             builder.CloseComponent();
         };
         return dialogs ? ctx.RenderWithPopovers(content) : ctx.Render(content);
@@ -429,20 +433,55 @@ public sealed class FeedCardDecisionTests
     }
 
     /// <summary>
-    /// No Dismiss for an ask (the Task's own item) or for a notice already resolved, and none on a collapsed card. Each is true today: green on arrival,
-    /// kept for the mutation proof.
+    /// Every card carries Dismiss at its right, collapsed too, in the main column rather than the expanded details: an Activity item, an ask, a
+    /// spend cap and a resolved notice alike. It is the outlined Secondary button the radar uses.
     /// </summary>
     [Fact]
-    public async Task Dismiss_NotShownForAnAskOrAResolvedNotice()
+    public async Task Dismiss_ShownOnEveryCard_CollapsedInTheMainColumn()
     {
         using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
         host.AskCap();
         FeedItem resolved = FeedTestData.Item(FeedSourceType.SecondBrainOverCap, NoticePayload(FeedSourceType.SecondBrainOverCap), notify: true, resolved: Now.AddMinutes(-1));
+        FeedItem activity = host.Post(FeedSourceType.TaskCreated, "GRO-1", new TaskCreatedPayload("GRO-1", "Draft the pricing page", "Growth", null));
         await using MudBunitContext ctx = host.NewContext();
 
-        IRenderedComponent<ContainerFragment>[] none = [Render(ctx, AskItem()), Render(ctx, CapItem()), Render(ctx, resolved)];
+        IRenderedComponent<ContainerFragment>[] cards =
+            [Render(ctx, activity, expanded: false), Render(ctx, AskItem(), expanded: false), Render(ctx, CapItem(), expanded: false), Render(ctx, resolved, expanded: false)];
 
-        Assert.All(none, cut => Assert.Empty(cut.FindAll(".feed-btn-dismiss")));
+        Assert.All(cards, cut => Assert.Equal("Dismiss", Words(Assert.Single(cut.FindAll(".feed-card-main > .feed-card-dismiss > .feed-btn-dismiss.mud-button-outlined")).TextContent)));
+    }
+
+    /// <summary>
+    /// No Dismiss where it would do nothing: on an open ask in the Needs you list, which keeps waiting there when dismissed, and on an item
+    /// already dismissed. A notice in Needs you keeps it, because dismissing a notice ends it.
+    /// </summary>
+    [Fact]
+    public async Task Dismiss_HiddenForAnOpenAskInNeedsYou_AndForADismissedItem()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        FeedItem notice = FeedTestData.Item(FeedSourceType.SecondBrainOverCap, NoticePayload(FeedSourceType.SecondBrainOverCap), notify: true);
+        FeedItem dismissed = AskItem() with { DismissedAt = Now.AddMinutes(-1) };
+        await using MudBunitContext ctx = host.NewContext();
+
+        Assert.Empty(Render(ctx, AskItem(), inNeedsYou: true).FindAll(".feed-btn-dismiss"));
+        Assert.Empty(Render(ctx, dismissed).FindAll(".feed-btn-dismiss"));
+        Assert.Single(Render(ctx, notice, inNeedsYou: true).FindAll(".feed-btn-dismiss"));
+    }
+
+    /// <summary>Dismiss on a grouped card queues one dismissal for each item it draws, so the whole group leaves the list.</summary>
+    [Fact]
+    public async Task Dismiss_OnAGroup_QueuesEveryItem()
+    {
+        using FeedCardHost host = await FeedCardHost.CreateAsync(Xunit.TestContext.Current.CancellationToken);
+        FeedItem first = host.Post(FeedSourceType.TaskCreated, "GRO-1", new TaskCreatedPayload("GRO-1", "Draft the pricing page", "Growth", null), minutesAgo: 2);
+        FeedItem second = host.Post(FeedSourceType.TaskCreated, "GRO-2", new TaskCreatedPayload("GRO-2", "Draft the launch post", "Growth", null), minutesAgo: 1);
+        await using MudBunitContext ctx = host.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx, new FeedGroup([second, first]), expanded: false);
+
+        await cut.InvokeAsync(() => cut.Find(".feed-btn-dismiss").ClickAsync(new MouseEventArgs()));
+
+        IReadOnlyList<long> ids = [.. host.Feed.ApplyQueued().OfType<DismissCommand>().Select(static command => command.Id).Order()];
+        Assert.Equal([first.Id, second.Id], ids);
     }
 
     /// <summary>Dismiss queues exactly one <c>DismissCommand</c> for the lead item, and once the store applies it the item leaves the Needs you count.</summary>

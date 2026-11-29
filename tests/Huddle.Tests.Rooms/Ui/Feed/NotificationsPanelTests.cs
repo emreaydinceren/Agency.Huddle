@@ -121,9 +121,9 @@ public sealed partial class NotificationsPanelTests
         Assert.Equal(item.Id, dismissed.Id);
     }
 
-    /// <summary>In All a dismissed Notification stays, because dismissing hides it from the bell and not from the Feed.</summary>
+    /// <summary>In All a dismissed Notification leaves once the store has it, as a dismissed item leaves every list but the Feed Tab's Needs you.</summary>
     [Fact]
-    public async Task Dismiss_InAll_KeepsTheRow()
+    public async Task Dismiss_InAll_RemovesTheRow()
     {
         using FeedPanelHost host = new();
         using LibraryFileServiceFixture library = LibraryFileServiceFixture.Build();
@@ -139,7 +139,7 @@ public sealed partial class NotificationsPanelTests
         await cut.InvokeAsync(host.Events.RaiseItemsChanged);
 
         Assert.IsType<DismissCommand>(Assert.Single(commands));
-        Assert.Single(cut.FindAll(".feed-row"));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".feed-row")));
     }
 
     /// <summary>A Notification dismissed earlier is not in Needs you when the panel opens.</summary>

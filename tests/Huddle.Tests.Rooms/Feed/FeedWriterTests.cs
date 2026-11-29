@@ -26,9 +26,9 @@ public sealed class FeedWriterTests
         Assert.Equal(0, harness.Store.UnseenCount());
     }
 
-    /// <summary>Resolve, MarkSeen and Dismiss change only Notification rows; an activity row is untouched by all three.</summary>
+    /// <summary>Resolve and MarkSeen change only Notification rows; Dismiss on an activity row sets only its dismissed time, never seen or resolved.</summary>
     [Fact]
-    public async Task Commands_OnActivityRow_TouchNothing()
+    public async Task Commands_OnActivityRow_OnlyDismissTouchesIt()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using FeedHarness harness = new();
@@ -45,7 +45,7 @@ public sealed class FeedWriterTests
         FeedItem activityAfter = harness.Store.Page(Everything).Single(row => row.Id == activity.Id);
         FeedItem notificationAfter = harness.Store.Page(Everything).Single(row => row.Id == notification.Id);
         Assert.Null(activityAfter.SeenAt);
-        Assert.Null(activityAfter.DismissedAt);
+        Assert.NotNull(activityAfter.DismissedAt);
         Assert.Null(activityAfter.ResolvedAt);
         Assert.NotNull(notificationAfter.SeenAt);
     }

@@ -227,6 +227,20 @@
     margin-top: 12px;
 }
 
+/* Dismiss, on every Feed card and radar item: at the card's right edge, filled with the Theme's grey so it stands off the card's
+   surface. The selector outranks the surface rules in base.css that give every outlined button the raised ground, which is the card's own colour. */
+::deep .feed-card-buttons.feed-card-dismiss {
+    justify-content: flex-end;
+}
+
+.feed-card ::deep .feed-card-buttons.feed-card-dismiss .feed-btn-dismiss.mud-button-root.mud-button-outlined {
+    background-color: var(--mud-palette-background-gray);
+}
+
+.feed-card ::deep .feed-card-buttons.feed-card-dismiss .feed-btn-dismiss.mud-button-root.mud-button-outlined:hover {
+    background-color: color-mix(in srgb, var(--mud-palette-background-gray) 85%, var(--mud-palette-text-primary));
+}
+
 ::deep .feed-card-pills {
     display: flex;
     flex-wrap: wrap;

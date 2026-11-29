@@ -1,8 +1,8 @@
 # Feed
 
-Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and not from the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **All**, that **Worth knowing** is the radar Agents keep, that the Team and Project pages open on a Feed tab showing their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
+Prove, in a real browser, that the Feed shows the Human what Agents and Huddle did and what waits on the Human: that the Notifications bell in the Top Bar counts unseen Notifications and opening its panel marks them seen; that the panel opens on Needs you and switches Category; that the dismiss cross hides a Notification from the bell and All while an ask keeps waiting in Needs you; that every Feed Tab card has a Dismiss that takes it out of the Feed; that a Task handed to the Human, a gated Task in Needs You and a Mention each appear and then resolve when the Human acts; that the Feed Tab has its header, cards, expansion, avatar filter, new-items pill and unseen bar; that a restart resolves a Form Notification; that a gated Task is decided on its card and a notice ends by Dismiss; and that no Message text appears anywhere. It also proves the Feed's scopes: that a Task or a note the Human follows posts each Agent change to **All**, that **Worth knowing** is the radar Agents keep, that the Team and Project pages open on a Feed tab showing their own items, and that each view keeps its own seen mark. The automated suite proves the store, the writer, the producers' rules and the components in bUnit; this page proves what only a browser shows: where the bell and the panel sit, the hover-revealed cross, the page layout, scrolling and the restart. The design is [the Feed spec](../../Huddle.Feed-Specifications.md) with [ADR-0063](../../adr/0063-the-feed-is-a-stored-history-that-each-domain-component-posts-to.md) and [ADR-0104](../../adr/0104-the-feed-is-the-one-list-of-what-waits-on-the-human.md).
 
-**29 tests** · 18 free, 11 paid 💰 · about 5 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27; FEED-27 to FEED-29 are Worth knowing's radar, added 2026-11-27). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; FEED-28 and FEED-29 were run 2026-11-27 by an agent and passed; the others are **not yet run by a person**.
+**30 tests** · 19 free, 11 paid 💰 · about 5.3 hours. Written 2026-10-20 (FEED-15 to FEED-17 are Helpers in the Feed; FEED-13 rewritten and FEED-18 added 2026-11-23; FEED-19 to FEED-26 are the Feed scopes, Team and Project Feeds, added 2026-11-27; FEED-27 to FEED-29 are Worth knowing's radar, added 2026-11-27; FEED-30, Dismiss on every card, added and FEED-03 and FEED-18 rewritten 2026-11-28). FEED-13 and FEED-15 to FEED-18 were run 2026-11-23 by an agent with real Agents and passed; FEED-28 and FEED-29 were run 2026-11-27 by an agent and passed; the others are **not yet run by a person**.
 
 Read [the manual test script](../manual-tests.md) first, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below.
 
@@ -72,11 +72,11 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 3 the panel opens on `Needs you` again: the choice is not remembered.
 - At step 4 the last line reads `See all activity` and it opens a Feed Tab at an address that ends `/feed?category=needs-you`.
 
-### FEED-03 — The dismiss cross appears on hover and hides a Notification from the bell only
+### FEED-03 — The dismiss cross appears on hover and hides a Notification from the bell and All
 
 **Free** · about 7 min
 
-*Proves D-21 and spec U-7: dismissing is a bell action, and the Feed keeps the item.*
+*Proves D-21, spec U-7 and §14: a dismissed ask leaves the bell and All but keeps waiting in the Feed Tab's Needs you.*
 
 **Before you start**
 
@@ -95,8 +95,8 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 1 no cross is visible on the row.
 - At step 2 a `✕` appears on hover (and on keyboard focus), and pressing it removes the row from `Needs you` at once.
 - At step 3 the bell count falls by one.
-- At step 4 the Form item is still listed, so dismissing did not delete it.
-- At step 5 the Feed Tab still lists the Form while the Form is unanswered (dismissing in the panel does not remove it there). The Form card in the Room is still waiting; the dismiss did not answer it.
+- At step 4 the Form item is not listed.
+- At step 5 the Feed Tab still lists the Form while the Form is unanswered, with no `Dismiss` on its card. The Form card in the Room is still waiting; the dismiss did not answer it.
 
 ### FEED-04 — A Task assigned to the Human appears and resolves when it is reassigned
 
@@ -220,7 +220,7 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 - At step 2 the first card collapses: only one card is expanded at a time.
 - At step 3 the expanded card collapses.
 - At step 4 `Open Task` opens the Task in a Tab.
-- The card offers no Accept, Request changes, Decline, Reply or Dismiss.
+- The card offers no Accept, Request changes, Decline or Reply. Its only other button is `Dismiss` at its right (FEED-30).
 - At step 5 nothing about the Task has changed, and its Change log has no new entry.
 
 ### FEED-09 — Clicking an avatar opens the profile, and the Agent filter lives in the address
@@ -455,17 +455,17 @@ Run [`P-BUILD`](common.md#p-build) then [`P-LAUNCH-UAT`](common.md#p-launch-uat)
 **Steps**
 
 1. `P-STOP`. In the Job's file set its time to two days ago. Relaunch without re-running the seeder and wait for Ada to be Online. In the `Ada` Room send `[elicit:one]` and do not answer the Form.
-2. Open the Feed Tab on `Needs you`. Expand the Job's card, then the Form's.
-3. Press `Dismiss`.
-4. Choose `All` and find the Job's card.
+2. Open the Feed Tab on `Needs you`. Look at the Job's card, then the Form's.
+3. Press `Dismiss` on the Job's card.
+4. Choose `All` and look for the Job's card.
 5. Open the bell's panel and press the `✕` on the Form's row. Go back to the Feed Tab on `Needs you`.
 
 **Pass if — all of these**
 
-- At step 2 a card reads that the Job `did not run` with the reason, and its expansion holds `Dismiss`. The Form's expanded card has no `Dismiss`.
+- At step 2 a card reads that the Job `did not run` with the reason, with `Dismiss` at its right. The Form's card has no `Dismiss` here.
 - At step 3 the card leaves `Needs you` and the count falls by one.
-- At step 4 the card is dimmed with a `Done` pill.
-- At step 5 the Form is still listed: dismissing an ask hides it from the bell only.
+- At step 4 the Job's card is not listed.
+- At step 5 the Form is still listed: dismissing an ask hides it from the bell and All, not from Needs you.
 
 ### FEED-19 — Following a Task from its edit page sets whether its Agent changes reach the Feed
 
@@ -739,3 +739,29 @@ A Feed draws neighbouring items of one source type, actor and Team, at most 10 m
 - At step 1 `logs/tool-calls/Keeper/<date>.jsonl` holds a read of the inbox file, a radar `list`, and `add` calls for the Acme date (`2026-12-11` or `2026-12-15`), the launch review (`2026-12-10`) and the pricing copy (no date).
 - At step 2 **Coming up** lists the Acme item and the launch review, **Heads-up** lists the pricing copy, all `from Keeper • Growth`. Nothing about the coffee machine or the OKR draft is on the radar (Keeper may make the OKR draft a Task).
 - At step 3 the log holds `close` calls for the Acme item and the launch review, **Coming up** is gone from **All**, and the pricing heads-up is still there.
+
+### FEED-30 — Every card has Dismiss, and a dismissed card leaves the Feed
+
+**Free** · about 8 min
+
+*Proves spec §14 (D-35 to D-37): Dismiss sits at the right of every card, takes the card out of every list but Needs you, and leaves an ask waiting there.*
+
+**Before you start**
+
+- The seeded Feed from [Setup](#setup), with at least one Activity card (a Task created) and one ask (a Task in Needs You or a Form) in **All**.
+
+**Steps**
+
+1. Open the Feed Tab on **All**. Look at the right edge of an Activity card, a grouped card ("and 2 more") and an ask's card, without expanding them. Note the **All** count.
+2. Press **Dismiss** on the Activity card.
+3. Press **Dismiss** on the grouped card.
+4. Press **Dismiss** on the ask's card. Choose **Needs you**.
+5. Reload the page and choose **All** again. Open the Team's page on its **Feed** tab.
+
+**Pass if — all of these**
+
+- At step 1 each card has an outlined, grey-filled `Dismiss` at its right edge, as on a **Worth knowing** card.
+- At step 2 the card leaves the list without expanding, and the **All** count falls by one.
+- At step 3 the whole group leaves, and the count falls by the number of items it held.
+- At step 4 the ask's card leaves **All**. Under **Needs you** it is still listed and its count is unchanged, with no `Dismiss` on its card.
+- At step 5 none of the dismissed cards come back, in the global Feed or in the Team's.
