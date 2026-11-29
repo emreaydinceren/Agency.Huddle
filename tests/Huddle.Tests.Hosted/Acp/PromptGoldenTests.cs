@@ -146,6 +146,10 @@ public sealed class PromptGoldenTests
         Assert.Contains("@-mention that agent in your answer so it is woken to use it", actual, StringComparison.Ordinal);
         // contains-ok: prompt-text pin; the loop guard that stops two Agents answering each other back and forth.
         Assert.Contains("so the two of you do not answer each other back and forth", actual, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the asker treats a reply as an answer, so an acknowledgement Mention cannot wake the answerer again.
+        Assert.Contains("its reply is an answer, not a new request", actual, StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the guard clause that forbids a thank-you or confirmation Mention.
+        Assert.Contains("without @-mentioning the other agent to thank, acknowledge or confirm", actual, StringComparison.Ordinal);
     }
 
     /// <summary>
