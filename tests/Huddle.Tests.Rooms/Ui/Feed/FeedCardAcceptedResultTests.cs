@@ -100,7 +100,7 @@ public sealed class FeedCardAcceptedResultTests
         string markup = cut.Markup;
         int preview = markup.IndexOf("feed-preview-title", StringComparison.Ordinal);
         int result = markup.IndexOf("feed-card-result", StringComparison.Ordinal);
-        int buttons = markup.IndexOf("feed-card-buttons", StringComparison.Ordinal);
+        int buttons = markup.IndexOf("feed-btn-open", StringComparison.Ordinal);
         Assert.True(preview >= 0 && preview < result && result < buttons, $"Order was preview {preview}, result {result}, buttons {buttons}.");
         Assert.Equal(TaskState.Done, host.Tasks.Store.Get(task.Id)?.Status);
     }

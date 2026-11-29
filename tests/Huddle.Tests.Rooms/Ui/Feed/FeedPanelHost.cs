@@ -119,8 +119,8 @@ internal sealed class FeedPanelHost : IDisposable
         _ = this.Store.Apply([new ResolveCommand(item.TargetKey, FeedSourceType.TaskNeedsYou, FeedTestData.Now)]);
     }
 
-    /// <summary>Dismisses a Notification straight in the store.</summary>
-    /// <param name="item">The Notification.</param>
+    /// <summary>Dismisses an item straight in the store.</summary>
+    /// <param name="item">The Notification or Activity item.</param>
     public void Dismiss(FeedItem item)
     {
         ArgumentNullException.ThrowIfNull(item);

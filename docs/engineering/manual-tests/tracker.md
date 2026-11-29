@@ -1297,7 +1297,7 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | --- | --- | --- | --- | --- |
 | [FEED-01](feed.md#feed-01--the-bell-counts-unseen-notifications-and-opening-the-panel-marks-them-seen) |  | Active |  | not yet run by a person |
 | [FEED-02](feed.md#feed-02--the-panel-opens-on-needs-you-and-its-categories-switch) |  | Active |  | not yet run by a person |
-| [FEED-03](feed.md#feed-03--the-dismiss-cross-appears-on-hover-and-hides-a-notification-from-the-bell-only) |  | Active |  | not yet run by a person |
+| [FEED-03](feed.md#feed-03--the-dismiss-cross-appears-on-hover-and-hides-a-notification-from-the-bell-and-all) |  | Active |  | not yet run by a person |
 | [FEED-04](feed.md#feed-04--a-task-assigned-to-the-human-appears-and-resolves-when-it-is-reassigned) |  | Active |  | not yet run by a person |
 | [FEED-05](feed.md#feed-05--a-gated-task-moved-to-needs-you-appears-with-its-proof-count-and-resolves-when-accepted) | 💰 | Active |  | not yet run by a person |
 | [FEED-06](feed.md#feed-06--a-mention-appears-and-resolves-when-the-human-posts-in-the-room) | 💰 | Active |  | not yet run by a person |
@@ -1312,7 +1312,7 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-15](feed.md#feed-15--a-helpers-gate-change-is-a-notification-with-its-reason-and-the-wake-up-is-huddles) | 💰 | Pass | #452 | passed 2026-11-23, again after 2026-11-07 (see the Run log) |
 | [FEED-16](feed.md#feed-16--a-helper-that-keeps-failing-reaches-the-feed-and-turning-it-off-clears-it) | 💰 | Pass |  | passed 2026-11-23, again after 2026-11-07 (see the Run log) |
 | [FEED-17](feed.md#feed-17--a-helper-at-its-cap-reaches-the-feed-once-and-continue-clears-it) | 💰 | Pass |  | passed 2026-11-23 and 2026-11-07, by agents; the cap is set to the calls already used plus one |
-| [FEED-18](feed.md#feed-18--dismiss-ends-a-notice) |  | Pass |  | passed 2026-11-23 on the paid lane, by an agent (see the Run log) |
+| [FEED-18](feed.md#feed-18--dismiss-ends-a-notice) |  | Active |  | rewritten 2026-11-28 for Dismiss on every card; not yet run since |
 | [FEED-19](feed.md#feed-19--following-a-task-from-its-edit-page-sets-whether-its-agent-changes-reach-the-feed) |  | Active |  | not yet run by a person |
 | [FEED-20](feed.md#feed-20--edits-the-human-makes-to-a-followed-task-post-nothing-to-the-feed) |  | Active |  | not yet run by a person |
 | [FEED-21](feed.md#feed-21--an-agent-sets-show-changes-in-the-feed-with-create_task-and-update_task) | 💰 | Active |  | not yet run by a person |
@@ -1324,6 +1324,7 @@ Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-it
 | [FEED-27](feed.md#feed-27--worth-knowing-is-the-radar-an-agent-keeps) | 💰 | Active |  | not yet run by a person |
 | [FEED-28](feed.md#feed-28--an-agent-fills-the-radar-from-mail-without-being-asked) | 💰 | Pass |  | passed 2026-11-27 on the paid lane, by an agent (see the Run log) |
 | [FEED-29](feed.md#feed-29--an-agent-reads-a-library-file-onto-the-radar-then-closes-what-was-cancelled) | 💰 | Pass |  | passed 2026-11-27 on the paid lane, by an agent (see the Run log) |
+| [FEED-30](feed.md#feed-30--every-card-has-dismiss-and-a-dismissed-card-leaves-the-feed) |  | Active |  | not yet run by a person |
 
 ## remote-access
 
