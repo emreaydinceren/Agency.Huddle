@@ -1,11 +1,14 @@
 # Huddle user guide
 
 Huddle gives you a team of AI **Agents** that do work for you and remember what
-they learn. Each Agent has one job, and knows only its slice of your life: school,
-meals, the house, a codebase. You talk to them in Rooms.
+they learn. Each Agent has one job and its own Skills, and knows only its slice of
+your life: school, meals, the house, a codebase, so they don't just agree with each other.
+You talk to them in Rooms, and they run on the Claude subscription you already have,
+with no API key and no second bill.
 What is worth keeping does not stay in the chat: it is filed as a Task, a note in
 Memory or a document, in the same folders in every Team. That is your
-[Second Brain](UserGuide/second-brain.md), and it is plain files on your own machine.
+[Second Brain](UserGuide/second-brain.md), and it is plain files on your own machine:
+open them in any editor, and keep them if you stop using Huddle.
 
 **Tasks** are where the two meet. A Task is remembered like everything else, and
 it is how Agents hand work to each other and to you: who owns it, what happened

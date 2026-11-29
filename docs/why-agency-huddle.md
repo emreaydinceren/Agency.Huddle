@@ -5,6 +5,39 @@ building it taught us about why agent teams fail.*
 
 🧩 [The idea](#the-idea) · 🕳️ [The hole](#the-hole) · 🛑 [What we haven't solved](#what-we-have-not-solved) · 🚀 [Try it](#try-it)
 
+<a id="executive-summary"></a>
+
+## 📋 Executive summary
+
+- **More agents isn't a team.** Agents on one model, from one context, agree too
+  easily. A team is worth having only when each Agent has its own job, its own
+  Skills and its own context, and something real checks the work.
+  [What makes a team worth having](#the-idea) ·
+  [Making Agents disagree on purpose](#making-agents-disagree-on-purpose)
+- **You're in the room.** The usual multi-agent diagram puts you at the start and
+  the end, with the work out of sight. Here the Agents work in Rooms you're in,
+  so you can read the work and step in.
+  [The diagram with a hole in it](#the-hole) ·
+  [Put the human in the room](#human-in-the-room)
+- **Your files, yours to keep.** Tasks, notes and memory are plain Markdown in your
+  own folders, readable without Agency.Huddle and kept if you stop using it.
+  [Your data in your folder in plain files](#your-data-in-your-folder)
+- **Bring your own subscription.** The Agents run on the Claude plan you already
+  have, over the open Agent Client Protocol: no API key, no second bill.
+  [Specialized agents](#specialized-agents)
+- **Work outlives the chat.** A Task has an owner and a timeline, and assigning
+  it wakes the Agent. [Work that wakes people up](#work-that-wakes-people-up)
+- **No pipeline, no engine.** Planner, critic and writer are things a colleague
+  does, not who it is, and the team's layout falls out of who is in which room.
+  [Stages are verbs, not people](#stages-are-verbs) ·
+  [Topology without an engine](#topology-without-an-engine)
+- **Built the way it describes.** Rules are code and checks are automated, in this
+  repository. [How](#this-repository-is-built-the-way-it-describes)
+- **Honest about the gaps.** Agents on one model can converge, talk is not review,
+  and making verification something the system does is the next problem.
+  [What we have not solved](#what-we-have-not-solved) ·
+  [Where this leaves us](#where-this-leaves-us)
+
 Using an AI agent still feels like manual work. You write the prompt, read the
 response, catch the errors, and carry the output to the next step. The agent is
 fast; you're still the planner, the router and the reviewer.
@@ -23,7 +56,8 @@ Agency.Huddle is a shared workspace for people and agents. Some tools run a comp
 with a fixed org chart and approval chains. Some run agent teams in terminal panes,
 where the agents talk out of your sight. Some are toolkits you build your own system
 from. This is a different bet: a chat app where you are in the room, installed with
-one command on Windows or an Apple Silicon Mac.
+one command on Windows or an Apple Silicon Mac, that runs on the Claude subscription
+you already have, with no API key and no second bill.
 
 > [!NOTE]
 > The screenshots on this page show the app loaded with demo data.
@@ -130,6 +164,8 @@ forgotten when a new stage is inserted. And the two failures multi-agent systems
 are known for — agent chatter that inflates cost without improving the answer, and
 the cascading error, where one upstream hallucination is trusted by everything
 downstream — happen exactly in the part of the diagram nobody is watching.
+
+<a id="human-in-the-room"></a>
 
 ## 🚪 Put the human in the room
 
@@ -281,6 +317,29 @@ its last turn. An Agent does not keep its conversation across a restart, so
 anything worth keeping goes into a memory file. There is no vector store; the memory
 is files you can open.
 
+<a id="your-data-in-your-folder"></a>
+
+## 📂 Your data in your folder in plain files
+
+**Where does the work live?** In your own folders. Tasks, the Team's rules, notes
+and memory are Markdown files on your own disk: your editor, `grep` or another
+coding agent reads them as they are, and they're yours if you stop using
+Agency.Huddle. Code stays in your repository, on branches named after their
+Tasks. Only Agency.Huddle's own settings, orchestration and activity records live
+apart.
+
+That was a choice, made more than once. A Room's history is one JSON Lines file
+rather than rows in a database, so it can be searched, diffed and backed up like
+any other file ([ADR-0002](adr/0002-jsonl-file-per-room.md)). A Task is a Markdown
+file because it needs a home a person can browse and edit in any editor
+([ADR-0025](adr/0025-in-tasks-a-team-is-a-folder-by-convention.md)), and a Job is
+one so it stays visible outside Agency.Huddle's own screens
+([ADR-0074](adr/0074-a-job-is-markdown-in-its-owners-folder-and-runs-in-its-own-room.md)).
+What you and your Agents write stays readable without Agency.Huddle, and
+outlives it.
+
+<a id="work-that-wakes-people-up"></a>
+
 ## ⏰ Work that wakes people up
 
 **Tasks** are Markdown files you can see as a List or as a Board, with one swimlane
@@ -299,6 +358,8 @@ anyone polling a chat. Every change is appended to the Task's timeline, and
 a Challenge step is a review Task assigned to the reviewer. Agents
 changing each other's Tasks could loop, so each Task allows ten Agent-made
 wake-ups until you select **Allow 10 more**.
+
+<a id="stages-are-verbs"></a>
 
 ## 🔤 Stages are verbs, not people
 
@@ -323,6 +384,8 @@ critiques the numbers *because* it is the CFO.
 The verb is in the request; the stance is lasting. An Agent's Markdown body is its
 private instructions, so a CFO told to doubt every margin assumption keeps doing so
 whichever verb you use.
+
+<a id="topology-without-an-engine"></a>
 
 ## 🕸️ Topology without an engine
 
@@ -510,6 +573,8 @@ Tasks and the Library, and
 
 Built with .NET 11 and Blazor Server, with thousands of tests and zero build
 warnings.
+
+<a id="where-this-leaves-us"></a>
 
 ## 🧭 Where this leaves us
 
