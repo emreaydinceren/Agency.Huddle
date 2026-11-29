@@ -6,6 +6,7 @@ using Agency.Huddle.App.Pipes;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Agents;
 using Agency.Huddle.Contracts;
+using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Pipes;
 
 /// <summary>
@@ -35,7 +36,11 @@ public sealed class ProposalWakesProposerTests
         using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var fixture = await PipeHostFixture.StartAsync(cts);
+        // The real catalog would probe whatever Adapter the machine has installed, so the model the outcome
+        // names would depend on the machine; a fake that reports "sonnet" keeps the exact text deterministic.
+        FakeModelCatalog modelCatalog = new() { DefaultModel = "sonnet" };
+        await using var fixture = await PipeHostFixture.StartAsync(
+            null, services => services.AddSingleton<IModelCatalog>(modelCatalog), cts);
         var chat = fixture.Services.GetRequiredService<ChatService>();
         var proposals = fixture.Services.GetRequiredService<ProposalStore>();
         var service = fixture.Services.GetRequiredService<ProposalService>();
