@@ -409,7 +409,11 @@ Turn, so it can recognise when a Skill applies.
 - Surface unresolved Skill names as a Degraded reason at start. The reason stands for the runner's
   whole life: a completed Turn or a Human Message reports Degraded with it again, never Online,
   because the session still runs without the Skill. A Skill that appears later reaches the Agent
-  only on a restart (Design Principle 7).
+  only on a restart (Design Principle 7). While such a Skill exists, its line of the reason reads
+  *"Skill 'x' now exists. Click Restart on the Agent's card to use it."*, and the original line
+  returns if the Skill goes. The Agent stays Degraded, nothing restarts, the other warnings keep
+  their text and order, and a reason that is not the standing one (a failed Turn, a failed start)
+  is not overwritten.
 
 **Inputs / outputs.** In: `Persona`, `SkillResolution`, the prefixed `read_skill` name. Out:
 one more `\n\n`-joined block in `SystemPromptComposer.Compose`.
@@ -1232,7 +1236,7 @@ was told and what it can call in agreement.
 
 | ID | Case | Behaviour |
 | --- | --- | --- |
-| F-1 | Persona lists a Skill that does not exist | Starts; **Degraded** *"Skill 'x' does not exist."*; the Skill is absent from the index; the card shows the name with a warning chip |
+| F-1 | Persona lists a Skill that does not exist | Starts; **Degraded** *"Skill 'x' does not exist."*; the Skill is absent from the index; the card shows the name with a warning chip. Once the Skill exists the reason says to Restart (§6.4) |
 | F-2 | Override `SKILL.md` is invalid | Default `SKILL.md` used; Settings shows the Warning; other overridden files still apply |
 | F-3 | The Human's own Skill is invalid | Omitted; Settings shows the Error; Personas listing it hit F-1 |
 | F-4 | Skill folder name ≠ frontmatter `name` | Error (F-2 or F-3 path) |

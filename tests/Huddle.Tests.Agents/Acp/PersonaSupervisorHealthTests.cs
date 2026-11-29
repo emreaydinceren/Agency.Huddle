@@ -7,6 +7,7 @@ using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.FileChanges;
 using Agency.Huddle.App.Services;
+using Agency.Huddle.App.Skills;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Fakes;
 using Agency.Huddle.Tests.Pipes;
@@ -188,6 +189,213 @@ public sealed class PersonaSupervisorHealthTests
         Assert.NotNull(status);
         Assert.Equal(PersonaState.Degraded, status.State);
         Assert.Equal("Skill 'nonexistent' does not exist. The Model 'claude-9' is not in the Adapter's catalog; running on its default.", status.Reason);
+    }
+
+    /// <summary>
+    /// A Skill that was missing at the start and exists now says to Restart, the Agent stays Degraded and nothing restarts it;
+    /// if it disappears again before the Restart, the original text returns.
+    /// </summary>
+    [Fact]
+    public async Task MissingSkill_ThatAppearsThenDisappears_SaysRestartThenDoesNotExist()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var factory = new FakeAgentHostFactory();
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore);
+
+        personaStore.Add(Identity("nova") with { Skills = ["later"] }, "You are Nova.");
+        await supervisor.StartAsync(ct);
+        await WaitUntilAsync(() => supervisor.RunningHostCount == 1, ct);
+
+        WriteSkill(skillStore, "later");
+        await WaitUntilAsync(() => health.Get("nova")?.Reason == NowExists("later"), ct);
+        Assert.Equal(PersonaState.Degraded, health.Get("nova")?.State);
+
+        Directory.Delete(Path.Combine(skillStore.SkillsDirectory, "later"), recursive: true);
+        skillStore.Refresh();
+        await WaitUntilAsync(() => health.Get("nova")?.Reason == "Skill 'later' does not exist.", ct);
+        Assert.Equal(PersonaState.Degraded, health.Get("nova")?.State);
+
+        await supervisor.StopAsync(ct);
+        Assert.Single(factory.Calls);
+    }
+
+    /// <summary>Only the Skill that appeared changes its text: the other start warnings and the Model warning stay, also after a completed Turn.</summary>
+    [Fact]
+    public async Task MissingSkill_ThatAppears_KeepsEveryOtherWarning()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var factory = new FakeAgentHostFactory();
+        factory.Session.Models = [new AgentModelOption("claude-3", "Claude 3", null)];
+        factory.Session.EnqueueReply("one");
+        factory.Session.EnqueueReply("two");
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        var tracker = fixture.Services.GetRequiredService<FileChangeTracker>();
+        using var supervisor = new PersonaSupervisor(
+            options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore, tracker);
+
+        personaStore.Add(Identity("nova") with { Adapter = "bogus-adapter", Skills = ["nonexistent", "later"], Watches = ["Nope"] }, "You are Nova.", model: "claude-9");
+        await supervisor.StartAsync(ct);
+        await WaitUntilAsync(() => supervisor.RunningHostCount == 1, ct);
+        string before = health.Get("nova")?.Reason ?? string.Empty;
+        string expected = before.Replace("Skill 'later' does not exist.", NowExists("later"), StringComparison.Ordinal);
+        // contains-ok: precondition that the Adapter warning is in the reason; the whole reason is compared with Equal below.
+        Assert.Contains("bogus-adapter", before, StringComparison.Ordinal);
+        // contains-ok: precondition that the Model warning is in the reason.
+        Assert.Contains("claude-9", before, StringComparison.Ordinal);
+        // contains-ok: precondition that the watched-folder warning is in the reason.
+        Assert.Contains("Watched folder 'Nope'", before, StringComparison.Ordinal);
+        Assert.NotEqual(before, expected);
+
+        WriteSkill(skillStore, "later");
+        await WaitUntilAsync(() => health.Get("nova")?.Reason == expected, ct);
+
+        var (_, roomId) = await Eventually.DirectRoomAsync(fixture.Services, "nova", ct);
+        var chat = fixture.Services.GetRequiredService<ChatService>();
+        var store = fixture.Services.GetRequiredService<IChatStore>();
+        await chat.PostAsync(roomId, KnownIds.Human, "first", ct: ct);
+        await Eventually.HistoryCountAsync(store, roomId, 2, ct);
+        await chat.PostAsync(roomId, KnownIds.Human, "second", ct: ct);
+        await WaitUntilAsync(() => factory.Session.Prompts.Count >= 2, ct);
+
+        PersonaStatus? status = health.Get("nova");
+        await supervisor.StopAsync(ct);
+
+        Assert.NotNull(status);
+        Assert.Equal(PersonaState.Degraded, status.State);
+        Assert.Equal(expected, status.Reason);
+    }
+
+    /// <summary>A Skill appearing does not overwrite a failed Turn's reason; the next completed Turn shows the Restart text.</summary>
+    [Fact]
+    public async Task MissingSkill_ThatAppearsAfterAFailedTurn_LeavesTheFailureReason()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var factory = new FakeAgentHostFactory();
+        factory.Session.EnqueueFailure(new AgentException("the provider refused."));
+        factory.Session.EnqueueReply("two");
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore);
+
+        personaStore.Add(Identity("nova") with { Skills = ["later"] }, "You are Nova.");
+        await supervisor.StartAsync(ct);
+
+        var (_, roomId) = await Eventually.DirectRoomAsync(fixture.Services, "nova", ct);
+        var chat = fixture.Services.GetRequiredService<ChatService>();
+        await chat.PostAsync(roomId, KnownIds.Human, "first", ct: ct);
+        await WaitUntilAsync(() => health.Get("nova")?.Reason?.Contains("the provider refused.", StringComparison.Ordinal) == true, ct);
+        string failure = health.Get("nova")?.Reason ?? string.Empty;
+
+        WriteSkill(skillStore, "later");
+        Assert.Equal(failure, health.Get("nova")?.Reason);
+
+        await chat.PostAsync(roomId, KnownIds.Human, "second", ct: ct);
+        await WaitUntilAsync(() => health.Get("nova")?.Reason == NowExists("later"), ct);
+
+        await supervisor.StopAsync(ct);
+    }
+
+    /// <summary>A Skill that appears while the Adapter is still starting is not lost: the started Agent says to Restart.</summary>
+    [Fact]
+    public async Task MissingSkill_ThatAppearsDuringTheStart_SaysRestart()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factory = new FakeAgentHostFactory { StartGate = release.Task };
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore);
+
+        personaStore.Add(Identity("nova") with { Skills = ["later"] }, "You are Nova.");
+        await supervisor.StartAsync(ct);
+        await WaitUntilAsync(() => factory.Calls.Count == 1, ct);
+
+        WriteSkill(skillStore, "later");
+        release.SetResult();
+        await WaitUntilAsync(() => supervisor.RunningHostCount == 1, ct);
+
+        PersonaStatus? status = health.Get("nova");
+        await supervisor.StopAsync(ct);
+
+        Assert.NotNull(status);
+        Assert.Equal(PersonaState.Degraded, status.State);
+        Assert.Equal(NowExists("later"), status.Reason);
+    }
+
+    /// <summary>A start that failed stays Offline with its own reason when the missing Skill appears afterwards.</summary>
+    [Fact]
+    public async Task MissingSkill_ThatAppearsAfterAFailedStart_StaysOffline()
+    {
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(15));
+        var ct = cts.Token;
+
+        await using var fixture = await PipeHostFixture.StartAsync(
+            new Dictionary<string, string?> { ["Team:Acp:Enabled"] = "true" }, cts);
+        var options = fixture.Services.GetRequiredService<IOptions<TeamOptions>>();
+        var personaStore = fixture.Services.GetRequiredService<PersonaStore>();
+        var factory = new FakeAgentHostFactory();
+        factory.FailNextCreateWith(new AgentException("session/new failed."));
+        var health = NewHealth();
+        var resolver = fixture.Services.GetRequiredService<AdapterProfileResolver>();
+        using var skillStore = NewSkillStore(options);
+        using var supervisor = new PersonaSupervisor(options, personaStore, factory, resolver, health, new FakePromptSource(), new RoomFollows(), NullLoggerFactory.Instance, NullLogger<PersonaSupervisor>.Instance, skillStore);
+
+        personaStore.Add(Identity("nova") with { Skills = ["later"] }, "You are Nova.");
+        await supervisor.StartAsync(ct);
+        await WaitUntilAsync(() => health.Get("nova") is { State: PersonaState.Offline }, ct);
+
+        WriteSkill(skillStore, "later");
+        PersonaStatus? status = health.Get("nova");
+        await supervisor.StopAsync(ct);
+
+        Assert.NotNull(status);
+        Assert.Equal(PersonaState.Offline, status.State);
+        Assert.Equal("session/new failed.", status.Reason);
+    }
+
+    /// <summary>The warning for a Skill that was missing at the start and exists now.</summary>
+    /// <param name="name">The Skill's name.</param>
+    private static string NowExists(string name) => $"Skill '{name}' now exists. Click Restart on the Agent's card to use it.";
+
+    /// <summary>Writes a valid Skill into the store's folder and publishes it at once, as a copy into the folder does.</summary>
+    /// <param name="skills">The store.</param>
+    /// <param name="name">The Skill's name.</param>
+    private static void WriteSkill(SkillStore skills, string name)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(skills.SkillsDirectory, name)).FullName;
+        File.WriteAllText(Path.Combine(folder, "SKILL.md"), $"---\nname: {name}\ndescription: Test text.\n---\nBody.");
+        skills.Refresh();
     }
 
     /// <summary>

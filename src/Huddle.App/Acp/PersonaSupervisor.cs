@@ -30,7 +30,8 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
     private readonly ILogger<PersonaSupervisor> logger;
 
     // Resolves a Persona's assigned Skill names a second time, purely to report the Degraded
-    // warning for one that does not exist (Spec §6.4, §12 F-1) — DotAcpAgentHostFactory resolves
+    // warning for one that does not exist (Spec §6.4, §12 F-1), and to hand each runner the store
+    // so it can say when such a Skill appears — DotAcpAgentHostFactory resolves
     // the same names again itself, for the tool grants and the Skill Index; see the comment beside
     // the AdapterProfileResolver.Resolve call in StartHostIfMissingAsync for why this duplication
     // is the accepted cost rather than a reason to widen IAgentHostFactory.StartAsync.
@@ -632,16 +633,18 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         }
     }
 
-    /// <summary>What <see cref="PlanStart"/> decided for one start: the enrichers, the hooks, the memory paths and the Degraded warnings.</summary>
+    /// <summary>What <see cref="PlanStart"/> decided for one start: the enrichers, the hooks, the memory paths, the Degraded warnings and the missing Skills.</summary>
     /// <param name="Enrichers">The Turn enricher pipeline the runner gets (Library documents and Referenced items).</param>
     /// <param name="Warnings">The Adapter, Skill and watch warnings to report as one Degraded reason; empty when there are none.</param>
     /// <param name="Hooks">The Turn hook pipeline the runner gets.</param>
     /// <param name="MemoryPaths">The Memory Tool's path resolver while File Changes is on; otherwise <see langword="null"/>.</param>
+    /// <param name="MissingSkills">The Persona's Skill names that resolved to nothing, each of them also named in <paramref name="Warnings"/>.</param>
     internal readonly record struct StartPlan(
         TurnEnricherPipeline Enrichers,
         IReadOnlyList<string> Warnings,
         TurnHookPipeline Hooks,
-        MemoryPaths? MemoryPaths);
+        MemoryPaths? MemoryPaths,
+        IReadOnlyList<string> MissingSkills);
 
     /// <summary>
     /// The cost guard lives here, not only in ExecuteAsync, because this is the one place a host
@@ -763,8 +766,16 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
 
         TurnHookScope scope = new(persona.Name, profile.ReadsFiles, fileChangesOn, declaredWatches);
         TurnHookPipeline hooks = TurnHookPipeline.ForPersona(scope, this.turnHooks, this.loggerFactory.CreateLogger<TurnHookPipeline>());
-        return new StartPlan(this.BuildEnrichers(profile.ReadsFiles), warnings, hooks, tracker?.MemoryPaths);
+        return new StartPlan(
+            this.BuildEnrichers(profile.ReadsFiles), warnings, hooks, tracker?.MemoryPaths, Unresolved(skillNames, skillResolution));
     }
+
+    /// <summary>The requested Skill names a resolution found nothing for, each once.</summary>
+    /// <param name="requested">The names the Persona's file lists.</param>
+    /// <param name="resolution">What resolving them returned.</param>
+    /// <returns>The missing names, in first-occurrence order.</returns>
+    private static IReadOnlyList<string> Unresolved(IReadOnlyList<string> requested, SkillResolution resolution) =>
+        [.. requested.Except(resolution.Skills.Select(skill => skill.Name), StringComparer.Ordinal)];
 
     /// <summary>
     /// Builds the Turn enrichers for one start. Spec §6.14, corrections-B6 item 8: the Library.Enabled gate lives in exactly
@@ -800,7 +811,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         // Library reaches every runner as a null collector, the same "absent means off" shape
         // File Changes and every other optional collaborator here already use.
         return new PersonaRunner(
-            persona, Options.Create(this.options), this.factory, this.prompts, this.roomFollows, this.loggerFactory.CreateLogger<PersonaRunner>(), roomSessions: this.roomSessions, ownPosts: this.ownPosts, turnActivity: this.turnActivity, enrichers: plan.Enrichers, spend: this.spend, commands: this.commands, elicitationBridge: this.elicitationBridge, contextFill: this.contextFill, sessionSettings: this.sessionSettings, lastCatchUp: this.lastCatchUp, hooks: plan.Hooks, memoryPaths: plan.MemoryPaths, startWarnings: plan.Warnings);
+            persona, Options.Create(this.options), this.factory, this.prompts, this.roomFollows, this.loggerFactory.CreateLogger<PersonaRunner>(), roomSessions: this.roomSessions, ownPosts: this.ownPosts, turnActivity: this.turnActivity, enrichers: plan.Enrichers, spend: this.spend, commands: this.commands, elicitationBridge: this.elicitationBridge, contextFill: this.contextFill, sessionSettings: this.sessionSettings, lastCatchUp: this.lastCatchUp, hooks: plan.Hooks, memoryPaths: plan.MemoryPaths, startWarnings: plan.Warnings, skills: this.skills, missingSkills: plan.MissingSkills);
     }
 
     /// <summary>Reports Starting, then any Degraded warnings, then starts the runner; a start failure is reported Offline and the runner disposed.</summary>

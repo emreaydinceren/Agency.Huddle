@@ -905,6 +905,7 @@ Skills: the Chief of Staff, team-building, and the Family Health Advisor — [ar
 | [SKILLS-10](skills.md#skills-10--add-another-the-chief-turns-a-link-into-a-catalog-installs-nothing-and-the-tab-shows-it) | 💰 | Pass |  | 2026-11-28, uncommitted `feat/recommended-multi-select`. Four links (two repositories, two blog posts) became catalogs that validate, with nothing installed. No permission card appears. Sonnet |
 | [SKILLS-11](skills.md#skills-11--a-repository-heading-warns-and-removes-and-change-moves-the-folder) |  | Pass |  | 2026-11-28, uncommitted `feat/recommended-multi-select`. Rerun after the two menu items became one **Remove**: all six steps held. A Broken catalog's own repository still has no heading |
 | [SKILLS-12](skills.md#skills-12--after-an-install-the-chief-maps-a-skill-to-a-role-only-on-a-second-yes-and-the-next-hire-gets-it) | 💰 | Pass |  | 2026-11-29, uncommitted `feat/recommended-multi-select`. Asks before the download and again before the mapping; the next Writer got the Skill without a restart; removal and a built-in refusal held. Sonnet, USD 0.80. Run on C:, not a RAM disk |
+| [SKILLS-13](skills.md#skills-13--a-missing-skills-warning-says-to-restart-once-the-skill-exists) |  | Pass |  | 2026-11-29, uncommitted `feat/recommended-multi-select`. All four steps held on the card and on the Room banner; **Restart** cleared the warning. Stand-in adapter, nothing spent |
 
 ## skill-packs
 

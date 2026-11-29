@@ -17,7 +17,8 @@ On an Agent's Edit card, pick Skills in the **Skills** list and save.
 name and description, and it gets the `read_skill` tool to read them.
 
 If a Skill the Agent names does not exist when the Agent starts, the Agent starts without it and shows **Degraded**
-with the Skill's name. It stays that way, even after you add the Skill, until you click **Restart** on the Agent's card.
+with the Skill's name. Adding the Skill changes the message to say that it now exists, but the Agent stays
+**Degraded** and does not use it until you click **Restart** on the Agent's card.
 
 ## Writing your own Skill
 

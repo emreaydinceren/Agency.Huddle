@@ -257,12 +257,17 @@ internal sealed class SkillStore : IDisposable
             }
             else
             {
-                warnings.Add($"Skill '{name}' does not exist.");
+                warnings.Add(MissingWarning(name));
             }
         }
 
         return new SkillResolution(skills, warnings);
     }
+
+    /// <summary>The warning for a Skill name that resolves to nothing; a running Agent's standing warning is matched against it.</summary>
+    /// <param name="name">The Skill's name.</param>
+    /// <returns>Interface copy for the Human.</returns>
+    internal static string MissingWarning(string name) => $"Skill '{name}' does not exist.";
 
     /// <summary>
     /// Merges <see cref="SkillCatalog.All"/> with whatever Skill folders currently exist on disk and

@@ -564,8 +564,11 @@ so, and names its [Roadmap](roadmap.md) item or its ADR. Back to the hub: [Huddl
   for, and a restart clears what that Agent remembers.
 - **A Skill that appears after an Agent started does not reach it.** The Skill Index
   and tool grants are bound at session start, and `SkillsChanged` restarts nobody. The
-  Agent keeps reading "Skill 'x' does not exist." until the Human clicks Restart, even
-  once the Skill is there. A watched-folder warning stays until a restart the same way.
+  Agent stays Degraded until the Human clicks Restart; only the words change. Once the
+  Skill exists, "Skill 'x' does not exist." reads "Skill 'x' now exists. Click Restart on
+  the Agent's card to use it.", and reads the old way again if the Skill goes. A Skill that
+  appears while the Agent is starting can be in its session already, and it is still told to
+  restart. A watched-folder warning does not change until a restart.
 - **What a Theme cannot do.** Roadmap item 6's four limits were retired on 2026-09-14
   when theming moved to MudBlazor — see
   [ADR-0010](../adr/0010-a-theme-is-a-mudblazor-theme.md) — and the list was rewritten

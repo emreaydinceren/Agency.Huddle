@@ -2,7 +2,7 @@
 
 Prove the whole Skills feature end to end in a real browser: that a Persona reads a Skill it holds only when it needs it rather than having it recited on every Turn, that creating a new Agent always goes through a Human's **Approve** and never around it, and that the two pieces of Skill *content* this spec ships — the Chief of Staff's unprompted Greeting and the Family Health Advisor's safety rules — actually do what their text says on a real model. Every test here spends money: there is no mock-adapter substitute for "did the model call a tool" or "did the model follow a paragraph of prose", which is why these six live in this script and not the automated suite.
 
-**12 tests** · 2 free, 10 paid 💰 · about 3.5 hours.
+**13 tests** · 3 free, 10 paid 💰 · about 3.5 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -708,6 +708,35 @@ an instruction, so only a real Turn shows whether it is followed.*
 - Any other file in the data folder outside `Skill Sources` is written by the Chief.
 
 **Record** the Chief's `O-TOOLCALLS` lines, every permission card, and the file's text.
+
+---
+
+### SKILLS-13 — A missing Skill's warning says to Restart once the Skill exists
+
+**Free** · about 5 min
+
+*Proves the Agent's card follows the Skill folder while it is open, and that nothing restarts the Agent on its own.*
+
+**Before you start**
+
+- [`P-LAUNCH-UAT`](common.md#p-launch-uat): the stand-in adapter, so Ada starts and nothing is spent.
+  `P-LAUNCH-FREE` starts no Agent, so it shows no such warning.
+- Add `skills: ['later-skill']` to Ada's file, with no `<data>\Skills\later-skill`.
+
+**Steps**
+
+1. Open Ada's card and read its state and reason.
+2. Leave the card open. Create `<data>\Skills\later-skill\SKILL.md` with a `name: later-skill` and a `description`.
+3. Delete that folder.
+4. Create it again, then click **Restart** on the card.
+
+**Pass if — all of these**
+
+- At step 1 the card shows **Degraded** and *Skill 'later-skill' does not exist.*
+- At step 2, without a reload or a restart, it still shows **Degraded** and the reason reads
+  *Skill 'later-skill' now exists. Click Restart on the Agent's card to use it.*
+- At step 3 the first text returns.
+- At step 4, after the restart, neither text is shown.
 
 ---
 
