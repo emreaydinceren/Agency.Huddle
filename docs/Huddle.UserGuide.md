@@ -32,6 +32,7 @@ configuring models; see [the chat-surface hub](Huddle.EngineeringGuide.md) for t
 | Understand how Agents, Teams, Tasks and memory relate | [The data model](#the-data-model) |
 | Free a long-running Agent's memory without restarting it | [Freeing an Agent's memory with `/compact`](UserGuide/room-messages.md#freeing-an-agents-memory-with-compact) |
 | Know which file a change lands in | [Where your data lives](#where-your-data-lives) and [What happens when…](UserGuide/what-happens-when.md) |
+| Move Huddle to a new computer | [Moving to another computer](#moving-to-another-computer) |
 | Add or change an Agent | [Working with Agents](UserGuide/agents.md) |
 | Set up Teams and Projects | [Organising Teams and Projects](UserGuide/teams-and-projects.md) |
 | Hire a Team from a type | [Hiring a Team from a type](UserGuide/hiring.md#hiring-a-team-from-a-type) |
@@ -469,9 +470,13 @@ The relationships that matter most:
   another.
 - **A Room always includes you**, plus one or more Agents. A Message belongs to
   exactly one Room.
-- **An Agent keeps a separate conversation per Room**: a Room Session. What it
-  said in one Room is not visible in another. Only memory, Team Memory, Tasks and
-  file changes cross between Rooms.
+- **An Agent keeps a separate conversation per Room**: a Room Session. It does
+  not carry what was said in one Room into another. Memory, Team Memory, Tasks and
+  file changes do cross between Rooms.
+- **A Room is not private from your other Agents.** Every Agent can search
+  Messages. By default it searches the Rooms it is a member of and its Teams'
+  Rooms, and it can choose to search every Room. The Chief of Staff searches every
+  Room by default.
 - **A Skill is attached to Agents only**, by name, through the Agent's
   `skills:` list. One Skill can be held by any number of Agents. Skills are
   not attached to Teams, Projects or Rooms.
@@ -513,12 +518,21 @@ is stored in `avatars.json`.
 
 ## Where your data lives
 
-Everything Huddle keeps is under one **data root**, set by the configuration key
-`Team:DataDir`. The default is `App_Data`, relative to where Huddle runs. In a
-development checkout that is `src/Huddle.App/App_Data`.
+Everything Huddle keeps is under one **data root**. Where it is depends on how
+you run Huddle:
+
+| How you run Huddle | Data root |
+| --- | --- |
+| Installed on Windows | `%LOCALAPPDATA%\Agency.Huddle\data` |
+| Installed on macOS | `~/Library/Application Support/Agency.Huddle/data` |
+| From a development checkout | `src/Huddle.App/App_Data` |
+
+The configuration key `Team:DataDir` sets it. Without one it is `App_Data`,
+relative to where Huddle runs. An install made with its own data folder keeps the
+data in `data` inside that folder.
 
 ```text
-App_Data/
+<data root>/
 ├── Agents/                     Team:Acp:AgentsDir
 │   └── Nova/
 │       ├── Nova.md                the Agent definition
@@ -551,6 +565,40 @@ App_Data/
 > Some folders under the data root are managed by the app. Do not rename or move
 > `rooms/`, `room-sessions/`, `file-state/`, `avatars/`, `logs/` or `team.db`.
 > The Library refuses to open them, and hand edits can lose chat history.
+
+### Moving to another computer
+
+For an installed copy. Your Agents, Teams, Tasks, Rooms and memory move with the
+data root.
+
+1. On the old computer, run `huddle stop`.
+2. Copy the whole `data` folder from the place in the table above. Copy only
+   `data`, not the folders beside it.
+3. On the new computer, put it in the same place **before** you install Huddle,
+   creating the folders above it. If Huddle is already installed there, run
+   `huddle stop` and move its own `data` folder aside first.
+4. Install Huddle, or start it if it is already installed, and sign in with
+   `claude auth login`.
+5. Check your Rooms and Teams. Keep the old computer's folder until you have, and
+   do not run both copies: each would run your scheduled jobs.
+
+What the folder does not carry:
+
+- **Folders outside the data root**, such as a Team's Library folder kept
+  elsewhere, pinned Library folders or a Skill Sources folder you chose. Copy
+  those yourself.
+- **Your Claude sign-in and Claude's own settings.**
+- **Anything you set outside Huddle**, such as environment variables or edits to
+  `appsettings.json`.
+- **Conversations.** Expect each Agent to start afresh in each Room and catch up
+  from its recent Messages.
+- **Sign-ins in an Agent's browser** may need doing again.
+
+If your user name or operating system differs, full paths change with it:
+
+- Open each Team's **Details** tab. Where it warns that the workspace folder can't
+  be read, correct **Library folder** and select **Save changes**.
+- Add again any pinned or watched folder you gave as a full path.
 
 ## The rest of the guide
 

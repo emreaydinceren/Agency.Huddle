@@ -12,6 +12,9 @@ remembering goes into files. Memory is kept in plain Markdown folders.
 | **Team Memory** | `Teams/<Team>/memory/` | Every member of the Team. |
 | **Project memory** | `Teams/<Team>/<Project>/memory/` | Every member of the Team. |
 
+Memory is not the only way something travels between Rooms:
+[every Agent can search Messages](../Huddle.UserGuide.md#how-they-relate).
+
 The convention is **one topic per file, with a description**. A memory file starts
 with a one-line `description` that says when to read it. For example,
 `Teams/Business/memory/invoicing.md`:
