@@ -484,6 +484,13 @@ but more importantly each exists because the natural implementation is wrong:
   allowed to finish its turn and report `cancelled`; aborting the round-trip
   throws that answer away. Because the source is linked, cancelling it does not
   propagate to the caller's token.
+- **An ignored cancel ends the session, not only the wait.** After either kind of
+  cancel the session waits `DotAcpHostOptions.CancelGrace` (45 seconds by
+  default) for the response. Then it sets `IsAbandoned`, throws
+  `OperationCanceledException` and refuses further prompts. The old prompt may
+  still be running, so the caller calls `TryCloseAsync` and reuses the
+  conversation (by resuming it) only when that returns `true`; on `false` it
+  restarts the Adapter process first.
 - **The permission handler must never let an exception escape.** It runs
   mid-turn; throwing fails the whole turn instead of declining one tool.
 - **`OnDisconnected` must not dereference its `Connection` argument.** It is

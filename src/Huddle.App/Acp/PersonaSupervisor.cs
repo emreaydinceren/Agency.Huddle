@@ -467,11 +467,32 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
     }
 
     /// <summary>
+    /// Replaces a runner whose Adapter did not confirm closing an abandoned session, keeping the stored sessions so
+    /// each Room resumes its conversation. They are forgotten as usual when the Persona also changed meanwhile.
+    /// </summary>
+    /// <param name="name">The Persona whose runner asked.</param>
+    private Task RestartAdapterAsync(string name)
+    {
+        Persona? started;
+        lock (this.gate)
+        {
+            this.startedByName.TryGetValue(name, out started);
+        }
+
+        Persona? current = this.personaStore.Get(name);
+        bool keepSessions = current is not null && !NeedsRestart(current, started);
+        return this.RestartHostAsync(name, this.runningToken, keepSessions);
+    }
+
+    /// <summary>
     /// Restarts the runner for a Persona whose text changed, or whose Model changed. Because a
     /// system prompt is fixed at <c>session/new</c> (acp-agent-guide.md §3.5), this is the only way an
     /// edit takes effect, and it unavoidably loses the session's conversation memory.
     /// </summary>
-    private async Task RestartHostAsync(string name, CancellationToken cancellationToken)
+    /// <param name="name">The Persona to restart.</param>
+    /// <param name="cancellationToken">Cancels the restart.</param>
+    /// <param name="keepSessions">Whether the stored Room Sessions survive: only for an Adapter restart with an unchanged Persona.</param>
+    private async Task RestartHostAsync(string name, CancellationToken cancellationToken, bool keepSessions = false)
     {
         lock (this.gate)
         {
@@ -496,7 +517,10 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
             // oldHost was null (a Restart of a Persona that failed to start), and placing it after the
             // old host's dispose - rather than before - beats the same resurrection race StopHostAsync
             // closes for removal and rename.
-            this.roomSessions?.ForgetAll(name);
+            if (!keepSessions)
+            {
+                this.roomSessions?.ForgetAll(name);
+            }
 
             await this.StartHostIfMissingAsync(name, cancellationToken).ConfigureAwait(false);
         }
@@ -607,6 +631,9 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
             // Unsubscribed in StopHostAsync, RestartHostAsync's old-host teardown, and StopAsync.
             void OnStatusChanged(PersonaStatus status) => this.health.Report(name, status.State, status.Reason);
             host.StatusChanged += OnStatusChanged;
+
+            // Off the raising thread: the restart disposes the runner, which waits for the loop that raised this.
+            host.AdapterRestartRequested += () => _ = Task.Run(() => this.RestartAdapterAsync(name), CancellationToken.None);
 
             if (!await this.TryStartRunnerAsync(name, host, plan.Warnings, cancellationToken).ConfigureAwait(false))
             {

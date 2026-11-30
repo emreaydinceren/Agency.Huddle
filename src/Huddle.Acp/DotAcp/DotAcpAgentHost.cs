@@ -21,6 +21,9 @@ public sealed partial class DotAcpAgentHost(
 
     private readonly ILogger logger = loggerFactory.CreateLogger<DotAcpAgentHost>();
 
+    // Held apart because RegisterAndConfigureAsync's own "options" are the session's, not the host's.
+    private readonly TimeSpan? cancelGrace = options.CancelGrace;
+
     private readonly WireOrderLedger ledger = new();
 
     private IAgentProcess? process;
@@ -265,7 +268,8 @@ public sealed partial class DotAcpAgentHost(
             this.logger,
             models,
             this.ledger,
-            this.Info.SupportsDeleteSession);
+            this.Info.SupportsDeleteSession,
+            this.cancelGrace);
 
         activeAdapter.Register(session);
 

@@ -230,8 +230,23 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
     /// </summary>
     public event Action<PersonaStatus>? StatusChanged;
 
+    /// <summary>
+    /// Raised when one of this runner's sessions needs the Adapter process restarted. A handler must not await the
+    /// restart on the raising thread: disposing this runner waits for the very loop that raised it.
+    /// </summary>
+    public event Action? AdapterRestartRequested;
+
     /// <inheritdoc />
     string IRoomSessionOwner.PersonaName => this.persona.Name;
+
+    /// <inheritdoc />
+    void IRoomSessionOwner.RequestAdapterRestart()
+    {
+        if (this.AdapterRestartRequested is { } handlers)
+        {
+            EventRaise.Isolated(handlers, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.AdapterRestartRequested)));
+        }
+    }
 
     /// <inheritdoc />
     Task IRoomSessionOwner.WriteAsync(ProtocolMessage message, CancellationToken cancellationToken)

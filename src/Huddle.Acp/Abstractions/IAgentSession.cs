@@ -82,6 +82,24 @@ public interface IAgentSession : IAsyncDisposable
     Task CancelAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether this session stopped waiting for a cancelled prompt the agent never answered. The prompt may still be
+    /// running on the agent, so the session takes no further prompt: close it with <see cref="TryCloseAsync"/>.
+    /// A default member returning false, for a session type whose prompt ends when it is cancelled.
+    /// </summary>
+    bool IsAbandoned => false;
+
+    /// <summary>
+    /// Disposes the session and says whether the agent confirmed <c>session/close</c>, which is what ends a prompt it
+    /// is still running. A default member that disposes and answers true.
+    /// </summary>
+    /// <returns><see langword="true"/> when the agent confirmed the close.</returns>
+    async Task<bool> TryCloseAsync()
+    {
+        await this.DisposeAsync().ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
     /// Asks the agent to delete this session's stored history (<c>session/delete</c>). Best effort: it completes
     /// normally when the agent does not support deletion, already forgot the session, or does not answer in time.
     /// It works after <c>DisposeAsync</c> too, because a fresh start closes the session first and deletes after.

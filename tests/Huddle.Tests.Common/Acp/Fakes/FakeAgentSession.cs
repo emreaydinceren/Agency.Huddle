@@ -329,6 +329,25 @@ internal sealed class FakeAgentSession : IAgentSession
     /// <summary>Runs once, at the start of <see cref="DisposeAsync"/> - lets a host track how many sessions it opened are still live.</summary>
     public Action? OnDisposed { get; set; }
 
+    /// <summary>
+    /// When set, a hanging prompt that is cancelled leaves the session abandoned, as the real session is once an Agent
+    /// has ignored a cancel past its grace.
+    /// </summary>
+    public bool AbandonsWhenCancelled { get; set; }
+
+    /// <inheritdoc />
+    public bool IsAbandoned { get; private set; }
+
+    /// <summary>What <see cref="TryCloseAsync"/> answers: whether the Agent confirmed the close. <see langword="true"/> by default.</summary>
+    public bool CloseConfirmed { get; set; } = true;
+
+    /// <inheritdoc />
+    public async Task<bool> TryCloseAsync()
+    {
+        await this.DisposeAsync();
+        return this.CloseConfirmed;
+    }
+
     public Task<PromptResult> PromptAsync(AgentPrompt prompt, CancellationToken cancellationToken)
     {
         return this.RunPromptAsync(prompt, cancellationToken);
@@ -441,6 +460,9 @@ internal sealed class FakeAgentSession : IAgentSession
             }
 
             this.promptInFlight = true;
+
+            // A shared fake stands in for the resumed session too, which is a new, healthy one.
+            this.IsAbandoned = false;
             this.lastPromptCancellationToken = ct;
             this.prompts.Add(text);
             this.agentPrompts.Add(prompt);
@@ -514,7 +536,15 @@ internal sealed class FakeAgentSession : IAgentSession
 
             if (plan.HangUntilCancelled)
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                try
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                }
+                catch (OperationCanceledException) when (this.AbandonsWhenCancelled)
+                {
+                    this.IsAbandoned = true;
+                    throw;
+                }
             }
 
             if (plan.Gate is { } releaseGate)

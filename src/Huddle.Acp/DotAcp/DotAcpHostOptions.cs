@@ -19,9 +19,15 @@ namespace Agency.Huddle.Acp.DotAcp;
 /// advertising safe. Off by default: an agent that was not told writes the notice into the reply text,
 /// which is what every host without a place to show one should get.
 /// </param>
+/// <param name="CancelGrace">
+/// How long a prompt waits for its response after a cancel before the session is abandoned
+/// (<see cref="Abstractions.IAgentSession.IsAbandoned"/>); null uses 45 seconds. Keep it above the adapter's own
+/// backstop: <c>claude-agent-acp</c> forces a cancelled prompt to answer after 30 seconds.
+/// </param>
 public sealed record DotAcpHostOptions(
     string ClientName = "Team.Console",
     string? ClientVersion = null,
     bool TraceWire = false,
     bool AdvertiseElicitationForm = false,
-    bool AdvertiseSessionNotices = false);
+    bool AdvertiseSessionNotices = false,
+    TimeSpan? CancelGrace = null);

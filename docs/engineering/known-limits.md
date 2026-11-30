@@ -549,6 +549,14 @@ so, and names its [Roadmap](roadmap.md) item or its ADR. Back to the hub: [Huddl
   Tools and Adapter process are still shared across Rooms. An Adapter profile with
   `SessionPerRoom` false keeps one shared session for all of them; the default is true
   (`src/Huddle.App/Acp/AdapterProfileOptions.cs:74`).
+- **An Adapter that ignores a cancel is cut off, with costs.** After a Stop or a Turn timeout
+  Huddle waits 45 seconds, then closes the session and resumes the conversation, or restarts the
+  Persona's Adapter when the close is not confirmed. That restart interrupts the Persona's Turns in
+  its other Rooms. The conversation is lost (a fresh session opens) when the Adapter cannot resume,
+  when a shared session also needs the restart, or when the abandoned Turn was a Room's first and
+  produced nothing. An Adapter that confirms a close and keeps working would go unnoticed. None of
+  this has been run against a real Adapter, including resuming after a forced close, and an
+  interrupted request's half-finished work may be partly kept in the conversation.
 - **Tool activity is never written to the Transcript.** It belongs to the Draft
   and goes when the Draft does, so scrollback shows what an Agent said and not
   what it did.
