@@ -769,11 +769,10 @@ stray URL.
 > its other Teams. *From scratch* opens a blank New agent card (`AgentProfileCard` as a draft, no Teams field) whose
 > draft is hired into the Team on save. A member whose role recommends Skills it does not hold (the role's Skills in the hiring
 > catalog, all from `rolemapping.json`, ADR-0115; a mapped third-party Skill that grants App Tools is never counted, and neither is a built-in Skill, which the role's Agents always have at run time, `BuiltinRoleSkills`) has a
-> warning line on its card, "Recommended Skills for this role:", and the tab says "N Agents have recommended Skills to add." (one Agent: "1 Agent has recommended Skills to add.") above the
-> roster. Each recommended Skill shows **Add** when it is installed or copyable (`AgentSkillAdder`: the write `give_skills` makes, ADR-0114, which copies
-> the Skill into `Skills/` and writes `skills:` only if the file is unchanged since it was read; the Agent keeps running unless it
-> held no Skill or the Skill grants App Tools, and then a note under the buttons says adding restarts it), **Get more** (`/settings/skills?view=get-more`) when it is not downloaded or in
-> no catalog, and "not available" when it is broken or withdrawn. The tab follows `SkillRegistry.Changed` and the Agent's own file.
+> warning line on its card (`SkillGapLine`), "Recommended missing skills:", and the tab says "N Agents are missing recommended skills." (one Agent: "1 Agent is missing recommended skills.") above the
+> roster. The Skills follow the label on one flowing line, comma-delimited (", ") in the role's order, each named as `source:name` (the bare name when the role gives no source), a broken or withdrawn one as "source:name (not available)"; under
+> them one button, "Get missing…" (aria-label "Get missing Skills for {member}"), only opens `/settings/skills?view=get-more`. The card has no Add: the Chief of Staff
+> gives a Skill (`give_skills`, ADR-0114), or the Human ticks it on the Agent's Edit card. The tab follows `SkillRegistry.Changed` and the Agent's own file.
 > The Agents page is gone, so these are how an existing Agent joins a Team. It shows the role
 > cards (220px wide, two scrolling rows in `.role-grid`; the whole description shows, unclamped; every card is as tall as the tallest; Add is a small
 > outlined button at the bottom left with *Suggested* to its right) and a roster of the members (a 40px

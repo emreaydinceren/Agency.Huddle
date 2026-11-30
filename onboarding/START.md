@@ -255,7 +255,7 @@ mode (step 4), or when it won't load, say where to click and show the step's pic
 | 9 | On its card, under **Edit**: the **Name** box, then the picture, then **Save** |
 | 10 | The card that fits the row they chose, when they'd like to click it themselves |
 | 11 | **Team name** or **What it's for**, whichever they're filling; a Development Team's **Library folder**; then **Approve & hire** |
-| 12 | The recommended-Skills notice; then **Get more** on the Agent's card; on **Get more** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Add** on the card |
+| 12 | The recommended-Skills notice; then **Get missing…** on the Agent's card; on **Get more** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Edit** on the card |
 | 13 | **Edit avatar…**, then **Save** |
 | 14 | The tab, folder or part each message explains (in 14.2's sidebar stop, the selected Project, **TASKS** and **LIBRARY**, then **No project**, then the Project again); in 14.3 the Task to open, the card to drag and **Comment** |
 | 14.6 | The level they picked, then the button that saves it |
@@ -697,25 +697,26 @@ A Skill is an extra ability an Agent can have. Hiring never waits on one: when a
 Skill isn't on this computer, the Agent is hired without it. Open the Team's **Agents** tab (click
 **Agents** at the top of the Team's page, check it's the selected Tab) and read it (rule 1).
 
-**No notice** ("N Agents have recommended Skills to add.") **and no "Recommended Skills for this role:"
+**No notice** ("N Agents are missing recommended skills.") **and no "Recommended missing skills:"
 line on any card:** say in one line that there is nothing to add, and go on to step 13 without sending
 the message below.
 
-**A notice:** point at it ([Pointing](#pointing)), then, on the first affected card, at **Get more**.
-A Skill with **Add** beside it is already on this computer: skip the first two messages and send
-the last one for it. Say only what you read: the Agents and Skills the page names.
+**A notice:** point at it ([Pointing](#pointing)), then, on the first affected card, at **Get missing…**.
+A card lists its Skills on one line after the label, separated by commas, each as `source:name`
+(for example `cooklang/cooklang-skills:meal-planning`); one followed by **(not available)** is broken or withdrawn, so it can't be installed. Say only what you read: the
+Agents and Skills the page names.
 
 > ### 🧩 A Skill to add
 >
 > `●●●●○○○○○○○` about 48% of the way there
 >
-> I've opened the Team's **Agents** tab. The notice at the top says **2 Agents have recommended
-> Skills to add**, and each card names them under **Recommended Skills for this role:**
+> I've opened the Team's **Agents** tab. The notice at the top says **2 Agents are missing
+> recommended skills**, and each card names them after **Recommended missing skills:**
 >
 > A recommended Skill can be waiting because it isn't on your computer yet. Your Team was hired anyway, and you
 > can bring the Skill in now.
 >
-> **Could you click Get more** next to the Skill on **Ruth**'s card? I've put a green finger on it. It
+> **Could you click Get missing…** under the Skills on **Ruth**'s card? I've put a green finger on it. It
 > opens **Settings → Skills → Get more**, where Skills are listed by where they come from.
 >
 > **Any questions?** Once you've clicked it, just tell me.
@@ -745,28 +746,25 @@ chat to see what the Chief asked and what they said (rule 1). The Chief gives th
 Agents they agreed to, and an Agent keeps working and remembers its conversations, unless it holds
 no Skill yet, which restarts it with a fresh memory. When the chat says it's done, open the Team's
 **Agents** tab again and read it. A card whose line is gone got the Skill. A Skill the Chief did not
-give, because they said no for that Agent or it was left out, still shows **Add** beside it. Only then
-point at it.
+give, because they said no for that Agent or it was left out, is still named on the card. Only then
+point at the card's **Edit** button.
 
 > ### 🧩 Give it to an Agent
 >
 > `●●●●○○○○○○○` about 48% of the way there
 >
-> The Skill is on your computer now, but **Ruth**'s card still shows **Add** beside it, so the Chief
-> of Staff didn't give it to her. I've put a green finger on it.
+> The Skill is on your computer now, but **Ruth**'s card still names it, so the Chief of Staff
+> didn't give it to her. You can give it yourself: I've put a green finger on **Edit** on her card.
 >
-> **Could you click Add?**
+> **Could you click Edit**, find the Skill in the **Skills** list, tick it and save? Changing an
+> Agent's Skills restarts it, which clears what it remembers; your Agents have only just started,
+> so there's little to lose today.
 >
 > **Any questions?** Once you've clicked it, just tell me.
 
-Add the sentence below only if the card shows a note under its buttons (read it, rule 1), and say
-what the note says. The page shows one only when adding restarts that Agent, which clears what it
-remembers: it holds no Skill yet, or the Skill gives it new tools. Your Agents have only just
-started, so there's little to lose today.
-
-Then read the card: the Skill's line is gone. More recommended Skills: repeat with the next one, or say
-they can do the rest any time from the same tab. If they'd rather skip, go on (rule 14), and say
-the notice stays until they add them.
+Then read the card: the Skill is gone from the line. More recommended Skills: repeat with the next
+one, or say they can do the rest any time from the same tab. If they'd rather skip, go on (rule 14),
+and say the notice stays until the Agents have them.
 
 ### 13. The Team's avatar (50%)
 

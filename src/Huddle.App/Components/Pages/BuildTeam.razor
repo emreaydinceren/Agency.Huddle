@@ -188,7 +188,7 @@
                 @if (this.MembersOnly && this.AgentsMissingSkills is > 0 and int lacking)
                 {
                     @* Skills never block a hire (ADR-0115), so an Agent can lack some of its role's Skills; each card below names them. *@
-                    <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent has recommended Skills to add." : $"{lacking} Agents have recommended Skills to add.")</Notice>
+                    <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent is missing recommended skills." : $"{lacking} Agents are missing recommended skills.")</Notice>
                 }
                 @if (this.drafts.Count > 0 || this.MembersOnly)
                 {
@@ -612,8 +612,6 @@
     /// <summary>The registry, for the Skills an Agent lacks; <see langword="null"/> where the app has none.</summary>
     private Agency.Huddle.App.SkillSources.SkillRegistry? registry;
 
-    /// <summary>The key (<see cref="SkillGapLine.KeyOf"/>) of the Skill being added to a member right now, or <see langword="null"/>.</summary>
-    private string? addingSkill;
     private bool approving;
 
     /// <summary>The Adapters (the empty string for the default) whose "Check again" is running, so the button is off meanwhile.</summary>
@@ -1424,7 +1422,7 @@
     /// <summary>How many members, not marked to go, lack a Skill their role recommends.</summary>
     private int AgentsMissingSkills => this.drafts.Count(draft => !this.IsGoing(draft.Key) && this.MissingOf(draft).Count > 0);
 
-    /// <summary>The warning line on a member's card: the Skills its role recommends and it lacks, each with an Add button when it is installed or a Get more link when it is not.</summary>
+    /// <summary>The warning line on a member's card: the Skills its role recommends and it lacks, named on one line, with one button to Get more.</summary>
     /// <param name="draft">The roster card's draft.</param>
     /// <returns>The line, or <see langword="null"/> when nothing is missing.</returns>
     private RenderFragment? SkillGapOf(DraftMember draft)
@@ -1440,38 +1438,8 @@
             builder.OpenComponent<SkillGapLine>(0);
             builder.AddAttribute(1, nameof(SkillGapLine.Member), draft.Name);
             builder.AddAttribute(2, nameof(SkillGapLine.Missing), missing);
-            builder.AddAttribute(3, nameof(SkillGapLine.Adding), this.addingSkill);
-            builder.AddAttribute(4, nameof(SkillGapLine.OnAdd), EventCallback.Factory.Create<string>(this, skill => this.AddSkillAsync(draft.Name, skill)));
             builder.CloseComponent();
         };
-    }
-
-    /// <summary>Gives the member the Skill the way <c>give_skills</c> does (<see cref="AgentSkillAdder"/>); the roster follows the Agent file, and a refusal is said in a snackbar.</summary>
-    /// <param name="member">The member's Name.</param>
-    /// <param name="skill">The Skill's name.</param>
-    private async Task AddSkillAsync(string member, string skill)
-    {
-        if (this.addingSkill is not null)
-        {
-            return;
-        }
-
-        this.addingSkill = SkillGapLine.KeyOf(member, skill);
-        try
-        {
-            AgentSkillAdder adder = new(this.Personas, this.Services.GetService<Agency.Huddle.App.SkillSources.ISkillCopier>());
-            string? problem = await adder.AddAsync(member, skill, this.pageCancellation.Token);
-            if (problem is not null)
-            {
-                this.Snackbar.Add(problem, Severity.Error, key: "team-roster-skill");
-            }
-        }
-        finally
-        {
-            this.addingSkill = null;
-        }
-
-        this.StateHasChanged();
     }
 
     /// <summary>Opens the Agent card on the draft; Save puts the edited Name, title and text back on the roster, and nothing is written to the Agents.</summary>

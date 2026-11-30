@@ -9,12 +9,12 @@ namespace Agency.Huddle.App.Teams;
 /// </summary>
 internal static class RecommendedSkills
 {
-    /// <summary>The role's Skills the Agent does not hold, each with what can be done about it, in the role's order.</summary>
+    /// <summary>The role's Skills the Agent does not hold, each with whether it can be used at all, in the role's order.</summary>
     /// <param name="recommended">The Skills the Agent's role has in the hiring catalog; empty for an Agent with no role.</param>
     /// <param name="held">The Agent's own <c>skills:</c>.</param>
     /// <param name="skills">What this computer knows about each Skill.</param>
     /// <returns>
-    /// One entry per missing Skill. A built-in Skill is never listed, because a role's built-in Skills are always on (ADR-0115), and the restart rule counts them as held. A mapped third-party Skill that grants App Tools is never listed, because no hire is ever given it.
+    /// One entry per missing Skill. A built-in Skill is never listed, because a role's built-in Skills are always on (ADR-0115). A mapped third-party Skill that grants App Tools is never listed, because no hire is ever given it.
     /// </returns>
     public static IReadOnlyList<MissingSkill> Missing(IReadOnlyList<SkillRef> recommended, IReadOnlyList<string> held, ISkillAvailability skills)
     {
@@ -22,9 +22,6 @@ internal static class RecommendedSkills
         ArgumentNullException.ThrowIfNull(held);
         ArgumentNullException.ThrowIfNull(skills);
 
-        // The role's built-in Skills are always on, so a session started holding them: an Agent whose file lists no Skill still has
-        // read_skill and is not restarted by an Add (ADR-0115).
-        IReadOnlyList<string> inSession = BuiltinRoleSkills.Combine(held, [.. recommended.Select(static skill => skill.Name).Where(static name => SkillCatalog.All.ContainsKey(name))]);
         List<MissingSkill> missing = [];
         foreach (SkillRef skill in recommended.DistinctBy(static skill => skill.Name, StringComparer.Ordinal))
         {
@@ -33,7 +30,7 @@ internal static class RecommendedSkills
                 continue;
             }
 
-            missing.Add(new MissingSkill(skill.Name, RecommendedSkills.KindOf(skills.Of(skill.Name)), SkillsGiven.RestartOf(inSession, [skill.Name], skills)));
+            missing.Add(new MissingSkill(skill.Name, RecommendedSkills.KindOf(skills.Of(skill.Name)), skill.Source));
         }
 
         return missing;

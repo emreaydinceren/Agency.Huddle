@@ -2051,9 +2051,9 @@ public sealed class BuildTeamTests
         Assert.Equal(["Ada"], messaged);
     }
 
-    /// <summary>A member whose role recommends a Skill that is not on this computer shows the warning, with Get more linking to the Get more tab and no Add button, and the tab says one Agent has recommended Skills to add.</summary>
+    /// <summary>A member whose role recommends a Skill that is not on this computer shows the label, the Skill name and one "Get missing…" button to the Get more tab, and the tab says one Agent is missing recommended skills.</summary>
     [Fact]
-    public async Task Members_RecommendedSkillNotDownloaded_WarnsWithGetMore()
+    public async Task Members_RecommendedSkillNotDownloaded_WarnsWithGetMissing()
     {
         using Fixture fixture = new(typeCount: 3, twoSuggested: true);
         fixture.Availability.WithSkill("ext-skill", SkillAvailability.NotDownloaded);
@@ -2062,36 +2062,19 @@ public sealed class BuildTeamTests
 
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
 
-        Assert.Equal("ext-skill", cut.Find(".roster-skillgap-name").TextContent.Trim());
+        Assert.Equal("Recommended missing skills:", cut.Find(".roster-skillgap-text").TextContent.Trim());
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Equal("Get missing…", cut.Find(".roster-skillgap-get-more").TextContent.Trim());
         Assert.Equal("/settings/skills?view=get-more", cut.Find(".roster-skillgap-get-more").GetAttribute("href"));
+        Assert.Equal("Get missing Skills for Ada", cut.Find(".roster-skillgap-get-more").GetAttribute("aria-label"));
         Assert.Empty(cut.FindAll(".roster-skillgap-add"));
-        Assert.Equal("1 Agent has recommended Skills to add.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
-        Assert.Equal("Recommended Skills for this role:", cut.Find(".roster-skillgap-text").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap-note"));
+        Assert.Equal("1 Agent is missing recommended skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
     }
 
-    /// <summary>A member holding no Skill sees the restart note, because ADR-0114 restarts an Agent that held none; pressing Add copies the Skill and writes it to the Agent file, and the warning goes.</summary>
+    /// <summary>An installed recommended Skill the Agent lacks is listed the same way, with no Add button and no restart note, whether or not the Agent holds another Skill.</summary>
     [Fact]
-    public async Task Members_RecommendedSkillInstalled_AddSavesTheAgentWithIt()
-    {
-        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
-        fixture.SeedOrchard(("Ada", []));
-        fixture.ExtraServices = services => services.AddSingleton<Agency.Huddle.App.SkillSources.ISkillCopier>(fixture.Installer);
-        await using MudBunitContext ctx = fixture.NewContext();
-        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
-
-        Assert.Equal("This Agent holds no Skill yet, so adding one restarts it, which clears what it remembers.", cut.Find(".roster-skillgap-note").TextContent.Trim());
-        await cut.InvokeAsync(() => cut.Find("[aria-label='Add ext-skill to Ada']").ClickAsync());
-
-        Assert.Equal(["ext-skill"], Assert.Single(fixture.Installer.Calls));
-        Assert.True(PersonaFrontmatter.TryReadIdentity(fixture.Personas.Get("Ada")?.Text ?? string.Empty, out PersonaIdentity? saved, out _));
-        Assert.Equal(["ext-skill"], saved.Skills);
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".roster-skillgap")));
-        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
-    }
-
-    /// <summary>A member that already holds a Skill gets an installed one without a restart (ADR-0114), so its warning offers Add with no restart note.</summary>
-    [Fact]
-    public async Task Members_AgentHoldsASkill_AddHasNoRestartNote()
+    public async Task Members_RecommendedSkillInstalled_HasNoAddButton()
     {
         using Fixture fixture = new(typeCount: 3, twoSuggested: true);
         fixture.SeedOrchard(("Ada", ["other-skill"]));
@@ -2099,8 +2082,11 @@ public sealed class BuildTeamTests
 
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
 
-        Assert.Single(cut.FindAll(".roster-skillgap-add"));
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap [aria-label^='Add ']"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
         Assert.Empty(cut.FindAll(".roster-skillgap-note"));
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
     }
 
     /// <summary>A member holding every recommended Skill, and one with no role, show no warning, and the tab shows no summary.</summary>
@@ -2128,7 +2114,7 @@ public sealed class BuildTeamTests
 
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
 
-        Assert.Equal("2 Agents have recommended Skills to add.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+        Assert.Equal("2 Agents are missing recommended skills.",cut.Find(".roster-skillgap-summary").TextContent.Trim());
         Assert.Equal(2, cut.FindAll(".roster-skillgap").Count);
     }
 
@@ -2157,7 +2143,7 @@ public sealed class BuildTeamTests
 
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Manor");
 
-        Assert.Equal(["ext-skill"], cut.FindAll(".roster-skillgap-name").Select(name => name.TextContent.Trim()));
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
     }
 
     /// <summary>An Agent that lacks only built-in Skills shows no warning and is not counted in the summary.</summary>
@@ -2175,7 +2161,7 @@ public sealed class BuildTeamTests
         Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
     }
 
-    /// <summary>A recommended Skill that is broken is named as not available, with neither Add nor Get more.</summary>
+    /// <summary>A recommended Skill that is broken is listed as "name (not available)", with the same single Get missing button and no Add.</summary>
     [Fact]
     public async Task Members_RecommendedSkillBroken_IsNotAvailable()
     {
@@ -2186,14 +2172,14 @@ public sealed class BuildTeamTests
 
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
 
-        Assert.Equal("not available", cut.Find(".roster-skillgap-unavailable").TextContent.Trim());
+        Assert.Equal("acme/skills:ext-skill (not available)", cut.Find(".roster-skillgap-list").TextContent.Trim());
         Assert.Empty(cut.FindAll(".roster-skillgap-add"));
-        Assert.Empty(cut.FindAll(".roster-skillgap-get-more"));
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
     }
 
-    /// <summary>When the registry changes because the Skill arrives on this computer, the Get more link on a card becomes an Add button.</summary>
+    /// <summary>When the Skill arrives on this computer, the card still names it and offers only the one Get missing button: installing it gives no Add.</summary>
     [Fact]
-    public async Task Members_SkillInstalledLater_GetMoreBecomesAdd()
+    public async Task Members_SkillInstalledLater_StillOneGetMissingButtonAndNoAdd()
     {
         using Fixture fixture = new(typeCount: 3, twoSuggested: true);
         using Agency.Huddle.Tests.SkillPacks.RegistryService.RegistryHost host = new();
@@ -2213,8 +2199,9 @@ public sealed class BuildTeamTests
         host.SkillsMd(host.Catalog("extra", ["ext-skill"], _ => host.CloneSkill("ext-skill")));
         await host.ReadAsync();
 
-        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".roster-skillgap-add")));
-        Assert.Empty(cut.FindAll(".roster-skillgap-get-more"));
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
     }
 
     /// <summary>On the Details tab a changed "What it's for" is written to the team file as one line, and the tab stays with nothing pending.</summary>

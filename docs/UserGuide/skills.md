@@ -109,7 +109,8 @@ Many roles already name Skills from the Sources under **Get more**: a Meal Plann
 example, and a Bookkeeper the month-end Skills from Anthropic's knowledge-work plugins. Huddle does not include those
 Skills. A new hire gets one only once it is installed, and goes without it until then. An Agent already
 hired is not given a Skill you install later: its card on the Team's **Agents** tab lists the recommended
-Skills it lacks, with **Add** for one that is installed and **Get more** for one that is not.
+Skills it lacks as one comma-separated line, each as `source:name`, with one **Get missing…** button that opens **Get more**. Your Chief of
+Staff can give an installed one to the Agent, or you can tick it on the Agent's **Edit** card.
 
 The Skills built into Huddle are different. When an Agent's role uses one, such as confirming a request for a role
 that verifies work, or the Second Brain Skills for a manager, the Agent always has it. You do not add it, it never

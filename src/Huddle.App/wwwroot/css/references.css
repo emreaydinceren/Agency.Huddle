@@ -422,10 +422,8 @@
     color: var(--mud-palette-warning-darken);
 }
 
-.roster-skillgap-item {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+.roster-skillgap-line {
+    overflow-wrap: anywhere;
 }
 
 .roster-skillgap .mud-button-root {
