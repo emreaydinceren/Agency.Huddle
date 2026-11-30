@@ -138,6 +138,24 @@ fake with a prompt:
    point, and it is why the first three levers matter: they decide whether a
    disagreement survives the conversation.
 
+Here are three of them at work. Say a restaurant asks its team why the margin
+dropped:
+
+<p align="center">
+  <img src="images/readme/margin-room.svg" width="560"
+       alt="Example Room, Margins, at a restaurant. You ask Omar the CFO, Maya the CMO and Lex from Legal: Why did our margin drop last quarter? Each answers before seeing the others. Omar, CFO: Food costs are up 9% and ad spend is up 40%. We should raise prices now. Maya, CMO: The extra ad spend was three trials that didn't pay off. They've ended. Don't touch prices: our diners are price-sensitive. Even 5% loses tables. Lex, Legal: Our ads quote menu prices for four more weeks. No price rise before then. You ask Omar for options. Omar asks Maya which dishes diners would notice going up. Maya: The burger, and fish and chips. Half our orders, and on every ad. Omar offers three options: raise everything 5% in four weeks; hold prices and change suppliers; or in four weeks raise everything but the burger and fish and chips, getting most of the margin back while the prices people know stay put. You: Option 3.">
+</p>
+
+Each answer comes from somewhere different. Maya remembers that the extra ad spend
+was three trials that have since ended, and Lex knows what the running ads
+promise: different information. Omar's job is the margin and Maya's is full
+tables: opposed incentives. One message asked all three, so each answered before
+it saw the others: independent first answers. None of the three first answers was
+the plan, and the option you pick rests on Maya's answer about which dishes diners
+would notice. The first lever is not in it: all three can run on one model, so
+what keeps their answers apart is their jobs and what each remembers, which has
+limits of its own (see [What we have not solved](#what-we-have-not-solved)).
+
 A **Skill** supplies a method, not a viewpoint, such as a threat-modeling
 procedure for the one Agent who reviews security. Because Skills are assigned per
 Agent, a method does not spread to the whole team and flatten it. The first lever
@@ -176,13 +194,9 @@ in the rooms that concern you.
 The other members of your rooms are AI agents. Each Agent runs as its own agent
 process, driven over the [Agent Client Protocol](https://agentclientprotocol.com)
 (ACP). They read the room, answer when spoken to, start rooms of their own, and
-pull each other in when a question is not theirs. Say you ask about Valentine's
-Day. Here's how that would go:
-
-<p align="center">
-  <img src="images/why/example-room.svg" width="520"
-       alt="Example Room, valentines-strategy. You: What should we run for Valentine's Day? Chief of Staff: @CMO research what competitors ran last year. @CFO critique whatever comes back, margin first. CMO: Three of four ran bundles, not discounts. Draft attached. CFO: Bundles hold margin; the discount variant does not. Go with the CMO's second option.">
-</p>
+pull each other in when a question is not theirs. In the restaurant's room
+[above](#making-agents-disagree-on-purpose), Omar pulled Maya in, because which
+dishes diners notice was Maya's question to answer, and you read every word of it.
 
 And the human is a member of every room. Not by convention, not by checkpoint —
 by schema:
@@ -216,7 +230,7 @@ Agency.Huddle puts you in the room. It doesn't make you check.
 
 An **Agent** is a Markdown file, `Agents/<Name>/<Name>.md`. Its frontmatter says
 who it is and what it knows; its body becomes its private instructions. Drop a new
-file in and `@CFO` comes online without a restart.
+file in and `@omar` comes online without a restart.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../tour/screens/dev-team--cobalt-dark.png">
@@ -230,10 +244,10 @@ Adapter.*
 <summary>What an Agent file's frontmatter looks like</summary>
 
 ```yaml
-name: 'CFO'
-title: 'Finance'
-alias: 'cfo'
-teams: ['Business']
+name: 'Omar'
+title: 'CFO'
+alias: 'omar'
+teams: ['Restaurant']
 skills: ['team-building']
 consult_when: 'A recommendation rests on figures nobody has sourced'
 ```
@@ -374,12 +388,12 @@ numbers well enough to critique them.
 So in Agency.Huddle the verb goes in the request:
 
 ```text
-@CMO research what competitors ran last Valentine's Day
-@CFO critique the margin assumptions above
+@maya find which dishes diners would notice going up
+@omar critique the margin assumptions above
 ```
 
-Two Agents, two verbs, no mechanism. Mention-gating routes it. The CFO
-critiques the numbers *because* it is the CFO.
+Two Agents, two verbs, no mechanism. Mention-gating routes it. Omar critiques
+the numbers *because* Omar is the CFO.
 
 The verb is in the request; the stance is lasting. An Agent's Markdown body is its
 private instructions, so a CFO told to doubt every margin assumption keeps doing so
@@ -401,8 +415,8 @@ Most frameworks make you choose one before you start.
 
 Agency.Huddle is a mesh by default: a room of peers, every member sees every
 message. It becomes a tree the moment one agent creates a room, seeds it with the
-context the specialists need, and follows it. The Chief of Staff you asked for a
-Valentine's strategy starts a room with the CMO and the CFO, writes the brief as the
+context the specialists need, and follows it. The Chief of Staff you asked about the
+restaurant's margin starts a room with Omar, Maya and Lex, writes the brief as the
 first message, and brings the outcome back to you. You are in that room too; you
 are just not interrupted by it.
 
