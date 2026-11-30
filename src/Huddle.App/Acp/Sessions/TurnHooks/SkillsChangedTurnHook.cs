@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Skills;
+using Agency.Huddle.App.Teams;
 
 namespace Agency.Huddle.App.Acp.Sessions.TurnHooks;
 
@@ -14,7 +15,8 @@ namespace Agency.Huddle.App.Acp.Sessions.TurnHooks;
 /// <param name="personas">Supplies each Agent's current Skills.</param>
 /// <param name="skills">Supplies each Skill's description and says whether it exists.</param>
 /// <param name="prompts">Supplies the notices' wording.</param>
-internal sealed class SkillsChangedTurnHook(PersonaStore personas, SkillStore skills, IPromptSource prompts)
+/// <param name="roleSkills">Adds the built-in Skills of an Agent's role to what its file lists, as the session's start did (ADR-0115), so they are never told as removed; <see langword="null"/> reads the file alone.</param>
+internal sealed class SkillsChangedTurnHook(PersonaStore personas, SkillStore skills, IPromptSource prompts, BuiltinRoleSkills? roleSkills = null)
     : TurnHook<SkillsChangedTurnHook.HeardSkills>
 {
     /// <summary>The hook's name, as the pipeline's production order and the session's hook state know it.</summary>
@@ -58,7 +60,9 @@ internal sealed class SkillsChangedTurnHook(PersonaStore personas, SkillStore sk
             return Task.FromResult<TurnAddition?>(null);
         }
 
-        IReadOnlyList<string> inFile = entry.Skills ?? [];
+        // The built-in Skills of the Agent's role are in the session's starting Skills without being in its file, so they count here
+        // too: they are never told as added or removed.
+        IReadOnlyList<string> inFile = roleSkills is null ? entry.Skills ?? [] : roleSkills.Effective(entry.Role, entry.Teams, entry.Skills);
         IReadOnlyList<string> heard = Parse(turn.State) ?? turn.Scope.StartedSkills ?? inFile;
         List<string> removed = [.. heard.Where(name => !inFile.Contains(name, StringComparer.Ordinal))];
         List<Skill> added = [.. inFile

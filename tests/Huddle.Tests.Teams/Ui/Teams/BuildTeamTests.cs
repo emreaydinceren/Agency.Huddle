@@ -1232,9 +1232,10 @@ public sealed class BuildTeamTests
         Assert.Equal(2, fixture.Personas.Entries.Count(entry => entry.Teams.Contains("Garden", StringComparer.Ordinal)));
     }
 
-    /// <summary>A Skill that is not ready stops the approval before the Team is created, names the Skill and links to Settings.</summary>
+    /// <summary>A Skill that is not downloaded never stops the approval: the draft is Ready, and when the copy fails the Team is
+    /// hired without it (ADR-0115).</summary>
     [Fact]
-    public async Task Approve_SkillNotReady_BlocksBeforeAnythingIsWritten()
+    public async Task Approve_SkillNotReady_DoesNotBlockAndHiresWithoutIt()
     {
         using Fixture fixture = new(typeCount: 3);
         fixture.Installer.Missing = [FakeSkillCopier.NotDownloaded("ext-skill")];
@@ -1243,13 +1244,14 @@ public sealed class BuildTeamTests
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
         await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
         await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+        Assert.Empty(cut.FindAll(".roster-setup"));
 
         await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
 
-        Assert.Equal("Skills not ready: ext-skill. Copy a prompt for your AI tool from the cards that need setup, then try again.", cut.Find(".build-team-approve-error .mud-alert-message").FirstChild?.TextContent.Trim());
-        Assert.Equal("/settings/skills", cut.Find(".build-team-skills-link").GetAttribute("href"));
-        Assert.DoesNotContain("CreateTeam:Garden", fixture.Folders.Calls);
-        Assert.DoesNotContain(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.Empty(cut.FindAll(".build-team-approve-error"));
+        PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
+        Assert.Empty(identity.Skills ?? []);
     }
 
     /// <summary>A Skill only the role mapping added never stops the approval: when its copy fails, the Team is hired without
@@ -1269,6 +1271,45 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
 
         Assert.Empty(cut.FindAll(".build-team-approve-error"));
+        PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["ext-skill"], identity.Skills);
+    }
+
+    /// <summary>A Skill the Human hand-picked on a draft, which is not ready when the Team is hired, never stops the approval: the
+    /// draft asks for no setup, the copier is still asked for it, and the hired Agent's <c>skills:</c> lacks it (ADR-0115).</summary>
+    [Fact]
+    public async Task Approve_HandPickedSkillNotReady_HiresWithoutNeedsSetupAndWithoutIt()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.Installer.Missing = [FakeSkillCopier.NotDownloaded("team-building")];
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.CopyFrom(
+            factory.Services,
+            typeof(PersonaSpend),
+            typeof(PersonaCommands),
+            typeof(PersonaSupervisor),
+            typeof(BuiltinAgentReset),
+            typeof(Agency.Huddle.App.Gateway.HostActions),
+            typeof(Agency.Huddle.App.Gateway.IRemoteAccessState));
+        AddProfiles(ctx, new FakeModelCatalog { Models = [new AgentModelOption("sonnet", "Sonnet", null)] });
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find("button.roster-edit").ClickAsync());
+        cut.WaitForAssertion(() => Assert.False(AgentProfileCardTestSupport.IsSelectInert(cut, "Model")));
+        await AgentProfileCardTestSupport.SetSkillTickedAsync(cut, "team-building", ticked: true);
+        await AgentProfileCardTestSupport.ClickButtonAsync(cut, "Save draft");
+        cut.WaitForAssertion(() => Assert.Equal("2 skills", cut.Find(".roster-skills").TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".roster-setup"));
+
+        await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
+
+        Assert.Empty(cut.FindAll(".build-team-approve-error"));
+        Assert.Equal(["ext-skill", "team-building"], Assert.Single(fixture.Installer.Calls).Order(StringComparer.Ordinal));
         PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
         Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
         Assert.Equal(["ext-skill"], identity.Skills);
@@ -1316,7 +1357,7 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
 
         Assert.Equal(
-            "A card for role bookkeeper leaves off a mapped Skill: There is no Skill called 'mapped-skill' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
+            "A card for role bookkeeper leaves off a Skill: There is no Skill called 'mapped-skill' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
             Assert.Single(logger.Messages));
     }
 
@@ -2010,6 +2051,159 @@ public sealed class BuildTeamTests
         Assert.Equal(["Ada"], messaged);
     }
 
+    /// <summary>A member whose role recommends a Skill that is not on this computer shows the label, the Skill name and one "Get missing…" button to the Get more tab, and the tab says one Agent is missing recommended skills.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillNotDownloaded_WarnsWithGetMissing()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.Availability.WithSkill("ext-skill", SkillAvailability.NotDownloaded);
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("Recommended missing skills:", cut.Find(".roster-skillgap-text").TextContent.Trim());
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Equal("Get missing…", cut.Find(".roster-skillgap-get-more").TextContent.Trim());
+        Assert.Equal("/settings/skills?view=get-more", cut.Find(".roster-skillgap-get-more").GetAttribute("href"));
+        Assert.Equal("Get missing Skills for Ada", cut.Find(".roster-skillgap-get-more").GetAttribute("aria-label"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-note"));
+        Assert.Equal("1 Agent is missing recommended skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+    }
+
+    /// <summary>An installed recommended Skill the Agent lacks is listed the same way, with no Add button and no restart note, whether or not the Agent holds another Skill.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillInstalled_HasNoAddButton()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", ["other-skill"]));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap [aria-label^='Add ']"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-note"));
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
+    }
+
+    /// <summary>A member holding every recommended Skill, and one with no role, show no warning, and the tab shows no summary.</summary>
+    [Fact]
+    public async Task Members_HoldingEverySkillOrNoRole_ShowsNoWarning()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", ["ext-skill"]), ("Cy", null));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal(2, cut.FindAll(".roster-card").Count);
+        Assert.Empty(cut.FindAll(".roster-skillgap"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>The summary counts the Agents that lack a Skill, not the Skills, and leaves out one that holds them all.</summary>
+    [Fact]
+    public async Task Members_SeveralLackingSkills_SummaryCountsAgents()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", []), ("Bea", []), ("Cy", ["ext-skill"]));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("2 Agents are missing recommended skills.",cut.Find(".roster-skillgap-summary").TextContent.Trim());
+        Assert.Equal(2, cut.FindAll(".roster-skillgap").Count);
+    }
+
+    /// <summary>A mapped third-party Skill that grants App Tools is never listed as recommended, since no hire is given it.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillGrantingAppTools_IsNeverListed()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.Availability.Granting.Add("ext-skill");
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Empty(cut.FindAll(".roster-skillgap"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>A manager's built-in Skills (the Second Brain Skills) are on at run time, so only its third-party Skill is listed as missing.</summary>
+    [Fact]
+    public async Task Members_MissingBuiltInSkills_AreNotListed()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedManor("Ada");
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Manor");
+
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+    }
+
+    /// <summary>An Agent that lacks only built-in Skills shows no warning and is not counted in the summary.</summary>
+    [Fact]
+    public async Task Members_MissingOnlyBuiltInSkills_ShowsNoWarningAndIsNotCounted()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedManor("Ada", "ext-skill");
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Manor");
+
+        Assert.Single(cut.FindAll(".roster-card"));
+        Assert.Empty(cut.FindAll(".roster-skillgap"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>A recommended Skill that is broken is listed as "name (not available)", with the same single Get missing button and no Add.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillBroken_IsNotAvailable()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.Availability.WithSkill("ext-skill", SkillAvailability.Broken);
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("acme/skills:ext-skill (not available)", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
+    }
+
+    /// <summary>When the Skill arrives on this computer, the card still names it and offers only the one Get missing button: installing it gives no Add.</summary>
+    [Fact]
+    public async Task Members_SkillInstalledLater_StillOneGetMissingButtonAndNoAdd()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        using Agency.Huddle.Tests.SkillPacks.RegistryService.RegistryHost host = new();
+        host.Source();
+        host.SkillsMd(host.Catalog("extra", ["ext-skill"]));
+        await host.ReadAsync();
+        fixture.ExtraServices = services =>
+        {
+            services.AddSingleton(host.Registry);
+            services.AddSingleton<ISkillAvailability>(host.Registry);
+        };
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
+
+        host.SkillsMd(host.Catalog("extra", ["ext-skill"], _ => host.CloneSkill("ext-skill")));
+        await host.ReadAsync();
+
+        Assert.Equal("acme/skills:ext-skill", cut.Find(".roster-skillgap-list").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
+    }
+
     /// <summary>On the Details tab a changed "What it's for" is written to the team file as one line, and the tab stays with nothing pending.</summary>
     [Fact]
     public async Task Details_ChangingWhatItsFor_UpdatesTheTeamFile()
@@ -2285,10 +2479,10 @@ public sealed class BuildTeamTests
         });
     }
 
-    /// <summary>A draft whose role's Skill is not downloaded shows Needs setup and Copy prompt, keeps Approve off with the
-    /// setup hint, and turns Ready by itself once the registry finds the Skill (Skill Packs spec §6.10.6).</summary>
+    /// <summary>A draft whose role's Skill is not downloaded, as the real registry sees it, is Ready: no setup line, no Copy
+    /// prompt, and Approve stays on (ADR-0115).</summary>
     [Fact]
-    public async Task BuildTeamSetup_NotDownloaded_WaitsThenFlipsWhenFetched()
+    public async Task BuildTeamSetup_NotDownloaded_DraftIsReadyAndApproveIsOn()
     {
         using Fixture fixture = new(typeCount: 3);
         using Agency.Huddle.Tests.SkillPacks.RegistryService.RegistryHost host = new();
@@ -2300,7 +2494,6 @@ public sealed class BuildTeamTests
         {
             services.AddSingleton(host.Registry);
             services.AddSingleton<ISkillAvailability>(host.Registry);
-            services.AddSingleton(new Agency.Huddle.App.SkillSources.SkillPromptBuilder(new Agency.Huddle.Tests.SkillPacks.Prompts.RecordingPromptSource(), new FixedInstall(Path.Combine(host.DataDir, "InstallSkillPack.md"))));
         };
         await using MudBunitContext ctx = fixture.NewContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -2309,23 +2502,9 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
         await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
 
-        Assert.NotEmpty(cut.FindAll(".roster-copy-prompt"));
-        Assert.True(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
-        Assert.Equal("Some Agents need setup. Copy their prompt, paste it into your AI tool, and they update here by themselves.", cut.Find(".build-team-approve-hint").TextContent.Trim());
-
-        host.Catalog("extra", ["ext-skill"], name => host.CloneSkill(name));
-        await Task.Run(host.ReadAsync, Xunit.TestContext.Current.CancellationToken);
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".roster-copy-prompt")));
+        Assert.Empty(cut.FindAll(".roster-copy-prompt"));
+        Assert.Empty(cut.FindAll(".roster-setup"));
         Assert.False(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
-    }
-
-    /// <summary>An install file at a fixed path.</summary>
-    /// <param name="path">Its full path.</param>
-    private sealed class FixedInstall(string path) : Agency.Huddle.App.SkillSources.IInstallFileLocation
-    {
-        /// <inheritdoc/>
-        public string InstallFilePath => path;
     }
     /// <summary>Opens a member's Remove menu and picks one of its items.</summary>
     private static async Task PickRemoveAsync(IRenderedComponent<ContainerFragment> cut, string member, string item)
@@ -2723,7 +2902,8 @@ public sealed class BuildTeamTests
             this.Roles = new CustomRoleStore(this.dir.Options());
             Dictionary<string, string> poolFiles = new(StringComparer.Ordinal)
             {
-                ["hiringpool.json"] ="""{ "schemaVersion": 1, "jobs": [ { "id": "tutor", "title": "Tutor", "description": "Teaches.", "requires": [ "email:read" ]""" + tutorNames + """ }, { "id": "bookkeeper", "title": "Bookkeeper", "description": "Keeps the books.", "avatars": [ "book-1.png" ], "skillRefs": [ { "name": "ext-skill", "source": "acme/skills", "path": "skills/ext-skill" } ] }""" + extraJobsJson + """ ] }""",
+                ["hiringpool.json"] ="""{ "schemaVersion": 1, "jobs": [ { "id": "tutor", "title": "Tutor", "description": "Teaches.", "requires": [ "email:read" ]""" + tutorNames + """ }, { "id": "bookkeeper", "title": "Bookkeeper", "description": "Keeps the books.", "avatars": [ "book-1.png" ] }""" + extraJobsJson + """ ] }""",
+                ["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "ext-skill", "source": "acme/skills", "path": "skills/ext-skill" } ] } ] }""",
                 ["personas/tutor.md"] = "---\ntitle: Tutor\nconsult_when: asked\n---\nYou teach.",
                 ["personas/bookkeeper.md"] = "---\ntitle: Bookkeeper\nconsult_when: receipts\n---\nYou keep books.",
             };
@@ -2792,6 +2972,41 @@ public sealed class BuildTeamTests
             this.Catalog.Teams = [new TeamSummary("Garden", [], ["Ada", "Bo"], true) { TeamType = new VersionedRef("t01", "1.0.0"), Manager = "Ada", Owns = "Grows things." }];
             this.Folders.UpdateResult = true;
             this.Folders.ReadResult = new TeamFile(new VersionedRef("t01", "1.0.0"), "Ada", null, "Grows things.", string.Empty);
+        }
+
+        /// <summary>
+        /// Seeds Team Orchard of type Type 95 (the Bookkeeper's role maps <c>ext-skill</c>; the Tutor manages and is left out) with one
+        /// Agent per entry: a Bookkeeper holding the given Skills, or, for <see langword="null"/>, an Agent with no role.
+        /// </summary>
+        /// <param name="members">Each member's Name and the Skills it holds, or the Name and <see langword="null"/> for an Agent with no role.</param>
+        public void SeedOrchard(params (string Name, string[]? Skills)[] members)
+        {
+            foreach ((string name, string[]? skills) in members)
+            {
+                this.Personas.Add(
+                    new PersonaIdentity(name, "Bookkeeper", name.ToLowerInvariant(), Teams: ["Orchard"], Skills: skills ?? [], Role: skills is null ? null : new RoleRef("t95", "bookkeeper", "1.0.0")),
+                    "You keep books.");
+            }
+
+            this.Catalog.Teams = [new TeamSummary("Orchard", [], [.. members.Select(static member => member.Name)], true) { TeamType = new VersionedRef("t95", "1.0.0"), Owns = "Grows fruit." }];
+            this.Folders.UpdateResult = true;
+            this.Folders.ReadResult = new TeamFile(new VersionedRef("t95", "1.0.0"), null, null, "Grows fruit.", string.Empty);
+        }
+
+        /// <summary>
+        /// Seeds Team Manor of type Type 96, whose Bookkeeper manages, so its role carries the Second Brain Skills (built in) besides <c>ext-skill</c>,
+        /// with one Bookkeeper holding the given Skills.
+        /// </summary>
+        /// <param name="name">The Agent's Name.</param>
+        /// <param name="skills">The Skills its file holds.</param>
+        public void SeedManor(string name, params string[] skills)
+        {
+            this.Personas.Add(
+                new PersonaIdentity(name, "Bookkeeper", name.ToLowerInvariant(), Teams: ["Manor"], Skills: skills, Role: new RoleRef("t96", "bookkeeper", "1.0.0")),
+                "You keep books.");
+            this.Catalog.Teams = [new TeamSummary("Manor", [], [name], true) { TeamType = new VersionedRef("t96", "1.0.0"), Owns = "Runs the manor." }];
+            this.Folders.UpdateResult = true;
+            this.Folders.ReadResult = new TeamFile(new VersionedRef("t96", "1.0.0"), name, null, "Runs the manor.", string.Empty);
         }
 
         public string DirPath => this.dir.Path;

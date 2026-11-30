@@ -40,6 +40,29 @@ public sealed class RoleFormDialogTests : IDisposable
         Assert.Equal("Huddle copies it into Skills/ when an Agent in this role is hired.", cut.Find(".custom-role-copy-caption").TextContent.Trim());
         Assert.Equal("Not downloaded", cut.Find(".custom-role-not-downloaded").TextContent.Trim());
         Assert.Equal("Not on this computer yet (2)", cut.Find(".custom-role-not-here-toggle").TextContent.Trim());
-        Assert.Equal("Skills not downloaded are listed below; ask your AI tool to fetch them.", cut.Find(".custom-role-skills-helper").TextContent.Trim());
+        Assert.Equal("Skills not downloaded are listed below; install one from Settings › Skills › Get more. A role is hired without a Skill that is not on this computer.", cut.Find(".custom-role-skills-helper").TextContent.Trim());
+    }
+
+    /// <summary>Each Skill listed as not on this computer has a Get more link to Settings › Skills › Get more, in place of a Copy
+    /// prompt (ADR-0115).</summary>
+    [Fact]
+    public async Task NotDownloadedSkill_HasAGetMoreLinkAndNoCopyPrompt()
+    {
+        this.fixture.Host.Source();
+        string catalog = this.fixture.Host.Catalog("extra", ["ghost", "later"]);
+        this.fixture.Host.SkillsMd(catalog);
+        await this.fixture.Host.ReadAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(static _ => { });
+        DialogParameters<RoleFormDialog> parameters = new() { { dialog => dialog.Title, "Writer" } };
+        await cut.InvokeAsync(() => ctx.Services.GetRequiredService<IDialogService>().ShowAsync<RoleFormDialog>("Edit role", parameters));
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".custom-role-not-here-toggle")));
+
+        await cut.InvokeAsync(() => cut.Find(".custom-role-not-here-toggle").ClickAsync());
+
+        Assert.Equal(["ghost", "later"], cut.FindAll(".custom-role-not-here-row").Select(static row => row.GetAttribute("data-skill")));
+        Assert.All(cut.FindAll(".custom-role-get-more"), static link => Assert.Equal("/settings/skills?view=get-more", link.GetAttribute("href")));
+        Assert.Equal(2, cut.FindAll(".custom-role-get-more").Count);
+        Assert.DoesNotContain("Copy prompt", cut.Find(".custom-role-not-here").TextContent, StringComparison.Ordinal);
     }
 }

@@ -452,6 +452,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(static sp => WatchingHiringPool(sp));
         services.AddSingleton<CustomRoleStore>();
         services.AddSingleton<TeamTypeCatalog>();
+        services.AddSingleton<BuiltinRoleSkills>();
         services.AddSingleton<IConnectorStatus, FileConnectorStatus>();
 
         // Shared between PersonaRenameCascade (signals around an Agent-folder move) and

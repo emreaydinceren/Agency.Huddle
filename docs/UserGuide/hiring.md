@@ -105,7 +105,8 @@ What each draft card shows:
 
 - **Skills.** How many **Skills** the role brings (hover for the names).
 - **Needs setup.** When something is missing, the card shows **Needs setup** with the reason,
-  such as "no logged-in adapter for tier Balanced".
+  such as "no logged-in adapter for tier Balanced". A Skill is never a reason: one that is not on
+  this computer is left off the card.
 - **Connectors not connected.** A role that reads a connector you have not set up shows a grey
   line instead, such as "Not connected yet: email:read". That line is information only and never
   stops the approval.
@@ -115,10 +116,10 @@ What each draft card shows:
   press **Add**, and **Check again** on the warning asks once more after you sign in. When Huddle
   cannot tell, the card says nothing.
 - **Skills not ready.** Before anything is created, **Approve & hire** copies the Skills the roster
-  needs into `Skills/`. A Skill that cannot be copied (not downloaded, broken, or withdrawn by its
-  Source) stops the approval with "Skills not ready: …" and nothing is created. A card that names
-  such a Skill already shows **Needs setup** with a **Copy prompt**; paste it into your AI tool, and
-  the card turns ready by itself when the tool finishes.
+  needs into `Skills/`. A Skill that cannot be copied or is not on this computer (not downloaded,
+  broken, or withdrawn by its Source) never stops the approval: the Agent is hired without it. To
+  give a role a Skill that is missing, install it from **Settings › Skills › Get more**; Agents hired
+  from then on get it.
 
 A hired Agent runs on the adapter and model its role's strength resolved to and carries the role's
 Skills. **Edit** on a draft can change them.
@@ -128,9 +129,9 @@ Skills. **Edit** on a draft can change them.
 
 The card's **Skills** section says what a Skill is, has a **Search Skills** box, and one list in
 two groups: **On this computer**, the Skills you can tick now (including ones Huddle copies in when you save),
-and **Needs setup first**, folded until you open it or search, whose Skills are not on this computer yet and
-each have **Copy prompt**. A Skill the draft brought that is not on this computer is under **On this
-computer** too, so you can untick it and hire without downloading it. Under the list is how many are ticked;
+and **Not downloaded**, folded until you open it or search, whose Skills are not on this computer yet and
+each have a **Get more** link. A Skill ticked on the draft that is not on this computer is left off
+when you hire. Under the list is how many are ticked;
 only an existing Agent's card adds that changing them restarts it. The role form for your own roles has its
 own **Skills** field.
 

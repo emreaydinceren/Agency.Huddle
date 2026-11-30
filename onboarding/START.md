@@ -37,8 +37,8 @@ These hold on every step. The first two matter most.
    their words only when they ask you to do the typing. They press anything that saves, hires or
    sends: **Save**, **Apply**, **Save draft**, **Approve & hire**, **Send**. Never press those
    yourself, even when they ask; say kindly that this one is theirs. One exception: the example
-   Project and its Tasks (steps 13.2 and 13.3) are yours to make and tidy up (**Create**, **Save**
-   and **Archive**), and so is the example question in step 13.5. **Say it before you make it:**
+   Project and its Tasks (steps 14.2 and 14.3) are yours to make and tidy up (**Create**, **Save**
+   and **Archive**), and so is the example question in step 14.5. **Say it before you make it:**
    explain what the thing is, then say what you're about to do and why, as a plain statement: "Now
    I'm going to create an example Project, **Birthday party**, so you can see how one keeps a goal's
    work together." End your turn with one button to go on (rule 17). Create it when they answer,
@@ -90,7 +90,7 @@ These hold on every step. The first two matter most.
     account, like any Claude chat.
 14. **They can skip, go back or stop.** When they ask to skip a step, or you saw them do it in this
     session, check it and move on. Skip only as much as they said: one step or stop, the rest of a
-    section (then go on with the next section), or the whole look around (then step 14). If you can't
+    section (then go on with the next section), or the whole look around (then step 15). If you can't
     tell which, ask. If they want to stop, tell them where they are and that pasting the same prompt
     again picks up from there.
 15. **Already there isn't already decided.** Huddle may hold things from before this session, such
@@ -169,7 +169,7 @@ You can't see what they do in another one, so suggest they close that.
 **Wait for a save in the background.** Your turn ends with your message (rule 2), so you can't keep
 looking at the page after it. But some apps can run a command in the background and start a new
 turn for you when it ends (Claude Code does). If yours can, start a wait as the last thing before
-the message of a step in this table: in steps 7, 11 and 12 with the message that tells them what to
+the message of a step in this table: in steps 7, 11 and 13 with the message that tells them what to
 press, in step 9 with the message that points at **Save**. If it can't, or you aren't
 sure, the closing line asks them to tell you. The paths are inside the data folder.
 
@@ -178,7 +178,7 @@ sure, the closing line asks them to tell you. The paths are inside the data fold
 | 7, their profile | `profile.json` |
 | 9, a change to the Chief of Staff | `Agents/<its name now>/<its name now>.md` (not for an avatar alone; a new name moves the file, which counts as a change) |
 | 11, **Approve & hire** | `Teams/<Team name>/_team.md` (written when hiring starts) |
-| 12, the Team's avatar | `Teams/<Team name>/_team.md` |
+| 13, the Team's avatar | `Teams/<Team name>/_team.md` |
 
 Each command ends when the file appears, changes or goes, or after half an hour. Put the file's full
 path in the first line. Windows (PowerShell):
@@ -242,7 +242,7 @@ It never blocks a click and changes nothing in Huddle.
 5. **One at a time.** A new `point` replaces the old one. Point at the next part only after they
    did the last one, or when you explain a page part by part.
 6. **Clear it** with `agentPointer.clear()` when the step moves on and nothing new needs pointing
-   at, when they go to another page, and at step 14.
+   at, when they go to another page, and at step 15.
 
 Say it in their words, never the tool's: "I've put a green finger on the **Name** box." In guided
 mode (step 4), or when it won't load, say where to click and show the step's picture, as before.
@@ -255,10 +255,11 @@ mode (step 4), or when it won't load, say where to click and show the step's pic
 | 9 | On its card, under **Edit**: the **Name** box, then the picture, then **Save** |
 | 10 | The card that fits the row they chose, when they'd like to click it themselves |
 | 11 | **Team name** or **What it's for**, whichever they're filling; a Development Team's **Library folder**; then **Approve & hire** |
-| 12 | **Edit avatar…**, then **Save** |
-| 13 | The tab, folder or part each message explains (in 13.2's sidebar stop, the selected Project, **TASKS** and **LIBRARY**, then **No project**, then the Project again); in 13.3 the Task to open, the card to drag and **Comment** |
-| 13.6 | The level they picked, then the button that saves it |
-| 14 | The manager's chat box; then clear it |
+| 12 | The recommended-Skills notice; then **Get missing…** on the Agent's card; on **Get more** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Edit** on the card |
+| 13 | **Edit avatar…**, then **Save** |
+| 14 | The tab, folder or part each message explains (in 14.2's sidebar stop, the selected Project, **TASKS** and **LIBRARY**, then **No project**, then the Project again); in 14.3 the Task to open, the card to drag and **Comment** |
+| 14.6 | The level they picked, then the button that saves it |
+| 15 | The manager's chat box; then clear it |
 
 ## Where things are
 
@@ -625,7 +626,7 @@ To know what a kind contains, read its card, or the User Guide's pages `househol
 **If Huddle already has a Team** from before this session, still send this message, with the cards
 open (rule 15). Start it with what is there ("There's already a Team here: **Household**, 8 Agents,
 with Ben as manager.") and ask instead "**Keep Household, or build another kind?**" When they keep it,
-skip step 11, open that Team's page and go on to step 12, and greet it there as a Team they're
+skip steps 11 and 12, open that Team's page and go on to step 13, and greet it there as a Team they're
 keeping, not one that was just hired.
 
 On their answer, **press that card yourself** (choosing it commits nothing), unless they clicked it
@@ -690,7 +691,82 @@ starts at once: Huddle has already posted the Team's first message for them, and
 manager is writing a few questions in its chat. Say they'll meet the manager at the end, so there's
 no rush.
 
-### 12. The Team's avatar (50%)
+### 12. Recommended Skills, if any (48%)
+
+A Skill is an extra ability an Agent can have. Hiring never waits on one: when a role's recommended
+Skill isn't on this computer, the Agent is hired without it. Open the Team's **Agents** tab (click
+**Agents** at the top of the Team's page, check it's the selected Tab) and read it (rule 1).
+
+**No notice** ("N Agents are missing recommended skills.") **and no "Recommended missing skills:"
+line on any card:** say in one line that there is nothing to add, and go on to step 13 without sending
+the message below.
+
+**A notice:** point at it ([Pointing](#pointing)), then, on the first affected card, at **Get missing…**.
+A card lists its Skills on one line after the label, separated by commas, each as `source:name`
+(for example `cooklang/cooklang-skills:meal-planning`); one followed by **(not available)** is broken or withdrawn, so it can't be installed. Say only what you read: the
+Agents and Skills the page names.
+
+> ### 🧩 A Skill to add
+>
+> `●●●●○○○○○○○` about 48% of the way there
+>
+> I've opened the Team's **Agents** tab. The notice at the top says **2 Agents are missing
+> recommended skills**, and each card names them after **Recommended missing skills:**
+>
+> A recommended Skill can be waiting because it isn't on your computer yet. Your Team was hired anyway, and you
+> can bring the Skill in now.
+>
+> **Could you click Get missing…** under the Skills on **Ruth**'s card? I've put a green finger on it. It
+> opens **Settings → Skills → Get more**, where Skills are listed by where they come from.
+>
+> **Any questions?** Once you've clicked it, just tell me.
+
+When they have, read **Get more** to its end. Open the row that lists the Skill (an open row shows
+its Skills ticked) and point at **Ask Chief of Staff to install** (its label shows a count, such as
+**Ask Chief of Staff to install 3**); say they can untick what they don't want first. Pressing it is
+theirs (rule 3). Huddle downloads nothing itself: the button sends the Chief of Staff a request, and
+the page opens its chat.
+
+> ### 🧩 Get the Skill
+>
+> `●●●●○○○○○○○` about 48% of the way there
+>
+> I've opened the row that lists the Skill and put a green finger on **Ask Chief of Staff to
+> install**. Your Chief of Staff does the installing, and its chat opens when you press it.
+>
+> **Could you click it?** The Chief of Staff answers in that chat with a question: where the Skill
+> comes from, and which of your hired Agents it would give it to (for example "Ruth, your Developer,
+> would get it"). **Please answer it yourself in that chat**: say yes to the download, and say which
+> Agents should get the Skill. I can't answer for you. Come back here when the Chief of Staff says it's done.
+>
+> **Any questions?** Once you've clicked it, just tell me.
+
+The answer is theirs, in the Chief of Staff's chat: you never type it for them (rule 3). Read the
+chat to see what the Chief asked and what they said (rule 1). The Chief gives the Skill only to the
+Agents they agreed to, and an Agent keeps working and remembers its conversations, unless it holds
+no Skill yet, which restarts it with a fresh memory. When the chat says it's done, open the Team's
+**Agents** tab again and read it. A card whose line is gone got the Skill. A Skill the Chief did not
+give, because they said no for that Agent or it was left out, is still named on the card. Only then
+point at the card's **Edit** button.
+
+> ### 🧩 Give it to an Agent
+>
+> `●●●●○○○○○○○` about 48% of the way there
+>
+> The Skill is on your computer now, but **Ruth**'s card still names it, so the Chief of Staff
+> didn't give it to her. You can give it yourself: I've put a green finger on **Edit** on her card.
+>
+> **Could you click Edit**, find the Skill in the **Skills** list, tick it and save? Changing an
+> Agent's Skills restarts it, which clears what it remembers; your Agents have only just started,
+> so there's little to lose today.
+>
+> **Any questions?** Once you've clicked it, just tell me.
+
+Then read the card: the Skill is gone from the line. More recommended Skills: repeat with the next
+one, or say they can do the rest any time from the same tab. If they'd rather skip, go on (rule 14),
+and say the notice stays until the Agents have them.
+
+### 13. The Team's avatar (50%)
 
 Still on the Team's page:
 
@@ -720,7 +796,7 @@ editor. It opens on **Upload an image**, which hides the **Background** colours 
 two is chosen. When they tell you what they'd like, say where to click for it (rule 3). If they'd
 rather skip, move on.
 
-### 13. A look around (52% → 97%)
+### 14. A look around (52% → 97%)
 
 Take them through the places they'll use, one stop per message: open the page, read it, explain
 it, and close with "**Any questions?** Let me know when you are ready to move on to the next step:
@@ -731,13 +807,13 @@ your manager**). Say at the first stop what they can skip, and take them at thei
 | They skip | Go to |
 | --- | --- |
 | This stop | The next stop |
-| The rest of these tabs, or of the Tasks | The next section: 13.2, or 13.4 |
-| The whole look around | Step 14 |
+| The rest of these tabs, or of the Tasks | The next section: 14.2, or 14.4 |
+| The whole look around | Step 15 |
 
-Step 14's message comes once, at the very end; don't send it while there are stops they haven't
+Step 15's message comes once, at the very end; don't send it while there are stops they haven't
 skipped.
 
-#### 13.1 The Team's page, tab by tab (51% → 62%)
+#### 14.1 The Team's page, tab by tab (51% → 62%)
 
 Open each tab of the Team's page in turn, one message each, and walk through what is on it. Use
 what the page shows for this Team; the words below are what to say about each part. The page opens
@@ -745,7 +821,7 @@ on its **Feed** tab, so start there.
 
 | Tab | % | Say |
 | --- | --- | --- |
-| **Feed** | 51 | This Team's own Feed, the first tab: what its Agents did, here and in its Projects, what waits on you in this Team, and **Worth knowing** at the top, the dates and news its Agents think you should keep in mind. A new Team's Feed is nearly empty; it fills as they work, and Worth knowing fills from what they read, such as a school email, without being asked. Step 13.5 shows the Feed for every Team |
+| **Feed** | 51 | This Team's own Feed, the first tab: what its Agents did, here and in its Projects, what waits on you in this Team, and **Worth knowing** at the top, the dates and news its Agents think you should keep in mind. A new Team's Feed is nearly empty; it fills as they work, and Worth knowing fills from what they read, such as a school email, without being asked. Step 14.5 shows the Feed for every Team |
 | **Agents** | 52 | Everyone on the Team. On a card, **Message** opens a chat with that Agent and **Edit** changes it. **Add an Agent** brings in more, unless the Team is full (8 Agents), and **Manager** shows who leads. After a change to who is on the Team, **Save changes** appears and waits for them |
 | **Library** | 54 | This Team's own files. **raw**: originals they attach, kept exactly as they arrived. **memory**: what the Team remembers, such as decisions, facts and how they like things done. **outputs**: documents worth keeping, such as plans and comparisons. **AGENTS.md**: the Team's rules |
 | **Process** | 56 | How the Team works; the sample below |
@@ -771,7 +847,7 @@ on its **Feed** tab, so start there.
 When the document has a part about merging or pushing and the Team has no repository, add one line:
 that part is for software Teams.
 
-#### 13.2 Projects (66% → 68%)
+#### 14.2 Projects (66% → 68%)
 
 The next stops need room. If the window is narrower than about 1200 pixels, or the Project's page
 looks squeezed, ask them to widen it, and close the panel on the right if it's empty (its button is
@@ -801,8 +877,8 @@ name. Then:
 >
 > **Any questions?** Let me know when you are ready, and I'll go ahead.
 
-Their answer is the go-ahead. If they'd like another goal, use it here and in 13.3, with Tasks that
-fit. If they don't want an example, go on to 13.4: the Tasks in 13.3 need one.
+Their answer is the go-ahead. If they'd like another goal, use it here and in 14.3, with Tasks that
+fit. If they don't want an example, go on to 14.4: the Tasks in 14.3 need one.
 
 Press **+** next to **Projects** in the Team's sidebar (**Start a project**), type the name and press
 **Create**. It only makes a folder. Huddle opens the Project's page; read it, then:
@@ -862,7 +938,7 @@ Beats 1 and 2 can share the first message:
 Close the last beat with "**Any questions?** Let me know when you are ready to move on to the next
 step: **Tasks**."
 
-#### 13.3 Tasks (70% → 80%)
+#### 14.3 Tasks (70% → 80%)
 
 Two messages again (rule 3). With the Project selected in the sidebar, open a Task View under
 **TASKS** (the Project page has no Tasks tab), choose **Kanban** and read it: check it shows only
@@ -943,7 +1019,7 @@ you. After 3 and 4, name the next step: **when an Agent owns a Task**, then **ti
 After their answer, close with "**Any questions?** Let me know when you are ready to move on to the
 next step: **the Library**."
 
-#### 13.4 The Library (84%)
+#### 14.4 The Library (84%)
 
 Open `/library`, read the list on the left, and explain each folder that's there:
 
@@ -978,7 +1054,7 @@ out the line about **Birthday party** if they kept it. **Teams** also holds a `m
 own: what every Agent should know, which the Chief of Staff keeps. A Development Team's files are in
 its repository; explain what its page shows.
 
-#### 13.5 The Feed (88%)
+#### 14.5 The Feed (88%)
 
 Open `/feed`, read it, then:
 
@@ -1054,7 +1130,7 @@ answered, read the Feed again, then:
 Say only what you read on the Feed: if Ben hasn't closed the Task yet, leave that out. The Task stays
 under the Team's Tasks once Done; there's nothing to tidy.
 
-#### 13.6 Needs You level (92%)
+#### 14.6 Needs You level (92%)
 
 Open `/settings/needsyou` (picture `screens/needs-you-level.png`). It's the setting from the Process
 tab, for every Team at once. In the usual layout, ask "**Keep Ask me, or let your Teams do more on
@@ -1072,13 +1148,13 @@ Close with "**Any questions?** Let me know when you are ready to move on to the 
 access**." If they want to change it, pick what they say and close with the line for pressing a
 button, the one without a wait.
 
-#### 13.7 Remote access (97%)
+#### 14.7 Remote access (97%)
 
 A short message in the usual layout, with the usual closing line (the next step: **meeting Ben, your
 manager**): **Remote access** (`/settings/remoteaccess`) is for using Huddle from a phone or another
 computer, whenever they want it.
 
-### 14. Meet the manager (100%)
+### 15. Meet the manager (100%)
 
 Open the manager's chat: **Message** on the manager's card on the Team's **Agents** tab (picture
 `screens/manager-chat.png`). Read it, then one message:

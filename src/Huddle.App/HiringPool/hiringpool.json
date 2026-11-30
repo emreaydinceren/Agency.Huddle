@@ -147,18 +147,6 @@
         "status-reporting",
         "deadline-tracking"
       ],
-      "skillRefs": [
-        {
-          "name": "team-management",
-          "source": "builtin",
-          "path": "team-management"
-        },
-        {
-          "name": "browser-check",
-          "source": "builtin",
-          "path": "browser-check"
-        }
-      ],
       "teamTypes": [
         "development",
         "oss-maintainers",
@@ -196,18 +184,6 @@
       "skills": [
         "scope-definition",
         "code-review"
-      ],
-      "skillRefs": [
-        {
-          "name": "incremental-implementation",
-          "source": "addyosmani/agent-skills",
-          "path": "skills/incremental-implementation"
-        },
-        {
-          "name": "code-review-and-quality",
-          "source": "addyosmani/agent-skills",
-          "path": "skills/code-review-and-quality"
-        }
       ],
       "teamTypes": [
         "development",
@@ -247,18 +223,6 @@
         "repro-steps",
         "root-cause-analysis"
       ],
-      "skillRefs": [
-        {
-          "name": "test-driven-development",
-          "source": "addyosmani/agent-skills",
-          "path": "skills/test-driven-development"
-        },
-        {
-          "name": "incremental-implementation",
-          "source": "addyosmani/agent-skills",
-          "path": "skills/incremental-implementation"
-        }
-      ],
       "teamTypes": [
         "development",
         "oss-maintainers",
@@ -296,13 +260,6 @@
       "skills": [
         "code-review",
         "root-cause-analysis"
-      ],
-      "skillRefs": [
-        {
-          "name": "code-review-and-quality",
-          "source": "addyosmani/agent-skills",
-          "path": "skills/code-review-and-quality"
-        }
       ],
       "teamTypes": [
         "development",
@@ -381,13 +338,6 @@
         "repro-steps",
         "status-reporting"
       ],
-      "skillRefs": [
-        {
-          "name": "browser-check",
-          "source": "builtin",
-          "path": "browser-check"
-        }
-      ],
       "teamTypes": [
         "development",
         "oss-maintainers",
@@ -461,13 +411,6 @@
         "root-cause-analysis",
         "minute-taking"
       ],
-      "skillRefs": [
-        {
-          "name": "retrospective",
-          "source": "builtin",
-          "path": "retrospective"
-        }
-      ],
       "teamTypes": [
         "development",
         "book-project",
@@ -529,13 +472,6 @@
       "skills": [
         "status-reporting",
         "deadline-tracking"
-      ],
-      "skillRefs": [
-        {
-          "name": "team-management",
-          "source": "builtin",
-          "path": "team-management"
-        }
       ],
       "teamTypes": [
         "household",

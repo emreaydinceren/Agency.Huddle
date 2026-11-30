@@ -9,7 +9,7 @@ namespace Agency.Huddle.App.TeamTypes;
 internal sealed record SkillRef(string Name, string Source, string? Path)
 {
     /// <summary>Whether the role mapping file added it (ADR-0113). Such a Skill is dropped from a hire, never waited for,
-    /// when it is not ready or grants an App Tool. No file can set this.</summary>
+    /// when it is not ready, or when it is not built-in and grants an App Tool. No file can set this.</summary>
     [JsonIgnore]
     public bool Mapped { get; init; }
 

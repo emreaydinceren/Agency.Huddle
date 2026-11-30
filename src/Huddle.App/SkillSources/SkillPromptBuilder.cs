@@ -27,7 +27,7 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     /// <summary>The install file's path as every prompt gives it, unquoted.</summary>
     private string InstallPath => FullPaths.Windows(installFile.InstallFilePath);
 
-    /// <summary><b>Copy fix prompt</b> on a Broken or Not downloaded row.</summary>
+    /// <summary><b>Copy fix prompt</b> on a Broken row.</summary>
     public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -40,20 +40,6 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
             ["{{localPath}}"] = OneLine(localPath, MaxWhere),
             ["{{state}}"] = OneLine(state, MaxPurpose),
             ["{{problems}}"] = Problems(findings),
-        });
-    }
-
-    /// <summary><b>Copy prompt</b> beside a Not downloaded Skill.</summary>
-    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin)
-    {
-        ArgumentNullException.ThrowIfNull(skillName);
-        ArgumentNullException.ThrowIfNull(catalogId);
-        return this.Render("skillPrompt.fetchSkill", new()
-        {
-            ["{{skillName}}"] = OneLine(skillName, MaxPurpose),
-            ["{{catalogId}}"] = OneLine(catalogId, MaxPurpose),
-            ["{{catalogPath}}"] = string.IsNullOrWhiteSpace(catalogPath) ? "(no path on this computer)" : OneLine(catalogPath, MaxWhere),
-            ["{{origin}}"] = string.IsNullOrWhiteSpace(origin) ? "(unknown)" : OneLine(origin, MaxWhere),
         });
     }
 
@@ -230,27 +216,6 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
             ["{{registryPath}}"] = ShownPath(registryPath),
             ["{{installFile}}"] = ShownPath(this.InstallPath),
         });
-    }
-
-    /// <summary><b>Copy prompt</b> on a Needs setup draft in Build a team.</summary>
-    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing)
-    {
-        ArgumentNullException.ThrowIfNull(roleId);
-        ArgumentNullException.ThrowIfNull(roleTitle);
-        ArgumentNullException.ThrowIfNull(missing);
-        string lines = string.Join('\n', missing.Select(MissingLine));
-        return this.Render("skillPrompt.needsSetup", new()
-        {
-            ["{{roleId}}"] = OneLine(roleId, MaxPurpose),
-            ["{{roleTitle}}"] = OneLine(roleTitle, MaxPurpose),
-            ["{{missing}}"] = lines,
-        });
-    }
-
-    /// <summary>One <c>{{missing}}</c> line: <c>Skill "name" (catalog id)</c> or <c>Skill "name" (not in any catalog)</c>.</summary>
-    private static string MissingLine(MissingItem item)
-    {
-        return item.CatalogId is { } catalog ? $"Skill \"{item.Name}\" (catalog {catalog})" : $"Skill \"{item.Name}\" (not in any catalog)";
     }
 
     /// <summary>Text the Human typed as one line: control characters dropped, white space runs one space, trimmed, cut at

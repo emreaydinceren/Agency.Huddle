@@ -38,13 +38,6 @@ public sealed class CardResolverTests
             CardResolverTests.NoAvoid, skills ?? new FakeSkillAvailability(), connectors ?? new FakeConnectors(), chosenName);
     }
 
-    /// <summary>A setup item with no reason of its own is still named as not ready.</summary>
-    [Fact]
-    public void SetupReason_NoSpecificProblem_SaysNotReady()
-    {
-        Assert.Equal("Skill \"review\" is not ready", SkillSetupText.Reason(new SkillSetupItem("review", SkillAvailability.Present, string.Empty)));
-    }
-
     /// <summary>A role with defaults for everything is Ready with the first suggested name and a pick.</summary>
     [Fact]
     public void Resolve_AllDefaultsExist_IsReady()
@@ -100,17 +93,18 @@ public sealed class CardResolverTests
         Assert.Equal(["calendar:read"], state.Unconnected);
     }
 
-    /// <summary>A missing Skill still blocks when a connector is also unconnected; the connector is only listed, never a reason.</summary>
+    /// <summary>A missing Skill never blocks, even beside an unconnected connector: the card is Ready, the Skill is left off and the
+    /// connector is only listed, never a reason.</summary>
     [Fact]
-    public void Resolve_SkillMissingAndConnectorUnmet_NeedsSetupForTheSkillOnly()
+    public void Resolve_SkillMissingAndConnectorUnmet_IsReadyWithoutTheSkill()
     {
         FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("tdd", SkillAvailability.NotDownloaded);
 
         CardState state = CardResolverTests.Resolve(CardResolverTests.Role(requires: ["email:read"], skills: [new SkillRef("tdd", "builtin", null)]), skills: skills);
 
-        Assert.Equal(CardReadiness.NeedsSetup, state.Readiness);
-        Assert.NotEmpty(state.SkillSetup);
-        Assert.DoesNotContain(state.Reasons, reason => reason.Contains("email:read", StringComparison.Ordinal));
+        Assert.Equal(CardReadiness.Ready, state.Readiness);
+        Assert.Empty(state.Reasons);
+        Assert.Empty(state.Skills);
         Assert.Equal(["email:read"], state.Unconnected);
     }
 
@@ -123,8 +117,8 @@ public sealed class CardResolverTests
         Assert.Equal(["tdd", "msbuild"], state.Skills.Select(static s => s.Name).ToArray());
     }
 
-    /// <summary>A Skill the role mapping added that is not there, or that grants App Tools, is left off the card and does
-    /// not hold it back; one that can be given stays on it, still marked as mapped (ADR-0113).</summary>
+    /// <summary>A Skill that is not there is left off the card, mapped or not, and a mapped third-party one that grants App Tools
+    /// is too; neither holds the card back. One that can be given stays on it, a mapped one still marked as mapped (ADR-0115).</summary>
     [Fact]
     public void Resolve_MappedSkillThatCannotBeGiven_IsLeftOffAndTheCardIsReady()
     {
@@ -142,14 +136,31 @@ public sealed class CardResolverTests
         CardState state = CardResolverTests.Resolve(role, skills: skills);
 
         Assert.Equal(CardReadiness.Ready, state.Readiness);
-        Assert.Empty(state.SkillSetup);
-        Assert.Empty(CardResolver.SkillSetupOf(role, skills));
         Assert.Equal(["own", "fine"], state.Skills.Select(static s => s.Name).ToArray());
         Assert.Equal([false, true], state.Skills.Select(static s => s.Mapped).ToArray());
     }
 
-    /// <summary>Each mapped Skill a card leaves off is logged once, naming the role and the Skill; one that is given is not,
-    /// and <see cref="CardResolver.SkillSetupOf"/>, which a recheck asks again and again, logs nothing (ADR-0113).</summary>
+    /// <summary>A mapped built-in Skill that grants App Tools (team-management on the Development Manager) is given, while a mapped
+    /// Skill of a Source that grants App Tools is left off: only the second is outside what the mapping may do (ADR-0115).</summary>
+    [Fact]
+    public void Resolve_MappedSkillGrantingTools_IsGivenOnlyWhenBuiltIn()
+    {
+        FakeSkillAvailability skills = new();
+        _ = skills.Granting.Add("team-management");
+        _ = skills.Granting.Add("third-party");
+        RoleSpec role = CardResolverTests.Role(skills:
+        [
+            new SkillRef("team-management", "builtin", null) { Mapped = true },
+            new SkillRef("third-party", "acme/skills", null) { Mapped = true },
+        ]);
+
+        CardState state = CardResolverTests.Resolve(role, skills: skills);
+
+        Assert.Equal(CardReadiness.Ready, state.Readiness);
+        Assert.Equal(["team-management"], state.Skills.Select(static s => s.Name).ToArray());
+    }
+
+    /// <summary>Each Skill a card leaves off is logged once, naming the role and the Skill; one that is given is not (ADR-0115).</summary>
     [Fact]
     public void Resolve_MappedSkillLeftOff_IsLoggedOnceWithTheRoleAndSkill()
     {
@@ -164,72 +175,33 @@ public sealed class CardResolverTests
 
         _ = CardResolver.Resolve(role, CardResolverTests.NoNames, CardResolverTests.OneAdapter, CardResolverTests.NoTiers,
             CardResolverTests.NoAvoid, skills, new FakeConnectors(), logger: logger);
-        _ = CardResolver.SkillSetupOf(role, skills);
 
         LogEntry entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Equal(
-            "A card for role developer leaves off a mapped Skill: There is no Skill called 'gone' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
+            "A card for role developer leaves off a Skill: There is no Skill called 'gone' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
             entry.Message);
     }
 
-    /// <summary><see cref="CardResolver.SkillSetupOf"/> gives the same items a resolved card carries, so the Candidate check and a hire card agree.</summary>
-    [Fact]
-    public void SkillSetupOf_RoleSkillMissing_MatchesResolvedCard()
-    {
-        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("tdd", SkillAvailability.Unknown);
-        RoleSpec role = CardResolverTests.Role(skills: [new SkillRef("tdd", "builtin", null)]);
-
-        IReadOnlyList<SkillSetupItem> setup = CardResolver.SkillSetupOf(role, skills);
-
-        Assert.Equal(CardResolverTests.Resolve(role, skills: skills).SkillSetup, setup);
-        Assert.Single(setup);
-    }
-
-    /// <summary>A role Skill in each not-ready state gives the matching item and reason; Present and Copyable give none.</summary>
+    /// <summary>A role Skill in each state is left off the card unless it is Present or Copyable, and the card is Ready in every
+    /// state: a Skill never blocks a hire (ADR-0115).</summary>
     [Theory]
-    [InlineData("Present", null)]
-    [InlineData("Copyable", null)]
-    [InlineData("NotDownloaded", "Skill \"review\" not downloaded")]
-    [InlineData("Unknown", "Skill \"review\" is not in any catalog")]
-    [InlineData("Broken", "Skill \"review\" is broken: S002 no SKILL.md")]
-    [InlineData("Withdrawn", "Skill \"review\" was withdrawn by its Source: licence changed")]
-    public void Resolve_RoleSkillState_GivesTheMatchingItem(string stateName, string? reason)
+    [InlineData("Present", true)]
+    [InlineData("Copyable", true)]
+    [InlineData("NotDownloaded", false)]
+    [InlineData("Unknown", false)]
+    [InlineData("Broken", false)]
+    [InlineData("Withdrawn", false)]
+    public void Resolve_RoleSkillState_IsLeftOffUnlessUsable(string stateName, bool given)
     {
         SkillAvailability state = Enum.Parse<SkillAvailability>(stateName);
-        string detail = state switch
-        {
-            SkillAvailability.Broken => "S002 no SKILL.md",
-            SkillAvailability.Withdrawn => "licence changed",
-            _ => string.Empty,
-        };
-        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("review", state, detail);
+        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("review", state, "detail");
 
         CardState card = CardResolverTests.Resolve(CardResolverTests.Role(skills: [new SkillRef("review", "builtin", null)]), skills: skills);
 
-        if (reason is null)
-        {
-            Assert.Equal(CardReadiness.Ready, card.Readiness);
-            Assert.Empty(card.SkillSetup);
-        }
-        else
-        {
-            Assert.Equal(CardReadiness.NeedsSetup, card.Readiness);
-            Assert.Equal([reason], card.Reasons);
-            Assert.Equal(new SkillSetupItem("review", state, detail), Assert.Single(card.SkillSetup));
-        }
-    }
-
-    /// <summary>A withdrawn role Skill blocks a new hire: the card is Needs setup (Skill Packs spec §6.10.8).</summary>
-    [Fact]
-    public void CardResolver_WithdrawnSkill_NeedsSetup()
-    {
-        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("review", SkillAvailability.Withdrawn, "pulled");
-
-        CardState card = CardResolverTests.Resolve(CardResolverTests.Role(skills: [new SkillRef("review", "builtin", null)]), skills: skills);
-
-        Assert.Equal(CardReadiness.NeedsSetup, card.Readiness);
-        Assert.Equal(SkillAvailability.Withdrawn, Assert.Single(card.SkillSetup).Problem);
+        Assert.Equal(CardReadiness.Ready, card.Readiness);
+        Assert.Empty(card.Reasons);
+        Assert.Equal(given ? ["review"] : [], card.Skills.Select(static s => s.Name).ToArray());
     }
 
     /// <summary>A Skill ref's source and path are ignored: two refs with the same name and a different source and path resolve
@@ -276,23 +248,25 @@ public sealed class CardResolverTests
         Assert.Equal(["email:read"], state.Unconnected);
     }
 
-    /// <summary>On a stock install (no catalog, every name unknown) the built-in developer's card is Needs setup, with one
-    /// item for each of its Skills.</summary>
+    /// <summary>On a stock install (no catalog, every name unknown) the built-in developer's card is Ready and carries none of its
+    /// mapped Skills: a Skill that is not there is left off, never a reason to wait.</summary>
     [Fact]
-    public void Resolve_RealDevelopmentDeveloper_StockInstall_SkillsNeedSetup()
+    public void Resolve_RealDevelopmentDeveloper_StockInstall_IsReadyWithoutItsSkills()
     {
         RoleSpec role = RealDeveloper(out TempDataDir dir);
         using TempDataDir owned = dir;
 
         CardState state = CardResolverTests.Resolve(role, skills: new FakeSkillAvailability { Default = SkillAvailability.Unknown });
 
-        Assert.Equal(CardReadiness.NeedsSetup, state.Readiness);
-        Assert.Equal(role.Skills.Select(static skill => skill.Name), state.SkillSetup.Select(static item => item.Name));
+        Assert.NotEmpty(role.Skills);
+        Assert.Equal(CardReadiness.Ready, state.Readiness);
+        Assert.Empty(state.Skills);
     }
 
-    /// <summary>With its Skills in Skills/ the built-in developer's card is Ready, with the first suggested name.</summary>
+    /// <summary>With its Skills in Skills/ the built-in developer's card is Ready, with the first suggested name, and carries
+    /// the Skills the role mapping gives the Development Team's developer.</summary>
     [Fact]
-    public void Resolve_RealDevelopmentDeveloper_SkillsPresent_IsReady()
+    public void Resolve_RealDevelopmentDeveloper_SkillsPresent_CarriesItsMappedSkills()
     {
         RoleSpec role = RealDeveloper(out TempDataDir dir);
         using TempDataDir owned = dir;
@@ -301,10 +275,31 @@ public sealed class CardResolverTests
 
         Assert.Equal(CardReadiness.Ready, state.Readiness);
         Assert.Equal("Jane", state.Name);
+        Assert.Equal(
+            ["test-driven-development", "incremental-implementation", "systematic-debugging", "verification-before-completion", "git-workflow-and-versioning"],
+            state.Skills.Select(static skill => skill.Name).ToArray());
     }
 
-    /// <summary>On a stock install, where a catalog Skill is listed and not downloaded, the built-in release engineer asks for
-    /// nothing to be fetched, so it can be hired.</summary>
+    /// <summary>The Development Manager carries its built-in team-management Skill, which grants App Tools, together with the
+    /// third-party ones the mapping gives it, so a mapped built-in is not dropped for granting tools.</summary>
+    [Fact]
+    public void Resolve_RealDevelopmentManager_TeamManagementGrantsTools_IsStillGiven()
+    {
+        using TempDataDir dir = new();
+        TeamTypeCatalog catalog = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance);
+        RoleSpec role = Assert.IsType<TeamTypeManifest>(catalog.Find("development")).Roles.Single(static r => r.Id == "development-manager");
+        FakeSkillAvailability skills = new();
+        _ = skills.Granting.Add("team-management");
+        _ = skills.Granting.Add("planning-and-task-breakdown");
+
+        CardState state = CardResolverTests.Resolve(role, skills: skills);
+
+        Assert.Contains("team-management", state.Skills.Select(static skill => skill.Name));
+        Assert.DoesNotContain("planning-and-task-breakdown", state.Skills.Select(static skill => skill.Name));
+    }
+
+    /// <summary>On a stock install, where a catalog Skill is listed and not downloaded, the built-in release engineer leaves it
+    /// off, so it can be hired.</summary>
     [Fact]
     public void Resolve_RealDevelopmentReleaseEngineer_StockInstall_IsReady()
     {
@@ -314,7 +309,7 @@ public sealed class CardResolverTests
 
         CardState state = CardResolverTests.Resolve(role, skills: new FakeSkillAvailability { Default = SkillAvailability.NotDownloaded });
 
-        Assert.Empty(state.SkillSetup);
+        Assert.Empty(state.Skills);
         Assert.Equal(CardReadiness.Ready, state.Readiness);
     }
 

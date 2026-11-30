@@ -56,11 +56,15 @@ public sealed partial class PromptCatalogTests
     /// Count now 248: minus <c>skillPrompt.add</c>, whose only control, Copy prompt on a moved Source, is now a request to the
     /// Chief of Staff.
     /// Count now 251: plus <c>tool.giveSkills.description</c>, <c>turn.skillsAdded</c> and <c>turn.skillsRemoved</c> (ADR-0114).
+    /// Count now 250: minus <c>skillPrompt.needsSetup</c>, whose only control, Copy prompt on a Needs setup draft, went with the
+    /// rule that a Skill never blocks a hire (ADR-0115).
+    /// Count now 249: minus <c>skillPrompt.fetchSkill</c>, whose only control, Copy prompt on a Not downloaded Skill, is now a
+    /// link to Get more, where the Chief of Staff is asked to install it.
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(251, PromptCatalog.All.Count);
+        Assert.Equal(249, PromptCatalog.All.Count);
     }
 
     /// <summary>

@@ -185,6 +185,11 @@
                         <span class="chip-meta build-team-roster-summary">@this.RosterSummary</span>
                     }
                 </div>
+                @if (this.MembersOnly && this.AgentsMissingSkills is > 0 and int lacking)
+                {
+                    @* Skills never block a hire (ADR-0115), so an Agent can lack some of its role's Skills; each card below names them. *@
+                    <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent is missing recommended skills." : $"{lacking} Agents are missing recommended skills.")</Notice>
+                }
                 @if (this.drafts.Count > 0 || this.MembersOnly)
                 {
                     <div class="roster-grid" role="list" aria-label="@(this.EditMode ? "Roster" : "Draft roster")">
@@ -215,6 +220,7 @@
                             <ProfileCard @key="draft.Key" ListItem="true" Profile="@this.ProfileOf(draft)" Manager="@badged" Existing="@draft.Existing"
                                          OnCheckSignIn="@(() => this.CheckSignInAgainAsync(draft.Adapter))" CheckingSignIn="@this.signInChecking.Contains(draft.Adapter ?? string.Empty)"
                                          Membership="@this.MembershipOf(draft)" RemovingText="@RemovingTextOf(deleting, departing)"
+                                         Warnings="@(removing ? null : this.SkillGapOf(draft))"
                                          OnRename="@(!draft.Existing && !removing ? (name => this.RenameDraft(draft.Key, name)) : null)"
                                          OnAvatarEdit="@(!draft.Existing && !removing ? EventCallback.Factory.Create(this, () => this.EditDraftAvatarAsync(draft.Key)) : default)">
                                 <Actions>
@@ -250,14 +256,6 @@
                                     }
                                     else
                                     {
-                                        @if (draft.SkillSetup.Any(static item => item.Problem != SkillAvailability.Withdrawn))
-                                        {
-                                            <ActionButton Role="ButtonRole.Secondary" OnClick="@(() => this.CopySetupPromptAsync(draft))" Class="roster-copy-prompt">Copy prompt</ActionButton>
-                                        }
-                                        @if (draft.SkillSetup.Any(static item => item.Problem == SkillAvailability.Withdrawn))
-                                        {
-                                            <MudText Typo="Typo.caption" Class="roster-withdrawn mud-text-secondary">Edit the draft to drop it.</MudText>
-                                        }
                                         <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Casino" OnClick="@(() => this.RerollDraftAsync(draft.Key))"
                                                    aria-label="@($"Re-roll {draft.Name}")" Class="roster-reroll">Re-roll</ActionButton>
                                         <ActionButton StartIcon="@Icons.Material.Outlined.Edit" OnClick="@(() => this.EditDraftAsync(draft.Key))"
@@ -307,10 +305,6 @@
             {
                 <Notice Severity="NoticeLevel.Error" Class="build-team-approve-error">
                     @this.approveError
-                    @if (this.skillsBlocked)
-                    {
-                        <MudLink Href="/settings/skills" Class="build-team-skills-link">Open Settings › Skills</MudLink>
-                    }
                 </Notice>
             }
             <div class="build-team-approve-row">
@@ -611,11 +605,13 @@
     private string? processId;
     private readonly List<DraftMember> drafts = [];
     private string? approveError;
-    private bool skillsBlocked;
 
     /// <summary>Cancelled when the page goes, so leaving it stops a copy (§6.10.6).</summary>
     private readonly CancellationTokenSource pageCancellation = new();
-    private Agency.Huddle.App.SkillSources.SkillRegistry? subscribedRegistry;
+
+    /// <summary>The registry, for the Skills an Agent lacks; <see langword="null"/> where the app has none.</summary>
+    private Agency.Huddle.App.SkillSources.SkillRegistry? registry;
+
     private bool approving;
 
     /// <summary>The Adapters (the empty string for the default) whose "Check again" is running, so the button is off meanwhile.</summary>
@@ -711,11 +707,6 @@
                 return this.HasDetailChanges ? null : "Nothing has changed yet.";
             }
 
-            if (this.drafts.Any(static draft => !draft.Existing && draft.SkillSetup.Count > 0))
-            {
-                return "Some Agents need setup. Copy their prompt, paste it into your AI tool, and they update here by themselves.";
-            }
-
             if (!this.MembersOnly && !this.DetailsReady)
             {
                 return "Finish the team details first.";
@@ -794,10 +785,10 @@
         this.Pool.Changed += this.OnCatalogChanged;
         this.CustomRoles.Changed += this.OnCatalogChanged;
         this.Personas.PersonasChanged += this.OnPersonasChanged;
-        this.subscribedRegistry = this.Services.GetService<Agency.Huddle.App.SkillSources.SkillRegistry>();
-        if (this.subscribedRegistry is not null)
+        this.registry = this.Services.GetService<Agency.Huddle.App.SkillSources.SkillRegistry>();
+        if (this.registry is not null)
         {
-            this.subscribedRegistry.Changed += this.OnRegistryChanged;
+            this.registry.Changed += this.OnRegistryChanged;
         }
     }
 
@@ -978,16 +969,12 @@
     /// <param name="Effort">The effort chosen in the Agent card, or <see langword="null"/> for the default.</param>
     /// <param name="Reasons">Why the draft needs setup before it runs well, such as no adapter for its strength; empty when nothing is missing.</param>
     /// <param name="Existing">Whether this is a member of the Team being edited rather than a new draft; a member is never hired again.</param>
-    /// <param name="Setup">The Skills that are not ready, from the card resolver and again after each edit or registry change.</param>
     /// <param name="Unconnected">The role's connectors that are not connected, from the card resolver; shown as information, never a reason.</param>
     /// <param name="DefaultModel">The id taken from the Adapter's own default when the draft was added because its tier named no model; <see langword="null"/> when the Model was named by the tier or chosen. It is only there so the tier chip is worked out as if no model was chosen.</param>
-    private sealed record DraftMember(string Key, string RoleId, string Title, string Description, ModelTier Tier, bool Manager, string Name, string Text, IReadOnlyList<string> NameChoices, Avatar Avatar, IReadOnlyList<string> AvatarChoices, string? AvatarFile, byte[]? Image, string? ImageExtension, IReadOnlyList<SkillRef> Skills, string? Adapter, string? Model, string? Effort, IReadOnlyList<string> Reasons, bool Existing = false, IReadOnlyList<SkillSetupItem>? Setup = null, IReadOnlyList<string>? Unconnected = null, string? DefaultModel = null)
+    private sealed record DraftMember(string Key, string RoleId, string Title, string Description, ModelTier Tier, bool Manager, string Name, string Text, IReadOnlyList<string> NameChoices, Avatar Avatar, IReadOnlyList<string> AvatarChoices, string? AvatarFile, byte[]? Image, string? ImageExtension, IReadOnlyList<SkillRef> Skills, string? Adapter, string? Model, string? Effort, IReadOnlyList<string> Reasons, bool Existing = false, IReadOnlyList<string>? Unconnected = null, string? DefaultModel = null)
     {
         /// <summary>The role's connectors that are not connected yet; informational, never blocks a hire; empty when all are.</summary>
         public IReadOnlyList<string> UnconnectedConnectors => this.Unconnected ?? [];
-
-        /// <summary>What the draft needs before it can be hired (Skill Packs spec §6.10.6); empty when ready.</summary>
-        public IReadOnlyList<SkillSetupItem> SkillSetup => this.Setup ?? [];
     }
 
     /// <summary>An avatar with a random background colour, drawn together with a Name; the initials show on it until the Agent gets an image.</summary>
@@ -1080,7 +1067,7 @@
                 IReadOnlyList<SkillRef> skills = [.. saved.Skills.Select(this.SkillRefFor)];
                 DraftMember draft = new(Guid.NewGuid().ToString("N"), string.Empty, saved.Title, string.Empty, ModelTier.Balanced, false, saved.Name, text, [], saved.Avatar, [], null,
                     saved.Image, saved.ImageExtension, skills, saved.Adapter, saved.Model, saved.Effort, []);
-                this.drafts.Add(this.Rechecked(draft));
+                this.drafts.Add(draft);
                 this.StateHasChanged();
                 await this.CheckSignInAsync(saved.Adapter, false);
             }),
@@ -1286,50 +1273,6 @@
     /// <param name="name">The Skill's name.</param>
     private SkillRef SkillRefFor(string name) => new(name, CardResolver.RegistrySource, null);
 
-    /// <summary>The draft with its setup items worked out again from its Skills, and its reasons with the old Skill
-    /// lines replaced by the new ones; the name and adapter reasons stay, and so does the list of unconnected connectors (§6.10.6).</summary>
-    private DraftMember Rechecked(DraftMember draft)
-    {
-        // A mapped Skill that could not be given when the draft was made is not on it and does not come back. One that stops
-        // being usable afterwards stays on the draft: it asks for no setup, and counts again once it can be given.
-        IReadOnlyList<SkillSetupItem> setup = SkillSetupCheck.For([.. MappedSkills.Usable(draft.Skills, this.Availability).Select(static skill => skill.Name)], this.Availability);
-        HashSet<string> oldLines = new(draft.SkillSetup.Select(SkillSetupText.Reason), StringComparer.Ordinal);
-        IReadOnlyList<string> reasons = [.. draft.Reasons.Where(reason => !oldLines.Contains(reason)), .. setup.Select(SkillSetupText.Reason)];
-        return draft with { Setup = setup, Reasons = reasons };
-    }
-
-    /// <summary>Re-checks every new draft when the registry publishes, so a card turns Ready by itself once the AI tool has
-    /// fetched what it needs.</summary>
-    private void OnRegistryChanged(Agency.Huddle.App.SkillSources.RegistryChange change)
-    {
-        _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
-        {
-            for (int index = 0; index < this.drafts.Count; index++)
-            {
-                if (!this.drafts[index].Existing)
-                {
-                    this.drafts[index] = this.Rechecked(this.drafts[index]);
-                }
-            }
-
-            this.StateHasChanged();
-            return Task.CompletedTask;
-        });
-    }
-
-    /// <summary>Copies the Needs setup prompt for a draft, naming every Skill that is not ready.</summary>
-    private async Task CopySetupPromptAsync(DraftMember draft)
-    {
-        if (this.Services.GetService<Agency.Huddle.App.SkillSources.SkillRegistry>() is not { } registry
-            || this.Services.GetService<Agency.Huddle.App.SkillSources.SkillPromptBuilder>() is not { } prompts)
-        {
-            return;
-        }
-
-        IReadOnlyList<Agency.Huddle.App.SkillSources.MissingItem> missing = registry.CheckReady([.. MappedSkills.Usable(draft.Skills, this.Availability).Select(static skill => skill.Name)]).Missing;
-        _ = await Agency.Huddle.App.Skills.Ui.PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompts.NeedsSetup(draft.RoleId, draft.Title, missing), this.pageCancellation.Token);
-    }
-
     /// <summary>A draft for a role, its Skills, adapter, model and setup reasons resolved the way a hire card was (the card resolver).</summary>
     /// <param name="roleId">The role's id.</param>
     /// <param name="title">The role's title.</param>
@@ -1345,7 +1288,7 @@
     {
         CardState card = CardResolver.Resolve(spec, [], this.HireContext.Answered, this.HireContext.TierMap, this.HireContext.AvoidAdapters, this.Availability, this.HireContext.Connectors, name, this.Logger);
         return new DraftMember(Guid.NewGuid().ToString("N"), roleId, title, description, tier, manager, name, text, nameChoices, RandomAvatar(), avatarChoices, null, null, null,
-            card.Skills, card.Pick?.AdapterId, card.Pick?.Model, null, card.Reasons, Setup: card.SkillSetup, Unconnected: card.Unconnected);
+            card.Skills, card.Pick?.AdapterId, card.Pick?.Model, null, card.Reasons, Unconnected: card.Unconnected);
     }
 
     /// <summary>The draft with a library avatar drawn for it.</summary>
@@ -1453,6 +1396,52 @@
         return Task.CompletedTask;
     });
 
+    /// <summary>A Skill arriving, changing or going in the registry changes which recommended Skills can be added, so the roster is drawn again.</summary>
+    /// <param name="change">What changed; not read.</param>
+    private void OnRegistryChanged(Agency.Huddle.App.SkillSources.RegistryChange change) => _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
+    {
+        this.StateHasChanged();
+        return Task.CompletedTask;
+    });
+
+    /// <summary>The Skills a member's role recommends that it does not hold; none for a new draft, a member with no role in this Team's type, or in Build a team.</summary>
+    /// <param name="draft">The roster card's draft.</param>
+    private IReadOnlyList<MissingSkill> MissingOf(DraftMember draft)
+    {
+        if (!this.MembersOnly || !draft.Existing || draft.RoleId.Length == 0 || this.selected is not { } type)
+        {
+            return [];
+        }
+
+        RoleSpec? role = type.Roles.FirstOrDefault(candidate => string.Equals(candidate.Job ?? candidate.Id, draft.RoleId, StringComparison.Ordinal));
+        return role?.Skills is { } recommended
+            ? RecommendedSkills.Missing(recommended, [.. draft.Skills.Select(static skill => skill.Name)], this.Availability)
+            : [];
+    }
+
+    /// <summary>How many members, not marked to go, lack a Skill their role recommends.</summary>
+    private int AgentsMissingSkills => this.drafts.Count(draft => !this.IsGoing(draft.Key) && this.MissingOf(draft).Count > 0);
+
+    /// <summary>The warning line on a member's card: the Skills its role recommends and it lacks, named on one line, with one button to Get more.</summary>
+    /// <param name="draft">The roster card's draft.</param>
+    /// <returns>The line, or <see langword="null"/> when nothing is missing.</returns>
+    private RenderFragment? SkillGapOf(DraftMember draft)
+    {
+        IReadOnlyList<MissingSkill> missing = this.MissingOf(draft);
+        if (missing.Count == 0)
+        {
+            return null;
+        }
+
+        return builder =>
+        {
+            builder.OpenComponent<SkillGapLine>(0);
+            builder.AddAttribute(1, nameof(SkillGapLine.Member), draft.Name);
+            builder.AddAttribute(2, nameof(SkillGapLine.Missing), missing);
+            builder.CloseComponent();
+        };
+    }
+
     /// <summary>Opens the Agent card on the draft; Save puts the edited Name, title and text back on the roster, and nothing is written to the Agents.</summary>
     /// <param name="key">The draft's key.</param>
     private async Task EditDraftAsync(string key)
@@ -1484,7 +1473,7 @@
                 {
                     DraftMember current = this.drafts[index];
                     IReadOnlyList<SkillRef> skills = [.. saved.Skills.Select(name => current.Skills.FirstOrDefault(known => string.Equals(known.Name, name, StringComparison.Ordinal)) ?? this.SkillRefFor(name))];
-                    this.drafts[index] = this.Rechecked(current with { Name = saved.Name, Title = saved.Title, Text = saved.Text, Avatar = saved.Avatar, Image = saved.Image, ImageExtension = saved.ImageExtension, Skills = skills, Adapter = saved.Adapter, Model = saved.Model, Effort = saved.Effort });
+                    this.drafts[index] = current with { Name = saved.Name, Title = saved.Title, Text = saved.Text, Avatar = saved.Avatar, Image = saved.Image, ImageExtension = saved.ImageExtension, Skills = skills, Adapter = saved.Adapter, Model = saved.Model, Effort = saved.Effort };
                 }
             }),
         };
@@ -1508,7 +1497,7 @@
         string? refusal = DraftNameCheck.Refusal(name, this.Human, taken);
         if (refusal is null)
         {
-            this.drafts[index] = this.Rechecked(this.drafts[index] with { Name = name });
+            this.drafts[index] = this.drafts[index] with { Name = name };
 
             // The card calls this directly rather than through an EventCallback, so nothing re-renders the page for it.
             this.StateHasChanged();
@@ -1596,7 +1585,7 @@
 
     /// <summary>Checks the new drafts' names and imports their Skills; the refusal to show, or <see langword="null"/> when hiring may go on.</summary>
     /// <param name="team">The Team they join.</param>
-    /// <param name="hires">The new drafts as hires; a mapped Skill that could not be copied is taken off its hire.</param>
+    /// <param name="hires">The new drafts as hires; a Skill that could not be copied is taken off its hire.</param>
     private async Task<string?> PrepareHiresAsync(string team, List<DraftHire> hires)
     {
         string? refusal = this.Hiring.CheckDrafts(team, hires);
@@ -1608,28 +1597,20 @@
         IReadOnlyList<SkillRef> needed = [.. this.drafts.Where(static draft => !draft.Existing).SelectMany(static draft => draft.Skills)];
         IReadOnlyList<SkillSetupItem> notReady = await this.Hiring.EnsureSkillsAsync(needed, this.pageCancellation.Token);
 
-        // Only a Skill a draft needs in its own right stops the hire; one only the role mapping added is left off instead.
-        HashSet<string> required = new(needed.Where(static skill => !skill.Mapped).Select(static skill => skill.Name), StringComparer.Ordinal);
-        string blocking = string.Join(", ", notReady.Select(static item => item.Name).Where(required.Contains));
-        if (blocking.Length > 0)
-        {
-            this.skillsBlocked = true;
-            return $"Skills not ready: {blocking}. Copy a prompt for your AI tool from the cards that need setup, then try again.";
-        }
-
-        LeaveOffMapped(hires, new HashSet<string>(notReady.Select(static item => item.Name), StringComparer.Ordinal));
+        // A Skill that is not ready never stops a hire: it is left off (ADR-0115).
+        LeaveOff(hires, new HashSet<string>(notReady.Select(static item => item.Name), StringComparer.Ordinal));
         return null;
     }
 
-    /// <summary>Takes the mapped Skills that are not ready off the hires that carry them.</summary>
+    /// <summary>Takes the Skills that are not ready off the hires that carry them.</summary>
     /// <param name="hires">The new drafts as hires.</param>
     /// <param name="failed">The names of the Skills that are not ready.</param>
-    private static void LeaveOffMapped(List<DraftHire> hires, HashSet<string> failed)
+    private static void LeaveOff(List<DraftHire> hires, HashSet<string> failed)
     {
         for (int index = 0; index < hires.Count; index++)
         {
             DraftHire hire = hires[index];
-            hires[index] = hire with { Skills = [.. hire.Skills.Where(name => !failed.Contains(name) || !hire.MappedSkills.Contains(name, StringComparer.Ordinal))] };
+            hires[index] = hire with { Skills = [.. hire.Skills.Where(name => !failed.Contains(name))] };
         }
     }
 
@@ -1672,7 +1653,6 @@
     private async Task ApproveCoreAsync(TeamTypeManifest type)
     {
         this.approveError = null;
-        this.skillsBlocked = false;
         this.continueTeam = null;
         string team = this.TrimmedName;
         List<DraftHire> hires = this.BuildHires(type);
@@ -1734,7 +1714,6 @@
     private async Task SaveCoreAsync(TeamTypeManifest type, string team)
     {
         this.approveError = null;
-        this.skillsBlocked = false;
         List<DraftHire> hires = this.BuildHires(type);
         if (hires.Count > 0 && await this.PrepareHiresAsync(team, hires) is { } refusal)
         {
@@ -1870,12 +1849,9 @@
         this.Pool.Changed -= this.OnCatalogChanged;
         this.CustomRoles.Changed -= this.OnCatalogChanged;
         this.Personas.PersonasChanged -= this.OnPersonasChanged;
-
-        // The registry subscribed to is remembered, not looked up again: during a prerender the request scope is already being
-        // disposed when this runs, so Services.GetService throws ObjectDisposedException and the handler would stay on the singleton.
-        if (this.subscribedRegistry is not null)
+        if (this.registry is not null)
         {
-            this.subscribedRegistry.Changed -= this.OnRegistryChanged;
+            this.registry.Changed -= this.OnRegistryChanged;
         }
 
         this.pageCancellation.Cancel();

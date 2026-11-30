@@ -158,9 +158,10 @@ public sealed class InstallAppendixTests
         {
             ["hiringpool.json"] = """
                 { "schemaVersion": 1, "jobs": [
-                  { "id": "bookkeeper", "title": "Bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/a" } ] },
+                  { "id": "bookkeeper", "title": "Bookkeeper" },
                   { "id": "tutor", "title": "Tutor" } ] }
                 """,
+            ["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/a" } ] } ] }""",
             ["personas/bookkeeper.md"] = "---\ntitle: 'Bookkeeper'\n---\nYou keep books.",
             ["personas/tutor.md"] = "---\ntitle: 'Tutor'\n---\nYou teach.",
         };
@@ -297,7 +298,7 @@ public sealed class InstallBodyDefaultTests
         Assert.DoesNotContain("wherever suits you", body, StringComparison.Ordinal);
         Assert.DoesNotContain("beside your clone", body, StringComparison.Ordinal);
         Assert.DoesNotContain("\"localPath\": ", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("folder you choose", Default("skillPrompt.fetchSkill"), StringComparison.Ordinal);
+        Assert.DoesNotContain("folder you choose", Default("skillPrompt.fix"), StringComparison.Ordinal);
     }
 
     /// <summary>Huddle records a Source's date itself, so nothing it ships asks the AI tool to write one: no prompt and

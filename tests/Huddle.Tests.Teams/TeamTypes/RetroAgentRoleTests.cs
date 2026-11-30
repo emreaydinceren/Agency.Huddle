@@ -89,7 +89,7 @@ public sealed class RetroAgentRoleTests
         Assert.Equal(1, role.MaxPerTeam);
         Assert.Equal(ModelTier.Strongest, role.Model?.Tier);
         Assert.Equal(["development-manager"], vendors);
-        Assert.Equal([new SkillRef("retrospective", "builtin", "retrospective")], skills);
+        Assert.Equal([new SkillRef("retrospective", "builtin", "retrospective") { Mapped = true, Shipped = true }], skills);
     }
 
     /// <summary>The Retro agent candidate parses with no problems and carries the title Retro Agent.</summary>

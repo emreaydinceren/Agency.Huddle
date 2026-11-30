@@ -56,7 +56,7 @@
             </SelectField>
             @if (this.RegistrySkills(copyable: false).Count > 0)
             {
-                <MudText Typo="Typo.caption" Class="custom-role-skills-helper d-block mud-text-secondary">Skills not downloaded are listed below; ask your AI tool to fetch them.</MudText>
+                <MudText Typo="Typo.caption" Class="custom-role-skills-helper d-block mud-text-secondary">Skills not downloaded are listed below; install one from Settings › Skills › Get more. A role is hired without a Skill that is not on this computer.</MudText>
                 <ActionButton Class="custom-role-not-here-toggle" OnClick="@(() => this.notHereOpen = !this.notHereOpen)"
                               EndIcon="@(this.notHereOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)">Not on this computer yet (@this.RegistrySkills(copyable: false).Count)</ActionButton>
                 <MudCollapse Expanded="@this.notHereOpen" Class="custom-role-not-here">
@@ -65,7 +65,7 @@
                         Agency.Huddle.SkillPacks.Resolving.SkillEntry shown = entry;
                         <div class="custom-role-not-here-row d-flex flex-wrap align-center gap-2 mb-1" data-skill="@shown.Name">
                             <MudText Typo="Typo.body2">@shown.Name</MudText>
-                            <ActionButton Role="ButtonRole.Secondary" Class="custom-role-copy-prompt ml-auto" OnClick="@(() => this.CopyFetchPromptAsync(shown))">Copy prompt</ActionButton>
+                            <ActionButton Role="ButtonRole.Secondary" Class="custom-role-get-more ml-auto" Href="/settings/skills?view=get-more">Get more</ActionButton>
                         </div>
                     }
                 </MudCollapse>
@@ -168,17 +168,4 @@
     /// <summary>Skills the role names that are neither installed nor copyable, kept as checked options.</summary>
     private IReadOnlyList<string> KeptUnusable =>
         [.. this.skills.Where(name => this.InstalledSkills.Get(name) is null && !this.RegistrySkills(copyable: true).Any(entry => string.Equals(entry.Name, name, StringComparison.Ordinal)))];
-
-    /// <summary>Copies the prompt that asks the AI tool to fetch one Skill.</summary>
-    private async Task CopyFetchPromptAsync(Agency.Huddle.SkillPacks.Resolving.SkillEntry entry)
-    {
-        if (this.Services.GetService<Agency.Huddle.App.SkillSources.SkillPromptBuilder>() is not { } prompts
-            || this.Services.GetService<IJSRuntime>() is not { } js
-            || this.Services.GetService<ISnackbar>() is not { } snackbar)
-        {
-            return;
-        }
-
-        _ = await Agency.Huddle.App.Skills.Ui.PromptClipboard.CopyAsync(js, snackbar, prompts.FetchSkill(entry.Name, string.Empty, null, entry.Origin), CancellationToken.None);
-    }
 }

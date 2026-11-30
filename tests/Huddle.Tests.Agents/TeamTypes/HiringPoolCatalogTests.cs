@@ -342,15 +342,11 @@ public sealed class HiringPoolCatalogTests
         Directory.Delete(link);
     }
 
-    /// <summary>The role mapping adds its Skills after the built-in and user pools are merged, and keeps the ones the winning job already had.</summary>
+    /// <summary>The role mapping gives a role of the merged pool its Skills; the pool itself names none.</summary>
     [Fact]
-    public void RoleMapping_KnownRole_AddsItsSkillsOnTopOfTheMergedPool()
+    public void RoleMapping_KnownRole_GivesItsSkillsToTheMergedPool()
     {
         using TempDataDir dir = new();
-        WriteUser(dir, "hiringpool.json", """
-            { "schemaVersion": 1, "jobs": [ { "id": "bookkeeper", "title": "Bookkeeper",
-              "skillRefs": [ { "name": "ledger", "source": "local/mine" } ] } ] }
-            """);
         WriteMapping(dir, """
             { "schemaVersion": 1, "roles": [ { "id": "bookkeeper",
               "skillRefs": [ { "name": "docx", "source": "github.com/anthropics/skills", "path": "skills/docx" } ] } ] }
@@ -359,32 +355,74 @@ public sealed class HiringPoolCatalogTests
         HiringPoolCatalog catalog = Create(dir);
 
         Assert.Equal(
-            [new SkillRef("ledger", "local/mine", null), new SkillRef("docx", "github.com/anthropics/skills", "skills/docx") { Mapped = true }],
+            [new SkillRef("docx", "github.com/anthropics/skills", "skills/docx") { Mapped = true }],
             catalog.FindJob("bookkeeper")?.SkillRefs);
-        Assert.Equal(["ledger", "docx"], Assert.Single(catalog.Jobs).SkillRefs.Select(static skill => skill.Name));
+        Assert.Equal(["docx"], Assert.Single(catalog.Jobs).SkillRefs.Select(static skill => skill.Name));
     }
 
-    /// <summary>A Skill whose name the role already has is ignored, whatever its source says, and so is a repeat within the file.</summary>
+    /// <summary>A Skill the file names twice for a role is added once, the first source winning, whether the repeat is in one entry or in a second entry for the role.</summary>
     [Fact]
-    public void RoleMapping_NameTheRoleAlreadyHas_IsIgnored()
+    public void RoleMapping_NameNamedTwice_IsAddedOnce()
     {
         using TempDataDir dir = new();
-        WriteUser(dir, "hiringpool.json", """
-            { "schemaVersion": 1, "jobs": [ { "id": "bookkeeper", "title": "Bookkeeper",
-              "skillRefs": [ { "name": "ledger", "source": "local/mine" } ] } ] }
-            """);
         WriteMapping(dir, """
             { "schemaVersion": 1, "roles": [
-              { "id": "bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/other" }, { "name": "docx", "source": "local/a" } ] },
+              { "id": "bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/mine" }, { "name": "ledger", "source": "local/other" }, { "name": "docx", "source": "local/a" } ] },
               { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/b" } ] } ] }
             """);
 
         HiringPoolCatalog catalog = Create(dir);
 
         Assert.Equal(
-            [new SkillRef("ledger", "local/mine", null), new SkillRef("docx", "local/a", null) { Mapped = true }],
+            [new SkillRef("ledger", "local/mine", null) { Mapped = true }, new SkillRef("docx", "local/a", null) { Mapped = true }],
             catalog.FindJob("bookkeeper")?.SkillRefs);
         Assert.DoesNotContain(catalog.Problems, static problem => problem.Id != "ghost");
+    }
+
+    /// <summary>A hiring pool file names no Skills (ADR-0115): whatever <c>skillRefs</c> a job carries, built-in or not, is reported once
+    /// for the job and ignored, in the shipped pool and in the user's alike, while the job itself is still offered.</summary>
+    /// <param name="skills">The <c>skillRefs</c> value the job carries.</param>
+    [Theory]
+    [InlineData("""[ { "name": "docx", "source": "anthropics/skills", "path": "skills/docx" } ]""")]
+    [InlineData("""[ { "name": "team-management", "source": "builtin", "path": "team-management" } ]""")]
+    public void PoolFile_SkillRefs_AreReportedAndIgnored(string skills)
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> builtins = Builtins();
+        builtins["hiringpool.json"] = Pool.Replace("\"suggestedNames\": [ \"Ann\" ] }", $"\"suggestedNames\": [ \"Ann\" ], \"skillRefs\": {skills} }}", StringComparison.Ordinal);
+        WriteUser(dir, "hiringpool.json", $$"""{ "schemaVersion": 1, "jobs": [ { "id": "bookkeeper", "title": "Bookkeeper", "skillRefs": {{skills}} }, { "id": "second", "title": "Second", "persona": "personas/bookkeeper.md", "skillRefs": {{skills}} } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir, builtins);
+
+        Assert.Empty(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs);
+        Assert.Empty(Assert.IsType<PoolJob>(catalog.FindJob("second")).SkillRefs);
+        Assert.Equal(
+            [
+                "bookkeeper: Skills for a role belong in rolemapping.json; a hiring pool names none, so the 1 listed for this job are ignored. No new hire gets them from here.",
+                "bookkeeper: Skills for a role belong in rolemapping.json; a hiring pool names none, so the 1 listed for this job are ignored. No new hire gets them from here.",
+                "second: Skills for a role belong in rolemapping.json; a hiring pool names none, so the 1 listed for this job are ignored. No new hire gets them from here.",
+            ],
+            catalog.Problems.Where(static problem => problem.Id != "ghost").Select(static problem => $"{problem.Id}: {problem.Message}").Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>A role mapping's source must fit its Skill: the source <c>builtin</c> on a Skill Huddle does not ship, and another
+    /// source on one it does, are both refused (ADR-0115).</summary>
+    /// <param name="name">The Skill's name.</param>
+    /// <param name="source">The source the entry gives.</param>
+    [Theory]
+    [InlineData("docx", "builtin")]
+    [InlineData("install-skill", "anthropics/skills")]
+    public void RoleMapping_SourceThatDoesNotFitTheSkill_IsRefused(string name, string source)
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, $$"""{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "{{name}}", "source": "{{source}}" } ] } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Empty(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs);
+        Assert.Equal(
+            $"'{name}' has the source '{source}', which does not fit: the source \"builtin\" is for Huddle's built-in Skills only. New hires don't get it.",
+            Assert.Single(catalog.Problems, static problem => problem.Id == "bookkeeper").Message);
     }
 
     /// <summary>A mapping for a role the pool does not have is reported and creates no role.</summary>
@@ -403,23 +441,37 @@ public sealed class HiringPoolCatalogTests
         Assert.Equal(Path.Combine(dir.Path, "HiringPool", "rolemapping.json"), catalog.RoleMappingPath);
     }
 
-    /// <summary>The mapping is written from repository content, so it can never hand a built-in Skill to a new hire.</summary>
+    /// <summary>The user's file may name one of Huddle's built-in Skills, with the source <c>builtin</c>, as the shipped file does
+    /// (ADR-0115); it is added as a mapped Skill and not as a shipped one, and nothing is reported.</summary>
     /// <param name="name">A Skill Huddle ships.</param>
     [Theory]
     [InlineData("install-skill")]
     [InlineData("request-confirmation")]
     [InlineData("brain-check")]
-    public void RoleMapping_BuiltInSkillName_IsRefused(string name)
+    public void RoleMapping_BuiltInSkillName_IsAddedFromTheUsersFile(string name)
     {
         using TempDataDir dir = new();
         WriteMapping(dir, $$"""{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "{{name}}", "source": "builtin" } ] } ] }""");
 
         HiringPoolCatalog catalog = Create(dir);
 
-        Assert.Empty(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs);
-        Assert.Equal(
-            $"'{name}' is one of Huddle's built-in Skills, which this file cannot add. New hires don't get it from this file.",
-            Assert.Single(catalog.Problems, static problem => problem.Id == "bookkeeper").Message);
+        Assert.Equal([new SkillRef(name, "builtin", null) { Mapped = true }], catalog.FindJob("bookkeeper")?.SkillRefs);
+        Assert.DoesNotContain(catalog.Problems, static problem => problem.Id != "ghost");
+    }
+
+    /// <summary>The user's file only adds: an empty list, or a list without a Skill the shipped mapping gave the role, never
+    /// takes that Skill off it.</summary>
+    [Fact]
+    public void RoleMapping_UsersFile_NeverRemovesAShippedSkill()
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> builtins = Builtins();
+        builtins["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "anthropics/skills", "path": "skills/docx" } ] } ] }""";
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [] }, { "id": "bookkeeper", "skillRefs": [ { "name": "xlsx", "source": "local/a" } ] } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir, builtins);
+
+        Assert.Equal(["docx", "xlsx"], NamesOf(catalog, "bookkeeper"));
     }
 
     /// <summary>A name that is not a plain Skill name is refused, so a trailing newline or a capital cannot slip past the built-in check.</summary>
@@ -647,41 +699,90 @@ public sealed class HiringPoolCatalogTests
         Assert.Equal(RoleMappingFile.ShippedSource, Assert.Single(catalog.Problems, static problem => problem.Id == "ghost-writer").Source);
     }
 
-    /// <summary>The mapping Huddle ships loads against the real pool with no problem, adds only Skills that Get more lists
-    /// (never a built-in one), and each keeps the repository Get more lists it under.</summary>
+    /// <summary>The mapping Huddle ships loads against the real pool with no problem, and the real pool names no Skill itself. Each
+    /// Skill it adds is either one of Huddle's built-in Skills, with the source <c>builtin</c>, or one that Get more lists, and
+    /// the Source and path it gives are those of the first catalog row of that name, the row that keeps the name when two
+    /// Sources list one (D003). So a name never resolves to a Source the mapping did not mean.</summary>
     [Fact]
-    public void ShippedMapping_RealFile_NamesOnlyGetMoreSkills()
+    public void ShippedMapping_RealFile_EveryNameResolvesToTheSourceItNames()
     {
         using TempDataDir dir = new();
         using HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance);
-        Dictionary<string, string> listed = GetMoreRepositories();
+        Dictionary<string, List<(string Repo, string Path)>> listed = GetMoreRows();
 
-        List<SkillRef> shipped = [.. catalog.Jobs.SelectMany(static job => job.SkillRefs).Where(static skill => skill.Shipped)];
+        List<SkillRef> shipped = [.. catalog.Jobs.SelectMany(static job => job.SkillRefs)];
 
         Assert.Empty(catalog.Problems);
         Assert.NotEmpty(shipped);
         Assert.All(shipped, skill =>
         {
-            Assert.True(skill.Mapped);
-            Assert.False(Agency.Huddle.App.Skills.SkillCatalog.All.ContainsKey(skill.Name), skill.Name);
-            Assert.True(listed.TryGetValue(skill.Name, out string? repo), skill.Name);
-            Assert.Equal(repo, skill.Source);
+            Assert.True(skill.Mapped, skill.Name);
+            Assert.True(skill.Shipped, skill.Name);
+            if (Agency.Huddle.App.Skills.SkillCatalog.All.ContainsKey(skill.Name))
+            {
+                Assert.Equal("builtin", skill.Source);
+                Assert.False(listed.ContainsKey(skill.Name), $"{skill.Name} is built in and must not also be a catalog row.");
+            }
+            else
+            {
+                Assert.True(listed.TryGetValue(skill.Name, out List<(string Repo, string Path)>? rows), skill.Name);
+                Assert.Equal((skill.Source, skill.Path ?? string.Empty), rows[0]);
+            }
         });
     }
 
-    /// <summary>Each Skill name the shipped <c>SkillsCatalog.json</c> lists, to its <c>owner/repo</c>.</summary>
-    private static Dictionary<string, string> GetMoreRepositories()
+    /// <summary>The Development Team's developer gets test-driven-development from the Source whose row wins the name.</summary>
+    [Fact]
+    public void ShippedMapping_RealFile_DeveloperGetsTestDrivenDevelopmentFromTheWinningSource()
+    {
+        using TempDataDir dir = new();
+        using HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance);
+
+        SkillRef tdd = Assert.IsType<PoolJob>(catalog.FindJob("developer")).SkillRefs.Single(static skill => skill.Name == "test-driven-development");
+
+        Assert.Equal("addyosmani/agent-skills", tdd.Source);
+        Assert.Equal(("addyosmani/agent-skills", "skills/test-driven-development"), GetMoreRows()["test-driven-development"][0]);
+    }
+
+    /// <summary>The mapping Huddle ships gives the Development Team's roles the Skills named for them, whichever Source lists each.</summary>
+    [Fact]
+    public void ShippedMapping_RealFile_GivesTheDevelopmentRolesTheirSkills()
+    {
+        using TempDataDir dir = new();
+        using HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance);
+
+        Assert.Equal(["team-management", "browser-check", "planning-and-task-breakdown", "standup"], NamesOf(catalog, "development-manager"));
+        Assert.Equal(["test-driven-development", "incremental-implementation", "systematic-debugging", "verification-before-completion", "git-workflow-and-versioning"], NamesOf(catalog, "developer"));
+        Assert.Equal(["browser-check", "testing-strategy", "webapp-testing", "browser-testing-with-devtools"], NamesOf(catalog, "qa-engineer"));
+        Assert.Equal(["security-and-hardening"], NamesOf(catalog, "security-engineer"));
+        Assert.Equal(["retrospective"], NamesOf(catalog, "retro-agent"));
+    }
+
+    /// <summary>The Skill names a pool job carries, in order.</summary>
+    private static string[] NamesOf(HiringPoolCatalog catalog, string jobId) =>
+        [.. Assert.IsType<PoolJob>(catalog.FindJob(jobId)).SkillRefs.Select(static skill => skill.Name)];
+
+    /// <summary>Each Skill name the shipped <c>SkillsCatalog.json</c> lists, to the <c>owner/repo</c> and path of every row that lists
+    /// it, in file order; the first is the row that keeps the name.</summary>
+    private static Dictionary<string, List<(string Repo, string Path)>> GetMoreRows()
     {
         using Stream stream = typeof(HiringPoolCatalog).Assembly.GetManifestResourceStream("Skills/SkillsCatalog.json") ?? throw new InvalidOperationException("SkillsCatalog.json is not embedded.");
         using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(stream);
-        Dictionary<string, string> repositories = new(StringComparer.Ordinal);
+        Dictionary<string, List<(string Repo, string Path)>> rows = new(StringComparer.Ordinal);
         foreach (System.Text.Json.JsonElement entry in document.RootElement.EnumerateArray())
         {
             string repo = (entry.GetProperty("repo").GetString() ?? string.Empty).Replace("https://github.com/", string.Empty, StringComparison.Ordinal);
-            repositories[entry.GetProperty("name").GetString() ?? string.Empty] = repo;
+            string name = entry.GetProperty("name").GetString() ?? string.Empty;
+            if (!rows.TryGetValue(name, out List<(string Repo, string Path)>? named))
+            {
+                named = [];
+                rows[name] = named;
+            }
+
+            named.Add((repo, entry.GetProperty("path").GetString() ?? string.Empty));
         }
 
-        return repositories;
+        return rows;
     }
 
     private static void WriteMapping(TempDataDir dir, string text) => WriteUser(dir, "rolemapping.json", text);

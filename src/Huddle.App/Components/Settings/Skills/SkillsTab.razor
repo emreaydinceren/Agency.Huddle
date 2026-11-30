@@ -164,7 +164,7 @@
 
     private const string JumpLabel = "Go to Get more";
 
-    private const string CopyPromptItem = "Copy prompt";
+    private const string GetMoreItem = JumpLabel;
     private const string ReviewUpdateItem = "Review update";
     private const string HideItem = "Hide";
     private const string UnhideItem = "Unhide";
@@ -332,7 +332,7 @@
         List<string> items = [];
         if (row.State == ItemState.NotDownloaded && row.Entry is not null && row.Copy is not null)
         {
-            items.Add(CopyPromptItem);
+            items.Add(GetMoreItem);
         }
 
         if (row.State == ItemState.UpdateAvailable && row.Entry is not null)
@@ -376,8 +376,8 @@
     {
         switch (item)
         {
-            case CopyPromptItem:
-                await this.CopyPromptAsync(row);
+            case GetMoreItem:
+                await this.OnGetMore.InvokeAsync();
                 break;
             case ReviewUpdateItem:
                 _ = await SkillDialogs.OpenUpdateAsync(this.DialogService, row.Name);
@@ -395,14 +395,6 @@
             default:
                 break;
         }
-    }
-
-    /// <summary>Copies the prompt that asks the AI tool to fetch this one Skill.</summary>
-    private async Task CopyPromptAsync(SkillRow row)
-    {
-        ResolvedCatalog? catalog = this.CatalogOf(row);
-        string prompt = this.Prompts.FetchSkill(row.Name, catalog?.Id ?? string.Empty, catalog?.FilePath, row.Entry?.Origin);
-        _ = await PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompt, CancellationToken.None);
     }
 
     /// <summary>Hides or unhides the Skill, with Undo.</summary>

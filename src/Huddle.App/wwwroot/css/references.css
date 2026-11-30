@@ -410,6 +410,36 @@
     color: var(--mud-palette-warning-darken);
 }
 
+/* One Skill per row: short names wrapped two to a line read as one run ("standup Get more ingest Add"). Rows sit tight: the
+   Add / Get more buttons are text-height, not full button height. */
+.roster-skillgap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    font-size: var(--mud-typography-caption-size);
+    line-height: 1.4;
+    color: var(--mud-palette-warning-darken);
+}
+
+.roster-skillgap-line {
+    overflow-wrap: anywhere;
+}
+
+/* The label carries the warning colour; the Skill names after it read as ordinary secondary text. */
+.roster-skillgap-list {
+    color: var(--mud-palette-text-secondary);
+}
+
+.roster-skillgap .mud-button-root {
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: inherit;
+    line-height: inherit;
+}
+
 .roster-connect {
     font-size: var(--mud-typography-caption-size);
     color: var(--mud-palette-text-secondary);

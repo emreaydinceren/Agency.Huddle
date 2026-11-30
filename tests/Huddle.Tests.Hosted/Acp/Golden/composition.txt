@@ -271,6 +271,7 @@ Singleton Agency.Huddle.App.Tasks.TaskStore -> Agency.Huddle.App.Tasks.TaskStore
 Singleton Agency.Huddle.App.Tasks.TaskTriggerService -> Agency.Huddle.App.Tasks.TaskTriggerService
 Singleton Agency.Huddle.App.Tasks.Views.ViewStore -> Agency.Huddle.App.Tasks.Views.ViewStore
 Singleton Agency.Huddle.App.TeamTypes.TeamTypeCatalog -> Agency.Huddle.App.TeamTypes.TeamTypeCatalog
+Singleton Agency.Huddle.App.Teams.BuiltinRoleSkills -> Agency.Huddle.App.Teams.BuiltinRoleSkills
 Singleton Agency.Huddle.App.Teams.CadenceService -> Agency.Huddle.App.Teams.CadenceService
 Singleton Agency.Huddle.App.Teams.HireService -> Agency.Huddle.App.Teams.HireService
 Singleton Agency.Huddle.App.Teams.IConnectorStatus -> Agency.Huddle.App.Teams.FileConnectorStatus

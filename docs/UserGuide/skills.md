@@ -98,23 +98,30 @@ Agents you already have whose role names each one, and says which of them would 
 it gives each Agent only what you agreed to, and only Skills its own role names. An Agent hired by hand, outside a role,
 gets Skills only on its Edit card.
 The additions are kept in `HiringPool/rolemapping.json` in Huddle's data folder. The file only adds: it cannot take
-away a Skill a role ships with, add a role or add a built-in Skill. It also cannot give App Tools: a new hire goes
-without an added Skill that grants any, even one you wrote yourself. A new hire also goes without an added Skill that is
+away a Skill a role ships with or add a role. It can name one of Huddle's built-in Skills, which come with their App
+Tools. It cannot give App Tools from any other Skill: a new hire goes without an added Skill that grants any, even one
+you wrote yourself. A new hire also goes without an added Skill that is
 neither in `Skills/` nor downloaded, and the hire is not held up for it. A role's Skills are matched by name, so the
 Source written beside an addition does not choose between two Skills of one name. To undo an addition, ask the Chief of
 Staff, or edit the file. What Huddle refuses or skips is listed under **Problems** on **Settings › Team Types**.
 
 Many roles already name Skills from the Sources under **Get more**: a Meal Planner names the Cooklang recipe Skills, for
 example, and a Bookkeeper the month-end Skills from Anthropic's knowledge-work plugins. Huddle does not include those
-Skills. A new hire gets one only once it is installed, and goes without it until then.
+Skills. A new hire gets one only once it is installed, and goes without it until then. An Agent already
+hired is not given a Skill you install later: its card on the Team's **Agents** tab lists the recommended
+Skills it lacks as one comma-separated line, each as `source:name`, with one **Get missing…** button that opens **Get more**. Your Chief of
+Staff can give an installed one to the Agent, or you can tick it on the Agent's **Edit** card.
+
+The Skills built into Huddle are different. When an Agent's role uses one, such as confirming a request for a role
+that verifies work, or the Second Brain Skills for a manager, the Agent always has it. You do not add it, it never
+shows as a recommended Skill to add, and it cannot be taken away.
 
 When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent uses that copy. Later changes to the AI tool's files reach the Agent only when you apply an update.
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. | Pick it under [Get more](#get-more). For a Skill you already have a copy of, select **Copy prompt** on its row. |
+| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. A new hire goes without it. | Open [Get more](#get-more), or select **Go to Get more** in the row's **⋯** menu, and ask your Chief of Staff to install it. |
 | **Update available** | The files your AI tool has now differ from the copies Agents use. | Select **Review update** to see what changed and apply it. |
-| **Needs setup** | A hire card or draft names a Skill that is not ready. | Select **Copy prompt** on the card. The card turns ready by itself when the AI tool finishes. |
 | **Broken** | A check failed or a pointer leads nowhere. | Select **Copy fix prompt** and paste it into your AI tool. |
 
 An installed Skill keeps a `.source.json` file in its folder, which records where it came from. Wherever the Skill appears, its provenance line shows the Source, repository, commit and licence. If the folder has changed since the copy, the line also shows a **modified locally** chip. A Skill you wrote yourself shows "Yours", and a shipped one shows "Built in".

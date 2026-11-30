@@ -105,7 +105,7 @@
             from job in this.Catalog.Pool.Jobs
             from skill in job.SkillRefs
             where skill is { Mapped: true, Shipped: false }
-            let why = MappedSkills.SkipReason(skill.Name, this.Availability)
+            let why = UsableSkills.SkipReason(skill.Name, skill.Mapped, this.Availability)
             where why is not null
             select new HiringPoolProblem(job.Id, mapping, why);
         ILookup<bool, HiringPoolProblem> all = this.Catalog.Pool.Problems.Concat(skipped)

@@ -31,7 +31,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     }
 
     /// <summary>The Skills list offers a copyable registry Skill under "On this computer" with its caption; a not-downloaded one is
-    /// only under the folded "Needs setup first" group, with Copy prompt, once that group is opened.</summary>
+    /// only under the folded "Not downloaded" group, with a Get more link, once that group is opened.</summary>
     [Fact]
     public async Task SkillsSelect_CopyableIsAnOption_NotDownloadedIsListedBelow()
     {
@@ -45,13 +45,15 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
         IRenderedComponent<ContainerFragment> cut = await OpenEditAsync(ctx, factory);
 
         Assert.Equal(["Huddle copies it into Skills/ when you save."], cut.FindAll(".agent-profile-card-copy-caption").Select(static caption => caption.TextContent.Trim()));
-        Assert.Equal("Needs setup first 1", string.Join(' ', cut.Find(".agent-profile-card-not-here-toggle").TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+        Assert.Equal("Not downloaded 1", string.Join(' ', cut.Find(".agent-profile-card-not-here-toggle").TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
         Assert.Empty(cut.FindAll(".agent-profile-card-not-here-row"));
 
         await cut.InvokeAsync(() => cut.Find(".agent-profile-card-not-here-toggle").ClickAsync());
 
         Assert.Equal("ghost", cut.Find(".agent-profile-card-not-here-row").GetAttribute("data-skill"));
         Assert.True(cut.Find(".agent-profile-card-not-here-row input[type=checkbox]").HasAttribute("disabled"));
+        Assert.Equal("/settings/skills?view=get-more", cut.Find(".agent-profile-card-not-here-row a.agent-profile-card-get-more").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".agent-profile-card-copy-prompt"));
     }
 
     /// <summary>The Skills search narrows both groups by name or description, ignoring case, and opens the setup group's matches without a click.</summary>
@@ -135,7 +137,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
 
         await ClickButtonAsync(cut, "Save");
 
-        cut.WaitForAssertion(() => Assert.Equal("Skills not ready: ghost (not downloaded). Copy a prompt below, then save again.", cut.Find(".mud-alert-message").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Skills not ready: ghost (not downloaded). Untick them or install them from Settings › Skills › Get more, then save again.", cut.Find(".mud-alert-message").TextContent.Trim()));
         Assert.Equal(before, personas.Get("Dev")?.Text);
     }
 

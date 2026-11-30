@@ -26,9 +26,23 @@ any code (Appendix A, task P0) · **Vocabulary:** [language.md](engineering/lang
 > ([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)).
 
 > [!NOTE]
+> **Amended 2026-11-29: Skills never block a hire** ([ADR-0115](adr/0115-skills-never-block-a-hire.md)). A Skill that is
+> not ready on this computer is left off a card, a draft and a hire, and is never a **Needs setup** reason, so
+> `SkillSetupCheck`, `CardState.SkillSetup`, `SkillSetupText.Reason`, `SkillPromptBuilder.NeedsSetup`, the prompt
+> `skillPrompt.needsSetup` and the Copy prompt on a draft card are removed. The profile card's folded group is **Not
+> downloaded** and links to **Get more**. Every role's Skills are in `rolemapping.json`. Sections 6.10.1 to 6.10.8 and the
+> build record below may still describe the removed behaviour where §6.10.6 and §6.10.8 do not say otherwise.
+
+> [!NOTE]
 > **Amended 2026-11-29: Get more is one row per repository** ([§6.9.14](#6914-get-more)). The prompt `skillPrompt.add`
 > and its method `Add` are removed, because their only control, **Copy prompt** on a moved Source, is now **Ask Chief of
 > Staff to add the new place**. The build record below (section 13 and the appendices) may still name them.
+
+> [!NOTE]
+> **Amended 2026-11-29: a Not downloaded row on Installed has no Copy prompt.** The prompt `skillPrompt.fetchSkill` and its
+> method `FetchSkill` are removed. The row's **⋯** menu offers **Go to Get more** (the same action as the tab's button), where
+> **Ask Chief of Staff to install** does the fetch. The Installed tab's own Install could not reuse Get more's request code
+> without moving it out of `RecommendedTab`, so it links there instead. The build record below may still name the prompt.
 
 > [!NOTE]
 > **Amended 2026-11-29: Settings › Skills is two tabs, Installed and Get more** ([§6.9.3](#693-the-tabs),
@@ -93,7 +107,7 @@ Each row is a scenario the finished system must handle. §13 walks U1 end to end
 | U3 | The AI tool pulls a new commit of anthropics/skills | Cards for the Pack and its holders show **Update available**; nothing changes for any Agent |
 | U4 | Applies the update in `G7` | Changed Skill copies are replaced for every holder, with no restart; checked Agents get the membership change and restart |
 | U5 | Starts this version of Huddle for the first time | The move writes SKILLS.md, six catalog files holding 263 Skills, the Sources' notes, rows for the skills repository and for every imported Skill. No Agent file changes; no card shows **Update available** |
-| U6 | Opens Build a team for a reviewer while `code-review-and-quality` has no path | The draft shows **Needs setup** with **Copy prompt**; **Approve & hire** waits |
+| U6 | Opens Build a team for a reviewer while `code-review-and-quality` has no path | The draft is Ready without that Skill and **Approve & hire** is on (ADR-0115) |
 | U7 | Shares the Skill Sources folder with a laptop that cloned to `C:\src` | Rows with only `DESK-01:` entries are **Not downloaded** on the laptop; **Copy fix prompt** asks the laptop's AI tool to add a `LAPTOP:` entry |
 | U8 | Edits SKILLS.md by hand and breaks a row | That row is **Broken** with the check that failed; every other row still loads |
 | U9 | The AI tool is mid-write when Huddle reads a pack file | No **Broken** flash: Huddle rereads 2 seconds later |
@@ -1541,8 +1555,8 @@ Build a team.
 | **Settings › Skills** (all tabs, Details, `G7`) | `Current`, `Changed`, `DisplayState`, `IsHidden`, `MarkSeenAsync`, `ReloadAsync`; for Remove and Hide, the services of [§6.12](#612-removing-and-hiding), which call `ReloadAsync` afterwards |
 | **`AgentProfileCard`**, **`RoleFormDialog`** | `PacksForRole`, `Of`, `Current.Resolved.FindSkill`, `DisplayState`, `HolderNames` to show "In use by N"; `ISkillCopier.EnsureAvailableAsync` before an Agent file changes |
 | **`CardResolver`** (static) | Takes an `ISkillAvailability` (`SkillRegistry` implements it: `Of`, `FindPack`, `SubCategoryOf`) from its caller; no dependency on the service class itself, so its tests need no host |
-| **`HireService`**, **`BuildTeam`** | `ISkillCopier.EnsureAvailableAsync(names, ct)` replaces `ISkillInstaller.EnsureInstalledAsync` and `InstallSkillsAsync`; it uses `CheckReady` and `CopyAsync` ([§6.6](#66-skillcopier-and-sourcejson)). A problem it returns becomes the draft's **Needs setup** (`skillsBlocked`), and a hire proceeds only when it returns none |
-| **`SkillPromptBuilder`** | `Current.Resolved` for the rows and findings a fix prompt names; `CheckReady(...).Missing` for **Needs setup** |
+| **`HireService`**, **`BuildTeam`** | `ISkillCopier.EnsureAvailableAsync(names, ct)` replaces `ISkillInstaller.EnsureInstalledAsync` and `InstallSkillsAsync`; it uses `CopyAsync` ([§6.6](#66-skillcopier-and-sourcejson)). A Skill it cannot make ready is left off the draft and the hire, never a **Needs setup** reason, and the hire goes ahead (ADR-0115; `CheckReady` is removed) |
+| **`SkillPromptBuilder`** | `Current.Resolved` for the rows and findings a fix prompt names |
 | **Update dialog** (`G7`) | `ISkillCopier.CopyAsync` for the Skills whose files changed or were added |
 | **`InstallFileWriter`** | `BuildCheckContext()`, `Current` |
 | **Library root** ([§6.11](#611-the-skill-sources-library-root)) | `SkillSourcesDir` |
@@ -1580,7 +1594,7 @@ thread.
 
 | Test class | Pins |
 | --- | --- |
-| `SkillRegistryTests` | Snapshot versions, `AppearedKeys`, partial and full rebuilds, holders republished without re-reading, `CheckReady`, a throwing subscriber |
+| `SkillRegistryTests` | Snapshot versions, `AppearedKeys`, partial and full rebuilds, holders republished without re-reading, a throwing subscriber |
 | `SkillRegistrySeenTests` | The New rules 1–5, and that a `seen` write keeps `dir` |
 | `SkillRegistryContextTests` | `BuildCheckContext`: built-in flag, `Team:ComputerName` |
 | `RegistryWatcherTests` | Start-up order (move, `.trash` restore, first read, watchers), a move that throws, registration before `PersonaSupervisor` |
@@ -1652,7 +1666,7 @@ internal enum CopyFailureKind { NotUsable, Unstable, CheckFailed, NameTaken, Io 
 
 **Caller contract.**
 
-1. The caller takes entries from `SkillRegistry.Current.Resolved` (or `CheckReady(...).Ready`).
+1. The caller takes entries from `SkillRegistry.Current.Resolved` .
    `CopyAsync` re-reads nothing from the registry except to confirm each Skill's state
    (`SkillRegistry.DisplayState`) is still usable in the *current* snapshot. `EnsureAvailableAsync` classifies each name with
    `SkillRegistry.Of`, passes the `Copyable` ones to `CopyAsync` and reports the rest; it does
@@ -2072,7 +2086,7 @@ the network; it returns text.
 
 **Responsibilities.**
 
-- One method of `SkillPromptBuilder` per prompt: **Add**, **Fix**, **Fetch one Skill** and **Needs setup**.
+- One method of `SkillPromptBuilder` per prompt: **Add**, **Fix** and **Fetch one Skill** (**Needs setup** was removed, ADR-0115).
   (`skillPrompt.findForRole` and `skillPrompt.update` were removed on 2026-11-28,
   [ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md).)
 - Render the prompt's key with named placeholders, through `IPromptSource`, so
@@ -2089,10 +2103,8 @@ first. The defaults are in [Appendix C](#appendix-c--default-prompt-texts).
 | Key | Method | Placeholders (required in bold) | Called by |
 | --- | --- | --- | --- |
 | `skillPrompt.fix` | `Fix(table, localPath, state, findings)` | **`{{installFile}}`**, `{{table}}`, **`{{localPath}}`**, `{{state}}`, `{{problems}}` | **Copy fix prompt** on a **Broken** or **Not downloaded** Pack card (`G4c`) or catalog problem |
-| `skillPrompt.fetchSkill` | `FetchSkill(skillName, catalogId, catalogPath, origin)` | **`{{installFile}}`**, **`{{skillName}}`**, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | **Copy prompt** beside a **Not downloaded** Skill, on an Agent card, the role form, a draft's Skills list and the Skills tab |
-| `skillPrompt.needsSetup` | `NeedsSetup(roleId, roleTitle, missing)` | **`{{installFile}}`**, `{{roleTitle}}`, **`{{roleId}}`**, **`{{missing}}`** | **Copy prompt** on a **Needs setup** draft card in Build a team (`BuildTeam.razor`, beside `skillsBlocked`) |
 
-All four have `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
+Each has `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
 the next copy. A placeholder in the template that the method does not fill is left as written
 by the renderer; a test pins that every placeholder of every key is filled.
 
@@ -2106,12 +2118,10 @@ by the renderer; a test pins that every placeholder of every key is filled.
 internal sealed class SkillPromptBuilder(IPromptSource prompts, IInstallFileLocation installFile)
 {
     public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings);
-    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin);
-    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing);
 }
 ```
 
-`Finding` is the library's `Finding(Severity, Code, File, Message)`. `MissingItem(Name, IsPack, State, Reason, Title, CatalogId)` is the record `SkillRegistry.CheckReady` returns in `SkillReadiness.Missing` ([§6.5](#65-skillregistry-and-registrywatcher)); `NeedsSetup` takes those items as they are.
+`Finding` is the library's `Finding(Severity, Code, File, Message)`. `NeedsSetup`, `MissingItem` and `SkillReadiness` are removed (ADR-0115).
 
 **Filling the values.** Every method builds a `Dictionary<string, string>` keyed by the token
 with braces, as `PromptRenderer` expects, then calls `prompts.Render(key, values)` and tidies the
@@ -2306,7 +2316,7 @@ State filter and **Show hidden** is not shown.
 | Name | `SkillNames.Display(name)` at weight 600; the description below it in `Typo.caption`. A tooltip on the name holds *publisher · short commit · licence*, empty parts left out, from the copy's record or the `SkillEntry` origin; the name takes keyboard focus when there is such a tooltip. **Source removed** is a chip here |
 | State | `SkillStateChips`, plus the existing **modified locally** chip |
 | Used by | `SkillRegistry.HolderNames(skill)`, truncated with `.truncate`, the full list in a tooltip |
-| (menu) | **⋯**: *Copy prompt* (a copy whose source folder is Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
+| (menu) | **⋯**: *Go to Get more* (a copy whose source folder is Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
 
 Rows come from `SkillStore.All` joined by name with `Current.Resolved.Skills`, and only the Skills on this
 computer are listed: a built-in, a copy in `Skills/`, or a registry Skill whose folder is here (`Present` or
@@ -2414,9 +2424,7 @@ your AI tool**, **Check for updates** on the Pack bar and **Find more Packs for 
 `G5b` (**Copy path ▾**, with its Windows, WSL and forward-slash forms) was removed the same day: it sat only on the
 empty state (§6.9.6). Every prompt carries the install file's Windows path.
 
-Every **Copy prompt** and **Copy fix prompt** button (a Not downloaded Skill, a Broken card, a draft's Needs
-setup, a moved Source) copies at once, using the matching `skillPrompt.fetchSkill`, `skillPrompt.fix`,
-`skillPrompt.needsSetup` or `skillPrompt.add` template.
+Every **Copy fix prompt** button (a Broken card) copies at once, using the `skillPrompt.fix` template.
 
 #### 6.9.8 The update card, `G7`
 
@@ -2584,7 +2592,7 @@ the Settings figure, and update the notes of `G2a`, `G3`, `B9b`, `B9c`, `B9e` an
 | `G7` | Update card | `UpdateDialog` | Skill file changes (affected Agents listed, no checkboxes), Skills added or removed, the `consult_when` change, a checkbox per Agent for membership |
 | `G8` | Skills help | `SkillsHelpDialog` | In-app help for one tab, opened by **Learn more** at the end of each intro and by the empty state. Close only; text from the User Guide section |
 
-`B9c` gains the line *"Needs setup: Pack "MSBuild Authoring" not downloaded"* with **Copy prompt**; `B10`'s
+`B9c` gains no Skill line (a Skill that is not ready is left off, ADR-0115); `B10`'s
 sentence about importing Skills is replaced (see [§6.10](#610-agent-card-role-form-and-build-a-team)).
 
 #### 6.9.12 Guidance text
@@ -2629,7 +2637,6 @@ buttons in a dialog as a `Typo.caption` line under the row.
 | --- | --- | --- |
 | Go to Get more | Installed tab | *Opens the Get more tab and puts the cursor in Add another.* |
 | Reload | Installed tab | *Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.* |
-| Copy prompt | Not downloaded Skill, draft card | *Copies a prompt that asks your AI tool to fetch this one Skill. Paste it into your AI tool.* |
 | Copy fix prompt | Broken or Not downloaded card | *Copies a prompt that names the row and the checks it failed, for your AI tool to repair.* |
 | Details | Card menu | *Shows where this came from, its Skills, their licences and warnings, and the notes your AI tool kept.* |
 | Review update | Card, menu, Skill row | *Shows what changed and which Agents are affected, and lets you apply it.* |
@@ -2674,7 +2681,7 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 | `UpdateDialogTests` | The Skill files section has no checkbox; the membership section has one per listed Agent, all checked; A Modified locally Skill shows the warning and the button reads **Update and replace my edits**; The button reads **Update 2** with two checked, **Update files** with none checked, and is disabled for an empty plan; **Not now** writes nothing; **Update** copies before it rewrites any Agent, and a copy failure leaves every Agent file untouched |
 | `SkillArrivalWatcherTests` | A Pack becoming `Available` raises one snackbar with key `skill-ready-<id>` and a **Show** action; the first snapshot raises none; Four arrivals in one snapshot raise one "ready" snackbar |
 | `SkillsTabSeenTests` | A key in `Current.NewKeys` shows **New**; leaving the tab calls `MarkSeenAsync` with the keys the tab listed (and not before); a row that arrives while the tab is open stays **New** until then |
-| `SkillsTabTests` | Rows grouped by source in order with counts; a group with no match is left out; a collapsed group stays collapsed; no Source column; the source detail is on the name; A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
+| `SkillsTabTests` | Rows grouped by source in order with counts; a group with no match is left out; a collapsed group stays collapsed; no Source column; the source detail is on the name; A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Go to Get more** in its menu, with no **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
 | `RepositoryHeadingTests` | A row for every repository that has something to remove (all downloaded, hidden, broken, without a catalog); the **⋯** items; the removal; a `moved` Source shows the moved line and asks the Chief of Staff to add the new place; a `deprecated` Source shows its reason in text; a row with no catalog cannot be opened; **Change…** and **Use default** |
 | `RecommendedTabTests` | A closed row per repository with its counts and no button; the tick-all box's three states and the number on the button; what each request holds; Installed and Withdrawn lines; the New chip; the menu's check for updates |
 | `GuidanceTextTests` | Each intro is three to five sentences, defines its word first, contains "never", and is followed by **Learn more**; no intro contains a link or a `.md` path; Every control in the button table has a non-empty sentence; every `CheckCatalog.All` code composes with its fix hint and the code last; No intro, state sentence or button sentence contains "simply", "just" or "easy" |
@@ -2953,7 +2960,7 @@ checks decide, and `S010` is a warning.
 | --- | --- | --- |
 | `HireService.StartTeamAsync` (line 142) | `await installer.EnsureInstalledAsync(skills, ct)`; *"Skills not installed: x."* | Removed (#562): it had no production caller. **Approve & hire** copies the Skills through `EnsureSkillsAsync` (next row) before it writes anything |
 | `HireService.InstallSkillsAsync(IReadOnlyList<SkillRef>, ct)` (line 373) | Delegates to the installer | Renamed `EnsureSkillsAsync(IReadOnlyList<SkillRef>, ct)`; maps names, delegates to `copier.EnsureAvailableAsync`. `BuildTeam` is its caller |
-| `PrepareHiresAsync` | Imports, sets `skillsBlocked` | Below |
+| `PrepareHiresAsync` | Imports, sets `skillsBlocked` | Imports, and takes a Skill that is not ready off the hire (ADR-0115); `skillsBlocked` is removed. Below |
 
 #### 6.10.4 Agent card
 
@@ -2969,7 +2976,7 @@ already 2100 lines):
 | --- | --- |
 | `Available`, `InUse` | As today: a Filter `Chip` (`filter-chip`), `is-set` when active, `aria-pressed` |
 | `UpdateAvailable` | As today, with a leading `Filled.SystemUpdateAlt` and a link-styled **Update available** beside it that opens `UpdateDialog` |
-| `NotDownloaded` | Not offered as a chip. A line under the row instead: *Pack "MSBuild Authoring" is not downloaded.* with **Copy prompt** (`skillPrompt.fetchSkill`). The line is text, so a touch user can read it |
+| `NotDownloaded` | Not offered as a chip. A line under the row instead: *Pack "MSBuild Authoring" is not downloaded.* (no Copy prompt since 2026-11-29). The line is text, so a touch user can read it |
 | `Deprecated` | As today, with a **Deprecated** icon and its reason in the tooltip |
 | `Withdrawn` | Not offered to add. If the Agent holds it: a red chip and a `MudAlert Severity.Warning Dense` (`role="status"`, class `agent-profile-card-warning`): *"Pack "x" was withdrawn by its Source: {reason}. {Name} keeps working."* with **Remove from this Agent** |
 
@@ -2995,8 +3002,8 @@ cancelled card leaves nothing behind (the existing comment at line 852 says the 
 checks them at **Approve & hire**.
 
 > **Changed 2026-11-18.** The select and the separate collapse below are now one checkbox list with a search box:
-> items 2 and 3 form its **On this computer** group, and the not-downloaded Skills its folded **Needs setup first**
-> group (disabled checkbox and **Copy prompt** each). The draft caption now reads *"…when the Agent is
+> items 2 and 3 form its **On this computer** group, and the not-downloaded Skills its folded **Not downloaded**
+> group (disabled checkbox; a link to **Get more**, no Copy prompt, ADR-0115). The draft caption now reads *"…when the Agent is
 > hired."*, and *Changing Skills restarts this Agent.* shows only when editing an existing Agent. See
 > wireframes.md `P7`.
 
@@ -3049,35 +3056,28 @@ Changes in `BuildTeam.razor`:
 | `DraftSkillChoices` (line 958) | Uses the registry: the role's Skills that are not in `Skills/` come first, tagged `Copyable` or `NotDownloaded`; then other `Copyable` registry Skills. The catalog is no longer walked |
 | `SkillRefFor` (line 981) | Always `new SkillRef(name, "registry", null)`; the catalog branch goes |
 | Draft creation (line 1004) | `CardResolver.Resolve(spec, [], …, this.Registry, …)`; `DraftMember.Reasons` carries the reasons, and a new field `SkillSetup` carries the `SkillSetupItem`s |
-| After **Save draft** | `DraftMember.SkillSetup` is recomputed with `SkillSetupCheck.For(draft skills, draft packs, this.Registry)` and the draft's `Reasons` replace the Skill lines with the new ones; non-Skill reasons (name, adapter) are kept, and so is the separate list of unconnected connectors (never a reason, #545) |
-| `ProfileCard` | Shows the draft's reasons as today, *"Needs setup: Pack "MSBuild Authoring" not downloaded"*. Under it, **Copy prompt** (`skillPrompt.needsSetup`, listing every item, grouped by Pack) when any item is not `Withdrawn`, and for `Withdrawn` the words *"Edit the draft to drop it."* The card's own buttons (Re-roll, Edit, Remove) stay |
-| `CanApprove` | Adds `&& !this.drafts.Any(draft => !draft.Existing && draft.SkillSetup.Count > 0)` |
-| `ApproveHint` | A new first case: *"Some Agents need setup. Copy their prompt, paste it into your AI tool, and they update here by themselves."* |
+| After **Save draft** | No `SkillSetup` is kept (ADR-0115). The draft's `Reasons` are the non-Skill ones (name, adapter); the separate list of unconnected connectors is never a reason (#545) |
+| `ProfileCard` | Shows the draft's reasons as today. A Skill that is not ready is not a reason, has no **Copy prompt** and no `skillPrompt.needsSetup`; the card's folded **Not downloaded** group links to **Get more**. The card's own buttons (Re-roll, Edit, Remove) stay |
+| `CanApprove` | Does not look at Skills |
+| `ApproveHint` | Has no case for Skills |
 
-**Approve & hire waits.** The button is disabled while any new draft has a `SkillSetupItem`. The
-page subscribes to `SkillRegistry.Changed` and recomputes every new draft's `SkillSetup`, so when the
-AI tool finishes and the Skill turns usable the card flips to Ready and the button enables with no
-click, and `SkillArrivalWatcher`'s snackbar says why. A draft in edit mode (`draft.Existing`) is
-never checked.
+**Approve & hire does not wait for a Skill.** A Skill that is not ready on this computer, including one the Human
+hand-picked on the draft, is left off the hire (`LeaveOff` in `BuildTeam`), and the log has one line naming the role and
+the reason. Only a name conflict or no logged-in adapter for the role's tier gives **Needs setup**. A draft in edit mode
+(`draft.Existing`) is never checked.
 
 **`PrepareHiresAsync` (line 1175).**
 
 ```csharp
 IReadOnlyList<SkillRef> needed = [.. this.drafts.Where(static draft => !draft.Existing).SelectMany(static draft => draft.Skills).DistinctBy(static skill => skill.Name, StringComparer.Ordinal)];
 IReadOnlyList<SkillSetupItem> notReady = await this.Hiring.EnsureSkillsAsync(needed, this.pageCancellation.Token);
-if (notReady.Count > 0)
-{
-    this.skillsBlocked = true;
-    return $"Skills not ready: {string.Join(", ", notReady.Select(static item => item.Name))}. Copy a prompt for your AI tool from the cards that need setup, then try again.";
-}
+LeaveOff(hires, new HashSet<string>(notReady.Select(static item => item.Name), StringComparer.Ordinal));
 ```
 
 `this.pageCancellation` is the page's own `CancellationTokenSource`, cancelled and disposed in
-`Dispose`, so leaving the page stops a copy. `CheckDrafts` still runs first. `skillsBlocked` still draws a link, now *"Open Settings › Skills"* to
-`/settings/skills?view=skills`. The `B10` notes in wireframes.md change from "first imports the Skills
-the roster needs" to "first copies the Skills the roster needs into `Skills/`; one that cannot be
-copied stops the approval with 'Skills not ready: …'". Because copying happens before `CreateTeam`,
-a refusal still leaves nothing behind.
+`Dispose`, so leaving the page stops a copy. `CheckDrafts` still runs first, and its refusal (a name conflict) still
+stops the approval. A Skill that could not be copied no longer stops it: it is taken off the hires that carry it
+(ADR-0115), and `skillsBlocked` is removed. Copying still happens before `CreateTeam`.
 
 `EnsureSkillsAsync` copies into `Skills/` before the Team exists. That is the same ordering as today
 (installs before anything is written) and is safe: a copy in `Skills/` that no Agent names is not
@@ -3102,9 +3102,9 @@ too many Skills, sub-category, withdrawn, deprecated.
 
 | Place | Behaviour |
 | --- | --- |
-| `CardResolver` | A Withdrawn Pack or Skill is a `SkillSetupItem`, so the card is **Needs setup** and cannot be hired |
-| `BuildTeam` draft | **Approve & hire** waits; the Human edits the draft to drop it |
-| `HireService.EnsureSkillsAsync` | Returns `Withdrawn` as a problem, so a roster that slipped past (a Source withdrew it between draft and approve) stops with *"Skills not ready: x."* |
+| `CardResolver` | A Withdrawn Skill is left off the card; it is not a **Needs setup** reason (ADR-0115) |
+| `BuildTeam` draft | **Approve & hire** does not wait; the Skill is left off the hire |
+| `HireService.EnsureSkillsAsync` | Returns `Withdrawn` as a problem, and `BuildTeam` takes that Skill off the hire |
 | `AgentProfileCard` pack chip | A Withdrawn Pack is not offered; the Skills picker omits a Withdrawn Skill unless already selected |
 | Existing Agents | Never touched. The red chip and `MemberWarnings.ForSources` warning say so |
 
@@ -3123,7 +3123,7 @@ too many Skills, sub-category, withdrawn, deprecated.
 | `AgentProfileCardSkillsTests` | The select offers `Copyable` registry Skills with the caption; `NotDownloaded` ones appear only in the collapsed list with **Copy prompt** |
 | `PackMembershipTests` | `Remove` keeps a Skill the role or another Pack provides; `Add` then `Remove` returns the original text |
 | `RoleFormDialogTests` | The select lists installed and `Copyable` Skills, not catalog-wide; a not-downloaded Skill the role names stays checked with *Not downloaded* |
-| `BuildTeamSetupTests` | A draft with a not-downloaded Pack shows *Needs setup*, **Copy prompt**, and disables **Approve & hire**; the hint reads the new sentence; A `SkillRegistry.Changed` that makes the Skill usable flips the draft to Ready and enables the button; Editing a draft to drop a Withdrawn Skill clears the item; an existing Agent in edit mode is never checked; `PrepareHiresAsync` with a problem sets `skillsBlocked`, shows *Skills not ready: …*, and creates no Team |
+| `BuildTeamTests` (ADR-0115) | A draft with a Skill that is not downloaded, mapped or hand-picked, hires without **Needs setup**, and the hired Agent's `skills:` lacks it; an existing Agent in edit mode is never checked |
 | `MemberWarningsTests` | `subCategoryOf` from the registry gives the same overlap warning as before; `ForSources` lists Withdrawn and Deprecated |
 | `ServiceCollectionExtensionsTests` (updated) | `ISkillInstaller` is no longer registered; `ISkillCopier` resolves to `SkillCopier` |
 
@@ -3762,7 +3762,7 @@ the `_packs: ['msbuild-authoring@1.0.0']` lines Agents carry still match.
 
 | `Team:SkillsRepositoryDir` | `packs/<id>.skillpack.json` in it | What the move writes |
 | --- | --- | --- |
-| Empty, or not an existing folder | | **No row** for either Pack, no `sources/local/skills/`. A role that suggests one gets `R008` (a warning), and its draft card shows **Needs setup** with **Copy prompt**, which asks the AI tool to clone the repository. A non-empty folder that does not exist is a `MoveProblem`: *"Team:SkillsRepositoryDir '{dir}' does not exist."* |
+| Empty, or not an existing folder | | **No row** for either Pack, no `sources/local/skills/`. A role that suggests one gets `R008` (a warning), and its Skills are left off a hire (ADR-0115); the draft card shows no **Needs setup**. A non-empty folder that does not exist is a `MoveProblem`: *"Team:SkillsRepositoryDir '{dir}' does not exist."* |
 | An existing folder | exists | A Packs row, with a per-computer entry `{ComputerName}: {abs path}` |
 | An existing folder | missing | No row for that Pack, and a `MoveProblem`: *"{dir} has no packs/{id}.skillpack.json."* The other Pack still gets its row |
 
@@ -4841,7 +4841,7 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | **A file looks like it holds a secret** | `X001`, **Broken**. The message shows at most four characters of the match, never the secret. Binary files are skipped; a regex that times out counts as no match | `SecretScanTests` (every test) |
 | **A file is locked** (the AI tool or an editor holds it open) | An `IOException` from the reader is treated as the file being absent: the item gets an error finding *"cannot read: {reason}"* with the code of the check that needed it, and the next watcher event or poll retries. `huddle-packs` is unaffected by locks it can read around | `Resolve_FileCannotBeRead_FindingNotThrow` † (P5); `Validate_WorksWhileFilesAreLocked` |
 | **A `source` id is malformed** (`..` in it, a leading `/`, a drive such as `C:`, upper case, an empty segment; a malformed or hostile file) | A `source` id is `host/owner/repo` or `local/name`: lowercase letters, digits, `.` and `-` in each segment, and `/` between segments; no `..`, no leading `/`, no drive. Anything else is `O001` (error) with *"source id is not valid"*, and the resolver reads no file for it, so a Source folder can never lie outside `sources/`. Removing a Source applies the same rule: such an id deletes no folder | `SourceId_DotDot_O001AndNothingRead` †, `SourceId_InvalidShapes_AreO001` † (both P5); `RemoveSource_IdResolvesOutside_Refused` |
-| **A `source.json` marks the Source Withdrawn** (U13) | Its Packs and Skills show a red chip and are not offered to new hires; `CardResolver` makes a `SkillSetupItem` with no prompt, so a draft stays **Needs setup**. Agents that hold it keep working and are flagged on the card, with **Remove from this Agent** | `CardResolver_WithdrawnSkill_NeedsSetup`; `AgentProfileCardPackTests` (Withdrawn held); `MemberWarningsTests` (`ForSources`) |
+| **A `source.json` marks the Source Withdrawn** (U13) | Its Packs and Skills show a red chip and are not offered to new hires; `CardResolver` leaves it off the card and the hire (ADR-0115), so a draft is not **Needs setup** for it. Agents that hold it keep working and are flagged on the card, with **Remove from this Agent** | `CardResolver_WithdrawnSkill_NeedsSetup`; `AgentProfileCardPackTests` (Withdrawn held); `MemberWarningsTests` (`ForSources`) |
 | **The Source is deprecated or has moved** | **Deprecated** is still choosable and shows its reason. `moved` shows the new Source and **Ask Chief of Staff to add the new place** ([§6.9.14](#6914-get-more)) | `RepositoryHeadingTests` (deprecated, moved) |
 
 ### 12.3 What an Agent holds
@@ -5282,7 +5282,7 @@ reviewer sees one rename, not a deletion and an addition.
 | `src/Huddle.App/Library/LibraryRoot.cs`, `LibraryRootKind.cs` | A read-only flag and the Skill Sources root ([§6.11](#611-the-skill-sources-library-root)) |
 | `src/Huddle.App/Library/LibraryPathResolver.cs`, `LibraryFileService.cs` | Enforce the read-only flag on every write path |
 | `src/Huddle.App/Library/LibraryHiddenFolders.cs` | `.move-*`, `.staging` and `.trash` are hidden |
-| `src/Huddle.App/Prompts/PromptCatalog.cs`, `src/Huddle.App/prompts.default.json` | Seven `PromptDefinition`s: `installSkillPack.body`, `skillPrompt.add`, `findForRole`, `update`, `fix`, `fetchSkill`, `needsSetup` |
+| `src/Huddle.App/Prompts/PromptCatalog.cs`, `src/Huddle.App/prompts.default.json` | Seven `PromptDefinition`s: `installSkillPack.body`, `skillPrompt.add`, `findForRole`, `update`, `fix`, `needsSetup` (the original seven; `add`, `findForRole`, `update`, `needsSetup` and `fetchSkill` are since removed) |
 | `agents/scripts/Build-SkillsCatalog.ps1`, `agents/scripts/README.md` | Stay this release; deleted with the embedded catalog in the next ([§6.13](#613-the-move)) |
 | `CLAUDE.md` | The "Two projects, one build root" table gains the two new projects |
 
@@ -5374,8 +5374,6 @@ into a raw string literal in the key's `PromptDefinition.Default` in
 | `installSkillPack.body` | `{{computer}}`, `{{skillSourcesDir}}`, `{{registryPath}}`, `{{validateCommand}}`, `{{checkHints}}` | all five |
 | `skillPrompt.add` | `{{installFile}}`, `{{where}}`, `{{purposeLine}}` | `{{installFile}}`, `{{where}}` |
 | `skillPrompt.fix` | `{{installFile}}`, `{{table}}`, `{{localPath}}`, `{{state}}`, `{{problems}}` | `{{installFile}}`, `{{localPath}}` |
-| `skillPrompt.fetchSkill` | `{{installFile}}`, `{{skillName}}`, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | `{{installFile}}`, `{{skillName}}` |
-| `skillPrompt.needsSetup` | `{{installFile}}`, `{{roleTitle}}`, `{{roleId}}`, `{{missing}}` | `{{installFile}}`, `{{roleId}}`, `{{missing}}` |
 
 ### `installSkillPack.body`
 
@@ -5391,8 +5389,7 @@ of ADR-0110 were added). The generated table adds about 7.7 KB (46 codes, each w
 add about 0.4 KB with ordinary paths and 1.4 KB with 260-character ones. So the fixed part of
 `InstallSkillPack.md` (body plus table, appendices excluded) is about 18 KB rendered, and a
 second test pins **20,480 bytes (20 KB)** for it with 260-character paths and the full catalog. Section 9 adds a fifth
-task, **Fetch Skills**, which the vision's list of four does not name: `skillPrompt.fetchSkill`
-and `skillPrompt.needsSetup` point at it.
+task, **Fetch Skills**, which the vision's list of four does not name; the Chief of Staff's install request points at it.
 
 ```text
 ## 1. What you are doing
@@ -5620,43 +5617,3 @@ validate command on the row's path with --strict until it prints Errors=0, then 
 you changed.
 ```
 
-### `skillPrompt.fetchSkill`
-
-**Copy prompt** beside a **Not downloaded** Skill. `{{catalogPath}}` is this computer's path to
-the catalog file, or `(no path on this computer)`.
-
-```text
-Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding
-Skills and Packs, with this Huddle's roles and Skills in its appendix.
-
-Task: fetch one Skill to this computer (section 9, "Fetch Skills").
-Skill: {{skillName}}
-Catalog: {{catalogId}}, at {{catalogPath}}
-Origin: {{origin}}
-
-Fetch exactly the commit in the origin as section 2 says, and set the Skill's
-"path" in the catalog file (this computer's entry if the catalog is shared). Do not change the
-SKILLS.md row or any other Skill. Run the validate command on the catalog file with --strict
-until it prints Errors=0, then tell me when it is ready.
-```
-
-### `skillPrompt.needsSetup`
-
-**Copy prompt** on a **Needs setup** draft card in Build a team. `{{missing}}` is one line per
-missing item: `Pack "MSBuild Authoring" (msbuild-authoring)` or `Skill "code-review-and-quality"
-(catalog addyosmani-agent-skills)`.
-
-```text
-Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding
-Skills and Packs, with this Huddle's roles and Skills in its appendix.
-
-Task: set up what the {{roleTitle}} role (id: {{roleId}}) needs before I can hire it
-(section 9, "Fetch Skills"). Missing on this computer:
-
-{{missing}}
-
-Fetch each one here and fill in its path (this computer's entry if the file is shared). Reuse
-a catalog entry when one exists (appendix D) and fetch exactly the commit in its origin. Run
-the validate command with --strict on each file you change until it prints Errors=0. Then tell
-me what is ready; I will return to Huddle and approve the hire.
-```

@@ -18,7 +18,8 @@ internal static class SkillsOnlyChange
     /// <param name="grantsOf">The App Tools a Skill of that name grants; empty for one that grants none or does not exist.</param>
     /// <returns><see langword="true"/> when the texts differ only in <c>skills:</c>, every other field is equal, the host started with at
     /// least one Skill and the granted App Tools are the same; <see langword="false"/> otherwise, including when nothing changed.</returns>
-    public static bool Applies(Persona persona, Persona started, Func<string, IReadOnlyCollection<string>> grantsOf)
+    /// <param name="skillsOf">The Skills a session holds for an identity: its <c>skills:</c> and the built-in Skills of its role (ADR-0115), so an Agent whose role carries a built-in Skill is never taken to have started with none; <see langword="null"/> reads the file's <c>skills:</c> alone.</param>
+    public static bool Applies(Persona persona, Persona started, Func<string, IReadOnlyCollection<string>> grantsOf, Func<PersonaIdentity, IReadOnlyList<string>>? skillsOf = null)
     {
         ArgumentNullException.ThrowIfNull(persona);
         ArgumentNullException.ThrowIfNull(started);
@@ -35,8 +36,8 @@ internal static class SkillsOnlyChange
             return false;
         }
 
-        IReadOnlyList<string> before = then.Skills ?? [];
-        IReadOnlyList<string> after = now.Skills ?? [];
+        IReadOnlyList<string> before = skillsOf is null ? then.Skills ?? [] : skillsOf(then);
+        IReadOnlyList<string> after = skillsOf is null ? now.Skills ?? [] : skillsOf(now);
         return before.Count > 0 && Grants(before, grantsOf).SetEquals(Grants(after, grantsOf));
     }
 

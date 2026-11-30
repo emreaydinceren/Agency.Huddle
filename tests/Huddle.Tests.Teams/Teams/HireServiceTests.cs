@@ -60,7 +60,7 @@ public sealed class HireServiceTests
     {
         CardState card = new(roleId, name, new ModelPick("claude-agent-acp", model),
             [new SkillRef("test-driven-development", "builtin", null), new SkillRef("target-authoring", "builtin", null)],
-            CardReadiness.Ready, [], [], []);
+            CardReadiness.Ready, [], []);
         return new HireRequest(TeamName, "web", roleId, card);
     }
 

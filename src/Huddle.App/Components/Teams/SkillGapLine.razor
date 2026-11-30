@@ -1,0 +1,36 @@
+@using Agency.Huddle.App.Teams
+
+@* The warning line on an Agent's card on the Team page's Agents tab: the Skills its role recommends and it does not hold, named on one
+   flowing, comma-delimited line in the role's order, each as source:name (a broken or withdrawn one reads "source:name (not available)"), and one button under
+   them that only opens Settings > Skills > Get more. Nothing here gives a Skill: the Chief of Staff does that (give_skills, ADR-0114),
+   or the Human ticks it on the Agent's Edit card. It draws inside ProfileCard's Warnings line. *@
+<span class="roster-skillgap-line">
+    <span class="roster-skillgap-text">Recommended missing skills:</span>
+    <span class="roster-skillgap-list">@this.ListText</span>
+</span>
+<ActionButton Href="@GetMoreHref" aria-label="@($"Get missing Skills for {this.Member}")" Class="roster-skillgap-get-more">Get missing…</ActionButton>
+
+@code {
+    /// <summary>Where Get more is: Settings, Skills, the Get more tab.</summary>
+    internal const string GetMoreHref = "/settings/skills?view=get-more";
+
+    /// <summary>The Agent's Name.</summary>
+    [Parameter, EditorRequired]
+    public string Member { get; set; } = string.Empty;
+
+    /// <summary>The Skills the Agent's role recommends and it does not hold.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MissingSkill> Missing { get; set; } = [];
+
+    /// <summary>The Skills as source:name, comma-delimited (the bare name when there is no source), each broken or withdrawn one followed by "(not available)".</summary>
+    private string ListText => string.Join(", ", this.Missing.Select(static skill => SkillGapLine.Label(skill)));
+
+    /// <summary>One Skill as it reads in the list.</summary>
+    /// <param name="skill">The missing Skill.</param>
+    /// <returns><c>source:name</c>, or the bare name when it has no source, with "(not available)" after a broken or withdrawn one.</returns>
+    private static string Label(MissingSkill skill)
+    {
+        string text = string.IsNullOrWhiteSpace(skill.Source) ? skill.Name : $"{skill.Source}:{skill.Name}";
+        return skill.Kind == MissingSkillKind.Unavailable ? $"{text} (not available)" : text;
+    }
+}

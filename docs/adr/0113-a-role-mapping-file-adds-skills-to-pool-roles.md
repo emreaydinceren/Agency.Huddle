@@ -5,6 +5,9 @@ date: 2026-11-29
 
 # A role mapping file adds Skills to pool roles
 
+> Amended by [ADR-0115](0115-skills-never-block-a-hire.md): the mapping is now the only place a role names Skills, built-in
+> ones included, a Skill that is not ready never blocks a hire, and the App Tools rule below does not apply to built-in Skills.
+
 The owner: "We need chief of staff to be able to add new mapping when it is adding new skills." Asked whether it asks
 first: "Ask first".
 

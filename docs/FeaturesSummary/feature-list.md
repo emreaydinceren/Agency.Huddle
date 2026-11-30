@@ -139,7 +139,7 @@ and picks up a hand edit. A file that fails validation is listed under
 **3.2 The Agent card.** There is no Agents page; an Agent is opened from its Team's Agents tab or from search. The card shows a
 presence badge (online, starting, working, error, offline) and has **Message**, **Edit**,
 **Open**, **Restart** and **Remove**. The card's **Skills** section has a search box and lists the Skills that can be
-ticked, with **Copy prompt** for those that need setup first. PRs: #70, #690.
+ticked, with **Get more** for those not on this computer yet. PRs: #70, #690.
 
 **3.3 Rename, restart and remove.** A rename moves the folder, avatar, session pointers and
 `team.db` row, rewrites every Task's creator or assignee and every View filter, and renames
@@ -745,8 +745,8 @@ available, Needs setup, Broken). **Settings > Skills** lists the Skills on this
 computer and, under **Get more**, catalog Skills by repository; the Human can ask the Chief of Staff to install one or to
 check a repository's downloaded Skills for updates. After an install, the Chief of Staff can add the Skill to roles in the
 hiring pool on the Human's yes, so later hires into them get it. Each Skill
-records its provenance in `.source.json`. **Copy prompt** hands an AI tool what it needs and
-asks for a byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
+records its provenance in `.source.json`. The install request asks for a
+byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
 Skill's folder, so a fetched Skill that differs from the pinned commit is Broken with the
 reason. PRs: #215, then #407, #430.
 

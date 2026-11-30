@@ -139,7 +139,7 @@ public sealed class BuiltinHouseholdTypeTests
         Assert.Equal(["verify"], manager.Covers);
         // The manager also holds the three Second Brain Skills (Task 105), so pick team-management out of the list.
         SkillRef skill = Assert.Single(manager.Skills, static s => s.Name == "team-management");
-        Assert.Equal(new SkillRef("team-management", "builtin", "team-management"), skill);
+        Assert.Equal(new SkillRef("team-management", "builtin", "team-management") { Mapped = true, Shipped = true }, skill);
         Assert.Equal(["Nora", "Ben", "Maya"], manager.SuggestedNames);
     }
 

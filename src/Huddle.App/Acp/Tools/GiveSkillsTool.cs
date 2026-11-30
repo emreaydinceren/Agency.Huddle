@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App.Prompts;
+using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.TeamTypes;
 using Agency.Huddle.App.Teams;
@@ -20,18 +21,17 @@ namespace Agency.Huddle.App.Acp.Tools;
 /// <param name="copier">Copies a downloaded Skill into <c>Skills/</c>, as a hire does.</param>
 /// <param name="availability">Says whether each Skill is ready and whether it grants App Tools.</param>
 /// <param name="prompts">Supplies the tool's description.</param>
+/// <param name="roleSkills">Adds the built-in Skills of the Agent's role to the Skills it held when it started; <see langword="null"/> counts the file's alone.</param>
 internal sealed class GiveSkillsTool(
     PersonaStore personas,
     TeamTypeCatalog types,
     ISkillCopier copier,
     ISkillAvailability availability,
-    IPromptSource prompts) : IAppTool
+    IPromptSource prompts,
+    BuiltinRoleSkills? roleSkills = null) : IAppTool
 {
     /// <summary>The most Skills one call may give.</summary>
     private const int MaxSkills = 20;
-
-    /// <summary>The frontmatter key the Skills are written under.</summary>
-    private const string SkillsKey = "skills";
 
     /// <summary>What every refusal ends with, so the model never reads a partial change into it.</summary>
     private const string NothingChanged = "Nothing was changed.";
@@ -234,9 +234,10 @@ internal sealed class GiveSkillsTool(
         }
 
         IReadOnlyList<string> held = entry.Skills ?? [];
-        bool restarts = held.Count == 0 || fresh.Any(availability.GrantsTools);
-        string text = PersonaFrontmatter.WriteListField(entry.Text, SkillsKey, [.. held, .. fresh]);
-        if (!personas.TryReplaceText(entry.Name, entry.Text, text))
+        // The restart rule counts the built-in Skills of the Agent's role as held (ADR-0115); what is written stays the file's own list.
+        IReadOnlyList<string> inSession = roleSkills is null ? held : roleSkills.Effective(entry.Role, entry.Teams, held);
+        bool restarts = SkillsGiven.RestartOf(inSession, fresh, availability) != SkillRestart.None;
+        if (!SkillsGiven.TryWrite(personas, entry.Name, entry.Text, held, fresh))
         {
             return $"{entry.Name}'s file changed while this ran. {NothingChanged} Read it again and retry.";
         }

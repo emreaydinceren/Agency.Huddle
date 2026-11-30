@@ -208,8 +208,8 @@ button.agent-profile-card-skill-group-head:disabled {
     padding-top: 4px;
 }
 
-/* A long description must not squeeze Copy prompt down to a clipped label. */
-.agent-profile-card-skill-row > .agent-profile-card-copy-prompt {
+/* A long description must not squeeze Get more down to a clipped label. */
+.agent-profile-card-skill-row > .agent-profile-card-get-more {
     flex-shrink: 0;
 }
 

@@ -21,7 +21,6 @@ internal static class SkillGuide
         ["Ask Chief of Staff to check for updates"] = "Asks your Chief of Staff to look for newer versions of this Source's downloaded Skills and opens that Room.",
         ["Reload"] = "Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.",
         ["Go to Get more"] = "Opens the Get more tab and puts the cursor in Add another.",
-        ["Copy prompt"] = "Copies a prompt that asks your AI tool to fetch this one Skill. Paste it into your AI tool.",
         ["Copy fix prompt"] = "Copies a prompt that names the row and the checks it failed, for your AI tool to repair.",
         ["Review update"] = "Shows what changed and which Agents are affected, and lets you apply it.",
         ["Hide"] = "Leaves it out of lists on this Huddle and any that shares the folder. Nothing is deleted and Agents who have it keep it.",

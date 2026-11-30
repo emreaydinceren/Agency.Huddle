@@ -370,7 +370,7 @@
                     IReadOnlyList<Skill> installed = [.. this.OrderedSkills.Where(skill => this.MatchesSkillQuery(skill.Name, skill.Description))];
                     IReadOnlyList<Agency.Huddle.SkillPacks.Resolving.SkillEntry> copyable = [.. this.CopyableSkills.Where(entry => this.MatchesSkillQuery(entry.Name, entry.Description))];
                     IReadOnlyList<string> held = [.. this.HeldUnavailableSkills.Where(name => this.MatchesSkillQuery(name, null))];
-                    IReadOnlyList<Agency.Huddle.SkillPacks.Resolving.SkillEntry> needsSetup = [.. this.NotDownloadedSkills.Where(entry => this.MatchesSkillQuery(entry.Name, entry.Description))];
+                    IReadOnlyList<Agency.Huddle.SkillPacks.Resolving.SkillEntry> notDownloaded = [.. this.NotDownloadedSkills.Where(entry => this.MatchesSkillQuery(entry.Name, entry.Description))];
                     int readyCount = installed.Count + copyable.Count + held.Count;
                 }
                 <div class="agent-profile-card-skill-group-head">On this computer <span class="chip-meta">@readyCount</span></div>
@@ -430,13 +430,13 @@
                     bool showSetup = this.notHereOpen || this.skillQuery.Length > 0;
                     <button type="button" class="agent-profile-card-skill-group-head agent-profile-card-not-here-toggle" aria-expanded="@(showSetup ? "true" : "false")"
                             @onclick="@(() => this.notHereOpen = !this.notHereOpen)" disabled="@(this.skillQuery.Length > 0)">
-                        Needs setup first <span class="chip-meta">@needsSetup.Count</span>
+                        Not downloaded <span class="chip-meta">@notDownloaded.Count</span>
                         <MudIcon Icon="@(showSetup ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
                     </button>
                     @if (showSetup)
                     {
-                        <MudText Typo="Typo.caption" Class="d-block mud-text-secondary mb-1">Not on this computer yet. Copy the prompt into your AI tool to fetch one; it can be ticked once it is here.</MudText>
-                        @foreach (Agency.Huddle.SkillPacks.Resolving.SkillEntry entry in needsSetup)
+                        <MudText Typo="Typo.caption" Class="d-block mud-text-secondary mb-1">Not on this computer yet. Install one from Settings › Skills › Get more; it can be ticked once it is here.</MudText>
+                        @foreach (Agency.Huddle.SkillPacks.Resolving.SkillEntry entry in notDownloaded)
                         {
                             Agency.Huddle.SkillPacks.Resolving.SkillEntry shown = entry;
                             <div class="agent-profile-card-skill-row agent-profile-card-not-here-row" data-skill="@shown.Name">
@@ -446,7 +446,7 @@
                                     <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@shown.Description</MudText>
                                     <MudText Typo="Typo.caption" Class="d-block mud-text-secondary skill-origin">@Agency.Huddle.App.Skills.Ui.SkillOriginText.Line(shown.Publisher, shown.Origin, shown.License)</MudText>
                                 </div>
-                                <ActionButton Role="ButtonRole.Secondary" Class="agent-profile-card-copy-prompt ml-auto" OnClick="@(() => this.CopyFetchPromptAsync(shown))">Copy prompt</ActionButton>
+                                <ActionButton Role="ButtonRole.Secondary" Class="agent-profile-card-get-more ml-auto" Href="/settings/skills?view=get-more">Get more</ActionButton>
                             </div>
                         }
                     }
@@ -1436,28 +1436,6 @@
             .OrderBy(static entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>Copies the prompt that asks the AI tool to fetch one Skill.</summary>
-    private async Task CopyFetchPromptAsync(Agency.Huddle.SkillPacks.Resolving.SkillEntry entry)
-    {
-        if (this.Registry is not { } registry || this.Services.GetService<Agency.Huddle.App.SkillSources.SkillPromptBuilder>() is not { } prompts)
-        {
-            return;
-        }
-
-        string? catalogId = entry.Claims.Select(static claim => claim.CatalogId).FirstOrDefault(static id => id is not null);
-        Agency.Huddle.SkillPacks.Resolving.ResolvedCatalog? catalog = catalogId is null ? null : registry.Current.Resolved.FindCatalog(catalogId);
-        await this.CopyPromptAsync(prompts.FetchSkill(entry.Name, catalog?.Id ?? string.Empty, catalog?.FilePath, entry.Origin));
-    }
-
-    /// <summary>Copies a prompt with the shared snackbar.</summary>
-    private async Task CopyPromptAsync(string prompt)
-    {
-        if (this.Services.GetService<IJSRuntime>() is { } js && this.Services.GetService<ISnackbar>() is { } snackbar)
-        {
-            _ = await Agency.Huddle.App.Skills.Ui.PromptClipboard.CopyAsync(js, snackbar, prompt, CancellationToken.None);
-        }
-    }
-
     /// <summary>Reads <c>_role</c> from <see cref="text"/> and looks up its role once, at open.</summary>
     private void ResolveRole()
     {
@@ -1621,12 +1599,12 @@
         this.aliasLocked = false;
     }
 
-    /// <summary>"Skills not ready: x (not downloaded). Copy a prompt below, then save again."</summary>
+    /// <summary>"Skills not ready: x (not downloaded). Untick them or install them from Settings › Skills › Get more, then save again."</summary>
     internal static string NotReadyMessage(IReadOnlyList<Agency.Huddle.App.Teams.SkillSetupItem> notReady)
     {
         IEnumerable<string> names = notReady.Select(static item => $"{item.Name} ({AgentProfileCard.ProblemWords(item.Problem)})");
         string list = string.Join(", ", names);
-        return $"Skills not ready: {list}. Copy a prompt below, then save again.";
+        return $"Skills not ready: {list}. Untick them or install them from Settings › Skills › Get more, then save again.";
     }
 
     /// <summary>The few words for a setup problem.</summary>
