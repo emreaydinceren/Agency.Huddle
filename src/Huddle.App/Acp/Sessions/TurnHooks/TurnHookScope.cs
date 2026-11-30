@@ -6,9 +6,12 @@ namespace Agency.Huddle.App.Acp.Sessions.TurnHooks;
 /// <param name="FileChangesOn">Whether File Changes is on for this Persona.</param>
 /// <param name="DeclaredWatches">The watches the Persona declares.</param>
 /// <param name="Clean">Whether the pipeline serves a goldfish possession: no hook applies.</param>
+/// <param name="StartedSkills">The Skills the host was started with, which a fresh session's system prompt lists; null when not
+/// known. Trailing and optional, so every existing construction is unchanged.</param>
 internal sealed record TurnHookScope(
     string PersonaName,
     bool ReadsFiles,
     bool FileChangesOn,
     IReadOnlyList<string> DeclaredWatches,
-    bool Clean = false);
+    bool Clean = false,
+    IReadOnlyList<string>? StartedSkills = null);

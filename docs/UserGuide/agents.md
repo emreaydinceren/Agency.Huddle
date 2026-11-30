@@ -89,8 +89,9 @@ up to the last 20 messages of that Room. Its personal memory files in
 > [!IMPORTANT]
 > **Saving restarts the Agent and clears what it remembers of every conversation.**
 
-A restart also happens when you change Model, Effort, Work mode, Adapter, Skills
-or Teams. Changing the avatar does not restart anything.
+A restart also happens when you change Model, Effort, Work mode, Adapter or Teams. Changing only the Skills of an
+Agent that already has one does not restart it, unless a Skill gives it new tools; it is told on its next Turn instead
+(see [Giving Agents Skills](skills.md#assigning-a-skill)). Changing the avatar does not restart anything.
 
 The Edit card has no **Teams** field. To take an Agent off a Team, use
 **Remove from Team** on the Team page's **Agents** tab; to add it to a Team,

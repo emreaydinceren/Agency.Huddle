@@ -44,6 +44,9 @@ internal static class SkillGrants
     /// <summary>The name of the tool that closes a Done retro register row at the next retro (Task 78).</summary>
     private const string MarkRetroRowToolName = "mark_retro_row";
 
+    /// <summary>The name of the tool that gives a hired Agent Skills of its role (ADR-0114).</summary>
+    private const string GiveSkillsToolName = "give_skills";
+
     /// <summary>Tools that exist only for Personas holding a Skill that lists them (Spec §6.5).</summary>
     internal static readonly FrozenSet<string> Grantable =
         FrozenSet.ToFrozenSet(
@@ -58,6 +61,7 @@ internal static class SkillGrants
                 ReadRecordsToolName,
                 ProposeRetroChangesToolName,
                 MarkRetroRowToolName,
+                GiveSkillsToolName,
             ],
             StringComparer.Ordinal);
 

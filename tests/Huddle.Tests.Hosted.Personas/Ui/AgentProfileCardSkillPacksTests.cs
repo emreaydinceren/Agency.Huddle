@@ -91,7 +91,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
         await SetSkillTickedAsync(cut, "ghost", ticked: false);
 
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".agent-profile-card-unavailable-caption")));
-        Assert.Equal("None ticked. Changing Skills restarts this Agent.", cut.Find(".agent-profile-card-skills-helper").TextContent.Trim());
+        Assert.Equal("None ticked. " + Agency.Huddle.App.Components.Shared.AgentProfileCard.SkillsRestartNote, cut.Find(".agent-profile-card-skills-helper").TextContent.Trim());
     }
 
     /// <summary>Save copies a copyable Skill before the Agent file is written; the file names it only afterwards.</summary>

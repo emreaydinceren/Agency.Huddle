@@ -1,13 +1,15 @@
 ---
 name: install-skill
 description: Use when the Human asks you to install, add or update a Skill from a GitHub or Git link, or from a folder, so Huddle can see it.
+tools: [give_skills]
 ---
 
 # Install a Skill
 
 You fetch a Skill, check it, and record it so Huddle can offer it. Huddle never
-downloads Skills itself. This Skill grants no tools: use your own file, shell and
-web tools.
+downloads Skills itself. Use your own file, shell and web tools for that. This
+Skill grants one tool, `give_skills`, for giving the installed Skills to Agents
+already hired into a role that names them (section 8).
 
 ## Settings
 
@@ -50,8 +52,18 @@ top.
 ## 2. Ask the Human
 
 Tell them the source, the commit, the Skill names, the size and the licence.
-Wait for a clear yes. With several Skills, ask which ones. Ask separately before
-using a source that needs sign-in.
+With several Skills, ask which ones. Ask separately before using a source that
+needs sign-in.
+
+In the same message, say which Agents you already have would get each Skill.
+Call `give_skills` with the Skill names and no `agent`: it lists, for each
+Skill, the hired Agents whose role names it. Name them ("Basil, your Meal
+Planner, would get pantry and shopping-list"). Say that each keeps working and
+remembers its conversations, unless it has no Skills yet: that Agent restarts
+with a fresh memory. If no Agent's role names a Skill, say nothing about it here.
+
+Wait for a clear yes. The Human may say yes to the download and no to some or
+all of the Agents; do only what they agreed to.
 
 ## 3. Download and review
 
@@ -146,9 +158,19 @@ per Skill:
 catalog file with `--strict`, and repeat until it prints `Errors=0`. If you have
 no such command, say that you could not check.
 
-## 8. Tell the Human
+## 8. Give the Skills to the Agents the Human agreed to
+
+Only once the Skills pass the check in section 7. Call `give_skills` once per
+Agent, with its name and the Skills the Human agreed it should get. Huddle gives
+only Skills that Agent's role names and that are installed; a refusal changes
+nothing, so read it and tell the Human why. If the Human later agrees to a role
+mapping (`InstallSkillPack.md`, Appendix D), the Agents already hired into those
+roles are covered here too: ask about them in that same question.
+
+## 9. Tell the Human
 
 Say which Skills are ready, which commit they came from, and what they should
 know: licence, scripts, files in sub-folders or not ending in `.md` (Agents
-cannot read those), and anything you could not do. Installing a Skill does not
-give it to any Agent: the Human does that on the Agent's Edit card.
+cannot read those), and anything you could not do. Say which Agents now have
+which Skills, and which of them restarted. Any other Agent gets a Skill only on
+its Edit card, from the Human.

@@ -145,6 +145,7 @@ public sealed class SkillGrantsTests
     [InlineData("read_records")]
     [InlineData("propose_retro_changes")]
     [InlineData("mark_retro_row")]
+    [InlineData("give_skills")]
     public void Grantable_RequestAndRecordsTools_AreListed(string tool)
     {
         Assert.Contains(tool, (IEnumerable<string>)SkillGrants.Grantable);

@@ -55,7 +55,7 @@ public sealed class CleanTurnHookTests
     {
         string[] names = [.. HookTypeList().Select(type => type.Name)];
 
-        Assert.Equal(["AgentsMdTurnHook", "FileChangesTurnHook", "HuddleMemoryTurnHook", "NameChangedTurnHook", "PlaybooksTurnHook", "TeamRenamedTurnHook"], names);
+        Assert.Equal(["AgentsMdTurnHook", "FileChangesTurnHook", "HuddleMemoryTurnHook", "NameChangedTurnHook", "PlaybooksTurnHook", "SkillsChangedTurnHook", "TeamRenamedTurnHook"], names);
     }
 
     /// <summary>Every concrete hook in the App assembly is in the production order, and the order names nothing else.</summary>
@@ -76,7 +76,7 @@ public sealed class CleanTurnHookTests
 
         TurnHookPipeline clean = ordinary.ForClean();
 
-        Assert.Equal(["TeamRenamed", "NameChanged", "AgentsMd", "Playbooks", "HuddleMemory", "FileChanges"], ordinary.HookNames);
+        Assert.Equal(["TeamRenamed", "NameChanged", "SkillsChanged", "AgentsMd", "Playbooks", "HuddleMemory", "FileChanges"], ordinary.HookNames);
         Assert.Empty(clean.HookNames);
     }
 
