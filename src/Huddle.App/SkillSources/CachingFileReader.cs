@@ -111,8 +111,22 @@ internal sealed class CachingFileReader : IFileReader, IFolderHasher
         }
     }
 
-    /// <inheritdoc/>
-    public byte[] ReadAllBytes(string path) => this.inner.ReadAllBytes(path);
+    /// <summary>Reads a file's bytes from the disk, and notes a file that cannot be opened, as <see cref="ReadAllText"/> does:
+    /// the files of a Skill's own folder are read this way, and one its writer holds would otherwise stay Broken.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The bytes.</returns>
+    public byte[] ReadAllBytes(string path)
+    {
+        try
+        {
+            return this.inner.ReadAllBytes(path);
+        }
+        catch (IOException)
+        {
+            this.unopened[path] = 0;
+            throw;
+        }
+    }
 
     /// <inheritdoc/>
     public long Length(string path) => this.inner.Length(path);
@@ -139,7 +153,7 @@ internal sealed class CachingFileReader : IFileReader, IFolderHasher
             return cached.Hash;
         }
 
-        string hash = SkillFolderHash.ComputeFolder(this.inner, folder);
+        string hash = SkillFolderHash.ComputeFolder(this, folder);
         this.HashesComputed++;
         this.hashes[folder] = (newest, files.Count, hash);
         return hash;

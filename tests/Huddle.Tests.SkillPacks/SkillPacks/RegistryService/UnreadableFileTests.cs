@@ -45,6 +45,34 @@ public sealed class UnreadableFileTests
         Assert.True(IsComplete(host.Registry));
     }
 
+    /// <summary>A file of a Skill's own folder, which is read as bytes, is read again the same way: the Skill is shown Broken
+    /// only while its writer holds the file.</summary>
+    [Fact]
+    public async Task Rebuild_SkillFileHeldOpenByItsWriter_IsReadAgainWithoutAnEvent()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using RegistryHost host = HostWithOneSkill(out _);
+        using (new FileStream(Path.Combine(host.Clone, "skills", "docx", "SKILL.md"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await host.Registry.ReloadAsync(ct);
+        }
+
+        Assert.Equal(ItemState.Broken, StateOfDocx(host.Registry));
+        TaskCompletionSource recovered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Registry.Changed += _ =>
+        {
+            if (StateOfDocx(host.Registry) != ItemState.Broken)
+            {
+                recovered.TrySetResult();
+            }
+        };
+
+        host.Clock.Advance(RegistryResolver.Grace);
+
+        await recovered.Task.WaitAsync(TestBudgets.Slow, ct);
+        Assert.NotEqual(ItemState.Broken, StateOfDocx(host.Registry));
+    }
+
     /// <summary>At start the Skill Sources folder is watched before the first read, so a write that finishes during that read
     /// is not missed.</summary>
     [Fact]
@@ -137,6 +165,12 @@ public sealed class UnreadableFileTests
         host.Clock.SetUtcNow(DateTimeOffset.UtcNow.AddHours(1));
         catalog = Path.Combine(host.Dir, "catalogs", "tools.skillcatalog.json");
         return host;
+    }
+
+    /// <summary>The state <c>docx</c> is shown in.</summary>
+    private static ItemState? StateOfDocx(SkillRegistry registry)
+    {
+        return registry.Current.Resolved.FindSkill("docx") is { } entry ? registry.DisplayState(entry) : null;
     }
 
     /// <summary>Whether the Skill and its Source were both read.</summary>

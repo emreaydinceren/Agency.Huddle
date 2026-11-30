@@ -42,6 +42,9 @@ internal sealed class UpdateFixture : IDisposable
         Assert.True((await copier.CopyAsync([.. this.Host.Registry.Current.Resolved.Skills], Xunit.TestContext.Current.CancellationToken)).Ok);
         await Eventually.UntilAsync(() => this.Host.Skills.Get("docx") is not null, Xunit.TestContext.Current.CancellationToken, timeout: TestBudgets.Slow, interval: TimeSpan.FromMilliseconds(50));
         this.Host.Agent("Jane", ["docx"]);
+
+        // The copy started a rebuild that reads the source. This one waits behind it, so the writes below meet no reader.
+        await this.Host.Registry.ReloadAsync(Xunit.TestContext.Current.CancellationToken);
         if (changeDocx)
         {
             File.WriteAllText(Path.Combine(this.Docx, "extra.md"), "More.");

@@ -124,12 +124,17 @@ public sealed class SkillCopierEnsureTests
         using RegistryHost host = new();
         SkillCopier copier = await ReadyAsync(host, ct);
         _ = await copier.EnsureAvailableAsync(["docx"], ct);
+
+        // The copy started a rebuild that reads the source. This one waits behind it, so the write below meets no reader.
+        await host.Registry.ReloadAsync(ct);
         SkillEntry entry = Assert.IsType<SkillEntry>(host.Registry.Current.Resolved.FindSkill("docx"));
         string source = Path.Combine(Assert.IsType<string>(entry.FolderPath), "SKILL.md");
         File.AppendAllText(source, "A newer line.\n");
 
         CopyResult result = await copier.CopyAsync([entry], ct);
 
+        // First, so a copy that did not happen says why instead of only that the list is empty.
+        Assert.Empty(result.Failed);
         Assert.Equal(CopyOutcome.Replaced, Assert.Single(result.Copied).Outcome);
         Assert.Contains("A newer line.", host.Skills.ReadFile("docx", "SKILL.md"), StringComparison.Ordinal); // contains-ok: the one appended line inside a copied file
     }

@@ -48,6 +48,9 @@ public sealed class SkillPacksEndToEndTests
         CopyResult copied = await world.Copier.CopyAsync([.. names.Select(name => Skill(world, name))], TestContext.Current.CancellationToken);
 
         Assert.True(copied.Ok);
+
+        // The copy started a rebuild that reads the source. This one waits behind it, so a test that changes the source next meets no reader.
+        await world.Registry.ReloadAsync(TestContext.Current.CancellationToken);
         await world.SettleUntilAsync(() => names.All(name => world.Host.Skills.Get(name) is not null), "the copies in the Skill store");
         world.Host.Agent(Holder, names);
     }
