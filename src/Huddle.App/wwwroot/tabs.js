@@ -34,7 +34,13 @@ const tabs = {
       document.removeEventListener("keydown", tabs._handler);
       tabs._handler = null;
     }
+  },
+  // A pane's .tab-body outlives the page in it, so a page opened from another one would keep the old scroll position.
+  scrollToTop(el) {
+    if (el) {
+      el.scrollTop = 0;
+    }
   }
 };
 
-export const { attach, detach } = tabs;
+export const { attach, detach, scrollToTop } = tabs;

@@ -225,7 +225,7 @@ Draft intros:
 
 | Tab | Intro (draft) |
 | --- | --- |
-| **Skills** | A Skill is a folder of instructions an Agent reads when its work calls for it. This list shows every Skill Huddle knows about: built in, fetched by your AI tool, or listed in a catalog but not on this computer yet. A Skill marked **Not downloaded** has no folder here yet; **Copy prompt** gives your AI tool what it needs to fetch it. Huddle never downloads Skills itself. Giving an Agent a Skill copies it to them, so later changes reach them only when you apply an update. |
+| **Skills** | A Skill is a folder of instructions an Agent reads when its work calls for it. This list shows every Skill Huddle knows about: built in, fetched by your AI tool, or listed in a catalog but not on this computer yet. A Skill marked **Not downloaded** has no folder here yet; its **⋯** menu opens **Get more**, where you ask your Chief of Staff to install it. Huddle never downloads Skills itself. Giving an Agent a Skill copies it to them, so later changes reach them only when you apply an update. |
 | **Packs** | A Pack is a named set of Skills for some roles, such as MSBuild Authoring for developers. Adding a Pack to an Agent gives them all its Skills at once, and tells them when to use it. Packs come from SKILLS.md, a list your AI tool keeps. To add one, select **Add with your AI tool**, say where it is, and paste the prompt into Claude Code, Codex or a similar tool. Whatever passes Huddle's checks is ready to use; there is no approval step. |
 | **Sources** | A Source is one place Skills come from: a GitHub repository, another Git server or a folder on this computer. Your AI tool keeps notes for each Source on how it found and fetched it, so the next update starts from what it learned. Everything here lives in the Skill Sources folder, which you can share with another Huddle. Removing a Source removes its rows and notes, but never the clone itself. Your AI tool reads the install file first; **Copy path** copies its location. |
 
@@ -235,113 +235,41 @@ This section is the whole experience, from noticing you need something to an Age
 
 ### Where you start
 
-You never need to know where `InstallSkillPack.md` is. Every place that needs your AI tool
-gives you a ready prompt, and the prompt carries the path.
+You never need to know where `InstallSkillPack.md` is. Your Chief of Staff does the fetching, and
+any other AI tool of your own can do it by following that file.
 
 | Where you are | What you see | What it does |
 | --- | --- | --- |
-| Settings › Skills › Packs, while SKILLS.md lists no Packs | The empty state below | **Add with your AI tool** opens `G5` |
-| The Pack bar (`G4b`) | **Add with your AI tool** | Opens `G5` on **Add from a link or folder** |
-| Settings › Skills › Skills tab | **Import skill** | Opens `G5` on **Add from a link or folder** |
-| The Pack bar | **Check for updates** | Opens `G5` on **Check for updates** |
-| An Agent's card, under its Pack chips | **Find more Packs for Developer** | Opens `G5` on **Find Packs for a role**, with the role filled in |
-| An Agent's card, the role form or a draft's Skills list | A Skill marked **Not downloaded**, with **Copy prompt** | Copies a prompt to fetch that one Skill |
-| A draft card in Build a team | Nothing: a Skill that is not downloaded is left off the hire (ADR-0115), and the card's **Not downloaded** group links to **Get more** | Opens Settings › Skills › Get more |
-| A **Not downloaded** or **Broken** card | **Copy fix prompt** | Copies a prompt that names the row and the failed checks |
-| The Sources tab | **Copy path ▾** beside "Install file" | Copies the path of `InstallSkillPack.md` in the format you pick |
-| The Library, root **Skill Sources** | SKILLS.md, the pack and catalog files, every Source's notes | Read only |
-
-```text
-┌ Packs ──────────────────────────────────────────────────────── G4d ┐
-│ No Packs yet.                                                      │
-│                                                                    │
-│ Huddle does not download Skills; your AI tool does. It signs in    │
-│ where it needs to, clones or downloads the Skills wherever it      │
-│ likes, and adds a pointer to SKILLS.md. Huddle picks it up.        │
-│                                                                    │
-│ 1. Select Add with your AI tool and say where the Skills are.      │
-│ 2. Paste the prompt into Claude Code, Codex or a similar tool.     │
-│ 3. Come back here; what it added is ready to use.                  │
-│                                                                    │
-│ [ Add with your AI tool ]   [ Copy path ▾ ]           Learn more   │
-└────────────────────────────────────────────────────────────────────┘
-```
-
-| Code (proposed) | Container | What it holds |
-| --- | --- | --- |
-| `G4d` | Packs empty state | Shown while SKILLS.md lists no Packs: a short explanation, three numbered steps, **Add with your AI tool**, **Copy path ▾** and **Learn more**, which opens this part of the User Guide in an in-app dialog |
-
-### The prompt dialog
-
-```text
-┌ Add with your AI tool ───────────────────────────────────────── G5 ┐
-│ What do you want to do?                                        G5a │
-│ (•) Add from a link or folder                                      │
-│ ( ) Find Packs for a role                                          │
-│ ( ) Check for updates                                              │
-│ ( ) Fix a problem                                                  │
-│                                                                    │
-│ Where are the Skills?                                              │
-│ ┌────────────────────────────────────────────────────────────────┐ │
-│ │ https://github.com/anthropics/skills                           │ │
-│ └────────────────────────────────────────────────────────────────┘ │
-│ What are they for? (optional)                                      │
-│ ┌────────────────────────────────────────────────────────────────┐ │
-│ │ Word and Excel files for my bookkeeper                         │ │
-│ └────────────────────────────────────────────────────────────────┘ │
-│                                                                    │
-│ 1. Copy this prompt                                                │
-│ ┌────────────────────────────────────────────────────────────────┐ │
-│ │ Read E:\Huddle\App_Data\InstallSkillPack.md and follow it to   │ │
-│ │ add Packs or Skills from https://github.com/anthropics/skills. │ │
-│ │ What they are for: Word and Excel files for my bookkeeper.     │ │
-│ └────────────────────────────────────────────────────────────────┘ │
-│                                   [ Copy path ▾ ]  [ Copy prompt ] │
-│                                                G5b                 │
-│ 2. Paste it into Claude Code, Codex or another AI tool that can    │
-│    read files and run commands on this computer.                   │
-│ 3. Come back here. It appears on this tab as soon as it is ready.  │
-│                                                          [ Close ] │
-└────────────────────────────────────────────────────────────────────┘
-```
-
-| Code (proposed) | Container | What it holds |
-| --- | --- | --- |
-| `G5` | Prompt dialog | A form dialog (`O2`): a choice of four tasks, the fields that task needs, the built prompt in a read-only box, **Copy path ▾** and **Copy prompt**, and three numbered steps. It writes nothing |
-| `G5a` | Task choice | **Add from a link or folder**, **Find Packs for a role**, **Check for updates**, **Fix a problem** |
-| `G5b` | Copy path menu | **Windows path** (`E:\Huddle\App_Data\InstallSkillPack.md`), **WSL path** (`/mnt/e/Huddle/App_Data/InstallSkillPack.md`), **Forward slashes** (`E:/Huddle/App_Data/InstallSkillPack.md`). The prompt box follows the last choice, so a tool running in WSL or Git Bash gets a path it can open |
-
-Each task fills the prompt from a template. The templates are model-facing text, so they live
-in Settings › Prompts like every other prompt
-([ADR-0007](adr/0007-model-facing-text-is-configuration.md)):
-
-| Task | Fields | Prompt it builds |
-| --- | --- | --- |
-| **Add from a link or folder** | Where are the Skills? (required); What are they for? | `Read {{installFile}} and follow it to add Packs or Skills from {{where}}.` and, when given, `What they are for: {{purpose}}.` |
-| **Find Packs for a role** | Role (a picker of your roles); What should it get better at? | `Read {{installFile}} and follow it to find Packs for the {{roleTitle}} role ({{roleId}}). {{purpose}} Suggest at most three, and ask me before fetching.` |
-| **Check for updates** | Sources (all, or a checklist) | `Read {{installFile}} and follow it to check {{sources}} for updates.` |
-| **Fix a problem** | A row with a problem (a picker) | `Read {{installFile}} and follow it to fix the row for {{localPath}} in SKILLS.md. Huddle reported: {{problems}}` |
+| Settings › Skills › Get more | **Ask Chief of Staff to install** on a repository's row, with its Skills ticked | Posts one request in your Room with the Chief of Staff, which says what it would download and waits for your yes |
+| Settings › Skills › Get more | **Add another** | Asks the Chief of Staff to list another repository's Skills; it installs nothing |
+| Settings › Skills › Installed | A **Not downloaded** row, with **Go to Get more** in its **⋯** menu | Opens **Get more** at **Add another** |
+| The Team page's Agents tab | **Recommended missing skills:** and **Get missing…** on an Agent's card | Opens **Get more**; the card gives nothing itself |
+| An Agent's Edit card | The **Skills** list | You tick a Skill that is installed; a Skill that is not downloaded is shown in a folded **Not downloaded** group that links to **Get more** |
+| Build a team | Nothing to set up | A Skill that is not downloaded is left off the hire (ADR-0115), and **Approve & hire** does not wait for it |
+| A **Broken** catalog, listed under **Problems** | **Copy fix prompt** | Copies a prompt that names the row and the failed checks, for your AI tool to repair |
+| The Library, root **Skill Sources** | SKILLS.md, the catalog files, every Source's notes | Read only |
 
 ### Walking through it
 
 > **Example.** Emre wants the document Skills from `https://github.com/anthropics/skills` for
-> his bookkeeper, and uses Claude Code.
+> his bookkeeper.
 
-1. On Settings › Skills › Packs, select **Add with your AI tool**.
-2. Paste `https://github.com/anthropics/skills` into **Where are the Skills?** and type "Word and
-   Excel files for my bookkeeper". The prompt box fills in.
-3. Select **Copy prompt**, switch to Claude Code, paste, and send.
-4. Claude Code reads `InstallSkillPack.md`, clones the repository to `E:\Clones\anthropics-skills`
-   at commit `dbd4588`, and asks which roles the Pack is for. It writes the Pack file, runs
-   `huddle-packs validate --strict` until it reports `Errors=0`, adds the row to SKILLS.md,
-   and tells Emre the Pack is ready in Huddle.
-5. Huddle notices the new row within a second. A snackbar says **Document skills is ready ·
-   Show**, and the card wears **New**.
-6. On his bookkeeper's card Emre selects the **Document skills** chip. The Agent restarts
-   with the four Skills.
+1. On Settings › Skills › Get more, he opens the `anthropics/skills` row, leaves the document
+   Skills ticked and selects **Ask Chief of Staff to install**.
+2. His Room with the Chief of Staff opens with one request posted as his own message. The Chief
+   of Staff replies with what it would download, the commit and the licence, and waits.
+3. Emre says yes. The Chief of Staff clones the repository, adds a catalog and the row in
+   SKILLS.md, runs `huddle-packs validate --strict` until it reports `Errors=0`, and tells him
+   the Skills are ready in Huddle.
+4. Huddle notices the new row within a second. A message in the Room says what is ready, and
+   **Show** takes him to it; the rows wear **New**.
+5. The Chief of Staff names the roles the Skills fit and, on a separate yes, adds them to
+   `rolemapping.json`; it asks which Agents he already has should get them, and gives them
+   those he agrees to (`give_skills`).
+6. On his bookkeeper's Edit card, Emre can also tick any installed Skill himself.
 
-If the AI tool stops halfway, nothing appears in Huddle until a row is in SKILLS.md. If a row
-fails a check, its card shows **Broken** with **Copy fix prompt**.
+If the Chief of Staff stops halfway, nothing appears in Huddle until a row is in SKILLS.md. If a
+catalog fails a check, it is listed under **Problems** with **Copy fix prompt**.
 
 ### What your AI tool leaves behind
 
@@ -461,13 +389,13 @@ for all:
 - **Huddle uses this computer's entry.** A plain path is for every computer; a relative path
   is relative to the file it is in, so it works on every computer that shares the folder.
 - **No entry for this computer** makes the row or the Skill **Not downloaded** here, and only
-  here. **Copy fix prompt** asks this computer's AI tool to fetch it and add its own entry.
+  here. Ask your Chief of Staff, or another AI tool of your own, to fetch it and add its own entry.
 - **Your AI tool adds or updates only its own computer's entry** and leaves the others alone.
 
 ### Adding a single Skill
 
-A Skill you want on its own goes the same way: **Import skill**, or **Copy prompt** beside a
-**Not downloaded** Skill. Your AI tool fetches it and adds it to a **skill catalog file**: the
+A Skill you want on its own goes the same way: tick it under **Get more** and select **Ask Chief of
+Staff to install**. Your Chief of Staff, or an AI tool of your own, fetches it and adds it to a **skill catalog file**: the
 catalog for its Source if there is one, otherwise a new one with its own Catalogs row. A
 catalog lists any number of Skills, each with its `path`:
 
@@ -511,7 +439,7 @@ catalog lists any number of Skills, each with its `path`:
 | `path` | Where the Skill's folder is, absolute or relative to the catalog file. Empty until someone fetches it |
 
 A Skill whose `path` is empty, or leads nowhere, is one Huddle knows about but nobody has
-fetched: it shows in every Skills list as **Not downloaded**, with **Copy prompt**. That is how
+fetched: it shows in the Skills lists as **Not downloaded**, with a link to **Get more**. That is how
 the shipped catalog appears after [the move](#plan-moving-todays-packs-and-skills). Fetching a
 Skill means the AI tool fills in its `path`; the catalog's row in SKILLS.md stays as it is.
 
@@ -564,16 +492,18 @@ An Agent uses the copy in `Skills/`, never the clone, so your AI tool can pull a
 without changing any Agent until you apply it.
 
 **Build a team** works the same way. A Skill a role needs that is not
-downloaded is left off the hire: it is not **Needs setup**, the card has no **Copy prompt**, and **Approve & hire** does
-not wait for it (ADR-0115). The Human can fetch it from **Get more** and add it to the Agent later.
+downloaded is left off the hire: it never makes a card **Needs setup**, and **Approve & hire** does
+not wait for it (ADR-0115). The Human can install it from **Get more**; the Team page's Agents tab then lists it as a
+recommended Skill the Agent lacks, and the Chief of Staff or the Agent's Edit card gives it.
 
 ## Keeping Packs and Skills up to date
 
 Huddle cannot look for updates itself, because that would mean going online. Your AI tool
 does it when you ask.
 
-1. Select **Check for updates**, pick the Sources, and copy the prompt.
-2. Paste it into your AI tool. For each Source that moved on, it pulls the new commit, rewrites
+1. On **Get more**, open a repository's **⋯** menu and select **Ask Chief of Staff to check for updates**.
+   It posts one request in your Room with the Chief of Staff, which changes nothing until you say yes.
+2. For each Source that moved on, the Chief of Staff (or an AI tool of your own) pulls the new commit, rewrites
    the pack and catalog files and `source.json`, updates the rows' Last updated, and runs the
    validate command.
 3. Huddle compares the files at each pointer with the copies its Agents use. Where they
@@ -974,7 +904,7 @@ commit. The catalog already pins both Pack Skills: `target-authoring` at `a660de
    so the Pack and the catalog share one copy. The move adds a Packs row for each, with this
    computer's entry pointing into the folder the configuration key `Team:SkillsRepositoryDir` names,
    read once, by the move (`E:\Repos\skills` here); the Sources tab only shows it. On a computer where that key is not set or its folder does not hold them,
-   the rows are **Not downloaded**, with **Copy prompt** to clone the repository.
+   the rows are **Not downloaded**, with a link to **Get more**, where the Chief of Staff can install them.
 4. **Bring your own Packs.** Each valid file in `App_Data/SkillPacks/` becomes a `.skillpack.json` in
    `packs/`, in the Source `local/my-packs`, under `sources/local/my-packs/`. A file whose id matched a shipped Pack
    replaced it before, so the move keeps yours and hides the shipped one. A file that fails to
@@ -996,7 +926,7 @@ commit. The catalog already pins both Pack Skills: `target-authoring` at `a660de
    could not bring over shows a warning on its card.
 8. **Keep the hiring pool working.** Roles keep suggesting Packs and Skills by name.
    `CardResolver` now looks them up in SKILLS.md; one that is not downloaded is left off the hire
-   (ADR-0115), with no **Needs setup** and no **Copy prompt**.
+   (ADR-0115), and never makes a card **Needs setup**.
 9. **Report.** Append each step to the Sources' `log.jsonl` files, and show one snackbar:
    **Packs and Skills moved to SKILLS.md · Show**, which opens the Packs tab. A new data folder,
    where nothing of the Human's moved, shows no snackbar.
@@ -1008,15 +938,15 @@ commit. The catalog already pins both Pack Skills: `target-authoring` at `a660de
 | `SkillPackStore` | Reads embedded files and `App_Data/SkillPacks/` | Reads the Packs table and follows its pointers. The two embedded Pack files are deleted from Huddle; they live in the skills repository |
 | `SkillsCatalogIndex` | Reads the embedded `SkillsCatalog.json` | Reads the Catalogs table and its catalog files; the embedded catalog only seeds the move |
 | `SkillDownloader`, `SkillImporter` and their GitHub `HttpClient` registrations | Download a Skill archive from GitHub, pinned to a commit | Removed. Huddle opens no network connection for Skills |
-| `SkillImportDialog` (Settings › Skills › **Import skill**) | Previews and installs from the catalog or a GitHub link | Opens the prompt dialog `G5` |
-| `ImportingSkillInstaller` | Downloads missing catalog Skills during **Approve & hire** | Removed. A roster that needs something not downloaded is **Needs setup** |
+| `SkillImportDialog` (Settings › Skills › **Import skill**) | Previews and installs from the catalog or a GitHub link | Removed; **Get more** asks the Chief of Staff to install |
+| `ImportingSkillInstaller` | Downloads missing catalog Skills during **Approve & hire** | Removed. A Skill that is not downloaded is left off the hire (ADR-0115) |
 | `SkillReviewScanner`, `SkillValidator`, `SkillFolderHash`, `SkillProvenance` | Run on a downloaded archive | Kept, and moved into the shared checks, so the same rules run on whatever a pointer leads to |
 | New: the checks | None | One library holding every check above, used by Huddle and by `huddle-packs` |
 | New: `huddle-packs` | None | A standalone console program in the chat surface's subtree. Adding it to `Huddle.slnx` is a shared root change and is announced first |
 | New: `InstallSkillPack.md` writer | None | Builds the file from Settings › Prompts and the appendix, at start-up and on change |
 | New: the registry watcher | None | Watches SKILLS.md and every folder its rows point at, and re-runs the checks for what changed |
-| `AgentProfileCard.TogglePack`, the Skills picker, the role form | Change Skill names, then rely on hiring to install | Copy the Skill folders into `Skills/` before they change the Agent; offer **Copy prompt** for anything not downloaded |
-| `CardResolver` | Skips a Pack id it cannot find | Reports **Needs setup** for a Pack or Skill that is missing or not downloaded |
+| `AgentProfileCard.TogglePack`, the Skills picker, the role form | Change Skill names, then rely on hiring to install | Copy the Skill folders into `Skills/` before they change the Agent; link anything not downloaded to **Get more** |
+| `CardResolver` | Skips a Pack id it cannot find | Leaves a Skill that is missing or not downloaded off the hire, without **Needs setup** (ADR-0115) |
 | `PersonaFrontmatter`, `HireService.MergeConsultWhen` | Read and write `_packs`, merge `consult_when` | Unchanged |
 | The Library | Teams, Agents and pinned roots | Adds the read-only **Skill Sources** root |
 

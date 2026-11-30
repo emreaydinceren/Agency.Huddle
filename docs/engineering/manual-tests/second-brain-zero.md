@@ -23,7 +23,7 @@ This page covers the whole journey. For single features in more depth, see [Seco
 ## Setup
 
 You need about 8 hours, which you can spread over several sittings. The app can be stopped between tests. You also
-need a signed-in `claude` CLI and `node` on the path. Route A in ZERO-12 also needs an AI tool such as Claude Code. Open `T-A` and `T-B` in PowerShell 7 at the repository root.
+need a signed-in `claude` CLI and `node` on the path. The optional install in ZERO-12 also needs the Chief of Staff, which uses its own tools. Open `T-A` and `T-B` in PowerShell 7 at the repository root.
 
 The test uses its own data folder, `C:\HuddleZero\data`, its own pipe and its own repository. Your normal
 `App_Data` is not touched.
@@ -525,21 +525,11 @@ session in a new Room.
    | Process | Leave it on `lightweight-flow` |
    | Roles | **Development Manager**, **Developer**, **Reviewer**, **QA Engineer**. The cards draw random names: rename each draft with **Edit**, and set its Model and Effort from the cast table (Sonnet low, Sonnet medium, Haiku low, Haiku low) |
 
-3. The Developer and Reviewer drafts show **Needs setup**, and **Approve & hire** is off with the hint `Some Agents need setup`. Their Skills are not on a blank system. Choose a route.
+3. The Developer and Reviewer drafts show no **Needs setup** line for their Skills, and **Approve & hire** is on: a Skill that is not on a blank system is left off the hire and never holds it up. If the Developer or Reviewer card's **Edit** shows a folded **Not downloaded** group in the **Skills** list, it links to **Get more** and is read-only.
 
-**Route A, with the Skills.** It downloads Skills from public GitHub repositories through your own AI tool.
+**To have the Skills too (optional).** On **Settings › Skills › Get more**, tick the Skills and select **Ask Chief of Staff to install**, then say yes to the Chief of Staff in its Room. The Chief of Staff downloads from public GitHub repositories with its own tools. Once installed, the Skills are on the Team page's **Agents** tab under **Recommended missing skills:** until they are given: use the Chief of Staff or each Agent's **Edit** card.
 
-1. On the Developer draft, click **Copy prompt**. Read it. Paste it into your AI tool, in a separate terminal. The prompt has the tool run `huddle-packs validate`, move a temporary file into place and clone from GitHub, so the tool needs Bash (for `git clone`, `mv` and `huddle-packs`) plus Read, Write, Edit and WebFetch. With a smaller list it stops with a half-finished `SKILL.md.tmp`; finish the rename yourself and record it.
-2. Wait for the tool to finish, and for the card's **Needs setup** to clear by itself. Reload the page only if it does not.
-3. Repeat for the Reviewer.
-
-**Route B, with no download.**
-
-1. On the Developer draft, click **Edit** and find the **Skills** list. The two Skills it brought are at the end of its **On this computer** group, each marked `Not on this computer yet. Untick it to go without it.` Untick each one's checkbox. The **Needs setup first** group, if you open it, is read-only. Click **Save draft**.
-2. Do the same on the Reviewer draft.
-3. **Needs setup** clears from both, and **Approve & hire** turns on.
-
-**After either route:**
+**Then:**
 
 1. Click **Approve & hire**.
 2. In `T-B`:
@@ -564,10 +554,10 @@ session in a new Room.
 
 3. Devon takes an onboarding Turn in its Dev Team one-to-one Room with you (the Room **Message** on Devon opens from the Team page). It reads the empty repository and suggests a starter Task in its reply. It creates no Task and wakes no other Agent. Do not answer it. ZERO-14 gives it the real job.
 
-**Expect**: `Copy prompt` gives text that names `InstallSkillPack.md`. **What this Agent reads** on Devon's page shows the workspace part with the repository's path.
+**Expect**: no draft shows **Needs setup** for a Skill, and no card or **Skills** list offers **Copy prompt**. **What this Agent reads** on Devon's page shows the workspace part with the repository's path.
 
 **Pass if**: the Team is hired on a route you recorded, `_team.md` matches, and all members go online.
-**Fail if**: Route A's card never clears after the tool reports success, a draft on Route B still shows **Needs setup** after both Skills are unticked, or the onboarding Turn creates a Task or wakes another Agent.
+**Fail if**: a draft shows **Needs setup** for a Skill, **Approve & hire** is off because of a Skill, or the onboarding Turn creates a Task or wakes another Agent.
 
 ### ZERO-13 — A gate refuses Done with no evidence
 
@@ -1166,7 +1156,7 @@ Remove-Item -Recurse -Force C:\HuddleZero
 Remove-Item -Recurse -Force "$HOME\.claude\projects\C--HuddleZero-*"
 ```
 
-The Skills from Route A are under that folder as well, or beside the clone your AI tool chose. Delete that clone by
+Skills the Chief of Staff installed are under that folder as well, or beside the clone it chose. Delete that clone by
 hand if it is elsewhere.
 
 Checkpoints saved with [P-CHECKPOINT](common.md#p-checkpoint) are kept outside the lane, so this does not delete them.
