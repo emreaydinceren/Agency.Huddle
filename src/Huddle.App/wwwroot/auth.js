@@ -1,6 +1,23 @@
+// @ts-check
 // The /auth connect page (Remote access Spec 6.6). A plain module, no Blazor: it signs the device handshake with Ed25519
 // in JavaScript (so it works on plain HTTP), shows the pairing wait, and returns to the page the Human came from.
+// Types are JSDoc, checked by tools/typecheck (tsc --noEmit); nothing is compiled.
 import { buildPayloadV3, deviceIdFromPublicKey, fromBase64Url, getPublicKey, signPayload, toBase64Url } from '/auth-core.js';
+
+/**
+ * This device's Ed25519 identity, as kept in localStorage. Keys are base64url.
+ * @typedef {{ version: number, deviceId: string, publicKey: string, privateKey: string, createdAtMs: number }} Identity
+ */
+
+/**
+ * One credential to try; exactly one field is set, or none (Tailscale, mode none, trusted proxy).
+ * @typedef {{ deviceToken?: string, token?: string, password?: string, bootstrapToken?: string }} AuthCredential
+ */
+
+/**
+ * What the gateway's JSON answers carry. Every field is optional: a failed fetch reads as {}.
+ * @typedef {{ code?: string, requestId?: string, deviceToken?: string, scopes?: string[], return?: string, retryAfterMs?: number }} GatewayBody
+ */
 
 const IDENTITY_KEY = 'huddle-device-identity-v1';
 const DEVICE_TOKEN_KEY = 'huddle-device-token-v1';
@@ -9,12 +26,23 @@ const LIMITED = ['operator.read', 'operator.write'];
 const ADMIN = ['operator.admin'];
 const POLL_MS = 2000;
 
-const el = (id) => document.getElementById(id);
+// Every id asked for is in ConnectPage.cs's markup, so a miss is a bug there; the cast says so rather than null-checking each use.
+/**
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+const el = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 // The gateway password lives in memory only; the identity falls back to memory when storage is blocked.
+/** @type {Identity | null} */
 let memoryIdentity = null;
+/** @type {string | null} */
 let typedPassword = null;
 
+/**
+ * @param {'localStorage' | 'sessionStorage'} kind
+ * @returns {Storage | null}
+ */
 function storage(kind) {
     try {
         return window[kind];
@@ -23,6 +51,11 @@ function storage(kind) {
     }
 }
 
+/**
+ * @param {Storage | null} store
+ * @param {string} key
+ * @returns {any} Whatever was stored, or null; callers check the shape they expect.
+ */
 function readJson(store, key) {
     try {
         const raw = store?.getItem(key);
@@ -32,6 +65,11 @@ function readJson(store, key) {
     }
 }
 
+/**
+ * @param {Storage | null} store
+ * @param {string} key
+ * @param {unknown} value
+ */
 function writeJson(store, key, value) {
     try {
         store?.setItem(key, JSON.stringify(value));
@@ -40,6 +78,10 @@ function writeJson(store, key, value) {
     }
 }
 
+/**
+ * @param {Storage | null} store
+ * @param {string} key
+ */
 function removeKey(store, key) {
     try {
         store?.removeItem(key);
@@ -48,6 +90,7 @@ function removeKey(store, key) {
     }
 }
 
+/** @returns {Promise<Identity>} */
 async function loadIdentity() {
     const saved = memoryIdentity ?? readJson(storage('localStorage'), IDENTITY_KEY);
     if (saved?.version === 1 && saved.publicKey && saved.privateKey) {
@@ -58,6 +101,7 @@ async function loadIdentity() {
     }
     const seed = crypto.getRandomValues(new Uint8Array(32));
     const publicKey = await getPublicKey(seed);
+    /** @type {Identity} */
     const identity = {
         version: 1,
         deviceId: await deviceIdFromPublicKey(publicKey),
@@ -70,11 +114,20 @@ async function loadIdentity() {
     return identity;
 }
 
+/**
+ * @param {Identity} identity
+ * @returns {string | null}
+ */
 function savedDeviceToken(identity) {
     const record = readJson(storage('localStorage'), DEVICE_TOKEN_KEY);
     return record?.deviceId === identity.deviceId && record.token ? record.token : null;
 }
 
+/**
+ * @param {Identity} identity
+ * @param {string} token
+ * @param {string[] | undefined} scopes
+ */
 function saveDeviceToken(identity, token, scopes) {
     writeJson(storage('localStorage'), DEVICE_TOKEN_KEY, {
         version: 1,
@@ -87,6 +140,10 @@ function saveDeviceToken(identity, token, scopes) {
 }
 
 // A return value is only ever a local path (C-14); the server checks it again and answers with the one it accepted.
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 function safeReturn(value) {
     const ok = typeof value === 'string' && value.startsWith('/') && !/^\/[/\\]/.test(value) && !/[\\\u0000-\u001f]/.test(value);
     return ok ? value : '/';
@@ -102,7 +159,9 @@ function readFragment() {
 }
 
 function platformText() {
-    const raw = navigator.userAgentData?.platform || navigator.platform || '';
+    // userAgentData (User-Agent Client Hints) is Chromium-only, so TypeScript's DOM types leave it out.
+    const hints = /** @type {Navigator & { userAgentData?: { platform?: string } }} */ (navigator).userAgentData;
+    const raw = hints?.platform || navigator.platform || '';
     return raw.replace(/[^\x20-\x7e]/g, '').trim().toLowerCase();
 }
 
@@ -110,10 +169,24 @@ function familyText() {
     return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
 }
 
+/**
+ * @param {Identity} identity
+ * @param {string[]} scopes
+ * @param {number} signedAt
+ * @param {string} credential
+ * @param {string} nonce
+ */
 function buildPayload(identity, scopes, signedAt, credential, nonce) {
     return buildPayloadV3(identity.deviceId, scopes, signedAt, credential, nonce, platformText(), familyText());
 }
 
+/**
+ * @param {Identity} identity
+ * @param {AuthCredential} auth
+ * @param {string[]} scopes
+ * @param {string} returnTo
+ * @returns {Promise<{ status: number, body: GatewayBody }>}
+ */
 async function handshake(identity, auth, scopes, returnTo) {
     const started = performance.now();
     const challenge = await (await fetch('/auth/challenge', { cache: 'no-store' })).json();
@@ -141,17 +214,20 @@ async function handshake(identity, auth, scopes, returnTo) {
     return { status: response.status, body };
 }
 
+/** @param {...(string | undefined)} ids The panels to show; every other one is hidden. */
 function show(...ids) {
     for (const id of ['busy', 'form', 'waiting']) {
         el(id).hidden = !ids.includes(id);
     }
 }
 
+/** @param {string} text */
 function showMessage(text) {
     el('message').textContent = text;
     el('message').hidden = !text;
 }
 
+/** @param {GatewayBody} body */
 function describeError(body) {
     switch (body.code) {
         case 'AUTH_TOKEN_MISMATCH': return 'That token is not right.';
@@ -187,9 +263,15 @@ async function main() {
         return;
     }
 
-    let pollTimer = null;
+    /** @type {ReturnType<typeof setInterval> | undefined} */
+    let pollTimer;
+    /** @type {AuthCredential} */
     let lastAuth = {};
 
+    /**
+     * @param {GatewayBody} body
+     * @param {boolean} usedBootstrap
+     */
     const succeed = async (body, usedBootstrap) => {
         if (body.deviceToken) {
             saveDeviceToken(identity, body.deviceToken, body.scopes);
@@ -205,6 +287,7 @@ async function main() {
         location.replace(safeReturn(body.return));
     };
 
+    /** @param {string} requestId */
     const waitForApproval = (requestId) => {
         show('waiting');
         el('requestId').textContent = requestId;
@@ -234,13 +317,23 @@ async function main() {
     };
 
     // Runs one handshake with one credential. Returns true when it ended the page flow (success, waiting or a final error).
+    /**
+     * @param {AuthCredential} auth
+     * @returns {Promise<boolean>}
+     */
     const attempt = async (auth) => {
         lastAuth = auth;
         show('busy');
         showMessage('');
-        const { status: code, body } = await handshake(identity, auth, scopes, returnTo).catch(() => ({ status: 0, body: {} }));
+        const { status: code, body } = await handshake(identity, auth, scopes, returnTo)
+            .catch(() => ({ status: 0, body: /** @type {GatewayBody} */ ({}) }));
         if (code === 200 && body.code === 'PAIRING_REQUIRED') {
-            waitForApproval(body.requestId);
+            // The server always sends the id with this code; without one there is nothing to poll, so it reads as a failure.
+            if (body.requestId) {
+                waitForApproval(body.requestId);
+            } else {
+                showFailure(body);
+            }
         } else if (code === 200) {
             await succeed(body, auth.bootstrapToken !== undefined);
         } else if (body.code === 'AUTH_DEVICE_TOKEN_MISMATCH') {
@@ -253,9 +346,10 @@ async function main() {
         return true;
     };
 
+    /** @param {GatewayBody} body */
     const showFailure = (body) => {
         const secretNeeded = ['AUTH_TOKEN_MISMATCH', 'AUTH_PASSWORD_MISMATCH', 'AUTH_TOKEN_MISSING', 'AUTH_PASSWORD_MISSING'];
-        show(secretNeeded.includes(body.code) ? 'form' : undefined);
+        show(body.code !== undefined && secretNeeded.includes(body.code) ? 'form' : undefined);
         showMessage(describeError(body));
     };
 
@@ -264,7 +358,7 @@ async function main() {
         el('label').textContent = passwordMode ? 'Password' : 'Gateway token';
         el('form').onsubmit = async (event) => {
             event.preventDefault();
-            const value = el('secret').value.trim();
+            const value = /** @type {HTMLInputElement} */ (el('secret')).value.trim();
             if (!value) {
                 return;
             }
@@ -281,6 +375,7 @@ async function main() {
     };
 
     // The credential order of Spec 6.5: this device's token, then a gateway token, then a bootstrap link.
+    /** @type {AuthCredential[]} */
     const candidates = [];
     const deviceToken = savedDeviceToken(identity);
     if (deviceToken) {

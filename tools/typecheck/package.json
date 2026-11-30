@@ -1,0 +1,9 @@
+{
+  "name": "huddle-typecheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Type-checks Huddle.App's browser scripts from their JSDoc with tsc --noEmit. Nothing is compiled or shipped.",
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
