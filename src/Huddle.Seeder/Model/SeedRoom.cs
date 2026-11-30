@@ -10,6 +10,7 @@ namespace Agency.Huddle.Seeder.Model;
 /// <param name="IsTeamRoom">Whether the Room is its Team's Team Room (at most one per Team).</param>
 /// <param name="WithReferences">Whether the Messages carry <c>References</c>; <see langword="false"/> leaves them null so the reader's text scan is exercised.</param>
 /// <param name="Project">The Project of <paramref name="Team"/> the Room belongs to, or <see langword="null"/> for none; only valid with a Team.</param>
+/// <param name="JoinIn">Whether the Room has "Let Agents join in" switched on (ADR-0116).</param>
 internal sealed record SeedRoom(
     string Key,
     string Name,
@@ -19,4 +20,5 @@ internal sealed record SeedRoom(
     string? Team = null,
     bool IsTeamRoom = false,
     bool WithReferences = true,
-    string? Project = null);
+    string? Project = null,
+    bool JoinIn = false);

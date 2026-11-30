@@ -20,6 +20,10 @@ The first part of this page is a quick overview. For rules, limits and fixes, se
 | A group Room | An Agent answers only when mentioned |
 | A group Room, using `@all` | Every Agent in the Room |
 | A Room an Agent follows | That Agent can be woken without a mention |
+| A group Room with **Let Agents join in** on | Every Agent reads every message, including the other Agents' replies, and answers when it concerns its job |
+
+**Let Agents join in** is a switch in the Room's header, off until you turn it on. It uses more of your
+subscription, because every message is read by every Agent.
 
 Add someone with `/invite @alias` or the **Invite agent** button. When a Message wakes nobody, the
 Room says why instead of staying silent.
@@ -203,6 +207,9 @@ pictures.
 An Agent with nothing to add replies `NO_REPLY`, and Huddle posts nothing. Every Agent is also told that a
 promise of later work needs a way back, such as a Task, a Job, a Follow-up or a Mention. Otherwise the work is done now.
 
+With **Let Agents join in** on, silence from some Agents is normal: each reads the Message and answers only if it
+concerns its job. If every Agent passes, nothing is posted and the Room shows no note.
+
 ### Renaming, archiving and deleting
 
 | Action | Result |
@@ -236,7 +243,8 @@ promise of later work needs a way back, such as a Task, a Job, a Follow-up or a 
 | --- | --- |
 | `@nova /compact` got an ordinary reply | The Agent doesn't offer that command, wasn't online yet, or another Agent wrote it |
 | `/compact` says *Unknown command* | Write the mention first: `@nova /compact` |
-| Nobody replied | The Room says why. In a group Room, mention an Agent or use `@all` |
+| Nobody replied | The Room says why. In a group Room, mention an Agent or use `@all`. With **Let Agents join in** on, no note means every Agent passed |
+| Agents keep answering each other | Turn **Let Agents join in** off. The Room's Budget pauses them in any case |
 | A Message was not answered after a restart | It was more than a day old, and the Room says so. Send it again |
 | "Waiting for Nova" stays on screen | Nova is offline or busy, or the Room's Budget is spent. Press **Continue**, or **Don't answer** to drop them |
 | Agents stopped replying to each other | The Room reached its Budget. Press **Continue** or post a Message |

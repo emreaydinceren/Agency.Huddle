@@ -17,6 +17,7 @@ Singleton Agency.Huddle.App.Acp.PersonaSpend -> Agency.Huddle.App.Acp.PersonaSpe
 Singleton Agency.Huddle.App.Acp.PersonaStore -> Agency.Huddle.App.Acp.PersonaStore
 Singleton Agency.Huddle.App.Acp.PersonaSupervisor -> Agency.Huddle.App.Acp.PersonaSupervisor
 Singleton Agency.Huddle.App.Acp.RoomFollows -> Agency.Huddle.App.Acp.RoomFollows
+Singleton Agency.Huddle.App.Acp.RoomListeners -> Agency.Huddle.App.Acp.RoomListeners
 Singleton Agency.Huddle.App.Acp.Sessions.IElicitationBridge -> Agency.Huddle.App.Elicitation.RoomElicitationBridge
 Singleton Agency.Huddle.App.Acp.Sessions.ISessionSettings -> factory Agency.Huddle.App.Acp.Sessions.ISessionSettings
 Singleton Agency.Huddle.App.Acp.Sessions.LastCatchUpStore -> Agency.Huddle.App.Acp.Sessions.LastCatchUpStore

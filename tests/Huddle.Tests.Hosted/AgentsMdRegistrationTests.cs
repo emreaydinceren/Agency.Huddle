@@ -6,6 +6,7 @@ using Agency.Huddle.App.AgentsMdChanges;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Helpers;
 using Agency.Huddle.App.Helpers.AgentsMdChange;
+using Agency.Huddle.Tests.Pipes;
 using Agency.Huddle.Tests.Ui;
 
 namespace Agency.Huddle.Tests;
@@ -43,10 +44,8 @@ public sealed class AgentsMdRegistrationTests
     [Fact]
     public async Task Container_FileChangesHook_GetsTheScopes()
     {
-        CancellationToken ct = TestContext.Current.CancellationToken;
-        using CancellationTokenSource bound = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        bound.CancelAfter(TimeSpan.FromSeconds(30));
-        await using TeamWebApplicationFactory factory = new();
+        using BehaviourBudget bound = new(TimeSpan.FromSeconds(30));
+        await using TeamWebApplicationFactory factory = new() { Budget = bound };
         string teamsRoot = Path.Combine(factory.DataDirPath, "Teams");
         Directory.CreateDirectory(teamsRoot);
         string agentsMd = Path.Combine(teamsRoot, "AGENTS.md");

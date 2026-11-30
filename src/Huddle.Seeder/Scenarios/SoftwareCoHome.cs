@@ -473,12 +473,12 @@ internal static class SoftwareCoHome
         [
             new(Human, 0, "12:00", "@all Shall we take the cheaper flight home?"),
             new("Nia", 0, "12:01", "Yes. It saves £140. {{lib:Teams/Home and Family/Holidays and Events/Trip-Budget.md}}"),
-            new("Iris", 0, "12:01", "No. It lands at 23:40 on a Sunday. {{lib:Teams/Home and Family/Family-Calendar.md}}"),
+            new("Iris", 0, "12:01", "No. It lands at 23:40 on a Sunday. {{lib:Teams/Home and Family/Holidays and Events/Trip-Budget.md}}"),
             new("Hattie", 0, "12:01", "No. Mia has a test on Monday, first thing. {{lib:Teams/Home and Family/Kids and School/memory/maths-test.md}}"),
             new("Nia", 0, "12:04", "I didn't know about the test. I'd pay the £140."),
             new(Human, 0, "12:06", "The earlier flight, then."),
             new("Nia", 0, "12:07", "Noted in the trip budget. Nothing is booked: that's yours."),
-        ], Team: Team),
+        ], Team: Team, JoinIn: true),
         new(ChatSkating, "Mia's skating", ["Rosa", "Hattie", "Nia"], false,
         [
             new(Human, 0, "19:30", "@Rosa @Hattie @Nia Mia wants ice skating lessons: Tuesdays and Thursdays at 7pm, $60 a session. Should we sign her up?"),

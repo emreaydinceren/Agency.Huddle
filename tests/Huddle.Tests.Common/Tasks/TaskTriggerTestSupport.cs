@@ -539,6 +539,10 @@ internal static class TaskTriggerTestSupport
             inner.SetRoomArchivedAsync(roomId, archived, ct);
 
         /// <inheritdoc />
+        public Task SetRoomJoinInAsync(string roomId, bool joinIn, CancellationToken ct = default) =>
+            inner.SetRoomJoinInAsync(roomId, joinIn, ct);
+
+        /// <inheritdoc />
         public Task DeleteRoomAsync(string roomId, CancellationToken ct = default) => inner.DeleteRoomAsync(roomId, ct);
     }
 }

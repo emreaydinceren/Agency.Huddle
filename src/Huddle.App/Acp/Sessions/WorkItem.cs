@@ -40,6 +40,7 @@ namespace Agency.Huddle.App.Acp.Sessions;
 /// </param>
 /// <param name="Foldable">Two Members, one of them the Human, the Human the sender, and not a Command, with <c>Team:Acp:FoldOneToOne</c> on: the item may be answered together with the ones queued directly behind it (Turn Queue spec, section 6).</param>
 /// <param name="Folded">The Messages a Folded Turn answers, oldest first, the trigger included; <see langword="null"/> for one Message.</param>
+/// <param name="JoinedIn">Nobody Mentioned the Agent: it was woken because the Room lets Agents join in (ADR-0116), and the prompt ends with <c>turn.joinIn</c>.</param>
 /// <param name="Redelivery">Why the server sent the triggering Message a second time, or <see langword="null"/> for a first delivery; <see cref="Agency.Huddle.Contracts.Redelivery.CutOff"/> adds the cut-off note to the prompt.</param>
 internal sealed record WorkItem(
     string RoomId,
@@ -59,4 +60,5 @@ internal sealed record WorkItem(
     Agency.Huddle.Contracts.Redelivery? Redelivery = null,
     IReadOnlyList<Agency.Huddle.Contracts.ChatMessage>? LaterMessages = null,
     bool Foldable = false,
-    IReadOnlyList<FoldedMessage>? Folded = null);
+    IReadOnlyList<FoldedMessage>? Folded = null,
+    bool JoinedIn = false);

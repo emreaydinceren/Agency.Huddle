@@ -17,6 +17,7 @@ using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Contracts;
 using Agency.Huddle.Tests.Library;
 using Agency.Huddle.Tests.Css;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -33,10 +34,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RendersADraft()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -59,10 +60,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ReplacesTheDraftWhenTheMessageArrives()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -88,10 +89,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ShowsStopWhileADraftIsLive_AndNotOtherwise()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -121,10 +122,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task Chat_WaitingTurn_ShowsStop_AndPressingItStops()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -144,10 +145,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task Chat_DraftStop_AlsoClosesTheAgentsWaitingTurnQueueRows()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
         Assert.NotNull(agent);
@@ -169,10 +170,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task Chat_WaitingNotice_WithADraft_ShowsTheCountWithoutDontAnswer()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
         Assert.NotNull(agent);
@@ -194,10 +195,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task Chat_WaitingNotice_WithoutADraft_OffersDontAnswer()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
         Assert.NotNull(agent);
@@ -221,10 +222,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RoomHeader_OffersARenameControlSeededFromTheRoomName()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -249,10 +250,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Rename_FieldUsesTheTitleTypographyWithNoFloatingLabel()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -273,10 +274,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RoomWithNoAgents_SaysJustYou_HasNoGroupChip_AndNoEmojiInThePlaceholder()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, _, _) = ChatPageTests.Services(factory);
         Room room = await directory.CreateRoomAsync("⏰ Daily plan", [KnownIds.Human], null, false, ct: ct);
 
@@ -292,10 +293,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RoomHeader_TeamRoom_HasNoRenamePencil()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, _, _) = ChatPageTests.Services(factory);
         Room teamRoom = await directory.CreateRoomAsync("Marketing", [KnownIds.Human], "Marketing", true, ct: ct);
 
@@ -310,10 +311,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RoomHeader_OtherTeamScopedRoom_KeepsTheRenamePencil()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, _, _) = ChatPageTests.Services(factory);
         _ = await directory.CreateRoomAsync("Marketing", [KnownIds.Human], "Marketing", true, ct: ct);
         Room other = await directory.CreateRoomAsync("Launch plan", [KnownIds.Human], "Marketing", false, ct: ct);
@@ -329,10 +330,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RoomHeader_TeamOneToOne_ShowsTheTeamScope_AndRootOneStaysPlain()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("rhea", null, ct);
         Assert.NotNull(agent);
@@ -359,10 +360,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RoomHeader_VanishedTeamOneToOne_HasNoScopeLabel()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, _, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("rhea", null, ct);
         Assert.NotNull(agent);
@@ -379,10 +380,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Rename_EnterCommitsTheTypedNameThroughChatService()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -418,10 +419,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Rename_EscapeLeavesTheNameUntouched()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -448,10 +449,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Rename_AChatExceptionSurfacesAsAVisibleAlert()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -490,10 +491,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_LoadsDraftsThatWereAlreadyInFlight()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -515,10 +516,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ShowsNoAlertAfterAStop()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -560,10 +561,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RendersEachToolCallAsARow()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -586,10 +587,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_LoadsInFlightToolCallsOnEntry()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -612,10 +613,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_RendersToolActivity()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -645,10 +646,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ShowsNoStripForAnAgentThatSimplyNeverStarted()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -667,10 +668,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ShowsAStripForAnOfflineMember()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -698,10 +699,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_OfflineNotice_SitsInTheColumnBetweenTranscriptAndComposer()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
         Assert.NotNull(agent);
@@ -729,10 +730,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ShowsNoStripWhenEveryMemberIsHealthy()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
@@ -759,10 +760,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_WhenNoAgentIsMentionedInAGroupRoom_SaysTheMessageWasContextOnly()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -783,10 +784,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_WhenAMentionAddressesAAgent_SaysNothing()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, _) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -811,10 +812,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_AfterAnAgentReplyInAGroupRoom_SaysNothing()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -834,10 +835,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_AfterAnAgentReplyInADirectRoom_SaysNothing()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", null, ct);
@@ -862,10 +863,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_WhileADraftIsOpen_SaysNothing()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, drafts) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -892,10 +893,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_WhenEveryAgentIsOffline_SaysNothing()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, _, _) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -918,10 +919,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_WhenAMentionedAgentIsOffline_SaysNothing()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -941,10 +942,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_WhenTheRoomIsPaused_ShowsTheBudgetPromptAndNotTheContextOnlyNote()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 2 };
+        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 2, Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -966,10 +967,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ContextOnlyNote_ClearsOnTheNextMessage()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -993,10 +994,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ContextOnlyNote_IsAbsentFromAPlainLoad()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -1025,10 +1026,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_BudgetPrompt_WarnsBeforeTheClickWhenTheLastMessageIsTheAgentsOwn()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 1 };
+        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 1, Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", null, ct);
@@ -1056,10 +1057,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Continue_WhenTheLastMessageIsTheAgentsOwn_SaysNobodyWasWoken()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 1 };
+        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 1, Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", null, ct);
@@ -1097,10 +1098,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Continue_DoesNotRenderTheRedeliveredMessageTwice()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 1 };
+        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 1, Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var agent = await directory.UpsertAgentUserAsync("echo", null, ct);
@@ -1146,10 +1147,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task Composer_StatusLine_DoesNotFollowARoomSwitch()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
 
         var alpha = await directory.UpsertAgentUserAsync("alpha", null, ct);
@@ -1195,10 +1196,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_ShowsTheRoomsWaitingForm()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", null, ct);
         Assert.NotNull(agent);
@@ -1222,10 +1223,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Members_FirstFourOpenProfiles_RestCountedInPlusN()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         List<string> ids = [];
         foreach (string name in new[] { "ann", "bob", "cy", "dee", "eve", "fay" })
@@ -1254,10 +1255,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_Members_FourOrFewer_HaveNoPlusN()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var (room, _, _) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
 
@@ -1301,10 +1302,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_TheViewedRoomIsArchived_WhenConnected_NavigatesAway()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
         Assert.NotNull(agent);
@@ -1334,10 +1335,10 @@ public sealed class ChatPageTests
     [Fact]
     public async Task ChatPage_TheViewedRoomIsArchived_WhenTheClientIsGone_DoesNotNavigate()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var (directory, chat, _) = ChatPageTests.Services(factory);
         var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
         Assert.NotNull(agent);
@@ -1357,6 +1358,90 @@ public sealed class ChatPageTests
         }
 
         Assert.Equal($"/rooms/{room.Id}", new Uri(navigation.Uri).AbsolutePath);
+    }
+
+    /// <summary>ADR-0116: a Room of two has no join-in switch, because it answers every Message already.</summary>
+    [Fact]
+    public async Task Chat_RoomOfTwo_HasNoJoinInSwitch()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory();
+        var (directory, chat, _) = ChatPageTests.Services(factory);
+        var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
+        Assert.NotNull(agent);
+        var room = await chat.EnsureRoomForAsync(agent, ct);
+
+        using var client = factory.CreateClient();
+        var html = await client.GetStringAsync($"/rooms/{room.Id}", ct);
+
+        Assert.DoesNotContain("Let Agents join in", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR-0116: a group Room's switch starts off, and turning it on stores it and tells the Reply Gate.</summary>
+    [Fact]
+    public async Task Chat_GroupRoom_JoinInSwitchStartsOffAndStoresTheChoice()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory();
+        var (directory, _, _) = ChatPageTests.Services(factory);
+        var first = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
+        var second = await directory.UpsertAgentUserAsync("kai", "test agent", ct);
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        var room = await directory.CreateRoomAsync("Plan", [KnownIds.Human, first.Id, second.Id], null, false, ct: ct);
+
+        await using MudBunitContext ctx = ChatPageTests.NewContext(factory);
+        var cut = ChatPageTests.RenderChatPage(ctx, room.Id);
+        cut.WaitForElement(".room-join-in input", TimeSpan.FromSeconds(10));
+        Assert.False(cut.Find(".room-join-in input").HasAttribute("checked"));
+
+        await cut.InvokeAsync(() => cut.Find(".room-join-in input").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true }));
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".room-join-in input").HasAttribute("checked")), TimeSpan.FromSeconds(10));
+        Assert.True((await directory.GetRoomAsync(room.Id, ct))?.JoinIn);
+        Assert.True(factory.Services.GetRequiredService<RoomListeners>().IsJoinIn(room.Id));
+    }
+
+    /// <summary>ADR-0116: in a join-in Room every Agent hears an un-mentioned Message, so the Room must not say none was Mentioned.</summary>
+    [Fact]
+    public async Task Chat_JoinInRoom_UnmentionedMessageShowsNoQuietNote()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory();
+        var (directory, chat, _) = ChatPageTests.Services(factory);
+        var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
+        factory.FakeAgentGateway.SetOnline(first.Id);
+        factory.FakeAgentGateway.SetOnline(second.Id);
+        await chat.SetRoomJoinInAsync(room.Id, on: true, ct);
+
+        await using MudBunitContext ctx = ChatPageTests.NewContext(factory);
+        var cut = ChatPageTests.RenderChatPage(ctx, room.Id);
+        await chat.PostAsync(room.Id, KnownIds.Human, "which flight home", ct: ct);
+        await ChatPageTests.WaitForMarkupAsync(cut, "which flight home", ct);
+
+        Assert.DoesNotContain("reply-note", cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <summary>Flipping the join-in switch reloads the Room, and must not bring back a Budget prompt the Human chose to leave paused.</summary>
+    [Fact]
+    public async Task Chat_PausedRoomLeftPaused_StaysDismissedWhenTheJoinInSwitchFlips()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 2 };
+        var (directory, chat, _) = ChatPageTests.Services(factory);
+        var (room, first, _) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
+
+        await using MudBunitContext ctx = ChatPageTests.NewContext(factory);
+        var cut = ChatPageTests.RenderChatPage(ctx, room.Id);
+        await chat.PostAsync(room.Id, first.Id, "reply one", ct: ct);
+        await chat.PostAsync(room.Id, first.Id, "reply two", ct: ct);
+        await ChatPageTests.WaitForMarkupAsync(cut, "budget-prompt", ct);
+        await cut.InvokeAsync(() => cut.FindAll("button").Single(b => b.TextContent.Contains("Leave paused", StringComparison.Ordinal)).ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+
+        await chat.SetRoomJoinInAsync(room.Id, on: true, ct);
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".room-join-in input").HasAttribute("checked")), TimeSpan.FromSeconds(10));
+
+        Assert.DoesNotContain("budget-prompt", cut.Markup, StringComparison.Ordinal);
     }
 
     private static (ITeamDirectory Directory, ChatService Chat, Drafts Drafts) Services(TeamWebApplicationFactory factory)

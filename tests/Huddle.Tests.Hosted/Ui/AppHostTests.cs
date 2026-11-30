@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Services;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -9,10 +10,10 @@ public sealed class AppHostTests
     [Fact]
     public async Task Root_Renders_EmptyState()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/", ct);
@@ -23,10 +24,10 @@ public sealed class AppHostTests
     [Fact]
     public async Task Root_WithRoom_RendersRoomLinkInSidebar()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
 
         var directory = factory.Services.GetRequiredService<ITeamDirectory>();
         var chat = factory.Services.GetRequiredService<ChatService>();
@@ -47,10 +48,10 @@ public sealed class AppHostTests
     [Fact]
     public async Task Room_AtBudget_RendersTheContinuePrompt()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var capped = factory.WithWebHostBuilder(b => b.UseSetting("Team:AgentMessageBudget", "1"));
 
         var directory = capped.Services.GetRequiredService<ITeamDirectory>();
@@ -71,10 +72,10 @@ public sealed class AppHostTests
     [Fact]
     public async Task Room_BelowBudget_RendersNoPrompt()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var capped = factory.WithWebHostBuilder(b => b.UseSetting("Team:AgentMessageBudget", "5"));
 
         var directory = capped.Services.GetRequiredService<ITeamDirectory>();
@@ -94,10 +95,10 @@ public sealed class AppHostTests
     [Fact]
     public async Task Root_RendersNewChatControl()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/", ct);

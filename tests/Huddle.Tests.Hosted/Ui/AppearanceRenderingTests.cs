@@ -6,6 +6,7 @@ using Agency.Huddle.App.Appearance;
 using Agency.Huddle.App.Themes;
 using Agency.Huddle.App.Themes.Skins;
 using Microsoft.Extensions.DependencyInjection;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -48,10 +49,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithNoAppearanceFile_RendersNordicLight()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         using HttpClient client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/", ct);
@@ -67,10 +68,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithASavedLightTheme_RendersItInsteadOfTheDefault()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -90,10 +91,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithADarkThemeSelected_RendersTheDarkPalette()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-dark\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -114,10 +115,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithARetiredLightPreferenceBesideADarkTheme_StillRendersThatThemesOwnPalette()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"nordic-dark\",\"dark\":\"light\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -131,10 +132,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithAnUnknownThemeId_StillRendersTheDefaultTheme()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"nonsense\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -151,10 +152,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithACustomizedPrimary_RendersThatColourNotTheThemesOwn()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\",\"customizations\":{\"lumen-light\":{\"palette\":{\"primary\":\"#00b294\"}}}}");
         using HttpClient client = factory.CreateClient();
 
@@ -168,10 +169,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithNoCustomization_RendersTheThemesOwnPrimary()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -184,10 +185,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithAnotherThemesCustomization_RendersTheShownThemesOwnPrimary()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\",\"customizations\":{\"nordic-light\":{\"palette\":{\"primary\":\"#00b294\"}}}}");
         using HttpClient client = factory.CreateClient();
 
@@ -200,10 +201,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithACustomizedToken_RendersItInTheSkinBlock()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\",\"customizations\":{\"lumen-light\":{\"tokens\":{\"ground.rail\":\"#112233\"}}}}");
         using HttpClient client = factory.CreateClient();
 
@@ -216,10 +217,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithAnInvalidCustomization_StillRendersTheTheme()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\",\"customizations\":{\"lumen-light\":{\"palette\":{\"primary\":\"nope\"},\"tokens\":{\"ground.rail\":\"url(x)\"}}}}");
         using HttpClient client = factory.CreateClient();
 
@@ -235,10 +236,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithALegacyCustomAccentFile_RendersLumenLightWithTheColour()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"custom-accent\",\"accentColor\":\"#00b294\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -257,10 +258,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_WithNordicSelected_MarksTheThemeAndItsTraits()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"nordic-light\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -295,10 +296,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task Marker_HasNoPackAttribute()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         using HttpClient client = factory.CreateClient();
 
         string html = await client.GetStringAsync("/", ct);
@@ -324,10 +325,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_RendersSkinStyleBlock()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         using HttpClient client = factory.CreateClient();
 
         string html = await client.GetStringAsync("/", ct);
@@ -348,10 +349,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_MarkerCarriesTenTraitAttributes()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         File.WriteAllText(factory.AppearanceJsonPath, "{\"theme\":\"lumen-light\"}");
         using HttpClient client = factory.CreateClient();
 
@@ -386,10 +387,10 @@ public sealed class AppearanceRenderingTests
     [Fact]
     public async Task AppShell_ThemeChange_ReplacesStyleBlock()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         using HttpClient client = factory.CreateClient();
 
         _ = SkinStyleOf(await client.GetStringAsync("/", ct));

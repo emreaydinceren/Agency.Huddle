@@ -2,7 +2,7 @@
 
 Prove the three decisions that govern whether an Agent speaks at all, in a real browser against a real server: the Reply Gate (a Room of two Members answers everything; three or more is Mention-gated), Mention resolution (longest handle first, Names beating equal-length Aliases, multi-word Names, word boundaries), and the per-Room Budget that halts a Room and asks the Human with Continue / Leave paused. Almost every failure in this area is SILENCE rather than an error, so every test below names a non-UI oracle (a wire envelope printed by a pipe client, a line in the transcript file, a line in the server log) that separates "the parser decided against it" from "nobody was listening".
 
-**36 tests** · 30 free, 6 paid 💰 · about 5.9 hours.
+**38 tests** · 31 free, 7 paid 💰 · about 6.4 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -1670,6 +1670,84 @@ If the page was reloaded after step 5, the empty Room no longer shows the pause 
 
 > [!NOTE]
 > Deleting a Transcript file by hand is a test device, not a supported operation. Written from `ChatService.cs:346-352` and `FileChatStore.cs:51-61` (an absent file reads as an empty Room); not yet run in a browser.
+
+---
+
+### REPLYGATEBUDGET-38 — The Let Agents join in switch shows only in a group Room and stays as set
+
+**Free** · about 8 min
+
+*Pins where the switch is offered and that the Human's choice survives a restart (ADR-0116).*
+
+**Before you start**
+
+- No app running.
+
+**Steps**
+
+1. Run `P-RESET-ROOMS`.
+2. Start the app with PROFILE B. In `T-B` run `pwsh <repo>\tools\echo-bot.ps1 -Name Ada` and in `T-C` run `pwsh <repo>\tools\echo-bot.ps1 -Name Ben`.
+3. Open `http://localhost:5100` and click the Room named `Ada`. Look at the header.
+4. Click **Invite agent**, choose `Ben`, and look at the header of the Room that now has three Members.
+5. Hover the switch and read the tooltip.
+6. Turn the switch on, stop the app, start it again and open the same Room.
+7. Narrow the window to 375px and look at the header.
+
+**Pass if — all of these**
+
+- Step 3 shows no **Let Agents join in** switch.
+- Step 4 shows the switch, off.
+- Step 5 reads: `Every Agent reads every message in this Room, including the other Agents' replies, and answers when it concerns its job. When off, Agents answer only when you mention them. Uses more of your subscription, because every message is read by every Agent.`
+- Step 6 shows the switch still on.
+- Step 7 shows the header wrapping with nothing cut off or overlapping.
+
+**Fail if — any of these**
+
+- The switch shows in a Room of two, or is missing in a group Room.
+- It is off again after the restart.
+
+**Inconclusive if**
+
+The echo bots are not connected: the Invite panel cannot offer them. Start both and repeat from step 4.
+
+---
+
+### REPLYGATEBUDGET-39 — PAID: with Let Agents join in on, Agents answer each other without a Mention
+
+**Paid** · about 20 min · ask before running
+
+*The behaviour only a real Model can show: an Agent that was not mentioned again reacts to what another said, and one with nothing to add passes (ADR-0116).*
+
+**Before you start**
+
+- No app running. A data folder with three real Agents on Sonnet that hold different jobs, in one Room, and an Agent Message Budget of 8.
+
+**Steps**
+
+1. Open the Room with the switch off. Post `@all Shall we take the cheaper flight home?` and wait until all three have answered and nothing is streaming.
+2. Note the messages: no Agent should answer another.
+3. Turn **Let Agents join in** on. Post the same question and wait until the Room is quiet or paused.
+4. Post `Thanks, that is settled.` and wait one minute.
+5. Read the Room, `T-A` and each Agent's Spend.
+
+**Pass if — all of these**
+
+- With the switch off, each Agent answers once and the Room then goes quiet.
+- With it on, at least one Agent posts again after reading another's answer, without a Mention from anyone.
+- At step 4 nobody posts a bare agreement or thanks, and no Message reads `NO_REPLY`.
+- The Room goes quiet on its own, or pauses at the Budget and says so.
+
+**Fail if — any of these**
+
+- Agents keep agreeing with each other until the Budget stops them.
+- No Agent ever reacts to another with the switch on.
+
+**Inconclusive if**
+
+All three first answers agree, so there is nothing to change anyone's mind: ask a question their jobs disagree on and repeat from step 1.
+
+> [!NOTE]
+> Record the number of Turns and the tokens spent with the switch off and on: the passes are paid Turns the Budget does not count.
 
 ---
 

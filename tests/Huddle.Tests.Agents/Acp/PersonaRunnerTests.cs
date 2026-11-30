@@ -3511,6 +3511,56 @@ public sealed class PersonaRunnerTests
     }
 
     /// <summary>
+    /// ADR-0116: a Turn that exists only because the Room lets Agents join in ends with <c>turn.joinIn</c>. A Mention, or a
+    /// Room of two (which answers every Message anyway), does not carry it.
+    /// </summary>
+    /// <param name="mentioned">Whether the delivery Mentions the Agent.</param>
+    /// <param name="memberCount">How many Members the Room has.</param>
+    /// <param name="expected">Whether the prompt carries the line.</param>
+    [Theory]
+    [InlineData(false, 3, true)]
+    [InlineData(true, 3, false)]
+    [InlineData(false, 2, false)]
+    public async Task MessagePosted_JoinInRoom_AddsTheJoinInLineOnlyWhenNotMentionedInAGroup(bool mentioned, int memberCount, bool expected)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var ct = cts.Token;
+
+        await using var server = new FakePersonaServer();
+        var factory = new FakeAgentHostFactory();
+        factory.Session.EnqueueReply("ok");
+        var options = TestOptions.Create(opts => opts.PipeName = server.PipeName);
+        RoomFollows follows = new();
+        RoomListeners listeners = new(follows);
+        listeners.SetJoinIn("room-1", true);
+
+        await using var runner = new PersonaRunner(TestPersonas.Nova, options, factory, new FakePromptSource(), follows, NullLogger<PersonaRunner>.Instance, listeners: listeners);
+        await server.HandshakeAsync(runner, ct);
+
+        MemberInfo[] members =
+        [
+            new("human", "You", UserKind.Human),
+            new("nova", "Nova", UserKind.Agent),
+            new("kai", "Kai", UserKind.Agent),
+        ];
+        await server.SendAsync(
+            new MessagePosted(
+                "room-1",
+                "Room",
+                new ChatMessage("human-message", DateTimeOffset.UtcNow, "human", "You", "the flight is cheaper on Friday"),
+                Mentioned: mentioned,
+                Mentions: [],
+                Members: members[..memberCount],
+                AgentMessagesSinceHuman: 0,
+                Budget: 10),
+            ct);
+
+        var prompts = await WaitForPromptCountAsync(factory.Session, 1, ct);
+
+        Assert.Equal(expected, prompts[0].Contains("This Room lets Agents join in", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// Polls <paramref name="session"/>'s recorded <see cref="FakeAgentSession.Prompts"/> until at
     /// least <paramref name="count"/> have arrived, the same bounded-poll shape as
     /// <c>Eventually.WaitForDirectRoomAsync</c> and <c>Eventually.WaitForHistoryCountAsync</c> above: a

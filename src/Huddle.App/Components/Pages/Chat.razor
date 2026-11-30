@@ -16,7 +16,7 @@
 @inject IAgentGateway Gateway
 @inject ITurnControl TurnControl
 @inject PersonaHealth Health
-@inject RoomFollows Follows
+@inject RoomListeners Listeners
 @inject NavigationManager Navigation
 @inject ServerNavigator ServerNavigation
 @inject AvatarStore Avatars
@@ -60,7 +60,7 @@ else
                     <ActionIconButton Icon="@Icons.Material.Filled.Link" Label="Copy link to this Room" Tooltip="Copy link" OnClick="this.CopyLinkAsync" />
                 </TitleTrailing>
                 <Aside>
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="room-members">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Wrap="Wrap.Wrap" Spacing="2" Class="room-members">
                         @{
                             var agentMembers = this.members.Where(m => m.Kind == UserKind.Agent).ToList();
                         }
@@ -79,6 +79,13 @@ else
                             }
                         </MudAvatarGroup>
                         <MudText Typo="Typo.caption" Class="room-members-label">@(agentMembers.Count == 0 ? "Just you" : Plural.Of(agentMembers.Count, "Agent", "Agents") + " + you")</MudText>
+                        @* A Room of two answers every Message already, so the switch is for three Members or more (ADR-0116). *@
+                        @if (this.members.Count > 2)
+                        {
+                            <MudTooltip Text="@JoinInHelp" RootClass="room-join-in">
+                                <SettingSwitch Label="Let Agents join in" Value="this.room.JoinIn" ValueChanged="this.SetJoinInAsync" />
+                            </MudTooltip>
+                        }
                         @* The leading @ is load-bearing: RoomId="this.room.Id" would pass that literal text. *@
                         <InviteAgent RoomId="@this.room.Id" RoomName="@this.room.Name" />
                     </MudStack>
@@ -365,6 +372,8 @@ else
         _ => "Group",
     };
 
+    private const string JoinInHelp = "Every Agent reads every message in this Room, including the other Agents' replies, and answers when it concerns its job. When off, Agents answer only when you mention them. Uses more of your subscription, because every message is read by every Agent.";
+
     private string editingName = string.Empty;
     private string? renameError;
 
@@ -455,6 +464,9 @@ else
         this.editingName = string.Empty;
         this.renameError = null;
 
+        // The same holds for "Leave paused": a reload of this Room (the join-in switch publishes one) must not ask again.
+        this.budgetPromptDismissed = false;
+
         await this.LoadRoomAsync(this.RoomId);
     }
 
@@ -480,7 +492,6 @@ else
         // Read rather than waited for: a prerender and a reconnected circuit both have to show the
         // right figure without having witnessed the Message that produced it.
         this.budget = this.room is null ? new RoomBudget(0, 0) : this.ChatService.GetBudget(roomId);
-        this.budgetPromptDismissed = false;
 
         // These describe one delivery this view witnessed, so they never survive a Room switch and
         // are never re-derived on load - Membership is stored as it stands NOW, so re-explaining old
@@ -520,7 +531,7 @@ else
             // belongs only to the Message that asked.
             var sender = e.Members.FirstOrDefault(m => string.Equals(m.Id, e.Message.SenderId, StringComparison.Ordinal));
             this.outlook = sender is { Kind: UserKind.Human }
-                ? RoomReplyResolver.Resolve(e.Members, e.Mentions, e.Message.SenderId, this.ReachableAgentIds(), this.Follows.FollowersOf(e.Room.Id), e.Budget)
+                ? RoomReplyResolver.Resolve(e.Members, e.Mentions, e.Message.SenderId, this.ReachableAgentIds(), this.Listeners.ListenersOf(e.Room.Id, e.Members), e.Budget)
                 : RoomReply.Expected;
 
             // A Message means the Room is moving again, so a dismissal from the last pause must not
@@ -551,7 +562,7 @@ else
             this.budget = extension.Budget;
             this.continueResult = extension.Result;
             this.continueOutlook = extension.Redelivered is { } facts
-                ? RoomReplyResolver.Resolve(facts.Members, facts.Mentions, facts.SenderId, this.ReachableAgentIds(), this.Follows.FollowersOf(this.loadedRoomId), extension.Budget)
+                ? RoomReplyResolver.Resolve(facts.Members, facts.Mentions, facts.SenderId, this.ReachableAgentIds(), this.Listeners.ListenersOf(this.loadedRoomId, facts.Members), extension.Budget)
                 : null;
 
             // The Continue answer supersedes the context-only note: both would otherwise describe
@@ -569,6 +580,24 @@ else
         // Hides the question, not the pause: the Room stays paused, and saying anything still
         // resumes it. Per-view, so it clears on navigation and on the next Message.
         this.budgetPromptDismissed = true;
+    }
+
+    /// <summary>Applies the Room header's join-in switch at once; the Rooms event reloads the Room, so every open view shows it.</summary>
+    private async Task SetJoinInAsync(bool on)
+    {
+        if (this.loadedRoomId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await this.ChatService.SetRoomJoinInAsync(this.loadedRoomId, on);
+        }
+        catch (ChatException ex)
+        {
+            this.Snackbar.Add(ex.Message, Severity.Error, key: "chat-join-in");
+        }
     }
 
     /// <summary>Puts the Room header's title into edit mode, seeded from the Room's current name.</summary>

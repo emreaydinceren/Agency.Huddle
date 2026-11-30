@@ -496,7 +496,7 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 **Reply Gate**
 : The client-side rule deciding whether an Agent answers a Message: always in a
   Room of two Members, when Mentioned in a Room of three or more, and whenever it
-  is Following that Room — and never once the Room has spent its Budget, which is
+  is Following that Room or the Room lets Agents join in — and never once the Room has spent its Budget, which is
   checked first, so neither a Mention nor Following buys a Turn past the cap.
 : *Avoid*: policy, filter, trigger.
 
@@ -506,6 +506,12 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
   one Agent in one Room, never of a Persona across all of them, and never of the
   Room itself. It is held in memory, so it does not survive that Agent restarting.
 : *Avoid*: subscribe, subscriber, watch, listen, observer.
+
+**Let Agents join in**
+: The Human's setting on one Room, off by default, under which every Agent Member
+  of a group Room counts as Following it. An Agent woken only by it may pass with
+  `NO_REPLY`.
+: *Avoid*: auto-reply, free replies, open floor.
 
 **Budget**
 : How many agent-authored Messages a Room may take between one Human Message and

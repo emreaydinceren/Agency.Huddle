@@ -54,7 +54,7 @@ them without opening [Language](engineering/language.md):
 
 > Agent · Human · Agent · Name · Alias · Title · Avatar · Team · Adapter · Room ·
 > Member · Invitation · Archived · Persona · Rejected file · Model · Effort · Work Mode · Adapter Profile · Adapter command · Turn · Turn detail · Edit preview · Spend · Room Session ·
-> App Tool · Reply Gate · Budget · Catch-up · Watched Folder · File Changes · Memory · Team Memory · Progressive discovery · Skill · Proposal ·
+> App Tool · Reply Gate · Let Agents join in · Budget · Catch-up · Watched Folder · File Changes · Memory · Team Memory · Progressive discovery · Skill · Proposal ·
 > Candidate · Question · Greeting · Work Dir ·
 > Library · Library Root · Library Pane · Pinned root · Team folder · Agent folder · Project ·
 > Task · Closed · Won't do · Change log · Origin · Wake · View · Board ·
@@ -87,8 +87,11 @@ that property. It is what keeps the design honest.
 
 The second idea: a Room's behaviour is defined by **how many Members it has**,
 not by a type column. Two Members is a private conversation (answer everything);
-three or more is a group (answer only when `@`-mentioned). One thing overrides
-both — a Room that has spent its **Budget** answers nothing until the Human speaks
+three or more is a group (answer only when `@`-mentioned). The Human can switch on
+**Let Agents join in** for a group Room, and then every Agent there answers what
+concerns its job or passes
+([ADR-0116](adr/0116-a-room-can-let-every-agent-join-in.md)). One thing overrides
+all of this — a Room that has spent its **Budget** answers nothing until the Human speaks
 or grants more. `ReplyGate` is still the whole of that rule and still a pure
 function: the Budget reaches it as two numbers on the Envelope, so the server is
 labelling, not deciding.
@@ -150,7 +153,8 @@ What a team does **not** fix:
   next trusts it, every later step builds on it, and the work looks more finished,
   not less. Verify at each hand-off, not only at the end.
 - **Cost.** Every hand-off is more model calls. The Budget and `Acp:TokenBudget`
-  bound it; they do not make a team cheaper than one agent.
+  bound it; they do not make a team cheaper than one agent. **Let Agents join in** raises it: a Turn that ends in
+`NO_REPLY` is paid for and does not count against the Room's Budget.
 - **Mental load moves, it does not vanish.** Setting up roles and reviewing a
   team's output is work. The payoff is on repeated or long-running jobs.
 

@@ -1094,7 +1094,7 @@ A **Next session** prompt silently having no effect on a running agent is EXPECT
 6. Click into the composer and type exactly: `@Jarvis, without calling any tool, reply with the single word "present".` then press Enter.
 7. Wait for every streaming row to finish, then wait an extra ten seconds.
 8. Confirm a message row from `Jarvis` appears containing `present`.
-9. Confirm a SEPARATE message row from `Nova` ALSO appears, even though step 6's message did not name Nova. A follower takes a Turn on EVERY Message (`ReplyGate.cs:82`), including Jarvis's own `present`, so Nova may reply twice (once to your message, once to Jarvis's); that is expected.
+9. Confirm a SEPARATE message row from `Nova` ALSO appears, even though step 6's message did not name Nova. A follower takes a Turn on EVERY Message (`ReplyGate.cs:67`), including Jarvis's own `present`, so Nova may reply twice (once to your message, once to Jarvis's); that is expected.
 10. Confirm NO message row from `mybot` appears anywhere in this room since step 6 — the control: `mybot` was not mentioned and holds no `follow_room` tool, so it must stay exactly as silent as it would have before roadmap item 8 shipped.
 11. Open `<data>\rooms\<roomId>.jsonl` and confirm that since step 6 it gained the Human line, at least one new line with sender `Nova` (likely two) and one with sender `Jarvis`, no line from `mybot`, and at most four agent-authored lines in total (the Budget is 4).
 
@@ -1148,7 +1148,7 @@ If Nova's `follow_room` call fails or Nova answers in prose without calling the 
 - `unfollow_room` succeeds and Nova's reply confirms it.
 - Step 4's unaddressed message produces no reply from anybody, including `Nova`.
 - The area below the transcript shows the quiet note `No agent was @-mentioned — name one to ask for a reply.` immediately after step 4, with no reload — the issue #40 confirmation that the Message was delivered and every reachable Agent's Reply Gate declined, rather than nothing having happened at all.
-- `T-A` carries the context-only Information line for `Nova` (`PersonaRunner.cs:634`).
+- `T-A` carries the context-only Information line for `Nova` (`PersonaRunner.cs:1021-1022`).
 - Exactly one new `.jsonl` line appears for step 4, sender the Human, and none from any agent.
 
 **Fail if — any of these**

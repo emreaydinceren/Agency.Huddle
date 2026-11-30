@@ -626,6 +626,12 @@ public sealed class ProposalCardTests
         }
 
         /// <inheritdoc />
+        public Task SetRoomJoinInAsync(string roomId, bool joinIn, CancellationToken ct = default)
+        {
+            return inner.SetRoomJoinInAsync(roomId, joinIn, ct);
+        }
+
+        /// <inheritdoc />
         public Task DeleteRoomAsync(string roomId, CancellationToken ct = default)
         {
             return inner.DeleteRoomAsync(roomId, ct);

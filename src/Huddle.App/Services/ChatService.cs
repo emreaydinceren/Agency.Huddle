@@ -92,6 +92,12 @@ public sealed partial class ChatService
     internal Acp.IOwedTurnPolicy? OwedTurns { get; set; }
 
     /// <summary>
+    /// The Reply Gate's in-memory answer to who hears a Room, which <see cref="SetRoomJoinInAsync"/> keeps in step with the
+    /// Team Directory. Optional and settable like <see cref="OwedTurns"/>; <see langword="null"/> only writes the directory.
+    /// </summary>
+    internal Acp.RoomListeners? Listeners { get; set; }
+
+    /// <summary>
     /// Where the owed Turns are written before the append. Optional and settable like <see cref="OwedTurns"/>;
     /// <see langword="null"/> records nothing.
     /// </summary>
@@ -1055,6 +1061,24 @@ public sealed partial class ChatService
             new RoomJoinedPayload(after.Id, after.Name, after.Team, user.Name),
             ct).ConfigureAwait(false);
         return after;
+    }
+
+    /// <summary>
+    /// Sets whether a Room lets Agents join in (ADR-0116). The Human's switch is the one caller: there is no App Tool for it,
+    /// because it decides what the Room costs. It applies from the next posted Message; Turns already owed are not re-decided.
+    /// </summary>
+    /// <param name="roomId">The Room.</param>
+    /// <param name="on"><see langword="true"/> to let Agents join in.</param>
+    /// <param name="ct">Cancels the lookup and the write.</param>
+    /// <exception cref="ChatException">The Room does not exist.</exception>
+    internal async Task SetRoomJoinInAsync(string roomId, bool on, CancellationToken ct = default)
+    {
+        _ = await this.teamDirectory.GetRoomAsync(roomId, ct).ConfigureAwait(false)
+            ?? throw new ChatException(ErrorCodes.UnknownRoom, $"Unknown room '{roomId}'.");
+
+        await this.teamDirectory.SetRoomJoinInAsync(roomId, on, ct).ConfigureAwait(false);
+        this.Listeners?.SetJoinIn(roomId, on);
+        this.events.PublishRoomsChanged();
     }
 
     /// <summary>
