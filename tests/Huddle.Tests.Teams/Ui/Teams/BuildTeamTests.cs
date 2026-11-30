@@ -2051,7 +2051,7 @@ public sealed class BuildTeamTests
         Assert.Equal(["Ada"], messaged);
     }
 
-    /// <summary>A member whose role recommends a Skill that is not on this computer shows the warning, with Get more linking to the Get more tab and no Add button, and the tab says one Agent is missing Skills.</summary>
+    /// <summary>A member whose role recommends a Skill that is not on this computer shows the warning, with Get more linking to the Get more tab and no Add button, and the tab says one Agent has recommended Skills to add.</summary>
     [Fact]
     public async Task Members_RecommendedSkillNotDownloaded_WarnsWithGetMore()
     {
@@ -2065,7 +2065,8 @@ public sealed class BuildTeamTests
         Assert.Equal("ext-skill", cut.Find(".roster-skillgap-name").TextContent.Trim());
         Assert.Equal("/settings/skills?view=get-more", cut.Find(".roster-skillgap-get-more").GetAttribute("href"));
         Assert.Empty(cut.FindAll(".roster-skillgap-add"));
-        Assert.Equal("1 Agent is missing recommended Skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+        Assert.Equal("1 Agent has recommended Skills to add.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+        Assert.Equal("Recommended Skills for this role:", cut.Find(".roster-skillgap-text").TextContent.Trim());
     }
 
     /// <summary>A member holding no Skill sees the restart note, because ADR-0114 restarts an Agent that held none; pressing Add copies the Skill and writes it to the Agent file, and the warning goes.</summary>
@@ -2127,11 +2128,11 @@ public sealed class BuildTeamTests
 
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
 
-        Assert.Equal("2 Agents are missing recommended Skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+        Assert.Equal("2 Agents have recommended Skills to add.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
         Assert.Equal(2, cut.FindAll(".roster-skillgap").Count);
     }
 
-    /// <summary>A mapped third-party Skill that grants App Tools is never listed as missing, since no hire is given it.</summary>
+    /// <summary>A mapped third-party Skill that grants App Tools is never listed as recommended, since no hire is given it.</summary>
     [Fact]
     public async Task Members_RecommendedSkillGrantingAppTools_IsNeverListed()
     {

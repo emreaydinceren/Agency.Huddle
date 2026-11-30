@@ -255,7 +255,7 @@ mode (step 4), or when it won't load, say where to click and show the step's pic
 | 9 | On its card, under **Edit**: the **Name** box, then the picture, then **Save** |
 | 10 | The card that fits the row they chose, when they'd like to click it themselves |
 | 11 | **Team name** or **What it's for**, whichever they're filling; a Development Team's **Library folder**; then **Approve & hire** |
-| 12 | The missing-Skills notice; then **Get more** on the Agent's card; on **Get more** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Add** on the card |
+| 12 | The recommended-Skills notice; then **Get more** on the Agent's card; on **Get more** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Add** on the card |
 | 13 | **Edit avatar…**, then **Save** |
 | 14 | The tab, folder or part each message explains (in 14.2's sidebar stop, the selected Project, **TASKS** and **LIBRARY**, then **No project**, then the Project again); in 14.3 the Task to open, the card to drag and **Comment** |
 | 14.6 | The level they picked, then the button that saves it |
@@ -691,14 +691,14 @@ starts at once: Huddle has already posted the Team's first message for them, and
 manager is writing a few questions in its chat. Say they'll meet the manager at the end, so there's
 no rush.
 
-### 12. Missing Skills, if any (48%)
+### 12. Recommended Skills, if any (48%)
 
 A Skill is an extra ability an Agent can have. Hiring never waits on one: when a role's recommended
 Skill isn't on this computer, the Agent is hired without it. Open the Team's **Agents** tab (click
 **Agents** at the top of the Team's page, check it's the selected Tab) and read it (rule 1).
 
-**No notice** ("N Agents are missing recommended Skills.") **and no "Missing Skills for this role:"
-line on any card:** say in one line that nothing is missing, and go on to step 13 without sending
+**No notice** ("N Agents have recommended Skills to add.") **and no "Recommended Skills for this role:"
+line on any card:** say in one line that there is nothing to add, and go on to step 13 without sending
 the message below.
 
 **A notice:** point at it ([Pointing](#pointing)), then, on the first affected card, at **Get more**.
@@ -709,10 +709,10 @@ the last one for it. Say only what you read: the Agents and Skills the page name
 >
 > `●●●●○○○○○○○` about 48% of the way there
 >
-> I've opened the Team's **Agents** tab. The notice at the top says **2 Agents are missing recommended
-> Skills**, and each card names them under **Missing Skills for this role:**
+> I've opened the Team's **Agents** tab. The notice at the top says **2 Agents have recommended
+> Skills to add**, and each card names them under **Recommended Skills for this role:**
 >
-> A Skill can be missing because it isn't on your computer yet. Your Team was hired anyway, and you
+> A recommended Skill can be waiting because it isn't on your computer yet. Your Team was hired anyway, and you
 > can bring the Skill in now.
 >
 > **Could you click Get more** next to the Skill on **Ruth**'s card? I've put a green finger on it. It
@@ -764,7 +764,7 @@ what the note says. The page shows one only when adding restarts that Agent, whi
 remembers: it holds no Skill yet, or the Skill gives it new tools. Your Agents have only just
 started, so there's little to lose today.
 
-Then read the card: the Skill's line is gone. More Skills missing: repeat with the next one, or say
+Then read the card: the Skill's line is gone. More recommended Skills: repeat with the next one, or say
 they can do the rest any time from the same tab. If they'd rather skip, go on (rule 14), and say
 the notice stays until they add them.
 

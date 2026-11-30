@@ -188,7 +188,7 @@
                 @if (this.MembersOnly && this.AgentsMissingSkills is > 0 and int lacking)
                 {
                     @* Skills never block a hire (ADR-0115), so an Agent can lack some of its role's Skills; each card below names them. *@
-                    <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent is missing recommended Skills." : $"{lacking} Agents are missing recommended Skills.")</Notice>
+                    <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent has recommended Skills to add." : $"{lacking} Agents have recommended Skills to add.")</Notice>
                 }
                 @if (this.drafts.Count > 0 || this.MembersOnly)
                 {

@@ -5,7 +5,7 @@
    that is installed (or can be copied) has an Add button, which gives it to the Agent the way give_skills does (ADR-0114): the
    Agent keeps running, except when it holds no Skill yet or the Skill grants App Tools, and the note under the buttons says so; one that is not on this computer links to Settings > Skills > Get more; one that is broken or withdrawn is
    named as not available. It draws inside ProfileCard's Warnings line. *@
-<span class="roster-skillgap-text">Missing Skills for this role:</span>
+<span class="roster-skillgap-text">Recommended Skills for this role:</span>
 @foreach (MissingSkill skill in this.Missing)
 {
     <span class="roster-skillgap-item" data-skill="@skill.Name">

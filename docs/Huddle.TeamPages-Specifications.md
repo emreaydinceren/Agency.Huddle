@@ -769,8 +769,8 @@ stray URL.
 > its other Teams. *From scratch* opens a blank New agent card (`AgentProfileCard` as a draft, no Teams field) whose
 > draft is hired into the Team on save. A member whose role recommends Skills it does not hold (the role's Skills in the hiring
 > catalog, all from `rolemapping.json`, ADR-0115; a mapped third-party Skill that grants App Tools is never counted, and neither is a built-in Skill, which the role's Agents always have at run time, `BuiltinRoleSkills`) has a
-> warning line on its card, "Missing Skills for this role:", and the tab says "N Agents are missing recommended Skills." above the
-> roster. Each missing Skill shows **Add** when it is installed or copyable (`AgentSkillAdder`: the write `give_skills` makes, ADR-0114, which copies
+> warning line on its card, "Recommended Skills for this role:", and the tab says "N Agents have recommended Skills to add." (one Agent: "1 Agent has recommended Skills to add.") above the
+> roster. Each recommended Skill shows **Add** when it is installed or copyable (`AgentSkillAdder`: the write `give_skills` makes, ADR-0114, which copies
 > the Skill into `Skills/` and writes `skills:` only if the file is unchanged since it was read; the Agent keeps running unless it
 > held no Skill or the Skill grants App Tools, and then a note under the buttons says adding restarts it), **Get more** (`/settings/skills?view=get-more`) when it is not downloaded or in
 > no catalog, and "not available" when it is broken or withdrawn. The tab follows `SkillRegistry.Changed` and the Agent's own file.
