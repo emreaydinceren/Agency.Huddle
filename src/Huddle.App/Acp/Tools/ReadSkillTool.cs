@@ -5,6 +5,7 @@ using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
+using Agency.Huddle.App.Teams;
 
 /// <summary>Returns a held Skill's body, or one of its supporting files, to the calling Agent (Spec §6.6). The
 /// <c>install-skill</c> body has this Huddle's paths filled in on each call (ADR-0110).</summary>
@@ -14,7 +15,8 @@ internal sealed class ReadSkillTool(
     string callerPersonaName,
     IPromptSource prompts,
     SkillRegistry registry,
-    SkillPromptBuilder skillPrompts) : IAppTool
+    SkillPromptBuilder skillPrompts,
+    BuiltinRoleSkills? roleSkills = null) : IAppTool
 {
     private const string SkillMdFileName = "SKILL.md";
 
@@ -51,7 +53,10 @@ internal sealed class ReadSkillTool(
         // at construction: a Skill removed from a Persona's frontmatter is refused on the very next
         // call, even before the restart that follows lands (Spec §6.6 Implementation notes).
         var entry = personas.ResolveByNameOrAlias(callerPersonaName);
-        var heldSkills = entry?.Skills ?? [];
+        // A built-in Skill of the Agent's role is held without being in its file (ADR-0115).
+        IReadOnlyList<string> heldSkills = roleSkills is not null && entry is not null
+            ? roleSkills.Effective(entry.Role, entry.Teams, entry.Skills)
+            : entry?.Skills ?? [];
         if (!heldSkills.Contains(name, StringComparer.Ordinal))
         {
             return Task.FromResult(heldSkills.Count == 0

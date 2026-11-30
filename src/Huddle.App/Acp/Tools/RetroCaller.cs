@@ -27,7 +27,7 @@ internal static class RetroCaller
             && PersonaFrontmatter.TryReadIdentity(persona.Text, out PersonaIdentity? read, out _)
             ? read
             : null;
-        if (identity?.Skills is not { } skills || !skills.Contains(SkillName, StringComparer.Ordinal))
+        if (identity is null || !RetroCaller.Holds(identity, team, types))
         {
             return "You do not hold the retrospective Skill.";
         }
@@ -44,5 +44,19 @@ internal static class RetroCaller
             && string.Equals(role.TypeId, type.Id, StringComparison.Ordinal)
             && string.Equals(role.RoleId, retroRole, StringComparison.Ordinal);
         return isRetro ? null : notAllowed;
+    }
+
+    /// <summary>Whether the Skill is held in the Team: in the Agent's file, or built in to its role in the Team's type (ADR-0115).</summary>
+    private static bool Holds(PersonaIdentity identity, TeamSummary team, TeamTypeCatalog types)
+    {
+        if ((identity.Skills ?? []).Contains(SkillName, StringComparer.Ordinal))
+        {
+            return true;
+        }
+
+        return identity.Role is { } role
+            && team.TeamType is { } type
+            && types.Find(type.Id) is { } manifest
+            && BuiltinRoleSkills.Of(role, [manifest]).Contains(SkillName, StringComparer.Ordinal);
     }
 }

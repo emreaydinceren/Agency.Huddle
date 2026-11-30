@@ -768,7 +768,7 @@ stray URL.
 > the Team by Team, *No team* last; the one picked joins on save (the Team is added to its `teams:` line) and keeps
 > its other Teams. *From scratch* opens a blank New agent card (`AgentProfileCard` as a draft, no Teams field) whose
 > draft is hired into the Team on save. A member whose role recommends Skills it does not hold (the role's Skills in the hiring
-> catalog, all from `rolemapping.json`, ADR-0115; a mapped third-party Skill that grants App Tools is never counted) has a
+> catalog, all from `rolemapping.json`, ADR-0115; a mapped third-party Skill that grants App Tools is never counted, and neither is a built-in Skill, which the role's Agents always have at run time, `BuiltinRoleSkills`) has a
 > warning line on its card, "Missing Skills for this role:", and the tab says "N Agents are missing recommended Skills." above the
 > roster. Each missing Skill shows **Add** when it is installed or copyable (`AgentSkillAdder`: the write `give_skills` makes, ADR-0114, which copies
 > the Skill into `Skills/` and writes `skills:` only if the file is unchanged since it was read; the Agent keeps running unless it

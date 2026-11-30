@@ -36,6 +36,19 @@ public sealed class SkillsOnlyChangeTests
         Assert.False(SkillsOnlyChange.Applies(Nova("[pantry]"), Nova(null), GrantsOf));
     }
 
+    /// <summary>
+    /// An Agent whose file lists no Skill but whose role carries a built-in one started with that Skill, so it was offered <c>read_skill</c>:
+    /// adding a plain Skill does not restart it (ADR-0115). Without the built-in it would.
+    /// </summary>
+    [Fact]
+    public void FirstFileSkill_WhenTheRoleCarriesABuiltIn_Applies()
+    {
+        static IReadOnlyList<string> WithBuiltIn(PersonaIdentity identity) => [.. identity.Skills ?? [], "request-confirmation"];
+
+        Assert.True(SkillsOnlyChange.Applies(Nova("[pantry]"), Nova(null), GrantsOf, WithBuiltIn));
+        Assert.False(SkillsOnlyChange.Applies(Nova("[pantry]"), Nova(null), GrantsOf));
+    }
+
     /// <summary>A Skill that grants an App Tool changes the tool set, which is fixed at start, so it restarts.</summary>
     [Fact]
     public void SkillThatGrantsTools_DoesNotApply()

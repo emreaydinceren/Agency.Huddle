@@ -132,7 +132,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
         var authToken = MintAuthToken();
 
         PersonaIdentity? parsed = ParseIdentity(persona);
-        IReadOnlyList<string> skillNames = parsed?.Skills ?? [];
+        IReadOnlyList<string> skillNames = this.EffectiveSkills(parsed);
         IReadOnlyList<string> teamLabels = parsed?.Teams ?? [];
         SkillResolution skillResolution = this.skills.Resolve(skillNames);
         AgentMeta agentMeta = this.BuildAgentMeta(persona, profile, workDir);
@@ -882,6 +882,14 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
     /// <returns>A new array.</returns>
     internal static string[] DenyRules() => [$"mcp__{BrowserServerConfig.ServerName}__browser_run_code_unsafe"];
 
+    /// <summary>The Skills a session holds: the file's <c>skills:</c> and the built-in Skills of the Agent's role (ADR-0115).</summary>
+    /// <param name="parsed">The Persona's parsed identity, or <see langword="null"/> when it has none.</param>
+    /// <returns>The Skill names, each once.</returns>
+    private IReadOnlyList<string> EffectiveSkills(PersonaIdentity? parsed) =>
+        this.serviceProvider.GetService<BuiltinRoleSkills>() is { } roleSkills
+            ? roleSkills.Effective(parsed)
+            : parsed?.Skills ?? [];
+
     /// <summary>Builds the factory that produces the Persona's role block at each session start.</summary>
     /// <param name="parsed">The Persona's parsed identity, or <see langword="null"/> when it has none.</param>
     /// <param name="skillResolution">The Persona's resolved Skills.</param>
@@ -912,7 +920,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
         AdapterProfile profile = this.ResolveProfile(persona);
         PersonaIdentity? parsed = ParseIdentity(persona);
         IReadOnlyList<string> teamLabels = parsed?.Teams ?? [];
-        SkillResolution skillResolution = this.skills.Resolve(parsed?.Skills ?? []);
+        SkillResolution skillResolution = this.skills.Resolve(this.EffectiveSkills(parsed));
         bool browser = this.OffersBrowser(persona, profile);
         ToolSet toolSet = this.BuildToolSet(persona, persona.Name, profile, skillResolution, this.ProposesTeamMemory(persona.Name, teamLabels), teamLabels, browser);
         IReadOnlyList<string> toolNames = [.. toolSet.Tools.Select(tool => $"{toolSet.ToolNamePrefix}{tool.Name}")];

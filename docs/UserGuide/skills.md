@@ -111,6 +111,10 @@ Skills. A new hire gets one only once it is installed, and goes without it until
 hired is not given a Skill you install later: its card on the Team's **Agents** tab lists the recommended
 Skills it lacks, with **Add** for one that is installed and **Get more** for one that is not.
 
+The Skills built into Huddle are different. When an Agent's role uses one, such as confirming a request for a role
+that verifies work, or the Second Brain Skills for a manager, the Agent always has it. You do not add it, it never
+shows as missing, and it cannot be taken away.
+
 When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent uses that copy. Later changes to the AI tool's files reach the Agent only when you apply an update.
 
 | You see | It means | What to do |

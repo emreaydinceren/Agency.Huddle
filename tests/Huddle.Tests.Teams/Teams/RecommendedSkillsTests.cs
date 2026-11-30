@@ -31,13 +31,44 @@ public sealed class RecommendedSkillsTests
 
     /// <summary>An Agent holding a Skill is restarted by one that grants App Tools, because a host's tools are fixed when it starts.</summary>
     [Fact]
-    public void Missing_BuiltInSkillGrantingTools_RestartsIt()
+    public void Missing_SkillGrantingTools_RestartsIt()
     {
         FakeSkillAvailability availability = new();
-        availability.Granting.Add("team-management");
+        availability.Granting.Add("a");
 
-        IReadOnlyList<MissingSkill> missing = RecommendedSkills.Missing([new SkillRef("team-management", "builtin", null)], ["held"], availability);
+        IReadOnlyList<MissingSkill> missing = RecommendedSkills.Missing([new SkillRef("a", "builtin", null)], ["held"], availability);
 
         Assert.Equal(SkillRestart.NewTools, Assert.Single(missing).Restart);
+    }
+
+    /// <summary>A built-in Skill of the role is always on, so it is never listed as missing, whether or not the file holds it.</summary>
+    [Fact]
+    public void Missing_BuiltInSkill_IsNeverListed()
+    {
+        FakeSkillAvailability availability = new();
+
+        IReadOnlyList<MissingSkill> missing = RecommendedSkills.Missing(
+            [new SkillRef("request-confirmation", "builtin", null), new SkillRef("team-management", "builtin", null), new SkillRef("ext", "acme/skills", "skills/ext")],
+            [],
+            availability);
+
+        Assert.Equal("ext", Assert.Single(missing).Name);
+    }
+
+    /// <summary>
+    /// An Agent whose file lists no Skill but whose role carries a built-in one started with it, so a Skill it lacks does not restart it
+    /// (ADR-0115).
+    /// </summary>
+    [Fact]
+    public void Missing_RoleCarriesABuiltIn_FileHoldingNoSkillDoesNotRestartOnAdd()
+    {
+        FakeSkillAvailability availability = new();
+
+        IReadOnlyList<MissingSkill> missing = RecommendedSkills.Missing(
+            [new SkillRef("request-confirmation", "builtin", null), new SkillRef("ext", "acme/skills", "skills/ext")],
+            [],
+            availability);
+
+        Assert.Equal(SkillRestart.None, Assert.Single(missing).Restart);
     }
 }

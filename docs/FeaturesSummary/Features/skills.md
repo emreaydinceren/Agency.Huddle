@@ -90,8 +90,11 @@ version Huddle pins shows as altered. The exception is `garrytan/gstack/gstack`,
 
 ### What assigning a Skill does
 
-Huddle adds the Skill to the Agent's file and restarts it. The Agent's prompt then lists each Skill's name and
-description, and it reads the full text when its work calls for it. This keeps its main instructions short.
+Huddle adds the Skill to the Agent's file. An Agent that is already working keeps working, and is told about the new
+Skill on its next turn; it restarts only if it held no Skill when it started or the Skill gives it new tools. A Skill
+built into Huddle that the Agent's role uses is always on and never has to be assigned. The Agent's prompt lists each
+Skill's name and description, and it reads the full text when its work calls for it. This keeps its main instructions
+short.
 
 ### Confirming a Request
 

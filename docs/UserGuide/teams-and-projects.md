@@ -43,7 +43,9 @@ tile first, then the Team's Agents (each with the presence badge on its avatar a
 - **Edit** on a member opens their Agent card, which saves at once.
 - **Missing Skills for this role** shows on a member's card when its role recommends a Skill the
   Agent does not hold; a Skill never stops a hire, and one installed later is not given to Agents
-  already hired. A line above the roster says how many Agents are missing some. Beside each
+  already hired. Skills built into Huddle (the ones for confirming a request or running a Second Brain, for
+  example) are never listed: an Agent whose role uses one always has it. A line above the roster says how
+  many Agents are missing some. Beside each
   Skill: **Add** gives it to that Agent (it shows when the Skill is on this computer). The Agent
   keeps working and remembers its conversations, unless it held no Skill before or the Skill gives
   it new tools; then a note under the buttons says adding restarts it, which clears what it

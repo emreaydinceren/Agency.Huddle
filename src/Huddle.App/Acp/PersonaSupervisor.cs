@@ -37,6 +37,10 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
     // is the accepted cost rather than a reason to widen IAgentHostFactory.StartAsync.
     private readonly SkillStore skills;
 
+    // Optional: null means a Persona holds only the Skills its file lists. Otherwise the built-in Skills of its role count
+    // as held from the start (ADR-0115), so they are in the starting Skills and an Agent carrying one is never Skill-less.
+    private readonly Agency.Huddle.App.Teams.BuiltinRoleSkills? roleSkills;
+
     // Optional (finding P-13): null means File Changes is off for every Persona this supervisor
     // starts, the same as an explicit Team:FileChanges:Enabled=false.
     private readonly FileChangeTracker? fileChanges;
@@ -113,7 +117,8 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         ContextFill? contextFill = null,
         ISessionSettings? sessionSettings = null,
         LastCatchUpStore? lastCatchUp = null,
-        IEnumerable<ITurnHook>? turnHooks = null)
+        IEnumerable<ITurnHook>? turnHooks = null,
+        Agency.Huddle.App.Teams.BuiltinRoleSkills? roleSkills = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(personaStore);
@@ -138,6 +143,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         this.skills = skills;
         this.fileChanges = fileChanges;
         this.turnHooks = [.. turnHooks ?? []];
+        this.roleSkills = roleSkills;
         this.roomSessions = roomSessions;
         this.ownPosts = ownPosts;
         this.turnActivity = turnActivity;
@@ -392,7 +398,12 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
     // (ADR-0114). `started` stays the Persona the host was started with, so the next comparison is still
     // against what the session really holds; SkillsChangedTurnHook tells each Room what changed.
     private bool NeedsRestart(Persona persona, Persona? started) =>
-        started is null || (persona != started && !SkillsOnlyChange.Applies(persona, started, this.GrantsOf));
+        started is null || (persona != started && !SkillsOnlyChange.Applies(persona, started, this.GrantsOf, this.SkillsOf));
+
+    /// <summary>The Skills a session holds for the identity: its <c>skills:</c> and, when the built-in Skills are wired, those of its role (ADR-0115).</summary>
+    /// <param name="identity">The Persona's parsed identity.</param>
+    private IReadOnlyList<string> SkillsOf(PersonaIdentity identity) =>
+        this.roleSkills is null ? identity.Skills ?? [] : this.roleSkills.Effective(identity);
 
     /// <summary>The App Tools the Skill of that name grants now; empty when it grants none or does not exist.</summary>
     /// <param name="skill">The Skill's name.</param>
@@ -763,8 +774,9 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         // F-1): DotAcpAgentHostFactory resolves the same names again itself, for the tool
         // grants and the Skill Index, and a Persona with no frontmatter - or malformed
         // frontmatter - simply holds no Skills rather than failing the start.
+        // The built-in Skills of the Agent's role are held without being in its file (ADR-0115).
         IReadOnlyList<string> skillNames = PersonaFrontmatter.TryReadIdentity(persona.Text, out var identity, out _)
-            ? identity.Skills ?? []
+            ? this.SkillsOf(identity)
             : [];
         SkillResolution skillResolution = this.skills.Resolve(skillNames);
 

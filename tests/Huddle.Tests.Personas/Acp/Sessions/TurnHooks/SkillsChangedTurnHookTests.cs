@@ -2,7 +2,10 @@ using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Sessions.TurnHooks;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Skills;
+using Agency.Huddle.App.TeamTypes;
+using Agency.Huddle.App.Teams;
 using Agency.Huddle.Tests.Acp.Fakes;
+using Agency.Huddle.Tests.Teams;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Acp.Sessions.TurnHooks;
@@ -128,6 +131,37 @@ public sealed class SkillsChangedTurnHookTests : IDisposable
         (string? first, _) = await this.TurnAsync(["team-building"], state, ct);
 
         Assert.Null(first);
+    }
+
+    /// <summary>
+    /// A built-in Skill of the Agent's role is in the session's starting Skills without being in its file, so it is never told as removed
+    /// (ADR-0115).
+    /// </summary>
+    [Fact]
+    public async Task BuiltInSkillOfTheRole_IsNotToldAsRemoved()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Dictionary<string, string> builtins = new(StringComparer.Ordinal)
+        {
+            ["dev/team-type.json"] = Factories.TeamTypeJson.Manifest("dev", "Dev", order: 1, rolesJson: """
+                [
+                    { "id": "lead", "title": "Lead", "candidate": "candidates/c.md", "manager": true, "required": true },
+                    { "id": "qa", "title": "QA", "candidate": "candidates/c.md", "skills": [{ "name": "huddle-guide", "source": "builtin" }] }
+                ]
+                """),
+            ["dev/candidates/c.md"] = "---\ntitle: Tester\nconsult_when: checks\n---\nYou test.",
+            ["dev/processes/flow.md"] = "# Flow",
+        };
+        FakeTeamCatalog catalog = new() { Teams = [new TeamSummary("Alpha", [], [], true) { TeamType = new VersionedRef("dev", "1.0.0") }] };
+        BuiltinRoleSkills roleSkills = new(catalog, new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins));
+        SkillsChangedTurnHook withRole = new(this.personas, this.skills, new FakePromptSource(), roleSkills);
+        this.personas.Add(new PersonaIdentity("Nova", "QA", "nova", ["Alpha"], Skills: ["team-building"], Role: new RoleRef("dev", "qa", "1.0.0")), "You test.");
+        IReadOnlyList<string> started = ["team-building", "huddle-guide"];
+
+        string? state = await withRole.OnSessionOpeningAsync(new SessionOpening(Scope(started), SessionOpenReason.Fresh, null), ct);
+        TurnAddition? addition = await withRole.BeforeTurnAsync(new TurnStarting(Scope(started), RoomId, state), ct);
+
+        Assert.Null(addition?.Text);
     }
 
     /// <summary>A notice whose Turn never sent is given again, because only After marks it heard.</summary>

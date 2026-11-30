@@ -2146,6 +2146,34 @@ public sealed class BuildTeamTests
         Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
     }
 
+    /// <summary>A manager's built-in Skills (the Second Brain Skills) are on at run time, so only its third-party Skill is listed as missing.</summary>
+    [Fact]
+    public async Task Members_MissingBuiltInSkills_AreNotListed()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedManor("Ada");
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Manor");
+
+        Assert.Equal(["ext-skill"], cut.FindAll(".roster-skillgap-name").Select(name => name.TextContent.Trim()));
+    }
+
+    /// <summary>An Agent that lacks only built-in Skills shows no warning and is not counted in the summary.</summary>
+    [Fact]
+    public async Task Members_MissingOnlyBuiltInSkills_ShowsNoWarningAndIsNotCounted()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedManor("Ada", "ext-skill");
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Manor");
+
+        Assert.Single(cut.FindAll(".roster-card"));
+        Assert.Empty(cut.FindAll(".roster-skillgap"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
     /// <summary>A recommended Skill that is broken is named as not available, with neither Add nor Get more.</summary>
     [Fact]
     public async Task Members_RecommendedSkillBroken_IsNotAvailable()
@@ -2975,6 +3003,22 @@ public sealed class BuildTeamTests
             this.Catalog.Teams = [new TeamSummary("Orchard", [], [.. members.Select(static member => member.Name)], true) { TeamType = new VersionedRef("t95", "1.0.0"), Owns = "Grows fruit." }];
             this.Folders.UpdateResult = true;
             this.Folders.ReadResult = new TeamFile(new VersionedRef("t95", "1.0.0"), null, null, "Grows fruit.", string.Empty);
+        }
+
+        /// <summary>
+        /// Seeds Team Manor of type Type 96, whose Bookkeeper manages, so its role carries the Second Brain Skills (built in) besides <c>ext-skill</c>,
+        /// with one Bookkeeper holding the given Skills.
+        /// </summary>
+        /// <param name="name">The Agent's Name.</param>
+        /// <param name="skills">The Skills its file holds.</param>
+        public void SeedManor(string name, params string[] skills)
+        {
+            this.Personas.Add(
+                new PersonaIdentity(name, "Bookkeeper", name.ToLowerInvariant(), Teams: ["Manor"], Skills: skills, Role: new RoleRef("t96", "bookkeeper", "1.0.0")),
+                "You keep books.");
+            this.Catalog.Teams = [new TeamSummary("Manor", [], [name], true) { TeamType = new VersionedRef("t96", "1.0.0"), Owns = "Runs the manor." }];
+            this.Folders.UpdateResult = true;
+            this.Folders.ReadResult = new TeamFile(new VersionedRef("t96", "1.0.0"), name, null, "Runs the manor.", string.Empty);
         }
 
         public string DirPath => this.dir.Path;
