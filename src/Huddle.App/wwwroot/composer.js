@@ -1,5 +1,32 @@
+// @ts-check
 // ES module, formerly window.teamComposer in app.js. C# calls it through JsModule.Composer; only the exports below are
 // reachable from outside, and module state (handlers, flags) stays private to it.
+// Types are JSDoc, checked by tools/typecheck (tsc --noEmit); nothing is compiled.
+
+/**
+ * The C# side's DotNetObjectReference. What a call returns is whatever the [JSInvokable] method returns.
+ * @typedef {{ invokeMethodAsync(method: string, ...args: unknown[]): Promise<any> }} DotNetRef
+ */
+
+/**
+ * The `#`/`@` picker's state, kept on the textarea so several Composers never share it.
+ * @typedef {{ open: boolean, suppressFrom: number | null, suppressPrefix: string, pending?: boolean }} PickerState
+ */
+
+/**
+ * The Composer's textarea with the state attach() hangs on it.
+ * @typedef {HTMLTextAreaElement & {
+ *   _dotnetRef: DotNetRef,
+ *   _picker: PickerState,
+ *   _draftKey: string | null,
+ *   _typedNotified: boolean,
+ *   _composing?: boolean,
+ *   _resizeObserver?: ResizeObserver | null,
+ * }} ComposerElement
+ */
+
+/** @typedef {{ trigger: "#" | "@", token: string, start: number }} Token */
+/** @typedef {{ start: number, end: number }} TokenRange */
 
 const composer = {
     // The `#` picker (Spec §13.13.4) lives in this same keydown handler rather than a second one,
@@ -10,10 +37,15 @@ const composer = {
     // switching Tabs or Rooms and coming back finds what was typed. It is cleared on send.
     // sessionStorage and not localStorage: a half-written message should survive a reload, not an
     // app restart.
+    /** @param {string} key */
     draftGet(key) {
         try { return window.sessionStorage.getItem(key); } catch { return null; }
     },
 
+    /**
+     * @param {string} key
+     * @param {string | null} value
+     */
     draftSet(key, value) {
         try {
             if (value) {
@@ -26,6 +58,10 @@ const composer = {
 
     // Points the textarea at another draft: what is typed stays under the old key (it was saved on
     // input) and the new key's text, if any, replaces it.
+    /**
+     * @param {ComposerElement} el
+     * @param {string | null} key
+     */
     setDraftKey(el, key) {
         el._draftKey = key;
         el.value = (key && composer.draftGet(key)) || "";
@@ -38,6 +74,7 @@ const composer = {
     // Grows the box to fit its text. The CSS min-height (3 lines) and max-height (18 lines) bound it, so past
     // 18 lines the height stops and the box scrolls. Height goes back to auto first so the box can shrink
     // when text is deleted or the draft is cleared; the border is added because scrollHeight leaves it out.
+    /** @param {HTMLTextAreaElement | null | undefined} el */
     fit(el) {
         if (!el || !el.style) {
             return;
@@ -52,12 +89,14 @@ const composer = {
     // when narrow no longer does, and without this an empty-looking Composer stayed as tall as it had grown.
     // Only a width change refits - fit() itself changes the box's height, which must not feed the observer.
     // detach() disconnects it when the Composer is disposed.
+    /** @param {ComposerElement} el */
     observeResize(el) {
         if (typeof ResizeObserver !== "function") {
             return;
         }
 
         const box = el.closest(".composer-box") || el;
+        /** @type {number | null} */
         let lastWidth = null;
         el._resizeObserver = new ResizeObserver((entries) => {
             const width = entries[0] ? entries[0].contentRect.width : null;
@@ -74,6 +113,7 @@ const composer = {
         el._resizeObserver.observe(box);
     },
 
+    /** @param {ComposerElement | null | undefined} el */
     detach(el) {
         if (el && el._resizeObserver) {
             el._resizeObserver.disconnect();
@@ -83,6 +123,10 @@ const composer = {
 
     // Puts dropped or pasted files into the hidden file input and fires `change`, so Blazor's
     // InputFile handles them exactly as a pick from the paperclip.
+    /**
+     * @param {HTMLInputElement} input
+     * @param {FileList} files
+     */
     handOver(input, files) {
         const transfer = new DataTransfer();
         for (const file of files) {
@@ -96,10 +140,19 @@ const composer = {
     // div wrapping the paperclip's input; null (Library off) means files are never taken, but a file
     // dragged or dropped over the box is still cancelled so the browser does not open it (spec U20).
     // The input is looked up on each paste or drop: the picker may replace it after a pick.
+    /**
+     * @param {ComposerElement} el
+     * @param {HTMLElement | null} fileInputHost
+     */
     attachFiles(el, fileInputHost) {
+        /** @returns {HTMLInputElement | null} */
         const findInput = () => (fileInputHost ? fileInputHost.querySelector("input[type=file]") : null);
 
-        const box = el.closest(".composer-box") || el;
+        const box = /** @type {HTMLElement} */ (el.closest(".composer-box") || el);
+        /**
+         * @param {DataTransfer | null} transfer
+         * @returns {transfer is DataTransfer}
+         */
         const hasFiles = (transfer) => !!transfer && Array.from(transfer.types || []).includes("Files");
 
         el.addEventListener("paste", (e) => {
@@ -123,7 +176,7 @@ const composer = {
         });
 
         box.addEventListener("dragleave", (e) => {
-            if (e.relatedTarget && box.contains(e.relatedTarget)) {
+            if (e.relatedTarget && box.contains(/** @type {Node} */ (e.relatedTarget))) {
                 return;
             }
             box.classList.remove("composer-dropping");
@@ -142,6 +195,12 @@ const composer = {
         });
     },
 
+    /**
+     * @param {ComposerElement} el
+     * @param {DotNetRef} dotnetRef
+     * @param {string | null} draftKey
+     * @param {HTMLElement | null} fileInputHost
+     */
     attach(el, dotnetRef, draftKey, fileInputHost) {
         composer.attachFiles(el, fileInputHost);
         el._dotnetRef = dotnetRef;
@@ -178,6 +237,7 @@ const composer = {
                     const hit = composer.findToken(el);
                     const range = hit ? { start: hit.start, end: el.selectionStart } : null;
                     picker.pending = true;
+                    /** @type {string | null} */
                     let text;
                     try {
                         text = await dotnetRef.invokeMethodAsync("PickAsync");
@@ -245,7 +305,7 @@ const composer = {
                 } catch { }
             }
 
-            if (el._composing || (e && e.isComposing)) {
+            if (el._composing || (e && /** @type {InputEvent} */ (e).isComposing)) {
                 return;
             }
 
@@ -269,6 +329,7 @@ const composer = {
 
     // Sends what is typed and clears the box and its saved draft: the one path both Enter and the
     // Send button take, so the two can never drift apart.
+    /** @param {ComposerElement} el */
     async send(el) {
         const handled = await el._dotnetRef.invokeMethodAsync("SendAsync", el.value);
         if (handled === false) {
@@ -285,11 +346,13 @@ const composer = {
     },
 
     // True while an IME composition is active: the event says so, or it is the legacy keyCode 229.
+    /** @param {KeyboardEvent | null | undefined} e */
     isIme(e) {
         return !!e && (e.isComposing === true || e.keyCode === 229);
     },
 
     // Opens, updates or closes the picker for the token at the caret, honouring the suppression.
+    /** @param {ComposerElement} el */
     async refresh(el) {
         const hit = composer.findToken(el);
         const picker = el._picker;
@@ -320,11 +383,20 @@ const composer = {
     // character that is not a letter, digit, `_` or `@`, then up to 64 characters with no newline and no
     // `@`; spaces allowed because a Name may contain them). `#` is the old rule, unchanged. `#` is tried
     // first so "@Nova see #12" still opens the Task picker. start is the index of the trigger character.
+    /**
+     * @param {HTMLTextAreaElement} el
+     * @returns {Token | null}
+     */
     findToken(el) {
         return composer.tokenAt(el.value, el.selectionStart);
     },
 
     // findToken over plain text: the token in `value` that ends at `caret`.
+    /**
+     * @param {string} value
+     * @param {number} caret
+     * @returns {Token | null}
+     */
     tokenAt(value, caret) {
         const beforeCaret = value.substring(0, caret);
         const hash = beforeCaret.match(/(?:^|\s)#([A-Za-z0-9-]{0,40})$/);
@@ -341,6 +413,10 @@ const composer = {
     // Keeps the picker shut for the token at the caret for as long as the SAME token continues: it still starts
     // at suppressFrom and begins with suppressPrefix (see refresh). Not "until the next space", because a token
     // may contain spaces. Any other token ends the suppression.
+    /**
+     * @param {ComposerElement} el
+     * @param {string | null} prefix
+     */
     suppress(el, prefix) {
         const hit = composer.findToken(el);
         if (!hit) {
@@ -352,6 +428,7 @@ const composer = {
 
     // Called by the Composer when a token with a space has no hits and it closed the picker: the script's
     // state follows, and the next keystroke of the same token does not reopen it.
+    /** @param {ComposerElement} el */
     pickerClosed(el) {
         el._picker.open = false;
         composer.suppress(el, null);
@@ -364,6 +441,11 @@ const composer = {
     // `range` ({ start, end }) is the token as it stood when the pick was asked for: keys typed while the pick's
     // round trip was in flight land after it, so only that range is replaced and the typed text is kept (and
     // shifted). Without it the token at the current caret is used (a click on a row).
+    /**
+     * @param {ComposerElement} el
+     * @param {string} text
+     * @param {TokenRange | null} [range]
+     */
     insertReference(el, text, range = null) {
         el.focus();
         const hit = range ? null : composer.findToken(el);

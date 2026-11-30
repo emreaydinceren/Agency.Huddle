@@ -49,16 +49,18 @@ has_entry() {
 }
 
 # A fake publish directory standing in for 'dotnet publish' output.
-mkdir -p "$TMP/fake/wwwroot" "$TMP/fake/onboarding"
+mkdir -p "$TMP/fake/wwwroot" "$TMP/fake/onboarding" "$TMP/fake/agent-pointer"
 echo start > "$TMP/fake/onboarding/START.md"
+echo pointer > "$TMP/fake/agent-pointer/pointer.js"
 echo host > "$TMP/fake/Huddle.App.exe"
 echo dll > "$TMP/fake/Huddle.App.dll"
 echo x > "$TMP/fake/wwwroot/x.txt"
 
 # The macOS fake is a separate directory: on Windows (MSYS) 'Huddle.App' and 'Huddle.App.exe'
 # resolve to the same file, so they cannot sit side by side.
-mkdir -p "$TMP/fake-mac/wwwroot" "$TMP/fake-mac/onboarding"
+mkdir -p "$TMP/fake-mac/wwwroot" "$TMP/fake-mac/onboarding" "$TMP/fake-mac/agent-pointer"
 echo start > "$TMP/fake-mac/onboarding/START.md"
+echo pointer > "$TMP/fake-mac/agent-pointer/pointer.js"
 echo host > "$TMP/fake-mac/Huddle.App"
 echo dll > "$TMP/fake-mac/Huddle.App.dll"
 echo x > "$TMP/fake-mac/wwwroot/x.txt"
@@ -73,7 +75,7 @@ ZIP="$OUT/huddle-win-x64.zip"
 LISTING=$(list_zip "$ZIP")
 for entry in app/Huddle.App.exe app/Huddle.App.dll app/wwwroot/x.txt \
     tools/acp/package.json tools/acp/package-lock.json release-info.json \
-    app/onboarding/START.md; do
+    app/onboarding/START.md app/agent-pointer/pointer.js; do
     has_entry "$LISTING" "$entry" || fail "zip does not list $entry"
 done
 
@@ -116,7 +118,7 @@ TGZ="$OUT/huddle-osx-arm64.tar.gz"
 LISTING=$(list_targz "$TGZ")
 for entry in app/HuddleApp app/Huddle.App.dll app/wwwroot/x.txt \
     tools/acp/package.json tools/acp/package-lock.json release-info.json \
-    app/onboarding/START.md; do
+    app/onboarding/START.md app/agent-pointer/pointer.js; do
     has_entry "$LISTING" "$entry" || fail "tar.gz does not list $entry"
 done
 # macOS kills an executable whose name ends in .app, so the host must not ship as app/Huddle.App.
@@ -170,9 +172,10 @@ cat > "$TMP/bin/dotnet" << 'FAKE'
 printf '%s\n' "$@" > "$FAKE_DOTNET_ARGS"
 while [ $# -gt 0 ]; do
     if [ "$1" = "-o" ]; then
-        mkdir -p "$2/onboarding"
+        mkdir -p "$2/onboarding" "$2/agent-pointer"
         echo host > "$2/Huddle.App.exe"
         echo start > "$2/onboarding/START.md"
+        echo pointer > "$2/agent-pointer/pointer.js"
     fi
     shift
 done
@@ -197,6 +200,15 @@ echo host > "$TMP/no-onboarding/Huddle.App.exe"
 if sh "$SCRIPT" --version 1.2.3 --rid win-x64 --publish-dir "$TMP/no-onboarding" --out "$TMP/none" > /dev/null 2>&1; then
     fail "a publish folder without onboarding/START.md should exit non-zero"
 fi
+
+# START.md tells the assistant to point with the agent pointer, so a publish without it must not ship either.
+mkdir -p "$TMP/no-pointer/onboarding"
+echo host > "$TMP/no-pointer/Huddle.App.exe"
+echo start > "$TMP/no-pointer/onboarding/START.md"
+if sh "$SCRIPT" --version 1.2.3 --rid win-x64 --publish-dir "$TMP/no-pointer" --out "$TMP/none-pointer" > "$TMP/no-pointer.log" 2>&1; then
+    fail "a publish folder without agent-pointer/pointer.js should exit non-zero"
+fi
+grep -q "agent-pointer/pointer.js" "$TMP/no-pointer.log" || fail "a missing pointer.js did not say why: $(cat "$TMP/no-pointer.log")"
 
 if sh "$SCRIPT" --version 1.2.3 --rid win-x64 --publish-dir "$TMP/fake" > /dev/null 2>&1; then
     fail "a missing --out should exit non-zero"
