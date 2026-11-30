@@ -150,14 +150,14 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 2. In `T-B`: `$env:Team__ComputerName = 'LAPTOP'`, `$env:Team__DataDir = 'C:\seeds\huddle\skillpacks\data2'`, `$env:Team__SkillSourcesDir = '<ss>'` (the full path), then `dotnet run --project src/Huddle.App --urls http://localhost:5101` with the `P-LAUNCH-FREE` guard set.
 3. In one `.skillcatalog.json` under `<ss>\catalogs\`, pick a Skill that has a `path`. On 5101, tick it on an Agent's card and **Save**, so `data2\Skills\` holds a copy. Then make its path per computer: `"path": { "DESK-01": "<the path it had>", "LAPTOP": "C:\\does\\not\\exist" }`. Save.
 4. Open Settings › Skills on both, read the **Skill Sources stored at** line under **Get more**, and find that Skill on **Installed**.
-5. On 5101, open the Skill's **⋯** and select **Copy prompt**. Paste it into an editor.
+5. On 5101, open the Skill's **⋯** menu. It offers **Go to Get more** and no **Copy prompt**.
 6. Read the front matter of `<data>\InstallSkillPack.md` and of `data2\InstallSkillPack.md`.
 
 **Pass if — all of these**
 
 - At step 4 both pages show the same downloads path, inside the same Skill Sources folder.
 - On 5100 the Skill is usable; on 5101 the same Skill shows **Not downloaded**.
-- At step 5 the prompt names the Skill and its catalog, and asks for "this computer's entry if the catalog is shared".
+- At step 5 the menu offers **Go to Get more**, where the Chief of Staff can install the Skill for this computer.
 - At step 6 each install file names its own computer and the same Skill Sources folder.
 - 5101 did not run the move (`data2` has no `skill-sources-move.json`), as known-limits.md says.
 
@@ -208,7 +208,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 **Pass if — all of these**
 
 - At step 2 the repository's row shows a *Withdrawn* chip and, opened, *"Withdrawn: Licence changed."*
-- At step 3 the draft card's Needs setup line reads *Skill "{name}" was withdrawn by its Source: Licence changed.* with *"Edit the draft to drop it."*, and **Approve & hire** stays off while it is on the roster.
+- At step 3 the draft card does not list the withdrawn Skill and shows no Needs setup line for it, and **Approve & hire** is not held up by it (ADR-0115).
 - At step 4 the holder is warned that the Skill was withdrawn by its Source, still has it, and `<data>\Skills\` is unchanged.
 
 **Fail if — any of these**

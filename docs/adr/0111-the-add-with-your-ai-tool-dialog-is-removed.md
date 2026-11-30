@@ -9,6 +9,12 @@ date: 2026-11-28
 > there is no **Packs** tab.
 > A moved Source's **Copy prompt** was later replaced by **Ask Chief of Staff to add the new place**
 > ([ADR-0110](0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)).
+>
+> **Superseded in part by [ADR-0115](0115-skills-never-block-a-hire.md):** the row **Kept** below no longer holds for
+> **Copy prompt**. A Skill that is not downloaded has no **Copy prompt** on a row, a card or in the role form; its row
+> and the profile card's **Not downloaded** group link to Settings › Skills › Get more, and the Agent gets the Skill from the
+> Chief of Staff (`give_skills`, [ADR-0114](0114-a-hired-agent-gets-new-skills-of-its-role-without-a-restart.md)) or from
+> the Edit card. **Copy fix prompt** on a Broken catalog still stands.
 
 Settings › Skills no longer has the **Add with your AI tool** dialog or any way into it: **Import skill** on the
 **Skills** tab, **Add with your AI tool** on the Pack bar and the Packs empty state, **Check for updates** on the Pack

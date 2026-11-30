@@ -4,16 +4,21 @@
     navigates the router to its active Tab, so everything that follows the URL (the menu's highlight,
     the shortcuts, a link opened from a Message) follows the pane the person is working in. Only the
     unfocused pane listens for the press, so a focused pane costs no round trip per click.
+
+    The .tab-body is the pane's one scroller and it outlives the page inside it: a link that replaces
+    the preview Tab swaps the page but keeps the element, and with it the old page's scroll position.
+    So when a different Tab becomes active the body is put back at the top, and a new page opens at its top.
 *@
 @using Agency.Huddle.App.Tabs
 @inject TabService Tabs
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <section class="@this.PaneClass()" aria-label="@this.Label()"
          @onpointerdown="this.PointerDown"
          @onfocusin="this.FocusIn">
     <TabStrip Group="this.Group" />
-    <div class="tab-body">
+    <div class="tab-body" @ref="this.body">
         @if (this.Group.Active is { } active)
         {
             <TabPageHost @key="active.Id" Tab="active" />
@@ -29,6 +34,23 @@
     /// <summary>The group this pane draws.</summary>
     [Parameter, EditorRequired]
     public required TabGroup Group { get; set; }
+
+    private ElementReference body;
+
+    /// <summary>The Tab whose page the body last showed; null before the first render, which has nothing to reset.</summary>
+    private string? shownTabId;
+
+    /// <summary>Puts the body back at the top when a different Tab has become active since the last render.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        string? activeId = this.Group.Active?.Id;
+        string? before = this.shownTabId;
+        this.shownTabId = activeId;
+        if (!firstRender && activeId is not null && !string.Equals(before, activeId, StringComparison.Ordinal))
+        {
+            _ = await BrowserCall.InvokeVoidAsync(this.JS, JsModule.Tabs, "scrollToTop", this.body);
+        }
+    }
 
     private bool IsFocused => string.Equals(this.Tabs.FocusedGroupId, this.Group.Id, StringComparison.Ordinal);
 

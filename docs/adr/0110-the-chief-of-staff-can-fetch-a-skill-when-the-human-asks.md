@@ -21,6 +21,11 @@ Later the owner tightened **Get more**: one row for each repository, with **Ask 
 tick-all box inside the open row, **check for updates** in the row's ⋮ menu, and a moved repository's **Copy prompt**
 replaced by **Ask Chief of Staff to add the new place**. §6.9.14 of the design describes the page as it is.
 
+> **Superseded in part by [ADR-0115](0115-skills-never-block-a-hire.md)** (and
+> [ADR-0114](0114-a-hired-agent-gets-new-skills-of-its-role-without-a-restart.md) for how an Agent gets a Skill): a
+> **Not downloaded** Skill has no **Copy prompt** anywhere. Its Installed row links to **Get more**, a hire never waits
+> for a Skill, and an Agent already hired gets one from the Chief of Staff or its Edit card.
+
 ## The problem
 
 Under ADR-0059 a Skill arrives only when the Human opens an AI tool of their own and pastes a prompt into it. A new

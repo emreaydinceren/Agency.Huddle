@@ -197,6 +197,22 @@ public sealed class TabHostTests
         ctx.Module(JsModule.Tabs).VerifyInvoke("attach");
     }
 
+    /// <summary>A page opened from another one in the same pane starts at the top: the pane's scroller outlives the page, so it is reset once a different Tab is active, and not on the first render.</summary>
+    [Fact]
+    public async Task OpeningAnotherPage_ScrollsThePaneBodyToTheTop()
+    {
+        await using MudBunitContext ctx = UiTestHost.Create().WithTabs().WithRoutes();
+        var nav = ctx.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("/scheduled");
+        var cut = RenderHost(ctx);
+        var module = ctx.Module(JsModule.Tabs);
+        module.VerifyNotInvoke("scrollToTop");
+
+        nav.NavigateTo("/settings");
+
+        cut.WaitForAssertion(() => module.VerifyInvoke("scrollToTop", 1));
+    }
+
     /// <summary>The page of the active Tab is mounted, resolved from the Tab's address with its route values.</summary>
     [Fact]
     public async Task ActiveTab_MountsItsPageWithTheRouteValues()
