@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Agency.Huddle.Tests.Css;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -19,10 +20,10 @@ public sealed partial class AppStylesheetTests
     [Fact]
     public async Task AppShell_DoesNotReferenceTheRenamedProjectsBundle()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         using HttpClient client = factory.CreateClient();
 
         string html = await client.GetStringAsync("/", ct);
@@ -39,10 +40,10 @@ public sealed partial class AppStylesheetTests
     [Fact]
     public async Task AppShell_EveryLinkedStylesheetIsServed()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         using HttpClient client = factory.CreateClient();
 
         string html = await client.GetStringAsync("/", ct);

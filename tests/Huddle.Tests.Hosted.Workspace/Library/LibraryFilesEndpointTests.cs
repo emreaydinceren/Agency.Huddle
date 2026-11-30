@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Agency.Huddle.App;
+using Agency.Huddle.Tests.Pipes;
 using Agency.Huddle.Tests.Ui;
 
 namespace Agency.Huddle.Tests.Library;
@@ -51,10 +52,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PngInTeamsRoot_200WithImagePng()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         await File.WriteAllBytesAsync(Path.Combine(teamsRoot, "shot.png"), MinimalPng, ct);
@@ -70,10 +71,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_Png_HasNosniffHeaderAndExactContentType()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         await File.WriteAllBytesAsync(Path.Combine(teamsRoot, "shot.png"), MinimalPng, ct);
@@ -89,10 +90,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_Jpeg_200WithImageJpeg()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         await File.WriteAllBytesAsync(Path.Combine(teamsRoot, "shot.jpg"), MinimalJpeg, ct);
@@ -108,10 +109,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_Gif_200WithImageGif()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         await File.WriteAllBytesAsync(Path.Combine(teamsRoot, "shot.gif"), MinimalGif, ct);
@@ -127,10 +128,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_Webp_200WithImageWebp()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         await File.WriteAllBytesAsync(Path.Combine(teamsRoot, "shot.webp"), MinimalWebp, ct);
@@ -146,10 +147,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_Svg_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         const string svgMarker = "<svg onload=\"alert(1)\"></svg>";
@@ -169,10 +170,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_Markdown_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         var mdPath = Path.Combine(teamsRoot, "note.md");
@@ -189,10 +190,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PngNamedFileWithTextBytes_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         var fakePath = Path.Combine(teamsRoot, "fake.png");
@@ -209,10 +210,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_TraversalRawDotDot_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         await factory.WriteDefinitionAsync("nova", "---\nname: Nova\n---\nHi\n", ct);
         var targetPath = Path.Combine(factory.AgentsDirPath, "nova", "nova.md");
         Assert.True(File.Exists(targetPath));
@@ -228,10 +229,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_TraversalPercentEncodedDots_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         await factory.WriteDefinitionAsync("nova", "---\nname: Nova\n---\nHi\n", ct);
         var targetPath = Path.Combine(factory.AgentsDirPath, "nova", "nova.md");
         Assert.True(File.Exists(targetPath));
@@ -247,10 +248,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_TraversalPercentEncodedSlash_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var contentRoot = FindAppContentRoot();
         var targetPath = Path.Combine(contentRoot, "appsettings.json");
         Assert.True(File.Exists(targetPath));
@@ -266,10 +267,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_UnderscoreFolder_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         var hiddenFolder = Path.Combine(teamsRoot, "_tasks");
         Directory.CreateDirectory(hiddenFolder);
@@ -287,10 +288,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_UnknownRoot_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/library-files/nope/shot.png", ct);
@@ -302,13 +303,13 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PinnedRootPng_200()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
         using var pinnedDir = new TempDataDir();
         await File.WriteAllBytesAsync(Path.Combine(pinnedDir.Path, "shot.png"), MinimalPng, ct);
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var pinned = factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Team:Library:Roots:0:Name", "Pinned");
@@ -326,7 +327,7 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PinnedRootPngInNormalSubfolder_200()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
         using var pinnedDir = new TempDataDir();
@@ -334,7 +335,7 @@ public sealed class LibraryFilesEndpointTests
         Directory.CreateDirectory(photosFolder);
         await File.WriteAllBytesAsync(Path.Combine(photosFolder, "shot.png"), MinimalPng, ct);
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var pinned = factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Team:Library:Roots:0:Name", "Pinned");
@@ -352,7 +353,7 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PngInsideDotGitUnderPinnedRoot_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
         using var pinnedDir = new TempDataDir();
@@ -361,7 +362,7 @@ public sealed class LibraryFilesEndpointTests
         var hiddenPath = Path.Combine(gitFolder, "shot.png");
         await File.WriteAllBytesAsync(hiddenPath, MinimalPng, ct);
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var pinned = factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Team:Library:Roots:0:Name", "Pinned");
@@ -379,7 +380,7 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PngInNodeModulesUnderPinnedRoot_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
         using var pinnedDir = new TempDataDir();
@@ -388,7 +389,7 @@ public sealed class LibraryFilesEndpointTests
         var hiddenPath = Path.Combine(nodeModulesFolder, "shot.png");
         await File.WriteAllBytesAsync(hiddenPath, MinimalPng, ct);
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var pinned = factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Team:Library:Roots:0:Name", "Pinned");
@@ -406,10 +407,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_WhenLibraryDisabled_404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         Directory.CreateDirectory(teamsRoot);
         await File.WriteAllBytesAsync(Path.Combine(teamsRoot, "shot.png"), MinimalPng, ct);
@@ -432,10 +433,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_PathWithSpaceAndHash_200()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var teamsRoot = TeamsRootOf(factory);
         var folder = Path.Combine(teamsRoot, "Launch Q4");
         Directory.CreateDirectory(folder);
@@ -456,10 +457,10 @@ public sealed class LibraryFilesEndpointTests
     [Fact]
     public async Task Get_ImageInAgentsRoot_200()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         await factory.WriteDefinitionAsync("nova", "---\nname: Nova\n---\nHi\n", ct);
         var novaFolder = Path.Combine(factory.AgentsDirPath, "nova");
         await File.WriteAllBytesAsync(Path.Combine(novaFolder, "avatar.png"), MinimalPng, ct);

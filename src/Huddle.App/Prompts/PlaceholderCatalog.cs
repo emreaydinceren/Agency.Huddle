@@ -55,7 +55,7 @@ internal static class PlaceholderCatalog
         ["{{levels}}"] = "One line per scope, each naming its level.",
         ["{{limit}}"] = "The longest length allowed.",
         ["{{lines}}"] = "The changed lines.",
-        ["{{link}}"] = "The link typed into Add another, with characters Markdown or a mention would read percent-encoded.",
+        ["{{link}}"] = "The repository link typed on the Catalog tab, with characters Markdown or a mention would read percent-encoded.",
         ["{{listAgents}}"] = "The exact name of the list-Agents tool, for this session.",
         ["{{localPath}}"] = "Where the item is on this computer.",
         ["{{location}}"] = "Where the document is (its folder or scope).",

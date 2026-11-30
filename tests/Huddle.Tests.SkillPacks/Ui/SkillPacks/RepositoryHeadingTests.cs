@@ -13,7 +13,7 @@ using MudBlazor;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins what the removed Sources tab left on Get more (Skill Packs spec §6.9.14): a row for every repository
+/// <summary>Pins what the removed Sources tab left on Catalog (Skill Packs spec §6.9.14): a row for every repository
 /// with its ⋯ menu (notes, fetched line, Remove), the deprecated, withdrawn and moved warnings, and
 /// Change… and Use default beside Skill Sources stored at.</summary>
 public sealed class RepositoryHeadingTests : IDisposable
@@ -41,7 +41,7 @@ public sealed class RepositoryHeadingTests : IDisposable
 
         IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
 
-        Assert.Equal(["Ask Chief of Staff to check for updates", "Show notes", "Remove"], items);
+        Assert.Equal(["Show notes", "Remove"], items);
         Assert.Equal("fetched Mon, Oct 5, 2026 by Test", cut.Find(".source-row-fetched").TextContent.Trim());
         Assert.Equal("Actions for local/test", cut.Find(".source-row-menu button").GetAttribute("aria-label"));
     }
@@ -400,7 +400,7 @@ public sealed class RepositoryHeadingTests : IDisposable
     private static Task ExpandAsync(IRenderedComponent<ContainerFragment> cut, string source) =>
         cut.InvokeAsync(() => cut.Find($".recommended-source[data-source='{source}'] .mud-expand-panel-header").ClickAsync());
 
-    /// <summary>Renders Get more with its popovers and dialogs.</summary>
+    /// <summary>Renders Catalog with its popovers and dialogs.</summary>
     private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx)
     {
         return ctx.RenderWithPopovers(static builder =>

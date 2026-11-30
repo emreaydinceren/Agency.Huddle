@@ -302,7 +302,7 @@ internal sealed class RegistryWatcher : IHostedService, IDisposable
         this.Replan();
     }
 
-    /// <summary>The Skill Sources folder changed under Get more: rebuild the watchers, then a full read.</summary>
+    /// <summary>The Skill Sources folder changed under Catalog: rebuild the watchers, then a full read.</summary>
     private void OnFolderChanged()
     {
         try

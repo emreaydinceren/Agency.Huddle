@@ -1,7 +1,9 @@
 using System.Net;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Agency.Huddle.App;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -30,10 +32,10 @@ public sealed class AvatarEndpointTests
     [Fact]
     public async Task Get_RealPng_ServesWithImagePngAndImmutableCacheHeaders()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var avatarsDirectory = Path.Combine(DataDirOf(factory), "avatars");
         Directory.CreateDirectory(avatarsDirectory);
         await File.WriteAllBytesAsync(Path.Combine(avatarsDirectory, "real.png"), MinimalPng, ct);
@@ -55,10 +57,10 @@ public sealed class AvatarEndpointTests
     [Fact]
     public async Task Get_PlantedSvg_IsNotServed()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var avatarsDirectory = Path.Combine(DataDirOf(factory), "avatars");
         Directory.CreateDirectory(avatarsDirectory);
         const string svgMarker = "<svg onload=\"alert(1)\"></svg>";
@@ -77,37 +79,64 @@ public sealed class AvatarEndpointTests
         Assert.True(File.Exists(svgPath));
     }
 
-    /// <summary>A path-traversal attempt against a file outside the avatars directory is refused, and the refusal is not the file's contents.</summary>
-    [Fact]
-    public async Task Get_PathTraversalOutsideAvatarsDirectory_IsRefused()
+    /// <summary>
+    /// A path that climbs out of the avatars directory is refused, although the file it names exists and has a servable
+    /// extension. The path goes to the server through <see cref="Microsoft.AspNetCore.TestHost.TestServer.SendAsync"/>:
+    /// an <see cref="HttpClient"/> removes the dot segments before sending, so the avatar middleware never sees them.
+    /// </summary>
+    /// <param name="requestPath">The request path, as the server receives it.</param>
+    [Theory]
+    [InlineData("/agent-avatars/../outside.png")]
+    [InlineData("/agent-avatars/nested/../../outside.png")]
+    [InlineData("/agent-avatars/..\\outside.png")]
+    public async Task Get_PathTraversalOutsideAvatarsDirectory_IsRefused(string requestPath)
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
+        var dataDir = DataDirOf(factory);
+        await File.WriteAllBytesAsync(Path.Combine(dataDir, "avatars", "inside.png"), MinimalPng, ct);
+        await File.WriteAllBytesAsync(Path.Combine(dataDir, "outside.png"), MinimalPng, ct);
 
-        using var response = await client.GetAsync("/agent-avatars/../appsettings.json", ct);
+        // The control: a request built the same way does reach the avatar middleware and is served.
+        var inside = await SendRawPathAsync(factory, "/agent-avatars/inside.png", ct);
+        var outside = await SendRawPathAsync(factory, requestPath, ct);
 
-        Assert.False(response.IsSuccessStatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        var body = await response.Content.ReadAsStringAsync(ct);
-        Assert.DoesNotContain("AllowedHosts", body, StringComparison.Ordinal);
+        Assert.Equal(StatusCodes.Status200OK, inside.Response.StatusCode);
+        Assert.Equal("image/png", inside.Response.ContentType);
+        Assert.Equal(StatusCodes.Status404NotFound, outside.Response.StatusCode);
+        Assert.NotEqual("image/png", outside.Response.ContentType);
     }
 
     /// <summary>A file name that does not exist in the avatars directory is a 404, not a 500.</summary>
     [Fact]
     public async Task Get_MissingFile_Is404()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/agent-avatars/does-not-exist.png", ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    /// <summary>Sends a GET whose path reaches the server exactly as written, with no client-side URI normalisation.</summary>
+    /// <param name="factory">The factory whose server receives the request.</param>
+    /// <param name="path">The request path.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    private static Task<HttpContext> SendRawPathAsync(TeamWebApplicationFactory factory, string path, CancellationToken cancellationToken)
+    {
+        return factory.Server.SendAsync(
+            context =>
+            {
+                context.Request.Method = HttpMethods.Get;
+                context.Request.Path = new PathString(path);
+            },
+            cancellationToken);
     }
 
     /// <summary>Reads one response header's first value, or <see langword="null"/> when it is absent - <see cref="HttpResponseMessage.Headers"/> does not expose an indexer.</summary>

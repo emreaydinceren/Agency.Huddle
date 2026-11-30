@@ -35,7 +35,7 @@ internal static partial class RoleMappingFile
     }
 
     /// <summary>Adds the Skills of the mapping Huddle ships, under the same rules as the user's file. It names Skills of the
-    /// Sources listed in Get more, and Huddle ships none of their content, so each one is mapped: a hire gets it only once it is
+    /// Sources listed in the Catalog, and Huddle ships none of their content, so each one is mapped: a hire gets it only once it is
     /// installed.</summary>
     /// <param name="text">The shipped file's text, or null when there is none.</param>
     /// <param name="jobs">The merged jobs by id; a job that gains a Skill is replaced.</param>

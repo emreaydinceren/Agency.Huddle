@@ -27,7 +27,7 @@ internal sealed record SkillRow(
     public string SeenKey => $"skill:{this.Name}";
 
     /// <summary>Whether the Skill has files here: a built-in or a copy in <c>Skills/</c>, or a downloaded folder. A catalog
-    /// Skill with neither is offered under Get more instead.</summary>
+    /// Skill with neither is offered under Catalog instead.</summary>
     public bool IsOnThisComputer => this.Copy is not null || this.Entry?.PathState is SkillPathState.Present or SkillPathState.Altered;
 
     /// <summary>The description: the copy's, else the registry's.</summary>

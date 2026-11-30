@@ -14,7 +14,7 @@ internal sealed record SkillRef(string Name, string Source, string? Path)
     public bool Mapped { get; init; }
 
     /// <summary>Whether the mapping Huddle ships added it, rather than the user's file. Such a Skill names a Source listed in
-    /// Get more, so not having it installed is the normal state and is not listed as a problem. No file can set this.</summary>
+    /// the Catalog, so not having it installed is the normal state and is not listed as a problem. No file can set this.</summary>
     [JsonIgnore]
     public bool Shipped { get; init; }
 }

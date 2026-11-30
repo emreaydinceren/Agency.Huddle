@@ -118,7 +118,7 @@ What each draft card shows:
 - **Skills not ready.** Before anything is created, **Approve & hire** copies the Skills the roster
   needs into `Skills/`. A Skill that cannot be copied or is not on this computer (not downloaded,
   broken, or withdrawn by its Source) never stops the approval: the Agent is hired without it. To
-  give a role a Skill that is missing, install it from **Settings › Skills › Get more**; Agents hired
+  give a role a Skill that is missing, install it from **Settings › Skills › Catalog**; Agents hired
   from then on get it.
 
 A hired Agent runs on the adapter and model its role's strength resolved to and carries the role's
