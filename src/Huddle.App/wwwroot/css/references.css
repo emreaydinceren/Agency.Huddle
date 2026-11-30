@@ -426,6 +426,11 @@
     overflow-wrap: anywhere;
 }
 
+/* The label carries the warning colour; the Skill names after it read as ordinary secondary text. */
+.roster-skillgap-list {
+    color: var(--mud-palette-text-secondary);
+}
+
 .roster-skillgap .mud-button-root {
     height: auto;
     min-height: 0;
