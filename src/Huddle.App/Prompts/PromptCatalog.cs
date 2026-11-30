@@ -369,7 +369,7 @@ internal static class PromptCatalog
     /// <summary>Builds slices 33 to 39 in catalog order, which keeps <see cref="BuildAll"/> within the method length limit.</summary>
     /// <returns>The prompt definitions of those slices, in catalog order.</returns>
     private static PromptDefinition[] BuildParts33To39() =>
-        [.. BuildPart33(), .. BuildPart33Help(), .. BuildPart34(), .. BuildPart36(), .. BuildPart37Chief(), .. BuildPart37ChiefUpdate(), .. BuildPart37ChiefAddCatalog(), .. BuildPart37(), .. BuildPart38(), .. BuildPart39()];
+        [.. BuildPart33(), .. BuildPart33Help(), .. BuildPart34(), .. BuildPart36(), .. BuildPart37Chief(), .. BuildPart37ChiefUpdate(), .. BuildPart37ChiefRemove(), .. BuildPart37ChiefAddCatalog(), .. BuildPart37(), .. BuildPart38(), .. BuildPart39()];
 
     /// <summary>Builds the <c>turn.huddleMemory*</c> prompts: the block that tells a running Agent a Huddle-wide fact changed.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
@@ -2735,9 +2735,9 @@ internal static class PromptCatalog
     [
         new PromptDefinition(
             Key: "skillPrompt.askChiefUpdate",
-            Label: "Ask Chief of Staff to check for updates (message)",
+            Label: "Ask Chief of Staff to update (message)",
             HelperText:
-                "The Message Ask Chief of Staff to check for updates posts, as you, in your Room with the Chief of Staff. Must keep {{sourceId}}, {{downloadedSkills}} and {{registryPath}}.",
+                "The Message Ask Chief of Staff to update posts, as you, in your Room with the Chief of Staff. Must keep {{sourceId}}, {{downloadedSkills}} and {{registryPath}}.",
             Default:
                 """
                 Check these downloaded Skills for updates with your install-skill Skill. Don't change or download anything yet.
@@ -2765,15 +2765,51 @@ internal static class PromptCatalog
             Timing: PromptTiming.Live),
     ];
 
+    /// <summary>Builds <c>skillPrompt.askChiefRemove</c>, the removal of downloads Huddle posts to the Chief of Staff
+    /// (ADR-0110).</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildPart37ChiefRemove() =>
+    [
+        new PromptDefinition(
+            Key: "skillPrompt.askChiefRemove",
+            Label: "Ask Chief of Staff to remove (message)",
+            HelperText:
+                "The Message Ask Chief of Staff to remove posts, as you, in your Room with the Chief of Staff. Must keep {{sourceId}}, {{downloadedSkills}}, {{skillFolder}} and {{registryPath}}.",
+            Default:
+                """
+                Remove these downloaded Skills with your install-skill Skill. Don't delete or change anything yet.
+
+                - Source: {{sourceId}}
+                - Skill folder: {{skillFolder}}
+                - Registry file: {{registryPath}}
+                - InstallSkillPack.md: {{installFile}}
+
+                Downloaded Skills:
+
+                {{downloadedSkills}}
+
+                Tell me which folders you would delete, then wait for my yes. If my yes covers only some of these Skills, remove only those. Only after my yes, for each of them:
+
+                1. Delete its folder, by the exact path above, never with a wildcard. Delete no other folder, and nothing outside the Skill folder.
+                2. In each catalog file that lists it, set its "path" to "" and change nothing else.
+                3. Run the validate command from InstallSkillPack.md on the catalog file.
+
+                Keep the catalog entries, the rows in SKILLS.md and the Source's files, so I can install these Skills again. Leave Huddle's Skills folder and every Agent file as they are: an Agent that has one of these Skills keeps its copy.
+                """,
+            Placeholders: ["{{sourceId}}", "{{downloadedSkills}}", "{{skillFolder}}", "{{registryPath}}", "{{installFile}}"],
+            RequiredPlaceholders: ["{{sourceId}}", "{{downloadedSkills}}", "{{skillFolder}}", "{{registryPath}}"],
+            Timing: PromptTiming.Live),
+    ];
+
     /// <summary>Builds <c>skillPrompt.askChiefAddCatalog</c>, the request to list a repository's Skills in a catalog (ADR-0110).</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
     private static PromptDefinition[] BuildPart37ChiefAddCatalog() =>
     [
         new PromptDefinition(
             Key: "skillPrompt.askChiefAddCatalog",
-            Label: "Add another (message)",
+            Label: "Add a repository link (message)",
             HelperText:
-                "The Message Add another, under Get more on Settings > Skills, posts for the link you typed, as you, in your Room with the Chief of Staff. Must keep {{link}}, {{skillSourcesDir}} and {{registryPath}}.",
+                "The Message Add, under Catalog on Settings > Skills, posts for the link you typed, as you, in your Room with the Chief of Staff. Must keep {{link}}, {{skillSourcesDir}} and {{registryPath}}.",
             Default:
                 """
                 Add the Agent Skills behind this link to my Skill catalogs, so I can choose from them later. This only lists them: install nothing and change no Skill, so do not follow your install-skill Skill's download steps.

@@ -108,7 +108,7 @@ public sealed class TeamOptions
     public int HelperConcurrency { get; set; } = 2;
 
     /// <summary>The Skill Sources folder (Skill Packs spec §8.7); empty means <c>{DataDir}/SkillSources</c>. A folder set on
-    /// Settings › Skills, under Get more (<c>skill-sources.json</c>), wins over this key.</summary>
+    /// Settings › Skills, under Catalog (<c>skill-sources.json</c>), wins over this key.</summary>
     public string SkillSourcesDir { get; set; } = string.Empty;
 
     /// <summary>The name per-computer paths are matched against; empty means <see cref="Environment.MachineName"/>.</summary>

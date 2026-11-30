@@ -1,10 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
+using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.App.SkillSources;
 
-/// <summary>The link typed into <b>Add another</b> under Get more on Settings › Skills (ADR-0110). It is posted to the Chief
+/// <summary>The link typed into the link box under Catalog on Settings › Skills (ADR-0110). It is posted to the Chief
 /// of Staff as the Human, so only a plain web address a reader can see in full is taken.</summary>
 internal static class SkillLink
 {
@@ -27,6 +28,23 @@ internal static class SkillLink
 
         link = text;
         return true;
+    }
+
+    /// <summary>Reads where a repository is: a link as <see cref="TryRead"/> takes one, or a <c>host/owner/repo</c> Source
+    /// id, which stands for <c>https://host/owner/repo</c>. Anything else is refused, as Huddle does not guess a
+    /// host.</summary>
+    /// <param name="place">The address or id, or null.</param>
+    /// <param name="link">The link.</param>
+    /// <returns>Whether it names a web page.</returns>
+    public static bool TryReadPlace(string? place, [NotNullWhen(true)] out string? link)
+    {
+        if (TryRead(place, out link))
+        {
+            return true;
+        }
+
+        bool isRepository = place is not null && SourceId.IsValid(place) && !place.StartsWith(SourceId.LocalPrefix, StringComparison.Ordinal);
+        return isRepository && TryRead($"https://{place}", out link);
     }
 
     /// <summary>Whether the text is <c>http://</c> or <c>https://</c>, a host and no user name or password.</summary>

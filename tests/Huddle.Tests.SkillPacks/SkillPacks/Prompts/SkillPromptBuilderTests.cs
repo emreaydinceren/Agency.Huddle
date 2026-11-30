@@ -393,6 +393,69 @@ public sealed partial class SkillPromptBuilderTests
         Assert.Empty(document.QuerySelectorAll("a.library-ref"));
     }
 
+    /// <summary>The remove request names the Source, the Skill folder that bounds a deletion and each download with its
+    /// catalog file and folder, says to wait for a yes, and says what to keep (ADR-0110).</summary>
+    [Fact]
+    public void AskChiefRemove_ListsEachDownloadAndSaysWhatStays()
+    {
+        string sources = Path.Combine(AppContext.BaseDirectory, "SkillSources");
+        string registry = Path.Combine(sources, "SKILLS.md");
+        string catalog = Path.Combine(sources, "catalogs", "extra.skillcatalog.json");
+        string alpha = Path.Combine(sources, "downloads", "alpha");
+        string beta = Path.Combine(sources, "downloads", "beta");
+
+        string prompt = Builder().AskChiefRemove("github.com/o/r", [new("alpha", catalog, "https://github.com/o/r/tree/abc/skills/alpha", alpha, null), new("beta", catalog, "https://github.com/o/r/tree/abc/skills/beta", beta, null)], sources, registry);
+
+        Assert.Equal(
+            [
+                "Remove these downloaded Skills with your install-skill Skill. Don't delete or change anything yet.",
+                string.Empty,
+                "- Source: github.com/o/r",
+                $"- Skill folder: `\"{Path.Combine(sources, "downloads")}\"`",
+                $"- Registry file: `\"{registry}\"`",
+                $"- InstallSkillPack.md: `\"{InstallFile}\"`",
+                string.Empty,
+                "Downloaded Skills:",
+                string.Empty,
+                "- alpha",
+                $"  - Catalog file: `\"{catalog}\"`",
+                $"  - Folder: `\"{alpha}\"`",
+                "- beta",
+                $"  - Catalog file: `\"{catalog}\"`",
+                $"  - Folder: `\"{beta}\"`",
+                string.Empty,
+                "Tell me which folders you would delete, then wait for my yes. If my yes covers only some of these Skills, remove only those. Only after my yes, for each of them:",
+                string.Empty,
+                "1. Delete its folder, by the exact path above, never with a wildcard. Delete no other folder, and nothing outside the Skill folder.",
+                "2. In each catalog file that lists it, set its \"path\" to \"\" and change nothing else.",
+                "3. Run the validate command from InstallSkillPack.md on the catalog file.",
+                string.Empty,
+                "Keep the catalog entries, the rows in SKILLS.md and the Source's files, so I can install these Skills again. "
+                    + "Leave Huddle's Skills folder and every Agent file as they are: an Agent that has one of these Skills keeps its copy.",
+            ],
+            prompt.Split('\n'));
+    }
+
+    /// <summary>Drawn as chat draws it, each download of the remove request keeps its own fields, with full paths and no
+    /// link.</summary>
+    [Fact]
+    public void AskChiefRemove_RenderedAsChat_NestsEachSkillsFieldsWithFullPaths()
+    {
+        const string Sources = @"C:\Huddle Data\.huddle\_x\SkillSources";
+        const string Catalog = Sources + @"\catalogs\extra.skillcatalog.json";
+        const string Folder = Sources + @"\downloads\alpha";
+        FakeLibraryNoteResolver library = new(resolvePath: static path => new LibraryReference("skill-sources", "x.md", Exists: true));
+        string prompt = Builder().AskChiefRemove("local/test", [new("alpha", Catalog, "https://github.com/o/r/tree/abc/skills/alpha", Folder, null)], Sources, Sources + @"\SKILLS.md");
+
+        string html = MarkdownRenderer.ToHtml(prompt, tasks: null, library: (ILibraryReferenceResolver)library);
+
+        using IHtmlDocument document = new HtmlParser().ParseDocument(html);
+        Assert.Equal(
+            [$"Catalog file: \"{Catalog}\"", $"Folder: \"{Folder}\""],
+            document.QuerySelectorAll("li li").Select(static item => item.TextContent.Trim()));
+        Assert.Empty(document.QuerySelectorAll("a.library-ref"));
+    }
+
     /// <summary>Every default starts by telling the tool to read the install file, is 5 to 15 lines, and leaves no
     /// placeholder once a builder method has rendered it.</summary>
     [Fact]
@@ -416,7 +479,7 @@ public sealed partial class SkillPromptBuilderTests
     [Fact]
     public void Defaults_InDefaultsFileAndGrouped()
     {
-        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
+        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefRemove", "skillPrompt.askChiefAddCatalog"];
         string file = Path.Combine(AppContext.BaseDirectory, "prompts.default.json");
         using JsonDocument defaults = JsonDocument.Parse(File.ReadAllText(file));
 

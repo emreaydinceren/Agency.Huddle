@@ -54,6 +54,38 @@ public sealed class SkillLinkTests
         Assert.Null(read);
     }
 
+    /// <summary>A repository's place is a web address as it is, or the <c>https</c> address a <c>host/owner/repo</c> id
+    /// stands for.</summary>
+    /// <param name="place">The address or id.</param>
+    /// <param name="link">What is read.</param>
+    [Theory]
+    [InlineData("https://github.com/o/r.git", "https://github.com/o/r.git")]
+    [InlineData("github.com/o/r", "https://github.com/o/r")]
+    public void TryReadPlace_AddressOrRepositoryId_IsALink(string place, string link)
+    {
+        Assert.True(SkillLink.TryReadPlace(place, out string? read));
+        Assert.Equal(link, read);
+    }
+
+    /// <summary>A local Source, an id with no host, and an address that is not <c>http</c> or <c>https</c> name no web
+    /// page.</summary>
+    /// <param name="place">The address or id.</param>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("local/test")]
+    [InlineData("openai/plugins")]
+    [InlineData("git@example.com:o/r.git")]
+    [InlineData("ssh://git@example.com/o/r")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("file:///C:/r")]
+    [InlineData("https://someone@example.com/o/r")]
+    public void TryReadPlace_NoWebPage_IsRefused(string? place)
+    {
+        Assert.False(SkillLink.TryReadPlace(place, out string? read));
+        Assert.Null(read);
+    }
+
     /// <summary>The longest link is <see cref="SkillLink.MaxLength"/> characters; one more is refused, never cut.</summary>
     [Fact]
     public void TryRead_LengthIsCapped()

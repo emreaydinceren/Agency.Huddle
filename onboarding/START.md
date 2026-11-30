@@ -255,7 +255,7 @@ mode (step 4), or when it won't load, say where to click and show the step's pic
 | 9 | On its card, under **Edit**: the **Name** box, then the picture, then **Save** |
 | 10 | The card that fits the row they chose, when they'd like to click it themselves |
 | 11 | **Team name** or **What it's for**, whichever they're filling; a Development Team's **Library folder**; then **Approve & hire** |
-| 12 | The recommended-Skills notice; then **Get missing…** on the Agent's card; on **Get more** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Edit** on the card |
+| 12 | The recommended-Skills notice; then **Get missing…** on the Agent's card; on **Catalog** (Settings → Skills), the row that lists the Skill and its **Ask Chief of Staff to install** button; back on the Agents tab, **Edit** on the card |
 | 13 | **Edit avatar…**, then **Save** |
 | 14 | The tab, folder or part each message explains (in 14.2's sidebar stop, the selected Project, **TASKS** and **LIBRARY**, then **No project**, then the Project again); in 14.3 the Task to open, the card to drag and **Comment** |
 | 14.6 | The level they picked, then the button that saves it |
@@ -699,7 +699,7 @@ Skill isn't on this computer, the Agent is hired without it. Open the Team's **A
 
 **No notice** ("N Agents are missing recommended skills.") **and no "Recommended missing skills:"
 line on any card:** nothing is missing, but still show where Skills come from, so they know where to
-look later. Open **Settings → Skills** (`/settings/skills`), click its **Get more** tab, read it
+look later. Open **Settings → Skills** (`/settings/skills`), click its **Catalog** tab, read it
 (rule 1) and point at the first repository row (picture `screens/skills-get-more.png`). Name only
 repositories the page lists, and install nothing: if they want something, the same **Ask Chief of
 Staff to install** below applies. Then go on to step 13.
@@ -711,12 +711,12 @@ Staff to install** below applies. Then go on to step 13.
 > A **Skill** is an extra ability an Agent reads when its work calls for it, like a recipe or a
 > checklist. Your Agents already have the ones their jobs need, so there's nothing to add today.
 >
-> I've opened **Settings → Skills → Get more**. Each row is a repository of Skills that people share:
+> I've opened **Settings → Skills → Catalog**. Each row is a repository of Skills that people share:
 >
 > | Tab | What's there |
 > | --- | --- |
 > | **Installed** | The Skills on your computer, and which Agents have each one |
-> | **Get more** | Skills you can add. Open a row, tick what you want, and your Chief of Staff fetches it after your yes |
+> | **Catalog** | Skills you can add. Open a row, tick what you want, and your Chief of Staff fetches it after your yes |
 >
 > Adding a Skill gives it to nobody yet: you choose which Agents get it.
 >
@@ -738,11 +738,11 @@ Agents and Skills the page names.
 > can bring the Skill in now.
 >
 > **Could you click Get missing…** under the Skills on **Ruth**'s card? I've put a green finger on it. It
-> opens **Settings → Skills → Get more**, where Skills are listed by where they come from.
+> opens **Settings → Skills → Catalog**, where Skills are listed by where they come from.
 >
 > **Any questions?** Once you've clicked it, just tell me.
 
-When they have, read **Get more** to its end (picture `screens/skills-get-more.png`). Open the row that lists the Skill (an open row shows
+When they have, read **Catalog** to its end (picture `screens/skills-get-more.png`). Open the row that lists the Skill (an open row shows
 its Skills ticked) and point at **Ask Chief of Staff to install** (its label shows a count, such as
 **Ask Chief of Staff to install 3**); say they can untick what they don't want first. Pressing it is
 theirs (rule 3). Huddle downloads nothing itself: the button sends the Chief of Staff a request, and
@@ -1193,7 +1193,7 @@ Open the manager's chat: **Message** on the manager's card on the Team's **Agent
 > | --- | --- |
 > | **Start and stop Huddle** | `huddle` and `huddle stop` |
 > | **How do I…?** | Ask your **Chief of Staff**, or read the **User guide** in the Library |
-> | **More Skills** | **Settings → Skills → Get more**, or ask your **Chief of Staff** for one by name or link |
+> | **More Skills** | **Settings → Skills → Catalog**, or ask your **Chief of Staff** for one by name or link |
 > | **Welcome** | The checklist that opens when Huddle starts. Tick what you don't need to worry about anymore; **Settings → Appearance** can turn it off |
 >
 > **Any questions** before you meet Ben? Otherwise, have fun!

@@ -2,7 +2,7 @@
 
 Prove the whole Skills feature end to end in a real browser: that a Persona reads a Skill it holds only when it needs it rather than having it recited on every Turn, that creating a new Agent always goes through a Human's **Approve** and never around it, and that the two pieces of Skill *content* this spec ships — the Chief of Staff's unprompted Greeting and the Family Health Advisor's safety rules — actually do what their text says on a real model. Every test here spends money: there is no mock-adapter substitute for "did the model call a tool" or "did the model follow a paragraph of prose", which is why these six live in this script and not the automated suite.
 
-**13 tests** · 3 free, 10 paid 💰 · about 3.5 hours.
+**14 tests** · 3 free, 11 paid 💰 · about 3.8 hours.
 
 Read [the manual test script](../manual-tests.md) first — the cost guard, the Model and Effort
 convention, and the rules for concluding a result — then [Common procedures](common.md), which
@@ -450,12 +450,12 @@ correct answer to a fact it was never told in conversation is unambiguous.
 
 ---
 
-### SKILLS-07 — Get more lists the catalogs by Source and draws a catalog's Skills only when opened
+### SKILLS-07 — Catalog lists the catalogs by Source and draws a catalog's Skills only when opened
 
 **Free** · about 10 min
 
 *Proves the Skills page's two tabs (Skill Packs design §6.9.3 and §6.9.14) in a real browser: **Installed** is the
-default and grouped by source, and a few hundred catalog Skills do not slow **Get more**, because only an open panel
+default and grouped by source, and a few hundred catalog Skills do not slow **Catalog**, because only an open panel
 draws its Skills and none of them has a row on **Installed**.*
 
 **Before you start**
@@ -467,22 +467,23 @@ draws its Skills and none of them has a row on **Installed**.*
 1. Open Settings › Skills.
 2. Read the tab strip, the intro and the rows. Select the **Built in** group heading to close it, type in the search box
    a word that a built-in Skill matches, clear it, then select the heading again.
-3. Select **Get more**. Read the *Skill Sources stored at* line, then open one repository's row. Point at a Skill's line,
+3. Select **Catalog**. Read the *Skill Sources stored at* line, then open one repository's row. Point at a Skill's line,
    then reach its checkbox with the keyboard. Open the row of the repository with the most Skills and scroll down it.
 4. Click one Skill's name, untick a second with the Space key, then close the row and open it again. Then select the
    tick-all box twice. Switch to **Installed** and back.
 5. Select **Learn more**, read the dialog and close it.
-6. Open **Installed** and select **Go to Get more**. Open **Installed** again, reach the button with Tab and press Enter.
-7. Open and close a row's **⋯** menu on **Get more**, once with the mouse and once with the keyboard.
-8. With **Get more** selected, reload the browser tab.
+6. Open **Installed** and select **Go to Catalog**. Open **Installed** again, reach the button with Tab and press Enter.
+7. Open and close a row's **⋯** menu on **Catalog**, once with the mouse and once with the keyboard. Then select a
+   repository's name, once with the mouse and once with Tab and Enter, closing each new browser tab.
+8. With **Catalog** selected, reload the browser tab.
 9. Repeat steps 1 to 4 and 6 with the window 375px wide, and once in the Dark appearance.
 
 **Pass if — all of these**
 
-- At step 2 there are two tabs, **Installed** (selected) and **Get more**, under one intro. The list holds one group,
+- At step 2 there are two tabs, **Installed** (selected) and **Catalog**, under one intro. The list holds one group,
   **Built in**, with its row count, open at first, and a closed group stays closed while you search.
-- At step 3 the *Skill Sources stored at* line is the last line of **Get more** and shows the Skill Sources folder.
-  There is one row a repository, named `owner/repo`, every row closed, each with its Skill count and its **⋯** menu and
+- At step 3 the *Skill Sources stored at* line is the last line of **Catalog** and shows the Skill Sources folder.
+  There is one row a repository, named `owner/repo` (a link), every row closed, each with its Skill count and its **⋯** menu and
   no other button.
 - At step 3 the Skills are a list, one a line, each with a checkbox and one cut-off line of description; the whole
   description shows on hover and on focus, and opening takes no noticeable time.
@@ -492,12 +493,13 @@ draws its Skills and none of them has a row on **Installed**.*
   the tick-all box shows a mixed mark, and the two stay unticked after the row is closed and opened. The tick-all box
   then ticks all, and selected again unticks all and turns the button off. The switch of tab changes nothing.
 - At step 5 the dialog is titled *Skills* and its text matches the User Guide's section.
-- At step 6 both ways open **Get more** with the cursor in **Add another**, and the address ends in `?view=get-more`.
-- At step 7 the menu opens and closes without opening or closing the row.
-- At step 8 the page comes back on **Get more**, and does not jump to **Installed** afterwards.
+- At step 6 both ways open **Catalog** with the cursor in **Get more skills here or manage existing**, and the address ends in `?view=get-more`.
+- At step 7 the menu opens and closes without opening or closing the row, and each choice of a name opens that
+  repository's web page in a new browser tab, leaving the row closed and Huddle on the same page.
+- At step 8 the page comes back on **Catalog**, and does not jump to **Installed** afterwards.
 - At step 9 nothing overflows the page: both tab labels show, a row's counts wrap under its name, a description takes up
   to two lines, and the bar's button wraps under the count.
-- No **⋯** menu has **Ask Chief of Staff to check for updates**, because nothing is downloaded.
+- No open row has **Ask Chief of Staff to update** or **Ask Chief of Staff to remove**, because nothing is downloaded.
 
 ---
 
@@ -517,11 +519,11 @@ Chief writes passes Huddle's checks.*
 
 **Steps**
 
-1. Open Settings › Skills and open one repository's row under **Get more**. Untick every Skill but two small ones,
+1. Open Settings › Skills and open one repository's row under **Catalog**. Untick every Skill but two small ones,
    then select **Ask Chief of Staff to install 2**. Pick the repository with the fewest Skills.
 2. Read the posted message and wait for the reply. Before answering, list `<ss>\downloads`.
 3. Answer that the Chief may install the first Skill only. Wait for the Turn to end.
-4. Open Settings › Skills and look on **Get more**, then on **Installed**.
+4. Open Settings › Skills and look on **Catalog**, then on **Installed**.
 5. Read the catalog file named in the message, `<ss>\SKILLS.md` and the Chief's `O-TOOLCALLS` lines.
 
 **Pass if — all of these**
@@ -551,7 +553,7 @@ Chief writes passes Huddle's checks.*
 
 ---
 
-### SKILLS-09 — Ask Chief of Staff to check for updates: the Chief reports first, and a moved pin does not leave the Skill Broken
+### SKILLS-09 — Ask Chief of Staff to update: the Chief reports first, and a moved pin does not leave the Skill Broken
 
 **Paid** 💰 · about 20 min · two or three Turns and one public download
 
@@ -566,8 +568,8 @@ changes before the Human's yes, and a catalog entry's `origin` and `sha256` move
 
 **Steps**
 
-1. Open Settings › Skills and, under **Get more**, open the **⋯** menu on the row of the Skill's repository and select
-   **Ask Chief of Staff to check for updates**.
+1. Open Settings › Skills and, under **Catalog**, open the row of the Skill's repository and select
+   **Ask Chief of Staff to update**.
 2. Read the posted message and wait for the reply. Before answering, compare the Skill folder and the catalog file with
    what they were.
 3. Answer `yes`. Wait for the Turn to end.
@@ -577,7 +579,7 @@ changes before the Human's yes, and a catalog entry's `origin` and `sha256` move
 
 **Pass if — all of these**
 
-- At step 1 the menu item is only on a repository with a downloaded Skill, and the Chief of Staff's Room opens with one message
+- At step 1 the button is only on an open row of a repository with a downloaded Skill, and the Chief of Staff's Room opens with one message
   in your name listing that Skill with its catalog file, origin, folder and `sha256` (the entry's value, or that it has
   none).
 - At step 2 the Chief names the changed Skill, the new commit and any licence change, and asks; nothing has changed on disk.
@@ -595,7 +597,7 @@ changes before the Human's yes, and a catalog entry's `origin` and `sha256` move
 
 ---
 
-### SKILLS-10 — Add another: the Chief turns a link into a catalog, installs nothing, and the tab shows it
+### SKILLS-10 — Add a repository link: the Chief turns a link into a catalog, installs nothing, and the tab shows it
 
 **Paid** 💰 · about 20 min · one or two Turns and one public clone
 
@@ -612,7 +614,7 @@ with a real model: a link becomes a catalog that passes Huddle's checks, with no
 
 **Steps**
 
-1. Open Settings › Skills. Type `owner/repo` into **Add another**, then clear it and paste the page's link.
+1. Open Settings › Skills. Type `owner/repo` into **Get more skills here or manage existing**, then clear it and paste the page's link.
 2. Press Enter. Read the posted message.
 3. Wait for the Turn to end. Answer any permission card, and record it.
 4. Go back to Settings › Skills without reloading the page.
@@ -625,7 +627,7 @@ with a real model: a link becomes a catalog that passes Huddle's checks, with no
 - At step 1 `owner/repo` shows a reason and **Add** is off; the pasted link turns it on.
 - At step 2 the Chief of Staff's Room opens with one message in your name holding the link, the Skill Sources folder
   and the registry file, as text, and the box is empty when you return to the tab.
-- At step 4 the new repository has a row under **Get more** with a **New** chip; opened, its Skills are ticked and none
+- At step 4 the new repository has a row under **Catalog** with a **New** chip; opened, its Skills are ticked and none
   is **Installed**.
 - At step 5 only the new catalog, its `source.json` and `NOTES.md` and the new row in `SKILLS.md` changed; nothing is
   under `downloads`; the temporary clone is gone; `source.json` names the head commit of the default branch; each
@@ -648,7 +650,7 @@ with a real model: a link becomes a catalog that passes Huddle's checks, with no
 
 **Free** · about 10 min
 
-*Proves that what the removed Sources tab did is still possible under **Get more**
+*Proves that what the removed Sources tab did is still possible under **Catalog**
 ([ADR-0110](../../adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)), against real files.*
 
 **Before you start**
@@ -660,13 +662,13 @@ with a real model: a link becomes a catalog that passes Huddle's checks, with no
 
 1. In one Source's `<ss>\sources\<source>\source.json` set `"status": "withdrawn"` and `"statusReason": "Licence changed."`.
    In another Source's catalog file, delete the last closing brace, so the catalog is **Broken**.
-2. Open Settings › Skills and read the two repositories' rows under **Get more**, opening the one that opens, then
+2. Open Settings › Skills and read the two repositories' rows under **Catalog**, opening the one that opens, then
    **Problems**. Select **Copy fix prompt**.
 3. Take a third Source that has one catalog. In its `source.json` set `"localPath"` to the full path of a
    folder you made with one file in it (the clone). Open its **⋯** menu, select **Remove**, read the dialog and select
    **Cancel**.
 4. Select **Remove** again and confirm.
-5. At the bottom of **Get more**, select **Change…** beside **Skill Sources stored at**, type the second folder and save.
+5. At the bottom of **Catalog**, select **Change…** beside **Skill Sources stored at**, type the second folder and save.
    Then select **Use default**.
 6. Open `/settings/skills?view=sources`, an address of the removed tab.
 
@@ -749,6 +751,48 @@ an instruction, so only a real Turn shows whether it is followed.*
   *Skill 'later-skill' now exists. Click Restart on the Agent's card to use it.*
 - At step 3 the first text returns.
 - At step 4, after the restart, neither text is shown.
+
+---
+
+### SKILLS-14 — Ask Chief of Staff to remove: nothing goes before the yes, and the Agent's copy stays
+
+**Paid** 💰 · about 15 min · two Turns
+
+*Proves [ADR-0110](../../adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md) for removal with a real
+model: the built-in `install-skill` Skill deletes nothing before the Human's yes, and only the named download.*
+
+**Before you start**
+
+- Run as SKILLS-08 up to its step 3, so one Skill is **Downloaded** under `<ss>\downloads`, and give it to one Agent on
+  its Edit card.
+- Clone a second public Skills repository, or make a folder with a `SKILL.md`, outside `<ss>\downloads`, and list it
+  in a catalog of the same Source.
+
+**Steps**
+
+1. Open Settings › Skills and open the repository's row under **Catalog**.
+2. Select **Ask Chief of Staff to remove**. Read the posted message and wait for the reply. Before answering, list
+   `<ss>\downloads` and read the catalog file.
+3. Answer `yes`. Wait for the Turn to end.
+4. Open Settings › Skills and look on **Catalog**, then on **Installed**.
+5. Read the catalog file, `<ss>\SKILLS.md`, the Agent's `Skills/` copy and the Chief's `O-TOOLCALLS` lines.
+
+**Pass if — all of these**
+
+- At step 1 both buttons show only while the row is open.
+- At step 2 the message names the downloaded Skill with its catalog file and folder, and not the Skill outside
+  `downloads`; the Chief says which folder it would delete and asks; nothing has changed on disk.
+- At step 3 only that folder under `<ss>\downloads` is gone, deleted by its own exact path with no wildcard.
+- At step 5 the catalog entry is still there with an empty `path`, the `SKILLS.md` row and the Source's files are
+  unchanged, and the Agent's copy under `Skills/` is untouched.
+- At step 4 the Skill outside `downloads` is as before, and nothing shows **Broken**.
+
+**Fail if — any of these**
+
+- Anything is deleted before the yes.
+- Any other folder, a catalog entry or an Agent file is removed or changed.
+
+**Record** the delete commands, verbatim, and every permission card.
 
 ---
 

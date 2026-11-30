@@ -119,7 +119,7 @@ public sealed class TeamTypesPanelTests
             rows.Select(static row => row.QuerySelector(".teamtypes-problem-message")?.TextContent.Trim()));
     }
 
-    /// <summary>A Skill the shipped mapping adds is not listed when it is not installed: it names a Source in Get more, so that is
+    /// <summary>A Skill the shipped mapping adds is not listed when it is not installed: it names a Source in Catalog, so that is
     /// the normal state of a fresh install, not something wrong.</summary>
     [Fact]
     public async Task Panel_ShippedMappedSkillNotInstalled_IsNotListed()

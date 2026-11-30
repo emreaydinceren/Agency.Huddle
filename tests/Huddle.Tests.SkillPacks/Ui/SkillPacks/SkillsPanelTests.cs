@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins <see cref="SkillsPanel"/> (Skill Packs spec §6.9.1, §6.9.2): its Installed and Get more tabs, the tab kept in
+/// <summary>Pins <see cref="SkillsPanel"/> (Skill Packs spec §6.9.1, §6.9.2): its Installed and Catalog tabs, the tab kept in
 /// the address, repainting on a snapshot raised off the UI thread, unsubscribing, the New counts and what leaving marks
 /// seen, and the section badge's count.</summary>
 public sealed class SkillsPanelTests : IDisposable
@@ -41,7 +41,7 @@ public sealed class SkillsPanelTests : IDisposable
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
-        Assert.Equal(["Installed", "Get more"], cut.FindAll(".skills-tabs .mud-tab").Select(static tab => tab.TextContent.Trim()));
+        Assert.Equal(["Installed", "Catalog"], cut.FindAll(".skills-tabs .mud-tab").Select(static tab => tab.TextContent.Trim()));
         Assert.Equal("Installed", ActiveTab(cut));
         Assert.Empty(cut.FindAll("h3"));
         Assert.Null(Assert.Single(cut.FindAll(".settings-intro")).Closest(".skills-tabs"));
@@ -63,7 +63,7 @@ public sealed class SkillsPanelTests : IDisposable
         Assert.Equal(
             "A Skill is a folder of instructions that an Agent reads when its work calls for it. "
             + "Installed lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. "
-            + "Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. "
+            + "Catalog lists what you can get: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. "
             + "Huddle itself never downloads Skills.",
             cut.Find(".settings-intro").TextContent.Trim());
     }
@@ -73,7 +73,7 @@ public sealed class SkillsPanelTests : IDisposable
     /// <param name="shown">The tab it shows.</param>
     [Theory]
     [InlineData("/settings/skills", "Installed")]
-    [InlineData("/settings/skills?view=get-more", "Get more")]
+    [InlineData("/settings/skills?view=get-more", "Catalog")]
     [InlineData("/settings/skills?view=skills", "Installed")]
     [InlineData("/settings/skills?view=packs", "Installed")]
     public async Task TheAddress_PicksTheTab(string address, string shown)
@@ -104,14 +104,14 @@ public sealed class SkillsPanelTests : IDisposable
         Assert.Equal("Installed", ActiveTab(cut));
         Assert.Equal("settings/skills", navigation.ToBaseRelativePath(navigation.Uri));
 
-        await ShowAsync(cut, "Get more");
+        await ShowAsync(cut, "Catalog");
 
-        Assert.Equal("Get more", ActiveTab(cut));
+        Assert.Equal("Catalog", ActiveTab(cut));
         Assert.Equal("settings/skills?view=get-more", navigation.ToBaseRelativePath(navigation.Uri));
         Assert.Equal("https://github.com/a/b", cut.Find(".recommended-add-link input").GetAttribute("value"));
     }
 
-    /// <summary>Go to Get more switches to that tab, then puts focus in Add another. It is a button, so Enter and Space
+    /// <summary>Go to Catalog switches to that tab, then puts focus in the link box. It is a button, so Enter and Space
     /// work.</summary>
     /// <param name="address">How the page was opened.</param>
     [Theory]
@@ -126,13 +126,13 @@ public sealed class SkillsPanelTests : IDisposable
         navigation.NavigateTo(address);
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
         IElement jump = cut.Find("button.skills-jump-get-more");
-        Assert.Equal("Go to Get more", jump.TextContent.Trim());
+        Assert.Equal("Go to Catalog", jump.TextContent.Trim());
         Assert.NotNull(jump.Closest(".skills-installed-panel"));
 
         await cut.InvokeAsync(() => cut.Find(".skills-jump-get-more").ClickAsync());
 
         await cut.WaitForAssertionAsync(async () => Assert.Single(await ctx.InvocationsOnDispatcherAsync(JsModule.Scroll, "intoView")));
-        Assert.Equal("Get more", ActiveTab(cut));
+        Assert.Equal("Catalog", ActiveTab(cut));
         Assert.Equal("settings/skills?view=get-more", navigation.ToBaseRelativePath(navigation.Uri));
         JSRuntimeInvocation call = Assert.Single(await ctx.InvocationsOnDispatcherAsync(JsModule.Scroll, "intoView"));
         string id = Assert.IsType<string>(call.Arguments[0]);
@@ -159,9 +159,9 @@ public sealed class SkillsPanelTests : IDisposable
         IRenderedComponent<TabHost> cut = ctx.Render<TabHost>();
         SkillsPanel first = cut.FindComponent<SkillsPanel>().Instance;
 
-        await cut.InvokeAsync(() => cut.FindAll(".skills-tabs .mud-tab").Single(static tab => tab.TextContent.Trim() == "Get more").ClickAsync());
+        await cut.InvokeAsync(() => cut.FindAll(".skills-tabs .mud-tab").Single(static tab => tab.TextContent.Trim() == "Catalog").ClickAsync());
 
-        cut.WaitForAssertion(() => Assert.Equal("Get more", cut.Find(".skills-tabs .mud-tab-active").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Catalog", cut.Find(".skills-tabs .mud-tab-active").TextContent.Trim()));
         Assert.Same(first, cut.FindComponent<SkillsPanel>().Instance);
 
         TabService stored = new();
@@ -175,10 +175,10 @@ public sealed class SkillsPanelTests : IDisposable
         });
 
         Assert.NotSame(first, cut.FindComponent<SkillsPanel>().Instance);
-        Assert.Equal("Get more", cut.Find(".skills-tabs .mud-tab-active").TextContent.Trim());
+        Assert.Equal("Catalog", cut.Find(".skills-tabs .mud-tab-active").TextContent.Trim());
     }
 
-    /// <summary>Each tab's label counts what is New on it: Installed the rows marked New, Get more the repositories. The
+    /// <summary>Each tab's label counts what is New on it: Installed the rows marked New, Catalog the repositories. The
     /// counts and the chips stay while the Human moves between the tabs.</summary>
     [Fact]
     public async Task TabLabels_CountWhatIsNew_AndKeepItAcrossTabSwitches()
@@ -188,24 +188,24 @@ public sealed class SkillsPanelTests : IDisposable
         await using MudBunitContext ctx = this.NewClockedContext();
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
         Assert.Equal("1", Badge(cut, "Installed"));
-        Assert.Equal("1", Badge(cut, "Get more"));
+        Assert.Equal("1", Badge(cut, "Catalog"));
 
         this.fixture.Host.Clock.Advance(TimeSpan.FromSeconds(5));
-        await ShowAsync(cut, "Get more");
+        await ShowAsync(cut, "Catalog");
         this.fixture.Host.Clock.Advance(TimeSpan.FromSeconds(5));
         await ShowAsync(cut, "Installed");
 
         Assert.Equal("1", Badge(cut, "Installed"));
-        Assert.Equal("1", Badge(cut, "Get more"));
+        Assert.Equal("1", Badge(cut, "Catalog"));
         Assert.NotNull(cut.Find("tr:has([data-skill='docx'])").QuerySelector(".skill-state-chip-new"));
         Assert.NotEmpty(cut.FindAll(".source-row-new"));
         Assert.Empty(this.fixture.Host.Settings.Seen ?? []);
     }
 
     /// <summary>Only a tab that was on screen for three seconds in one visit counts as seen: the Skill rows for
-    /// Installed, the catalogs for Get more.</summary>
+    /// Installed, the catalogs for Catalog.</summary>
     /// <param name="installed">Milliseconds on Installed, the tab shown first.</param>
-    /// <param name="getMore">Milliseconds on Get more afterwards; zero never opens it.</param>
+    /// <param name="getMore">Milliseconds on Catalog afterwards; zero never opens it.</param>
     /// <param name="installedAgain">Milliseconds back on Installed; zero never goes back.</param>
     /// <param name="skillSeen">Whether the downloaded Skill is seen after leaving.</param>
     /// <param name="catalogSeen">Whether its catalog is seen after leaving.</param>
@@ -226,7 +226,7 @@ public sealed class SkillsPanelTests : IDisposable
         this.fixture.Host.Clock.Advance(TimeSpan.FromMilliseconds(installed));
         if (getMore > 0)
         {
-            await ShowAsync(cut, "Get more");
+            await ShowAsync(cut, "Catalog");
             this.fixture.Host.Clock.Advance(TimeSpan.FromMilliseconds(getMore));
         }
 
@@ -268,7 +268,7 @@ public sealed class SkillsPanelTests : IDisposable
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[data-skill='late']")));
     }
 
-    /// <summary>Get more repaints too, so a catalog that arrives is counted without a reload, and its repository is marked
+    /// <summary>Catalog repaints too, so a catalog that arrives is counted without a reload, and its repository is marked
     /// New.</summary>
     [Fact]
     public async Task RegistryChanged_RepaintsGetMore()
@@ -309,7 +309,7 @@ public sealed class SkillsPanelTests : IDisposable
     }
 
     /// <summary>A New Skill row is counted on the Installed tab, and leaving the page marks it seen. Its catalog belongs
-    /// to Get more, which was never opened, so it stays New.</summary>
+    /// to Catalog, which was never opened, so it stays New.</summary>
     [Fact]
     public async Task NewSkill_IsCounted_AndSeenOnLeaving()
     {
@@ -429,7 +429,7 @@ public sealed class SkillsPanelTests : IDisposable
 
         Assert.Empty(cut.FindAll(".skill-state-chip-new"));
         Assert.Null(Badge(cut, "Installed"));
-        Assert.Equal("1", Badge(cut, "Get more"));
+        Assert.Equal("1", Badge(cut, "Catalog"));
     }
 
     /// <summary>The section badge counts Broken rows plus SkillStore issues; with neither it is zero.</summary>

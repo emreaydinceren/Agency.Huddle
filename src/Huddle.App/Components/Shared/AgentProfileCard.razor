@@ -435,7 +435,7 @@
                     </button>
                     @if (showSetup)
                     {
-                        <MudText Typo="Typo.caption" Class="d-block mud-text-secondary mb-1">Not on this computer yet. Install one from Settings › Skills › Get more; it can be ticked once it is here.</MudText>
+                        <MudText Typo="Typo.caption" Class="d-block mud-text-secondary mb-1">Not on this computer yet. Install one from Settings › Skills › Catalog; it can be ticked once it is here.</MudText>
                         @foreach (Agency.Huddle.SkillPacks.Resolving.SkillEntry entry in notDownloaded)
                         {
                             Agency.Huddle.SkillPacks.Resolving.SkillEntry shown = entry;
@@ -1599,12 +1599,12 @@
         this.aliasLocked = false;
     }
 
-    /// <summary>"Skills not ready: x (not downloaded). Untick them or install them from Settings › Skills › Get more, then save again."</summary>
+    /// <summary>"Skills not ready: x (not downloaded). Untick them or install them from Settings › Skills › Catalog, then save again."</summary>
     internal static string NotReadyMessage(IReadOnlyList<Agency.Huddle.App.Teams.SkillSetupItem> notReady)
     {
         IEnumerable<string> names = notReady.Select(static item => $"{item.Name} ({AgentProfileCard.ProblemWords(item.Problem)})");
         string list = string.Join(", ", names);
-        return $"Skills not ready: {list}. Untick them or install them from Settings › Skills › Get more, then save again.";
+        return $"Skills not ready: {list}. Untick them or install them from Settings › Skills › Catalog, then save again.";
     }
 
     /// <summary>The few words for a setup problem.</summary>

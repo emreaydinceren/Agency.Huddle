@@ -1,6 +1,6 @@
 @*
     Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): the intro, then two tabs over one SkillRegistry snapshot,
-    Installed (SkillsTab) and Get more (RecommendedTab). It draws what the registry resolved and writes almost nothing
+    Installed (SkillsTab) and Catalog (RecommendedTab). It draws what the registry resolved and writes almost nothing
     itself.
 
     The parts take only plain values, because Razor components are public types and the registry's are internal: each reads
@@ -8,7 +8,7 @@
     SkillStore.SkillsChanged and SkillSourcesSettings.Changed, so a part redraws when its picture changed. The three events
     arrive on a thread-pool thread and are marshalled through RendererDispatch, as the old panel's SkillsChanged was.
 
-    The tab is the address (/settings/skills is Installed, ?view=get-more is Get more), read from the Tab's own URL as
+    The tab is the address (/settings/skills is Installed, ?view=get-more is Catalog), read from the Tab's own URL as
     ArchivedPage does, so the remount that follows the restore of stored Tabs shows the same one. Both panels are kept
     alive: ticks, a typed link, the search and collapsed groups survive a visit to the other tab.
 
@@ -42,7 +42,7 @@
             <SkillsTab @ref="this.skillsTab" Revision="@this.revision" OnGetMore="this.GoToGetMore" />
         </div>
     </MudTabPanel>
-    <MudTabPanel Text="Get more" BadgeData="@Count(this.NewRepositoryCount)" BadgeColor="Color.Info">
+    <MudTabPanel Text="Catalog" BadgeData="@Count(this.NewRepositoryCount)" BadgeColor="Color.Info">
         <div class="skills-get-more-panel">
             <RecommendedTab Revision="@this.revision" />
         </div>
@@ -68,7 +68,7 @@
     /// <summary>The keys of every tab looked at long enough, written on leaving the page.</summary>
     private readonly HashSet<string> looked = new(StringComparer.Ordinal);
 
-    /// <summary>Set by Go to Get more until Add another has been given the focus.</summary>
+    /// <summary>Set by Go to Catalog until the link box has been given the focus.</summary>
     private bool focusAddAnother;
 
     /// <summary>The two tabs, in the order drawn.</summary>
@@ -97,7 +97,7 @@
     /// <summary>The rows Installed marks New: not a held or updatable one, which says that instead, nor a hidden one.</summary>
     private int NewSkillCount => SkillRow.Of(this.Registry, this.Store).Count(static row => row.IsNew && !row.Hidden);
 
-    /// <summary>The repositories Get more marks New: those with a catalog the Human has not seen.</summary>
+    /// <summary>The repositories Catalog marks New: those with a catalog the Human has not seen.</summary>
     private int NewRepositoryCount
     {
         get
@@ -131,7 +131,7 @@
         this.SourcesSettings.Changed += this.OnChanged;
     }
 
-    /// <summary>Starts the count of time on a tab that has just come up, and finishes Go to Get more.</summary>
+    /// <summary>Starts the count of time on a tab that has just come up, and finishes Go to Catalog.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         View shown = this.ActiveView;
@@ -185,7 +185,7 @@
         return Task.CompletedTask;
     }
 
-    /// <summary>Opens the Get more tab and asks for the focus to go to Add another once it is drawn.</summary>
+    /// <summary>Opens the Catalog tab and asks for the focus to go to the link box once it is drawn.</summary>
     private void GoToGetMore()
     {
         this.focusAddAnother = true;

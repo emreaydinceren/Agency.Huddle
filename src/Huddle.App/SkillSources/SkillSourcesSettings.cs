@@ -60,7 +60,7 @@ internal sealed class SkillSourcesSettings
         }
     }
 
-    /// <summary>The folder set with Change… under Get more, or null when none is (the configuration key or default applies).</summary>
+    /// <summary>The folder set with Change… under Catalog, or null when none is (the configuration key or default applies).</summary>
     public string? FileDir => this.fileDir;
 
     /// <summary>The <c>Skills/</c> folder that holds the copies Agents use.</summary>

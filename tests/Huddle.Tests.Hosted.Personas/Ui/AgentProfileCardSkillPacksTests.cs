@@ -137,7 +137,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
 
         await ClickButtonAsync(cut, "Save");
 
-        cut.WaitForAssertion(() => Assert.Equal("Skills not ready: ghost (not downloaded). Untick them or install them from Settings › Skills › Get more, then save again.", cut.Find(".mud-alert-message").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Equal("Skills not ready: ghost (not downloaded). Untick them or install them from Settings › Skills › Catalog, then save again.", cut.Find(".mud-alert-message").TextContent.Trim()));
         Assert.Equal(before, personas.Get("Dev")?.Text);
     }
 

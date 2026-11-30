@@ -149,7 +149,7 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 
 **Skill Sources folder**
 : The folder that holds `SKILLS.md`, the catalog files and one folder per **Source**:
-  `{DataDir}/SkillSources` unless `Team:SkillSourcesDir` or **Change…** under Settings › Skills › Get more moves it.
+  `{DataDir}/SkillSources` unless `Team:SkillSourcesDir` or **Change…** under Settings › Skills › Catalog moves it.
   The AI tool owns what is in it, and several Huddles may share one. Never confuse it with
   `{DataDir}/Skills/`, which holds the copies Agents read.
 : *Avoid*: registry folder, skills repo, library.

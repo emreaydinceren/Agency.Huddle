@@ -1422,7 +1422,7 @@
     /// <summary>How many members, not marked to go, lack a Skill their role recommends.</summary>
     private int AgentsMissingSkills => this.drafts.Count(draft => !this.IsGoing(draft.Key) && this.MissingOf(draft).Count > 0);
 
-    /// <summary>The warning line on a member's card: the Skills its role recommends and it lacks, named on one line, with one button to Get more.</summary>
+    /// <summary>The warning line on a member's card: the Skills its role recommends and it lacks, named on one line, with one button to the Catalog.</summary>
     /// <param name="draft">The roster card's draft.</param>
     /// <returns>The line, or <see langword="null"/> when nothing is missing.</returns>
     private RenderFragment? SkillGapOf(DraftMember draft)

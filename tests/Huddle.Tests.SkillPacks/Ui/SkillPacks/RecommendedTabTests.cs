@@ -16,7 +16,8 @@ namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
 /// <summary>Pins <see cref="RecommendedTab"/> (Skill Packs spec §6.9.14, ADR-0110): one collapsed row per repository with its
 /// counts, Skills drawn only for an open row as a list with a checkbox each, the Installed and Withdrawn states, the action
-/// bar with its tick-all box, and the requests it and the ⋮ menu post to the Chief's Room.</summary>
+/// bar with its tick-all box, the update and remove buttons of an open row, and the requests they post to the Chief's
+/// Room.</summary>
 public sealed class RecommendedTabTests : IDisposable
 {
     private const string Chief = "Margot";
@@ -75,6 +76,57 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.Equal("local/test", about.Closest(".recommended-source")?.GetAttribute("data-source"));
     }
 
+    /// <summary>A repository's name is a link to its web page, opening in a new browser tab, with the address as its
+    /// title. A local Source has no web page, so its name is text.</summary>
+    [Fact]
+    public async Task Repositories_Name_LinksToTheWebPageInANewTab()
+    {
+        await this.SeedAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        IElement link = Assert.Single(cut.FindAll("a.recommended-source-name"));
+        Assert.Equal("acme/skills", link.TextContent.Trim());
+        Assert.Equal("https://github.com/acme/skills", link.GetAttribute("href"));
+        Assert.Equal("https://github.com/acme/skills", link.GetAttribute("title"));
+        Assert.Equal("_blank", link.GetAttribute("target"));
+        Assert.Equal("noopener noreferrer", link.GetAttribute("rel"));
+        Assert.Equal("local/test", cut.Find("span.recommended-source-name").TextContent.Trim());
+    }
+
+    /// <summary>The address <c>source.json</c> gives is where the files came from, so the name links there rather than to
+    /// the address its id stands for.</summary>
+    [Fact]
+    public async Task Repositories_Name_LinksToTheAddressSourceJsonGives()
+    {
+        await this.SeedAsync();
+        RegistryHost.Write(this.fixture.Host.Dir, "sources/github.com/acme/skills/source.json", """{ "schemaVersion": 1, "kind": "github", "url": "https://github.com/Acme/Skills_Repo", "fetchedBy": "Test", "signIn": "none", "status": "active" }""");
+        await this.fixture.Host.ReadAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Equal("https://github.com/Acme/Skills_Repo", cut.Find("a.recommended-source-name").GetAttribute("href"));
+    }
+
+    /// <summary>The name sits in the row's header, which opens and closes the row; a click on the link stops before it
+    /// gets there, so following the link leaves the row as it was.</summary>
+    [Fact]
+    public async Task Repositories_NameLink_ClickDoesNotReachTheRowHeader()
+    {
+        await this.SeedAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await cut.Find("a.recommended-source-name").ClickAsync();
+
+        Assert.Empty(cut.FindAll(".mud-panel-expanded"));
+    }
+
     /// <summary>An open repository lists each Skill with a checkbox named by the Skill and described by its description, with
     /// no button of its own and, for its one catalog, no subheading.</summary>
     [Fact]
@@ -121,7 +173,6 @@ public sealed class RecommendedTabTests : IDisposable
             buttons.Select(static button => button.GetAttribute("aria-label")));
         Assert.All(buttons, static button => Assert.False(button.HasAttribute("disabled")));
         Assert.Equal(["1 of 1 ticked", "2 of 2 ticked"], cut.FindAll(".recommended-ticked").Select(static text => text.TextContent.Trim()));
-        Assert.Empty(cut.FindAll("button.recommended-check-updates"));
     }
 
     /// <summary>The tick-all box is ticked when every installable Skill is, mixed when some are and clear when none is;
@@ -582,51 +633,63 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.False(Box(cut, "beta").HasAttribute("checked"));
     }
 
-    /// <summary>Check for updates is an item of the ⋮ menu of a repository with an installed Skill.</summary>
+    /// <summary>An open repository with an installed Skill has the update button, named with the repository; a closed one
+    /// has not, and the menu no longer offers the check.</summary>
     [Fact]
-    public async Task CheckUpdates_InTheMenuOfARepositoryWithAnInstalledSkill()
+    public async Task Update_ButtonOnlyWhileTheRowIsOpen()
+    {
+        await this.SeedDownloadedAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.Empty(cut.FindAll(".source-row-asks"));
+
+        Assert.Equal(["Show notes", "Remove"], await OpenMenuAsync(cut, "local/test"));
+        await ExpandAsync(cut, "local/test");
+
+        IElement button = Assert.Single(cut.FindAll("button.source-row-update"));
+        Assert.Equal("Ask Chief of Staff to update", button.TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to update: local/test", button.GetAttribute("aria-label"));
+        Assert.False(button.HasAttribute("disabled"));
+
+        await ExpandAsync(cut, "local/test");
+
+        Assert.Empty(cut.FindAll(".source-row-asks"));
+    }
+
+    /// <summary>With nothing of the repository installed its open row has neither button.</summary>
+    [Fact]
+    public async Task Asks_NothingInstalled_NoButtons()
     {
         await this.SeedDownloadedAsync();
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
+        await ExpandAsync(cut, "github.com/acme/skills");
 
-        Assert.Equal(["Ask Chief of Staff to check for updates", "Show notes", "Remove"], items);
-        Assert.False(cut.Find(".source-row-menu-check-updates").ClassList.Contains("mud-disabled"));
+        Assert.Empty(cut.FindAll(".source-row-asks"));
+        Assert.Empty(cut.FindAll("button.source-row-update, button.source-row-remove-downloads"));
     }
 
-    /// <summary>With nothing of the repository installed its menu has no check for updates.</summary>
+    /// <summary>With no Chief of Staff both buttons are off.</summary>
     [Fact]
-    public async Task CheckUpdates_NothingInstalled_NoMenuItem()
+    public async Task Asks_NoChief_Disabled()
     {
-        await this.SeedDownloadedAsync();
-        this.AddChief();
+        await this.SeedUnderDownloadsAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        IReadOnlyList<string> items = await OpenMenuAsync(cut, "github.com/acme/skills");
+        await ExpandAsync(cut, "local/test");
 
-        Assert.Equal(["Remove"], items);
+        Assert.True(cut.Find("button.source-row-update").HasAttribute("disabled"));
+        Assert.True(cut.Find("button.source-row-remove-downloads").HasAttribute("disabled"));
     }
 
-    /// <summary>With no Chief of Staff the check for updates item is off.</summary>
+    /// <summary>The click posts the Source and each downloaded Skill, and no other, into the Chief's Room and goes there,
+    /// leaving the row open.</summary>
     [Fact]
-    public async Task CheckUpdates_NoChief_Disabled()
-    {
-        await this.SeedDownloadedAsync();
-        await using MudBunitContext ctx = this.fixture.NewContext();
-        IRenderedComponent<ContainerFragment> cut = Render(ctx);
-
-        _ = await OpenMenuAsync(cut, "local/test");
-
-        Assert.True(cut.Find(".source-row-menu-check-updates").ClassList.Contains("mud-disabled"));
-    }
-
-    /// <summary>The click posts the Source and each downloaded Skill, and no other, into the Chief's Room and goes there.</summary>
-    [Fact]
-    public async Task CheckUpdates_PostsTheDownloadedSkillsAndNavigates()
+    public async Task Update_PostsTheDownloadedSkillsAndNavigates_LeavingTheRowOpen()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         string folder = await this.SeedDownloadedAsync();
@@ -636,7 +699,7 @@ public sealed class RecommendedTabTests : IDisposable
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await CheckUpdatesAsync(cut);
+        await UpdateAsync(cut);
 
         string path = new Uri(navigation.Uri).AbsolutePath;
         Assert.Matches("^/rooms/[^/]+$", path);
@@ -655,12 +718,14 @@ public sealed class RecommendedTabTests : IDisposable
             ],
             lines.SkipWhile(static line => line != "- alpha").TakeWhile(static line => line.Length > 0));
         Assert.DoesNotContain("- beta", lines);
+        Assert.Single(cut.FindAll(".mud-panel-expanded"));
+        Assert.NotEmpty(cut.FindAll("[data-recommended-skill]"));
     }
 
     /// <summary>Each listed Skill states its own catalog entry's <c>sha256</c> as the file gives it, also when the folder no
     /// longer matches it, or says the entry has none; a Skill two catalogs list gets each entry's own value.</summary>
     [Fact]
-    public async Task CheckUpdates_StatesEachCatalogEntrysSha256_OrThatItHasNone()
+    public async Task Update_StatesEachCatalogEntrysSha256_OrThatItHasNone()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         string first = new('a', 64);
@@ -677,7 +742,7 @@ public sealed class RecommendedTabTests : IDisposable
         await ConnectChiefAsync(ctx, ct);
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await CheckUpdatesAsync(cut);
+        await UpdateAsync(cut);
 
         string room = new Uri(ctx.Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath["/rooms/".Length..];
         ChatMessage posted = Assert.Single(await RequestsAsync(ctx, room, ct));
@@ -690,13 +755,16 @@ public sealed class RecommendedTabTests : IDisposable
             posted.Text.Split('\n').Where(static line => line is "- alpha" or "- beta" || line.StartsWith("  - sha256:", StringComparison.Ordinal)));
     }
 
-    /// <summary>While the check is being sent the row says it is busy and the menu item is off, so one request is
+    /// <summary>While one request is being sent its button shows a spinner and both buttons are off, so one request is
     /// posted.</summary>
-    [Fact]
-    public async Task CheckUpdates_WhileSending_RowIsBusy_AndTheItemIsOff()
+    /// <param name="clicked">The class of the button clicked.</param>
+    [Theory]
+    [InlineData("source-row-update")]
+    [InlineData("source-row-remove-downloads")]
+    public async Task Asks_WhileSending_ClickedButtonIsBusy_AndBothAreOff(string clicked)
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
-        await this.SeedDownloadedAsync();
+        await this.SeedUnderDownloadsAsync();
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
         TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -706,12 +774,18 @@ public sealed class RecommendedTabTests : IDisposable
         await ConnectChiefAsync(ctx, ct);
         gated.Gate = gate.Task;
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
 
-        Task first = CheckUpdatesAsync(cut);
-        await cut.WaitForAssertionAsync(() => Assert.NotEmpty(cut.FindAll(".recommended-source[data-source='local/test'] .source-row-checking")));
-        await cut.WaitForAssertionAsync(() => Assert.Empty(cut.FindAll(".mud-menu-item")));
-        _ = await OpenMenuAsync(cut, "local/test");
-        Assert.True(cut.Find(".source-row-menu-check-updates").ClassList.Contains("mud-disabled"));
+        Task first = cut.InvokeAsync(() => cut.Find($"button.{clicked}").ClickAsync());
+
+        await cut.WaitForAssertionAsync(() =>
+        {
+            IElement? busy = Assert.Single(cut.FindAll(".action-button-spinner")).Closest("button");
+            Assert.NotNull(busy);
+            Assert.True(busy.ClassList.Contains(clicked));
+            Assert.True(cut.Find("button.source-row-update").HasAttribute("disabled"));
+            Assert.True(cut.Find("button.source-row-remove-downloads").HasAttribute("disabled"));
+        });
         gate.SetResult();
         await first;
 
@@ -719,7 +793,55 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.Single(await RequestsAsync(ctx, room, ct));
     }
 
-    /// <summary>The Add another box and its button are at the top with or without catalogs, the button off while the box is
+    /// <summary>Remove names only the Skills in the <c>downloads</c> folder: one in a folder anywhere else, even one whose
+    /// path starts the same way, is the Human's own and is never named for deletion.</summary>
+    [Fact]
+    public async Task Remove_PostsOnlyTheSkillsUnderDownloads()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        string folder = await this.SeedUnderDownloadsAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        await ConnectChiefAsync(ctx, ct);
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
+        IElement button = cut.Find("button.source-row-remove-downloads");
+        Assert.Equal("Ask Chief of Staff to remove", button.TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to remove: local/test", button.GetAttribute("aria-label"));
+
+        await cut.InvokeAsync(() => cut.Find("button.source-row-remove-downloads").ClickAsync());
+
+        string[] lines = (await PostedAsync(ctx, ct)).Split('\n');
+        Assert.Contains("- Source: local/test", lines); // contains-ok: the prompt holds much more than this
+        Assert.Contains($"- Skill folder: `\"{Path.Combine(this.fixture.Host.Dir, "downloads")}\"`", lines); // contains-ok: the prompt holds much more than this
+        Assert.Equal(
+            [
+                "- alpha",
+                $"  - Catalog file: `\"{Path.Combine(this.fixture.Host.Dir, "catalogs", "extra.skillcatalog.json")}\"`",
+                $"  - Folder: `\"{folder}\"`",
+            ],
+            lines.SkipWhile(static line => line != "- alpha").TakeWhile(static line => line.Length > 0));
+        Assert.DoesNotContain("- beta", lines);
+        Assert.True(Directory.Exists(folder));
+    }
+
+    /// <summary>With the repository's Skills only outside the <c>downloads</c> folder there is an update button and no
+    /// remove button.</summary>
+    [Fact]
+    public async Task Remove_NothingUnderDownloads_NoButton()
+    {
+        await this.SeedDownloadedAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await ExpandAsync(cut, "local/test");
+
+        Assert.Single(cut.FindAll("button.source-row-update"));
+        Assert.Empty(cut.FindAll("button.source-row-remove-downloads"));
+    }
+
+    /// <summary>The link box and its Add button are at the top with or without catalogs, the button off while the box is
     /// blank.</summary>
     /// <param name="withCatalogs">Whether SKILLS.md lists any catalog.</param>
     [Theory]
@@ -742,7 +864,7 @@ public sealed class RecommendedTabTests : IDisposable
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Equal("Add another", cut.Find(".recommended-add-link label").TextContent.Trim());
+        Assert.Equal("Get more skills here or manage existing", cut.Find(".recommended-add-link label").TextContent.Trim());
         Assert.Equal("Add", AddButton(cut).TextContent.Trim());
         Assert.True(AddButton(cut).HasAttribute("disabled"));
         Assert.Empty(cut.FindAll(".recommended-add-link .mud-input-error"));
@@ -895,14 +1017,14 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.Single(await ctx.Services.GetRequiredService<IChatStore>().ReadAllAsync(room, ct));
     }
 
-    /// <summary>The Add another button.</summary>
+    /// <summary>The Add button beside the link box.</summary>
     private static IElement AddButton(IRenderedComponent<ContainerFragment> cut) => cut.Find("button.recommended-add");
 
-    /// <summary>Types into the Add another box.</summary>
+    /// <summary>Types into the link box.</summary>
     private static Task TypeLinkAsync(IRenderedComponent<ContainerFragment> cut, string link) =>
         cut.InvokeAsync(() => cut.Find(".recommended-add-link input").InputAsync(new ChangeEventArgs { Value = link }));
 
-    /// <summary>Presses Enter in the Add another box.</summary>
+    /// <summary>Presses Enter in the link box.</summary>
     private static Task PressEnterAsync(IRenderedComponent<ContainerFragment> cut) =>
         cut.InvokeAsync(() => cut.Find(".recommended-add-link input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" }));
 
@@ -920,11 +1042,11 @@ public sealed class RecommendedTabTests : IDisposable
             """);
     }
 
-    /// <summary>Opens <c>local/test</c>'s ⋮ menu and clicks its check for updates.</summary>
-    private static async Task CheckUpdatesAsync(IRenderedComponent<ContainerFragment> cut)
+    /// <summary>Opens <c>local/test</c>'s row and clicks its update button.</summary>
+    private static async Task UpdateAsync(IRenderedComponent<ContainerFragment> cut)
     {
-        _ = await OpenMenuAsync(cut, "local/test");
-        await cut.InvokeAsync(() => cut.Find(".source-row-menu-check-updates").ClickAsync());
+        await ExpandAsync(cut, "local/test");
+        await cut.InvokeAsync(() => cut.Find("button.source-row-update").ClickAsync());
     }
 
     /// <summary>Opens a repository's ⋮ menu and returns its items' words.</summary>
@@ -954,6 +1076,26 @@ public sealed class RecommendedTabTests : IDisposable
         string folder = this.fixture.Host.CloneSkill("alpha");
         _ = this.fixture.Host.Catalog("extra", ["alpha", "beta"], name => name == "alpha" ? folder : null);
         await this.fixture.Host.ReadAsync();
+        return folder;
+    }
+
+    /// <summary><see cref="SeedAsync"/> with <c>alpha</c> in the <c>downloads</c> folder and <c>beta</c> in a folder beside
+    /// it whose path starts the same way; returns <c>alpha</c>'s folder.</summary>
+    private async Task<string> SeedUnderDownloadsAsync()
+    {
+        await this.SeedAsync();
+        string alpha = this.SkillIn("downloads", "alpha");
+        string beta = this.SkillIn("downloads-own", "beta");
+        _ = this.fixture.Host.Catalog("extra", ["alpha", "beta"], name => name == "alpha" ? alpha : beta);
+        await this.fixture.Host.ReadAsync();
+        return alpha;
+    }
+
+    /// <summary>Writes a Skill folder under <paramref name="parent"/> in the Skill Sources folder and returns it.</summary>
+    private string SkillIn(string parent, string name)
+    {
+        string folder = Path.Combine(this.fixture.Host.Dir, parent, name);
+        RegistryHost.Write(folder, "SKILL.md", $"---\nname: {name}\ndescription: Does {name} things.\nlicense: MIT\n---\nBody.\n");
         return folder;
     }
 

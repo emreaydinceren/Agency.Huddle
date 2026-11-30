@@ -103,7 +103,7 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
             $"  - Origin: {ShownOrigin(skill.Origin)}");
     }
 
-    /// <summary><b>Ask Chief of Staff to check for updates</b>: the Message posted for the Chief with one Source's downloaded
+    /// <summary><b>Ask Chief of Staff to update</b>: the Message posted for the Chief with one Source's downloaded
     /// Skills (ADR-0110). Each Skill is a nested list, and paths are filled in as <see cref="ShownPath"/> writes them.</summary>
     public string AskChiefUpdate(string sourceId, IReadOnlyList<ChiefUpdateSkill> skills, string registryPath)
     {
@@ -117,6 +117,39 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
             ["{{registryPath}}"] = ShownPath(registryPath),
             ["{{installFile}}"] = ShownPath(this.InstallPath),
         });
+    }
+
+    /// <summary><b>Ask Chief of Staff to remove</b>: the Message posted for the Chief with one Source's downloads to delete.
+    /// The catalogs keep listing the Skills, so they can be installed again. Paths are filled in as <see cref="ShownPath"/>
+    /// writes them.</summary>
+    /// <param name="sourceId">The Source the Skills come from.</param>
+    /// <param name="skills">The downloaded Skills to delete.</param>
+    /// <param name="skillSourcesDir">The Skill Sources folder, whose <c>downloads</c> folder bounds what may be deleted.</param>
+    /// <param name="registryPath">SKILLS.md.</param>
+    public string AskChiefRemove(string sourceId, IReadOnlyList<ChiefUpdateSkill> skills, string skillSourcesDir, string registryPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
+        ArgumentNullException.ThrowIfNull(skills);
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillSourcesDir);
+        ArgumentException.ThrowIfNullOrWhiteSpace(registryPath);
+        (string skillFolder, string registryFile, string installPath) = this.InstallSettings(skillSourcesDir, registryPath);
+        return this.Render("skillPrompt.askChiefRemove", new()
+        {
+            ["{{sourceId}}"] = ShownSourceId(sourceId),
+            ["{{downloadedSkills}}"] = string.Join('\n', skills.Select(RemoveLines)),
+            ["{{skillFolder}}"] = ShownPath(skillFolder),
+            ["{{registryPath}}"] = ShownPath(registryFile),
+            ["{{installFile}}"] = ShownPath(installPath),
+        });
+    }
+
+    /// <summary>One Skill of the removal: its name, then its catalog file and folder.</summary>
+    private static string RemoveLines(ChiefUpdateSkill skill)
+    {
+        return string.Join('\n',
+            $"- {OneLine(skill.Name, MaxPurpose)}",
+            $"  - Catalog file: {ShownPath(OneLine(skill.CatalogPath, MaxWhere))}",
+            $"  - Folder: {ShownPath(OneLine(skill.Folder, MaxWhere))}");
     }
 
     /// <summary>One Skill of the update check: its name, then its catalog file, origin, folder and <c>sha256</c>.</summary>
@@ -199,7 +232,7 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         return result.AsSpan().IndexOfAny('&', '~', '_') < 0 ? result : CodeSpan(result);
     }
 
-    /// <summary><b>Add another</b>: the Message posted for the Chief of Staff, asking it to list the Skills of the repository a
+    /// <summary><b>Add</b> beside the link box: the Message posted for the Chief of Staff, asking it to list the Skills of the repository a
     /// link means in a catalog, installing none (ADR-0110). The link is encoded as a web origin is, and never cut.</summary>
     /// <param name="link">The link, as <see cref="SkillLink"/> read it.</param>
     /// <param name="skillSourcesDir">The Skill Sources folder.</param>

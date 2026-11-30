@@ -1,10 +1,10 @@
 @*
-    Get more, the second tab of Settings › Skills (Skill Packs spec §6.9.14, ADR-0110): one collapsed
+    Catalog, the second tab of Settings › Skills (Skill Packs spec §6.9.14, ADR-0110): one collapsed
     row per repository the registry's catalogs name (SourceRow). An open one has an action bar, with a tick-all box, how many
     are ticked and Ask Chief of Staff to install them, over a list of its Skills, each with a checkbox that starts ticked; a
     repository with several catalogs names each above its Skills. A row draws its Skills only while open, because the
     recommended catalogs hold a few hundred; what the Human unticked is kept here, so a closed row keeps it. At the top is
-    Add another, which takes a link and asks the Chief to list that repository in a catalog; at the bottom, the Skill Sources
+    a link box, which takes a link and asks the Chief to list that repository in a catalog; at the bottom, the Skill Sources
     folder with Change… and Use default. Huddle downloads nothing: each Ask posts a request, as the Human, in the one-to-one
     with the Chief of Staff, which does the work with its own tools.
 *@
@@ -36,7 +36,7 @@
     bool linkIsWrong = !linkIsValid && !string.IsNullOrWhiteSpace(this.link);
 }
 
-@* The top of the tab, where Go to Get more on Installed scrolls to and focuses Add another. *@
+@* The top of the tab, where Go to Catalog on Installed scrolls to and focuses the link box. *@
 <div id="@SectionId" class="skills-get-more">
     @if (noChief)
     {
@@ -67,9 +67,12 @@ else
                        Expanded="@this.open.Contains(repository)" ExpandedChanged="@((bool expanded) => this.SetOpen(repository, expanded))"
                        Summary="@(catalogs.Count > 0 ? this.Summary(catalogs) : null)"
                        AskDisabled="@(noChief || this.asking is not null)"
-                       CanCheckUpdates="@(this.DownloadedIn(catalogs).Count > 0)"
-                       CheckingUpdates="@(string.Equals(this.asking, $"update:{repository}", StringComparison.Ordinal))"
-                       OnCheckUpdates="@(() => this.CheckUpdatesAsync(repository))"
+                       CanUpdate="@(this.DownloadedIn(catalogs).Count > 0)"
+                       Updating="@(string.Equals(this.asking, $"update:{repository}", StringComparison.Ordinal))"
+                       OnUpdate="@(() => this.UpdateAsync(repository))"
+                       CanRemoveDownloads="@(this.RemovableIn(catalogs).Count > 0)"
+                       RemovingDownloads="@(string.Equals(this.asking, $"remove:{repository}", StringComparison.Ordinal))"
+                       OnRemoveDownloads="@(() => this.RemoveDownloadsAsync(repository))"
                        AddingNewPlace="@(string.Equals(this.asking, $"moved:{repository}", StringComparison.Ordinal))"
                        OnAddNewPlace="@((string address) => this.AddNewPlaceAsync(repository, address))">
                 @this.Skills(repository, catalogs, noChief)
@@ -92,21 +95,21 @@ else
 </div>
 
 @code {
-    /// <summary>The id of the top of the tab, which Go to Get more on Installed scrolls to.</summary>
+    /// <summary>The id of the top of the tab, which Go to Catalog on Installed scrolls to.</summary>
     internal const string SectionId = "skills-get-more";
 
-    /// <summary>The Add another input inside <see cref="SectionId"/>, which takes focus after that switch.</summary>
+    /// <summary>The repository link input inside <see cref="SectionId"/>, which takes focus after that switch.</summary>
     internal const string AddFieldSelector = ".recommended-add-link input";
 
     private const string AskLabel = "Ask Chief of Staff to install";
     private const string NoChiefText = "There is no Chief of Staff to ask, so installing from here is off.";
     private const string SnackbarKey = "recommended-ask";
-    private const string AddFieldLabel = "Add another";
+    private const string AddFieldLabel = "Get more skills here or manage existing";
     private const string AddLabel = "Add";
     private const string AddKey = "add";
     private const string LinkErrorText = "Type one http:// or https:// link, with no spaces or password, up to 2,000 characters.";
 
-    /// <summary>What is typed into Add another.</summary>
+    /// <summary>What is typed into the link box.</summary>
     private string? link;
 
     /// <summary>The ids of the Sources whose rows are open.</summary>
@@ -344,7 +347,7 @@ else
 
     /// <summary>Asks the Chief to look for newer versions of the Source's downloaded Skills, as the registry stands
     /// now.</summary>
-    private async Task CheckUpdatesAsync(string source)
+    private async Task UpdateAsync(string source)
     {
         IReadOnlyList<ChiefUpdateSkill> downloaded = this.DownloadedIn(this.CatalogsShownOf(source));
         if (downloaded.Count > 0)
@@ -353,7 +356,25 @@ else
         }
     }
 
-    /// <summary>Asks the Chief to list the repository a Source moved to, with the request Add another sends.</summary>
+    /// <summary>Asks the Chief to delete the Source's downloads, as the registry stands now.</summary>
+    private async Task RemoveDownloadsAsync(string source)
+    {
+        IReadOnlyList<ChiefUpdateSkill> removable = this.RemovableIn(this.CatalogsShownOf(source));
+        if (removable.Count > 0)
+        {
+            await this.AskAsync($"remove:{source}", () => this.Prompts.AskChiefRemove(source, removable, this.Registry.SkillSourcesDir, this.Registry.RegistryPath));
+        }
+    }
+
+    /// <summary>The downloaded Skills the Chief may be asked to delete: those under the <c>downloads</c> folder it fills.
+    /// A folder anywhere else is the Human's own, such as a clone, and is never named for deletion.</summary>
+    private IReadOnlyList<ChiefUpdateSkill> RemovableIn(IEnumerable<ResolvedCatalog> catalogs)
+    {
+        string downloads = Path.Combine(this.Registry.SkillSourcesDir, SkillPromptBuilder.DownloadsFolderName);
+        return [.. this.DownloadedIn(catalogs).Where(skill => SkillSourcesRemover.IsInside(skill.Folder, downloads))];
+    }
+
+    /// <summary>Asks the Chief to list the repository a Source moved to, with the request Add sends.</summary>
     private async Task AddNewPlaceAsync(string source, string address)
     {
         await this.AskAsync($"moved:{source}", () => this.Prompts.AskChiefAddCatalog(address, this.Registry.SkillSourcesDir, this.Registry.RegistryPath));
@@ -382,7 +403,7 @@ else
         _ = this.Settings.SetDir(null);
     }
 
-    /// <summary>Enter in the Add another box does what the button does.</summary>
+    /// <summary>Enter in the link box does what the button does.</summary>
     private Task LinkKeyAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args) =>
         string.Equals(args.Key, "Enter", StringComparison.Ordinal) ? this.AddAsync() : Task.CompletedTask;
 

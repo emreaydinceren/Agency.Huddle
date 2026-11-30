@@ -48,7 +48,7 @@ tile first, then the Team's Agents (each with the presence badge on its avatar a
   many Agents are missing recommended skills. The Skills follow the label on one line, separated
   by commas, in the role's order, each as `source:name` such as `cooklang/cooklang-skills:meal-planning`
   so you can see where to get it; one followed by **(not available)** is broken or withdrawn. Under
-  them, **Get missing…** opens [Skills › Get more](skills.md#get-more). Nothing on the card gives the
+  them, **Get missing…** opens [Skills › Catalog](skills.md#catalog). Nothing on the card gives the
   Agent a Skill: ask your Chief of Staff, or tick the Skill in the list on the Agent's **Edit** card
   (which restarts that Agent). The warning goes once the Agent holds the Skill.
 - **Message** opens this Team's own one-to-one Room with that member. It shows once the
