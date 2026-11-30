@@ -40,6 +40,11 @@ After that merge, `{DataDir}/HiringPool/rolemapping.json` adds Skills to jobs th
 ([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)). A Skill added this way is left off a hire when it
 grants App Tools or is neither in `Skills/` nor downloaded.
 
+Huddle also ships a role mapping, the embedded `HiringPool/rolemapping.json`, applied under the same rules just before the
+user's file. It maps Skills of the Sources listed in **Get more** to the roles they fit and ships none of their content, so
+a hire gets one only once it is installed. A shipped Skill that is not installed is the normal state and is not listed
+under **Problems**.
+
 ### 2.1 `hiringpool.json`
 
 ```json

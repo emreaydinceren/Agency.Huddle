@@ -418,7 +418,7 @@ order decides per Token, independently.
 | `Components/Shared/ChipCloud.razor` | A cloud of toggle chips (selected first, optional cap with "Show all"), the avatar picker's cloud as a component. |
 | `HiringPool/HiringPoolFile.cs` | The records `hiringpool.json` reads into: `PoolTeamType`, `PoolJob`, `HiringPoolFile`. |
 | `HiringPool/HiringPoolCatalog.cs` | Loads the embedded pool and the user pool (merged by id), then the role mapping, serves jobs, team type names and personas; watches `rolemapping.json`; never throws for bad content. |
-| `HiringPool/RoleMappingFile.cs` | Reads `{DataDir}/HiringPool/rolemapping.json` and adds its Skills to pool jobs, reporting what it refuses (ADR-0113). |
+| `HiringPool/RoleMappingFile.cs` | Reads the shipped `HiringPool/rolemapping.json` (Skills of the Get more Sources, marked `Shipped`), then `{DataDir}/HiringPool/rolemapping.json`, and adds their Skills to pool jobs, reporting what it refuses (ADR-0113). |
 | `Teams/MappedSkills.cs` | The rule for a Skill only the role mapping added: left off a hire when it grants App Tools or is not there, with the reason (ADR-0113). |
 | `Components/Teams/ProcessStep.razor` | The Process step on a manager's Agent card: Use this process, or Start blank. |
 | `Components/Teams/ProcessTab.razor` | The Process tab of a Team page: the `_team.md` settings, then the Team's `AGENTS.md` in a section of its own with Edit, or Add a process when there is none. |

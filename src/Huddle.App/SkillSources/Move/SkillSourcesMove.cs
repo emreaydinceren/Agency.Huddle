@@ -658,12 +658,12 @@ internal sealed partial class SkillSourcesMove : ISkillSourcesMove
         public string Notes()
         {
             string downloaded = this.Downloaded > 0 ? string.Create(CultureInfo.InvariantCulture, $", {this.Downloaded} downloaded") : string.Empty;
+            string skills = this.Entries.Count == 1 ? "Skill" : "Skills";
             if (this.Legacy.Count > 0)
             {
-                return string.Create(CultureInfo.InvariantCulture, $"From SkillsCatalog.json; {this.Entries.Count} Skills{downloaded}");
+                return string.Create(CultureInfo.InvariantCulture, $"From SkillsCatalog.json; {this.Entries.Count} {skills}{downloaded}");
             }
 
-            string skills = this.Entries.Count == 1 ? "Skill" : "Skills";
             return string.Create(CultureInfo.InvariantCulture, $"Imported by Huddle; {this.Entries.Count} {skills}, {this.Downloaded} downloaded");
         }
 

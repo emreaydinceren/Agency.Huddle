@@ -18,7 +18,8 @@ namespace Agency.Huddle.App.HiringPool;
 /// never hides the rest, and a user job that is rejected leaves the shipped job in place. A persona resolves the user folder
 /// first, then the shipped file, and a user persona that does not parse falls back to the shipped one. A bad entry is excluded
 /// and listed in <see cref="Problems"/>; loading never throws for bad content. After the two pools are merged,
-/// <see cref="RoleMappingFile"/> adds Skills to roles; once <see cref="StartWatching"/> runs, a change to that file reloads the pool.
+/// <see cref="RoleMappingFile"/> adds Skills to roles, first from the shipped <c>HiringPool/rolemapping.json</c>, then from the
+/// user's; once <see cref="StartWatching"/> runs, a change to that file reloads the pool.
 /// </remarks>
 internal sealed partial class HiringPoolCatalog : IDisposable
 {
@@ -179,6 +180,7 @@ internal sealed partial class HiringPoolCatalog : IDisposable
         Dictionary<string, PoolTeamType> types = new(StringComparer.Ordinal);
         this.Accept(ParseFile(builtinSource, this.builtins.GetValueOrDefault(PoolFile), problems), builtinSource, valid, types, problems);
         this.Accept(LoadUser(userSource, problems), userSource, valid, types, problems);
+        RoleMappingFile.ApplyShipped(this.builtins.GetValueOrDefault(RoleMappingFile.FileName), valid, problems);
         if (!RoleMappingFile.Apply(this.RoleMappingPath, valid, problems))
         {
             this.ReadAgainLater();

@@ -25,6 +25,7 @@ it.
 | Where a skip shows | **Problems** on Settings › Team Types, worked out when the tab is drawn. A skip found only at the write is a warning in the log |
 | Reload | The file is watched, and read once more when watching starts. The next hire sees the mapping; Agents already hired do not change |
 | Who writes it | The Chief of Staff, after the Skills are installed and only after the Human says yes to the mapping, which is a yes of its own. It suggests the roles first. It removes a mapping only when the Human asks |
+| Shipped mapping | Huddle also embeds `HiringPool/rolemapping.json`, applied the same way just before the user's file. It maps Skills of the Sources listed in Get more, whose content Huddle never ships. A shipped Skill that is not installed is not a problem, so **Problems** leaves it out. The owner: "We don't ship anyone's repo we just add them to Get More and to the role - skill mapping" |
 | Where that is told | Appendix D of `InstallSkillPack.md`, which Huddle writes: the file's full path, the format, the rules and the current roles with their Skills. The editable body prompt is unchanged. The **Ask Chief of Staff to Install** request points at the appendix |
 
 ## What a hire reads

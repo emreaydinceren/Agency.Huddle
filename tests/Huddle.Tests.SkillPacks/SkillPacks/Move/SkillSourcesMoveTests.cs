@@ -168,9 +168,9 @@ public sealed class MoveCrashSafetyTests
 /// <summary>Pins the split of the old catalog (§6.13, Steps 1 and 2).</summary>
 public sealed class CatalogSplitTests
 {
-    /// <summary>Six catalogs with 106/61/37/25/20/14 Skills: 263, with the two duplicates omitted and logged.</summary>
+    /// <summary>Seventeen catalogs, one per repository: 654 Skills, with the two duplicates omitted and logged.</summary>
     [Fact]
-    public async Task Split_SixCatalogs_263Skills()
+    public async Task Split_SeventeenCatalogs_654Skills()
     {
         using MoveFixture fixture = new();
 
@@ -191,8 +191,19 @@ public sealed class CatalogSplitTests
             ["addyosmani-agent-skills"] = 25,
             ["anthropics-skills"] = 20,
             ["obra-superpowers"] = 14,
+            ["anthropics-knowledge-work-plugins"] = 177,
+            ["alirezarezvani-claude-skills"] = 131,
+            ["coreyhaines31-marketingskills"] = 49,
+            ["cooklang-cooklang-skills"] = 14,
+            ["reason-healthcare-health-skills"] = 8,
+            ["x1wealth-x1-agent-skills"] = 6,
+            ["jaskirat1616-grok-skills"] = 2,
+            ["drcathicks-informed-patient"] = 1,
+            ["ericporres-family-assistant-skill"] = 1,
+            ["googlarz-health-skill"] = 1,
+            ["ritesh-root-agora-plus"] = 1,
         }, counts);
-        Assert.Equal(263, report?.CatalogSkills);
+        Assert.Equal(654, report?.CatalogSkills);
         Assert.Equal(2, report?.OmittedDuplicates);
         Assert.Contains("duplicate-omitted", File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "mattpocock", "skills", "log.jsonl")), StringComparison.Ordinal);
         Assert.Contains("retro (kept in garrytan-gstack)", File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "mattpocock", "skills", "NOTES.md")), StringComparison.Ordinal);
@@ -348,7 +359,7 @@ public sealed class MoveOutputChecksTests
         string[] errors = [.. result.Findings.Where(static finding => finding.Severity == Severity.Error && finding.Code != "S010").Select(static finding => $"{finding.Code} {Path.GetFileName(finding.File)}: {finding.Message}")];
         Assert.True(errors.Length == 0, string.Join("\n", errors));
         Assert.DoesNotContain(result.Findings, static finding => finding.Code is "O002" or "D003");
-        Assert.Equal(6, registry.Catalogs.Count);
+        Assert.Equal(17, registry.Catalogs.Count);
     }
 }
 
@@ -379,7 +390,7 @@ public sealed class MoveReportTests
         MoveReport? second = new MoveReportStore(fixture.Settings()).TakeUnshown();
 
         Assert.NotNull(first);
-        Assert.Equal(263, first.CatalogSkills);
+        Assert.Equal(654, first.CatalogSkills);
         Assert.Null(second);
     }
 
@@ -393,7 +404,7 @@ public sealed class MoveReportTests
 
         Assert.NotNull(report);
         Assert.False(report.Failed);
-        Assert.Equal(263, report.CatalogSkills);
+        Assert.Equal(654, report.CatalogSkills);
         Assert.True(File.Exists(Path.Combine(fixture.DataDir, MoveReportStore.FileName)));
         using JsonDocument stored = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.DataDir, MoveReportStore.FileName)));
         Assert.True(stored.RootElement.GetProperty("shown").GetBoolean());
@@ -477,5 +488,20 @@ public sealed class SkillsMdGoldenTests
         }
 
         Assert.Equal(File.ReadAllText(golden).ReplaceLineEndings("\n"), actual.ReplaceLineEndings("\n"));
+    }
+
+    /// <summary>A catalog of one Skill says "1 Skill", and one of more says "Skills" with what was downloaded.</summary>
+    [Fact]
+    public async Task SkillsMd_Notes_CountSkillsInTheSingularAndPlural()
+    {
+        using MoveFixture fixture = new();
+        fixture.Imported("target-authoring", "https://github.com/dotnet/skills", "plugins/dotnet-msbuild/skills/target-authoring", "a660de83c2f9cad071a5d568f7d77041ccd07059", "Microsoft dotnet");
+
+        await fixture.RunAsync();
+
+        string[] notes = [.. File.ReadAllLines(Path.Combine(fixture.Dir, "SKILLS.md"))
+            .Where(static line => line.StartsWith("| catalogs/googlarz-health-skill.", StringComparison.Ordinal) || line.StartsWith("| catalogs/dotnet-skills.", StringComparison.Ordinal))
+            .Select(static line => line.Split('|', StringSplitOptions.TrimEntries)[4])];
+        Assert.Equal(["From SkillsCatalog.json; 106 Skills, 1 downloaded", "From SkillsCatalog.json; 1 Skill"], notes);
     }
 }

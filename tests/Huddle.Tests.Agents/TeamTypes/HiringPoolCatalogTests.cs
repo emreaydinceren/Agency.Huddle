@@ -616,5 +616,73 @@ public sealed class HiringPoolCatalogTests
         Assert.Equal(1, raised);
     }
 
+    /// <summary>The shipped mapping adds its Skills, marked mapped and shipped, before the user's file; the user's file still
+    /// adds a new name, and a name the shipped mapping already gave is ignored.</summary>
+    [Fact]
+    public void ShippedMapping_AddsItsSkillsBeforeTheUsersFile()
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> builtins = Builtins();
+        builtins["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "anthropics/skills", "path": "skills/docx" } ] } ] }""";
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/a" }, { "name": "xlsx", "source": "local/a" } ] } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir, builtins);
+
+        Assert.Equal(
+            [new SkillRef("docx", "anthropics/skills", "skills/docx") { Mapped = true, Shipped = true }, new SkillRef("xlsx", "local/a", null) { Mapped = true }],
+            catalog.FindJob("bookkeeper")?.SkillRefs);
+        Assert.DoesNotContain(catalog.Problems, static problem => problem.Id != "ghost");
+    }
+
+    /// <summary>A problem in the shipped mapping names the shipped file, not the user's.</summary>
+    [Fact]
+    public void ShippedMapping_UnknownRole_IsReportedAgainstTheShippedFile()
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> builtins = Builtins();
+        builtins["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "ghost-writer", "skillRefs": [ { "name": "docx", "source": "local/a" } ] } ] }""";
+
+        HiringPoolCatalog catalog = Create(dir, builtins);
+
+        Assert.Equal(RoleMappingFile.ShippedSource, Assert.Single(catalog.Problems, static problem => problem.Id == "ghost-writer").Source);
+    }
+
+    /// <summary>The mapping Huddle ships loads against the real pool with no problem, adds only Skills that Get more lists
+    /// (never a built-in one), and each keeps the repository Get more lists it under.</summary>
+    [Fact]
+    public void ShippedMapping_RealFile_NamesOnlyGetMoreSkills()
+    {
+        using TempDataDir dir = new();
+        using HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance);
+        Dictionary<string, string> listed = GetMoreRepositories();
+
+        List<SkillRef> shipped = [.. catalog.Jobs.SelectMany(static job => job.SkillRefs).Where(static skill => skill.Shipped)];
+
+        Assert.Empty(catalog.Problems);
+        Assert.NotEmpty(shipped);
+        Assert.All(shipped, skill =>
+        {
+            Assert.True(skill.Mapped);
+            Assert.False(Agency.Huddle.App.Skills.SkillCatalog.All.ContainsKey(skill.Name), skill.Name);
+            Assert.True(listed.TryGetValue(skill.Name, out string? repo), skill.Name);
+            Assert.Equal(repo, skill.Source);
+        });
+    }
+
+    /// <summary>Each Skill name the shipped <c>SkillsCatalog.json</c> lists, to its <c>owner/repo</c>.</summary>
+    private static Dictionary<string, string> GetMoreRepositories()
+    {
+        using Stream stream = typeof(HiringPoolCatalog).Assembly.GetManifestResourceStream("Skills/SkillsCatalog.json") ?? throw new InvalidOperationException("SkillsCatalog.json is not embedded.");
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(stream);
+        Dictionary<string, string> repositories = new(StringComparer.Ordinal);
+        foreach (System.Text.Json.JsonElement entry in document.RootElement.EnumerateArray())
+        {
+            string repo = (entry.GetProperty("repo").GetString() ?? string.Empty).Replace("https://github.com/", string.Empty, StringComparison.Ordinal);
+            repositories[entry.GetProperty("name").GetString() ?? string.Empty] = repo;
+        }
+
+        return repositories;
+    }
+
     private static void WriteMapping(TempDataDir dir, string text) => WriteUser(dir, "rolemapping.json", text);
 }

@@ -95,6 +95,10 @@ neither in `Skills/` nor downloaded, and the hire is not held up for it. A role'
 Source written beside an addition does not choose between two Skills of one name. To undo an addition, ask the Chief of
 Staff, or edit the file. What Huddle refuses or skips is listed under **Problems** on **Settings › Team Types**.
 
+Many roles already name Skills from the Sources under **Get more**: a Meal Planner names the Cooklang recipe Skills, for
+example, and a Bookkeeper the month-end Skills from Anthropic's knowledge-work plugins. Huddle does not include those
+Skills. A new hire gets one only once it is installed, and goes without it until then.
+
 When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent uses that copy. Later changes to the AI tool's files reach the Agent only when you apply an update.
 
 | You see | It means | What to do |

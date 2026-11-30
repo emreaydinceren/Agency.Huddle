@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 1,
+  "roles": [
+    {
+      "id": "meal-planner",
+      "skillRefs": [
+        { "name": "meal-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/meal-plan-builder" },
+        { "name": "meal-planning", "source": "cooklang/cooklang-skills", "path": "skills/meal-planning" },
+        { "name": "recipe-search", "source": "cooklang/cooklang-skills", "path": "skills/recipe-search" },
+        { "name": "recipe-import", "source": "cooklang/cooklang-skills", "path": "skills/recipe-import" },
+        { "name": "scale-recipe", "source": "cooklang/cooklang-skills", "path": "skills/scale-recipe" },
+        { "name": "shopping-list", "source": "cooklang/cooklang-skills", "path": "skills/shopping-list" },
+        { "name": "pantry", "source": "cooklang/cooklang-skills", "path": "skills/pantry" },
+        { "name": "nutrition-goals", "source": "cooklang/cooklang-skills", "path": "skills/nutrition-goals" }
+      ]
+    },
+    {
+      "id": "health-admin",
+      "skillRefs": [
+        { "name": "health-skill", "source": "googlarz/health-skill" },
+        { "name": "informed-patient", "source": "DrCatHicks/informed-patient", "path": "informed-patient/skills/informed-patient" }
+      ]
+    },
+    {
+      "id": "care-coordinator",
+      "skillRefs": [
+        { "name": "informed-patient", "source": "DrCatHicks/informed-patient", "path": "informed-patient/skills/informed-patient" },
+        { "name": "health-skill", "source": "googlarz/health-skill" }
+      ]
+    },
+    {
+      "id": "school-liaison",
+      "skillRefs": [
+        { "name": "study-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/study-plan-builder" }
+      ]
+    },
+    {
+      "id": "tutor-lead",
+      "skillRefs": [
+        { "name": "study-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/study-plan-builder" }
+      ]
+    },
+    {
+      "id": "curriculum-planner",
+      "skillRefs": [
+        { "name": "study-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/study-plan-builder" }
+      ]
+    },
+    {
+      "id": "household-manager",
+      "skillRefs": [
+        { "name": "agora-household", "source": "Ritesh-Root/agora-plus", "path": "skills/agora-household" },
+        { "name": "family-assistant", "source": "ericporres/family-assistant-skill" }
+      ]
+    },
+    {
+      "id": "chief-of-household",
+      "skillRefs": [
+        { "name": "family-assistant", "source": "ericporres/family-assistant-skill" },
+        { "name": "agora-household", "source": "Ritesh-Root/agora-plus", "path": "skills/agora-household" }
+      ]
+    },
+    {
+      "id": "home-keeper",
+      "skillRefs": [
+        { "name": "agora-household", "source": "Ritesh-Root/agora-plus", "path": "skills/agora-household" }
+      ]
+    },
+    {
+      "id": "finance-tracker",
+      "skillRefs": [
+        { "name": "ask-household-record", "source": "x1wealth/x1-agent-skills", "path": "plugins/x1-agent-skills/skills/ask-household-record" },
+        { "name": "handle-capital-call", "source": "x1wealth/x1-agent-skills", "path": "plugins/x1-agent-skills/skills/handle-capital-call" },
+        { "name": "review-k1", "source": "x1wealth/x1-agent-skills", "path": "plugins/x1-agent-skills/skills/review-k1" }
+      ]
+    },
+    {
+      "id": "tax-organizer",
+      "skillRefs": [
+        { "name": "review-k1", "source": "x1wealth/x1-agent-skills", "path": "plugins/x1-agent-skills/skills/review-k1" },
+        { "name": "tax-season-organizer", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/tax-season-organizer" },
+        { "name": "tax-prep", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/tax-prep" }
+      ]
+    },
+    {
+      "id": "deduction-researcher",
+      "skillRefs": [
+        { "name": "review-k1", "source": "x1wealth/x1-agent-skills", "path": "plugins/x1-agent-skills/skills/review-k1" }
+      ]
+    },
+    {
+      "id": "business-manager",
+      "skillRefs": [
+        { "name": "business-pulse", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/business-pulse" },
+        { "name": "monday-brief", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/monday-brief" },
+        { "name": "cash-flow-snapshot", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/cash-flow-snapshot" },
+        { "name": "coo-advisor", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/coo-advisor" },
+        { "name": "process-mapper", "source": "alirezarezvani/claude-skills", "path": "business-operations/skills/process-mapper" }
+      ]
+    },
+    {
+      "id": "bookkeeper",
+      "skillRefs": [
+        { "name": "close-month", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/close-month" },
+        { "name": "reconciliation", "source": "anthropics/knowledge-work-plugins", "path": "finance/skills/reconciliation" },
+        { "name": "journal-entry", "source": "anthropics/knowledge-work-plugins", "path": "finance/skills/journal-entry" },
+        { "name": "invoice-chase", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/invoice-chase" },
+        { "name": "pay-the-bills", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/pay-the-bills" },
+        { "name": "month-end-close", "source": "alirezarezvani/claude-skills", "path": "finance/month-end-close/skills/month-end-close" }
+      ]
+    },
+    {
+      "id": "receipt-clerk",
+      "skillRefs": [
+        { "name": "ap-processor", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/ap-processor" }
+      ]
+    },
+    {
+      "id": "budget-analyst",
+      "skillRefs": [
+        { "name": "variance-analysis", "source": "anthropics/knowledge-work-plugins", "path": "finance/skills/variance-analysis" }
+      ]
+    },
+    {
+      "id": "financial-modeler",
+      "skillRefs": [
+        { "name": "financial-analyst", "source": "alirezarezvani/claude-skills", "path": "finance/skills/financial-analyst" },
+        { "name": "cfo-advisor", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/cfo-advisor" },
+        { "name": "saas-metrics-coach", "source": "alirezarezvani/claude-skills", "path": "finance/skills/saas-metrics-coach" }
+      ]
+    },
+    {
+      "id": "investor-researcher",
+      "skillRefs": [
+        { "name": "passive-deal-screener", "source": "alirezarezvani/claude-skills", "path": "finance/skills/passive-deal-screener" }
+      ]
+    },
+    {
+      "id": "pitch-writer",
+      "skillRefs": [
+        { "name": "board-deck-builder", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/board-deck-builder" }
+      ]
+    },
+    {
+      "id": "chief-of-staff",
+      "skillRefs": [
+        { "name": "ceo-advisor", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/ceo-advisor" },
+        { "name": "decision-logger", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/decision-logger" },
+        { "name": "board-deck-builder", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/board-deck-builder" }
+      ]
+    },
+    {
+      "id": "marketing-writer",
+      "skillRefs": [
+        { "name": "copywriting", "source": "coreyhaines31/marketingskills", "path": "skills/copywriting" },
+        { "name": "content-creation", "source": "anthropics/knowledge-work-plugins", "path": "marketing/skills/content-creation" },
+        { "name": "social", "source": "coreyhaines31/marketingskills", "path": "skills/social" },
+        { "name": "emails", "source": "coreyhaines31/marketingskills", "path": "skills/emails" },
+        { "name": "marketing-plan", "source": "coreyhaines31/marketingskills", "path": "skills/marketing-plan" },
+        { "name": "launch", "source": "coreyhaines31/marketingskills", "path": "skills/launch" }
+      ]
+    },
+    {
+      "id": "newsletter-writer",
+      "skillRefs": [
+        { "name": "emails", "source": "coreyhaines31/marketingskills", "path": "skills/emails" }
+      ]
+    },
+    {
+      "id": "community-manager",
+      "skillRefs": [
+        { "name": "community-marketing", "source": "coreyhaines31/marketingskills", "path": "skills/community-marketing" }
+      ]
+    },
+    {
+      "id": "comms-lead",
+      "skillRefs": [
+        { "name": "public-relations", "source": "coreyhaines31/marketingskills", "path": "skills/public-relations" },
+        { "name": "internal-narrative", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/internal-narrative" }
+      ]
+    },
+    {
+      "id": "event-lead",
+      "skillRefs": [
+        { "name": "events", "source": "coreyhaines31/marketingskills", "path": "skills/events" },
+        { "name": "webinar-marketing", "source": "alirezarezvani/claude-skills", "path": "marketing-skill/skills/webinar-marketing" }
+      ]
+    },
+    {
+      "id": "sales-lead",
+      "skillRefs": [
+        { "name": "account-plan", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/account-plan" },
+        { "name": "pipeline-review", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/pipeline-review" },
+        { "name": "forecast", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/forecast" },
+        { "name": "deal-review", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/deal-review" },
+        { "name": "close-plan", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/close-plan" }
+      ]
+    },
+    {
+      "id": "prospect-researcher",
+      "skillRefs": [
+        { "name": "account-research", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/account-research" },
+        { "name": "prospecting", "source": "coreyhaines31/marketingskills", "path": "skills/prospecting" },
+        { "name": "lead-finder", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/lead-finder" }
+      ]
+    },
+    {
+      "id": "outreach-writer",
+      "skillRefs": [
+        { "name": "draft-outreach", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/draft-outreach" },
+        { "name": "cold-email", "source": "coreyhaines31/marketingskills", "path": "skills/cold-email" },
+        { "name": "handle-objection", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/handle-objection" }
+      ]
+    },
+    {
+      "id": "crm-steward",
+      "skillRefs": [
+        { "name": "crm-hygiene-check", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/crm-hygiene-check" },
+        { "name": "log-activity", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/log-activity" },
+        { "name": "update-opportunity", "source": "anthropics/knowledge-work-plugins", "path": "sales/skills/update-opportunity" }
+      ]
+    },
+    {
+      "id": "proposal-writer",
+      "skillRefs": [
+        { "name": "proposal-builder", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/proposal-builder" },
+        { "name": "contract-and-proposal-writer", "source": "alirezarezvani/claude-skills", "path": "business-growth/skills/contract-and-proposal-writer" },
+        { "name": "rfp-responder", "source": "alirezarezvani/claude-skills", "path": "commercial/skills/rfp-responder" }
+      ]
+    },
+    {
+      "id": "grant-writer",
+      "skillRefs": [
+        { "name": "grant-rfp-writer", "source": "anthropics/knowledge-work-plugins", "path": "small-business/skills/grant-rfp-writer" }
+      ]
+    },
+    {
+      "id": "legal-drafter",
+      "skillRefs": [
+        { "name": "brief", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/brief" },
+        { "name": "legal-response", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/legal-response" },
+        { "name": "signature-request", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/signature-request" }
+      ]
+    },
+    {
+      "id": "contract-reviewer",
+      "skillRefs": [
+        { "name": "review-contract", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/review-contract" },
+        { "name": "triage-nda", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/triage-nda" },
+        { "name": "legal-risk-assessment", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/legal-risk-assessment" }
+      ]
+    },
+    {
+      "id": "compliance-lead",
+      "skillRefs": [
+        { "name": "compliance-check", "source": "anthropics/knowledge-work-plugins", "path": "legal/skills/compliance-check" },
+        { "name": "compliance-tracking", "source": "anthropics/knowledge-work-plugins", "path": "operations/skills/compliance-tracking" },
+        { "name": "health-compliance-review", "source": "reason-healthcare/health-skills", "path": "skills/.curated/health-compliance-review" }
+      ]
+    },
+    {
+      "id": "vendor-coordinator",
+      "skillRefs": [
+        { "name": "vendor-management", "source": "alirezarezvani/claude-skills", "path": "business-operations/skills/vendor-management" },
+        { "name": "vendor-review", "source": "anthropics/knowledge-work-plugins", "path": "operations/skills/vendor-review" }
+      ]
+    },
+    {
+      "id": "product-manager",
+      "skillRefs": [
+        { "name": "write-spec", "source": "anthropics/knowledge-work-plugins", "path": "product-management/skills/write-spec" },
+        { "name": "roadmap-update", "source": "anthropics/knowledge-work-plugins", "path": "product-management/skills/roadmap-update" },
+        { "name": "metrics-review", "source": "anthropics/knowledge-work-plugins", "path": "product-management/skills/metrics-review" },
+        { "name": "sprint-planning", "source": "anthropics/knowledge-work-plugins", "path": "product-management/skills/sprint-planning" },
+        { "name": "stakeholder-update", "source": "anthropics/knowledge-work-plugins", "path": "product-management/skills/stakeholder-update" },
+        { "name": "health-product-discovery", "source": "reason-healthcare/health-skills", "path": "skills/.curated/health-product-discovery" }
+      ]
+    },
+    {
+      "id": "designer",
+      "skillRefs": [
+        { "name": "design-critique", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/design-critique" },
+        { "name": "design-system", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/design-system" },
+        { "name": "accessibility-review", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/accessibility-review" }
+      ]
+    },
+    {
+      "id": "ux-researcher",
+      "skillRefs": [
+        { "name": "user-research", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/user-research" },
+        { "name": "research-synthesis", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/research-synthesis" }
+      ]
+    },
+    {
+      "id": "analyst",
+      "skillRefs": [
+        { "name": "analyze", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/analyze" },
+        { "name": "explore-data", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/explore-data" },
+        { "name": "statistical-analysis", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/statistical-analysis" }
+      ]
+    },
+    {
+      "id": "analytics-lead",
+      "skillRefs": [
+        { "name": "build-dashboard", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/build-dashboard" },
+        { "name": "analytics-tracking", "source": "alirezarezvani/claude-skills", "path": "marketing-skill/skills/analytics-tracking" },
+        { "name": "campaign-analytics", "source": "alirezarezvani/claude-skills", "path": "marketing-skill/skills/campaign-analytics" }
+      ]
+    },
+    {
+      "id": "data-engineer",
+      "skillRefs": [
+        { "name": "sql-queries", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/sql-queries" },
+        { "name": "write-query", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/write-query" }
+      ]
+    },
+    {
+      "id": "data-qa",
+      "skillRefs": [
+        { "name": "validate-data", "source": "anthropics/knowledge-work-plugins", "path": "data/skills/validate-data" }
+      ]
+    },
+    {
+      "id": "customer-support",
+      "skillRefs": [
+        { "name": "draft-response", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/draft-response" },
+        { "name": "ticket-triage", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/ticket-triage" },
+        { "name": "customer-escalation", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/customer-escalation" }
+      ]
+    },
+    {
+      "id": "support-lead",
+      "skillRefs": [
+        { "name": "ticket-triage", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/ticket-triage" },
+        { "name": "customer-escalation", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/customer-escalation" },
+        { "name": "support-ops", "source": "alirezarezvani/claude-skills", "path": "business-growth/skills/support-ops" }
+      ]
+    },
+    {
+      "id": "escalation-analyst",
+      "skillRefs": [
+        { "name": "customer-escalation", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/customer-escalation" },
+        { "name": "customer-research", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/customer-research" }
+      ]
+    },
+    {
+      "id": "knowledge-base-writer",
+      "skillRefs": [
+        { "name": "kb-article", "source": "anthropics/knowledge-work-plugins", "path": "customer-support/skills/kb-article" }
+      ]
+    },
+    {
+      "id": "incident-commander",
+      "skillRefs": [
+        { "name": "incident-response", "source": "anthropics/knowledge-work-plugins", "path": "engineering/skills/incident-response" }
+      ]
+    },
+    {
+      "id": "sre",
+      "skillRefs": [
+        { "name": "runbook", "source": "anthropics/knowledge-work-plugins", "path": "operations/skills/runbook" }
+      ]
+    }
+  ]
+}
