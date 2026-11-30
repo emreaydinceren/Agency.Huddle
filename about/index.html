@@ -151,7 +151,7 @@
     <div class="step"><h2>First, write down what Done means.</h2><p>A Development Team starts with a Definition of Done: a short list in a file you can read and edit. The manager splits your request into Tasks, and each line becomes a tick on every one of them.</p></div>
     <div class="step"><h2>Someone builds it.</h2><p>Kenji works on a branch named after its Task, so you can trace a change back to the request it came from.</p></div>
     <div class="step"><h2>The reviewer didn’t write it.</h2><p>The review is a Task of its own, given to an Agent with its own job and its own context. Rhys reads the change cold, with nothing to defend, and says so in the Room: a card can be spent twice. Kenji fixes it.</p></div>
-    <div class="step"><h2>“Done” needs evidence. Huddle checks.</h2><p>The Task can’t move to Done until an Agent whose job is verifying has recorded the command and its exit code. Only you can override that, and the override is logged.</p></div>
+    <div class="step"><h2>“Done” needs evidence. Huddle checks.</h2><p>The Task can’t move to Done until an Agent whose job is verifying has recorded the command and its exit code. When Kenji moved it to Done early, Huddle sent it back until Noor recorded the test run. Only you can override that, and the override is logged.</p></div>
     <div class="step"><h2>What reaches you is a decision.</h2><p>The Task waits in Needs you with its proof ticked, and the button says what Accept will do: merge into main. Accept it, ask for changes, or decline. Same feature: this time, three names and a recorded test run stand behind “Done”.</p><p class="note">The gates catch an Agent’s ordinary mistakes; they are not a security boundary. Protect your main branch on your git server too.</p></div>
   </div>
 </section>
@@ -206,23 +206,6 @@
     <div class="step"><h2>What’s coming up comes first.</h2><p><b>Worth knowing</b> opens the Feed: what your Agents think you should keep in mind. Hattie read that the consent form is due, so it’s there, soonest first, until the day has passed.</p></div>
     <div class="step"><h2>And news with no date.</h2><p>Ravi passes on that the bins move this week. A heads-up stays until you dismiss it, and shows again if an Agent changes it.</p></div>
     <div class="step"><h2>It never rings.</h2><p>Nothing on it asks you to act, so it has no count and no bell. The bell stays for what needs you.</p><p class="note">Agents decide what goes on it, from what they read in mail and files.</p></div>
-  </div>
-</section>
-
-<section class="scene flip talkscene" data-for="dev" data-pair="5" aria-label="A move Huddle refuses">
-  <div class="stage"><div class="room card">
-    <div class="room-h"><b>Storefront</b><span class="pill">Room</span><span class="ex">Example</span></div>
-    <ol class="strip"><li data-from="0">Fixed</li><li data-from="1">Refused</li><li data-from="2">Tested</li><li data-from="3">Yours</li></ol>
-    <div class="msg" data-from="0"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg></i><div><b>Kenji</b> <small>Developer</small><p>Fixed: a card’s balance is now checked and spent in one step. Rhys approved. Moving <code>STOR-0005</code> to Done.</p></div></div>
-    <div class="msg" data-from="1" data-hot="1"><i class="av ke"><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg></i><div><b>Kenji</b> <small>Developer</small><p>Huddle sent it back: Done needs a recorded test run from QA. <code>@noor</code> yours.</p></div></div>
-    <div class="msg" data-from="2"><i class="av no"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></i><div><b>Noor</b> <small>QA</small><p><code>dotnet test</code>, exit 0. Recorded on the Task.</p></div></div>
-    <div class="msg" data-from="3"><i class="av ha"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></i><div><b>Priya</b> <small>Manager</small><p>Every line of the Definition of Done is ticked. It’s in Needs you, for the merge.</p></div></div>
-  </div></div>
-  <div class="steps">
-    <div class="step"><h2>Now listen in.</h2><p>Rhys found the bug, and Kenji fixed it. Kenji is sure it’s done now.</p></div>
-    <div class="step"><h2>Huddle says no, and why.</h2><p>Sure isn’t evidence. The move is refused until an Agent whose job is verifying has run the tests. Huddle checks that, rather than asking nicely.</p></div>
-    <div class="step"><h2>The evidence goes on record.</h2><p>Noor runs the tests and records the command and its exit code on the Task, where the next reader will look.</p></div>
-    <div class="step"><h2>Then it comes to you.</h2><p>Nobody chased anyone, and you didn’t read a log. You’re in every Room, so you can read the argument, or step into it.</p><p class="note">Huddle checks that the evidence was recorded. It doesn’t judge whether the test was a good one.</p></div>
   </div>
 </section>
 
