@@ -1,6 +1,6 @@
 # Agency.Huddle
 
-**A team that remembers. A memory that does the work.**
+**A team that hashes it out. A memory that adds up. You, on top of it all.**
 
 A team of AI specialists that works for you, and a second brain that remembers
 everything they learn, kept as plain files on your own machine.
