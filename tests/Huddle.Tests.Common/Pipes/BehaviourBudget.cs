@@ -3,10 +3,11 @@ using Agency.Huddle.Tests.Waiting;
 namespace Agency.Huddle.Tests.Pipes;
 
 /// <summary>
-/// A test's timeout for the behaviour it checks, whose clock does not run while a <see cref="PipeHostFixture"/> starts. Pass it
-/// to <see cref="PipeHostFixture.StartAsync(IReadOnlyDictionary{string, string?}?, BehaviourBudget)"/>: the fixture pauses it,
-/// starts under its own <see cref="TestBudgets.Slowest"/> bound, and restarts it with the whole <see cref="Budget"/>
-/// once the host is up.
+/// A test's timeout for the behaviour it checks, whose clock does not run while a host starts. For a <see cref="PipeHostFixture"/>,
+/// pass it to <see cref="PipeHostFixture.StartAsync(IReadOnlyDictionary{string, string?}?, BehaviourBudget)"/>: the fixture pauses
+/// it, starts under its own <see cref="TestBudgets.Slowest"/> bound, and restarts it with the whole <see cref="Budget"/> once the
+/// host is up. For a <see cref="Agency.Huddle.Tests.Ui.TeamWebApplicationFactory"/>, set it as the factory's
+/// <see cref="Agency.Huddle.Tests.Ui.TeamWebApplicationFactory.Budget"/>: the factory pauses and restarts it around its boot.
 /// </summary>
 /// <remarks>
 /// A first fixture in a cold process took 6-8 s to start in a 4-CPU Linux container running 24 test processes, so a 10 s
@@ -17,19 +18,20 @@ public sealed class BehaviourBudget : CancellationTokenSource
 {
     private readonly CancellationTokenRegistration testCancelled;
 
-    /// <summary>Starts the clock now; a fixture start pauses it and then restarts it in full.</summary>
-    /// <param name="budget">How long the behaviour may take once the fixture is up.</param>
-    public BehaviourBudget(TimeSpan budget)
-        : base(budget)
+    /// <summary>Starts the clock now; a host start pauses it and then restarts it in full.</summary>
+    /// <param name="budget">How long the behaviour may take once the host is up.</param>
+    /// <param name="timeProvider">The clock the budget runs on; the system clock unless a test drives it.</param>
+    public BehaviourBudget(TimeSpan budget, TimeProvider? timeProvider = null)
+        : base(budget, timeProvider ?? TimeProvider.System)
     {
         this.Budget = budget;
         this.testCancelled = TestContext.Current.CancellationToken.Register(static state => (state as BehaviourBudget)?.Cancel(), this);
     }
 
-    /// <summary>How long the behaviour may take once the fixture is up.</summary>
+    /// <summary>How long the behaviour may take once the host is up.</summary>
     public TimeSpan Budget { get; }
 
-    /// <summary>Stops the clock while a fixture starts.</summary>
+    /// <summary>Stops the clock while a host starts.</summary>
     internal void Pause() => this.CancelAfter(Timeout.InfiniteTimeSpan);
 
     /// <summary>Restarts the clock with the whole <see cref="Budget"/>.</summary>

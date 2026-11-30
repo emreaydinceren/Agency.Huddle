@@ -6,6 +6,7 @@ using Agency.Huddle.App.Components.Pages;
 using Agency.Huddle.App.Components.Settings;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Themes;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -209,10 +210,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsPage_UnknownTab_FallsBackToProfilePanel()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/settings/nonsense", ct);
@@ -228,10 +229,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsPromptsPage_ListsEveryPromptLabel()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/prompts", ct);
@@ -246,10 +247,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsPage_DoesNotProbeForModelsOnAPlainLoad()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync("/settings", ct);
@@ -306,10 +307,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsPromptsPage_ShowsTheOverrideFilePath()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/prompts", ct);
@@ -335,10 +336,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task Sidebar_LinksToSettingsPage()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/", ct);
@@ -368,10 +369,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsAppearancePage_RendersALightAndADarkThemePickerAndNoDarkModeControl()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/appearance", ct);
@@ -394,10 +395,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsAppearancePage_OffersEveryThemeUnderItsGroupHeading()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/appearance", ct);
@@ -419,10 +420,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsAppearancePage_DoesNotRenderThePromptsIntro()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/appearance", ct);
@@ -437,10 +438,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsAppearancePage_NamesTheOverrideFile()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/appearance", ct);
@@ -457,10 +458,10 @@ public sealed class SettingsPageTests
     public async Task SettingsAppearancePage_CreditsNoThirdPartyTheme()
     {
         // A fresh factory boots a whole host and JITs the first request; under CI load that alone outlasted ten seconds.
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/appearance", ct);
@@ -490,10 +491,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsLibraryPage_ShowsTheAgentFolderAndDatabasePaths()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/library", ct);
@@ -512,10 +513,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SkillsTab_ListsTeamBuildingAsDefault()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/skills?view=skills", ct);
@@ -581,10 +582,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SkillsTab_InvalidYoursSkill_ShowsError()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         Directory.CreateDirectory(Path.Combine(factory.SkillsDirPath, "broken-skill"));
         await File.WriteAllTextAsync(
             Path.Combine(factory.SkillsDirPath, "broken-skill", "SKILL.md"),
@@ -610,10 +611,10 @@ public sealed class SettingsPageTests
     [Fact]
     public async Task SettingsRoute_TabSkills_SelectsSkillsTab()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/settings/skills", ct);

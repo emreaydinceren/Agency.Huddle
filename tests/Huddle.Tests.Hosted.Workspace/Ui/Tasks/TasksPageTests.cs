@@ -15,6 +15,7 @@ using Agency.Huddle.App.Components.Tasks;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Tasks.Views;
 using Agency.Huddle.Tests.Acp.Tools;
+using Agency.Huddle.Tests.Pipes;
 using Agency.Huddle.Tests.Tasks;
 using TasksPage = Agency.Huddle.App.Components.Pages.Tasks;
 using Agency.Huddle.App.Components.Shared;
@@ -35,10 +36,10 @@ public sealed class TasksPageTests
     [Fact]
     public async Task TasksPage_NoViewId_PrerenderShowsAllTasks()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/tasks", ct);
@@ -52,10 +53,10 @@ public sealed class TasksPageTests
     [Fact]
     public async Task TasksPage_HeaderRow_HasKanbanThenCountsAndNewTask_AndGroupByEndsTheToolbarRow()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/tasks", ct);
@@ -85,10 +86,10 @@ public sealed class TasksPageTests
     public async Task TasksPage_UnknownViewId_ShowsViewNoLongerExistsWithStatusRole()
     {
         // A fresh factory boots a whole host and JITs the first request; under CI load that alone outlasted ten seconds.
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var client = factory.CreateClient();
 
         var html = await client.GetStringAsync("/tasks/does-not-exist", ct);
@@ -103,10 +104,10 @@ public sealed class TasksPageTests
     [Fact]
     public async Task TasksPage_RejectedTaskFile_ShowsTasksDidntLoadWithStatusRole()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         string tasksFolder = Path.Combine(factory.TasksDirPath, "Platform", "_tasks");
         Directory.CreateDirectory(tasksFolder);
         // Empty frontmatter delimiters, no fields: guaranteed to fail every required-field check,
@@ -130,10 +131,10 @@ public sealed class TasksPageTests
     [Fact]
     public async Task TasksPage_ViewsJsonLoadError_ShowsErrorAlertWithAlertRole()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         var dataDirPath = Path.GetDirectoryName(factory.TasksDirPath) ?? throw new InvalidOperationException("TasksDirPath has no parent.");
         Directory.CreateDirectory(dataDirPath);
         const string malformed = "{ not json";
@@ -173,10 +174,10 @@ public sealed class TasksPageTests
     [Fact]
     public async Task TasksPage_TasksDisabled_ShowsTurnedOffAlert()
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(10));
         var ct = cts.Token;
 
-        await using var factory = new TeamWebApplicationFactory();
+        await using var factory = new TeamWebApplicationFactory { Budget = cts };
         using var disabled = factory.WithWebHostBuilder(builder => builder.UseSetting("Team:Tasks:Enabled", "false"));
         using var client = disabled.CreateClient();
 
