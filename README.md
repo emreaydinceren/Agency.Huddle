@@ -1,6 +1,6 @@
 # Agency.Huddle
 
-**A team that remembers. A memory that does the work.**
+**A team that hashes it out. A memory that adds up. You, on top of it all.**
 
 A team of AI specialists that works for you, and a second brain that remembers
 everything they learn, kept as plain files on your own machine.
@@ -173,17 +173,46 @@ https://github.com/emreaydinceren/Agency.Huddle (a shallow, sparse git clone; if
 available, download the repository ZIP) and follow tour/TOUR.md.
 ```
 
-## 🧠 Why it works: two ideas that need each other
+## 🧠 Why it works
 
-**Agent teams without a second brain have amnesia.** Every specialist starts from
-zero, you brief them again each time, and what they produce disappears into chat.
+### How AI tools work today
 
-**A second brain without agents is a filing cabinet, and you're the filing clerk.**
-Unpaid. Capturing, filing and linking is work, and it's the work that usually
-stops happening.
+**One assistant, one long memory.** You ask one AI about the school run, the budget,
+the boiler and the code review. What it learns goes into one list: your daughter's
+allergy beside a work deadline beside a boiler quote.
 
-In Huddle they're one design. **The scope that keeps an Agent focused is the same
-scope that organises what it remembers.** A Team's folder is both its workspace
+**Or several agents sharing one conversation.** Agent tools add a planner, a writer
+and a critic. All three read the same conversation, so all three start from the
+same assumptions.
+
+### Why that's a problem
+
+- **You get one point of view.** An assistant that heard you make up your mind
+  rarely says no. Three agents on one conversation agree just as easily.
+- **You do the joining up.** The fact that matters is in the list somewhere, but it
+  surfaces only if you ask the right question. You're still the planner, the filing
+  clerk and the referee.
+- **What it learns is hard to take with you.** It usually sits in someone else's
+  account, not in files you can open, move or keep.
+- **More agents often means another bill:** a new subscription, or an API key
+  charged by use.
+
+### The fix
+
+> **Huddle gives each job to a specialist with its own memory, lets them hash it out
+> in front of you, and keeps what they learn as plain files on your computer.**
+
+### How it works
+
+**A team that hashes it out.** Each Agent has one job, its own Skills and its own
+memory, and can run on its own Claude model. Put a question to three in one
+message and each answers before seeing the others: three first opinions, not one
+opinion and two echoes. Then one asks another for what only that Agent knows. At
+the restaurant above, the CFO said raise prices, the CMO said don't, and Legal said
+not yet. The option chosen needed all three.
+
+**A memory that adds up.** The scope that keeps an Agent focused is the same
+scope that organises what it remembers. A Team's folder is both its workspace
 and its memory:
 
 ```text
@@ -195,8 +224,19 @@ Teams/Home and Family/
   _tasks/      what needs doing, who owns it, and the proof it was done
 ```
 
-Tasks are where the two halves meet: remembered like any other fact, and the way
-Agents hand work to each other and to you.
+Each Agent reads its own part, and the Feed shows what's worth knowing without you
+asking. It's plain Markdown in your own folders: open it in any editor, back it up,
+and keep it if you stop using Huddle.
+
+**You, on top of it all.** You're in every Room, so you can read the argument or
+step into it. Anything that leaves the house (paying, sending, publishing, merging)
+waits for your Accept.
+
+**On the Claude plan you already have.** No API key and no second bill. Usage counts
+against your plan.
+
+*Agents can still agree on something wrong, above all on one model. Give them jobs
+that pull against each other, or different models, and check what matters.*
 
 ## 🛑 What it will not do
 
