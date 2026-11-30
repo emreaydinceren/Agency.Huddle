@@ -2773,7 +2773,7 @@ internal static class PromptCatalog
             Timing: PromptTiming.Live),
     ];
 
-    /// <summary>Builds one contiguous slice of the catalog, from <c>skillPrompt.fetchSkill</c> to <c>skillPrompt.needsSetup</c>.</summary>
+    /// <summary>Builds one contiguous slice of the catalog, from <c>skillPrompt.fetchSkill</c> to <c>welcomePrompt.onboarding</c>.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
     private static PromptDefinition[] BuildPart37() =>
     [
@@ -2795,26 +2795,6 @@ internal static class PromptCatalog
                 """,
             Placeholders: ["{{installFile}}", "{{skillName}}", "{{catalogId}}", "{{catalogPath}}", "{{origin}}"],
             RequiredPlaceholders: ["{{installFile}}", "{{skillName}}"],
-            Timing: PromptTiming.Live),
-
-        new PromptDefinition(
-            Key: "skillPrompt.needsSetup",
-            Label: "Needs setup (prompt you paste)",
-            HelperText:
-                "The prompt Copy prompt copies on a Needs setup draft in Build a team. Must keep {{installFile}}, {{roleId}} and {{missing}}.",
-            Default:
-                """
-                Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding Skills, with this Huddle's Skills in its appendix.
-
-                Task: set up what the {{roleTitle}} role (id: {{roleId}}) needs before I can hire it (section 9, "Fetch Skills"). Missing on this computer:
-
-                {{missing}}
-
-                Fetch each one here and fill in its path (this computer's entry if the file is shared). Reuse a catalog entry when one exists (appendix C) and fetch exactly the commit in its origin, byte for byte (git clone or a raw file download, never a web page fetch tool, which rewrites text;
-                Huddle refuses a folder that differs from the pinned commit). Run the validate command with --strict on each file you change until it prints Errors=0. Then tell me what is ready; I will return to Huddle and approve the hire.
-                """,
-            Placeholders: ["{{installFile}}", "{{roleTitle}}", "{{roleId}}", "{{missing}}"],
-            RequiredPlaceholders: ["{{installFile}}", "{{roleId}}", "{{missing}}"],
             Timing: PromptTiming.Live),
 
         new PromptDefinition(

@@ -60,7 +60,7 @@ public sealed class BuiltinDevelopmentTypeTests
         Assert.Equal("builtin", skill.Source);
     }
 
-    /// <summary>The QA role covers verify and holds exactly the built-in browser-check skill (#536) and, because it covers verify, the built-in request-confirmation skill (#539), in that order: no manager's team-management.</summary>
+    /// <summary>The QA role covers verify and holds the built-in browser-check skill (#536), the Skills the role mapping gives it and, because it covers verify, the built-in request-confirmation skill (#539), in that order: no manager's team-management.</summary>
     [Fact]
     public void Manifest_QaEngineer_HoldsRequestConfirmationNotTeamManagement()
     {
@@ -70,11 +70,12 @@ public sealed class BuiltinDevelopmentTypeTests
 
         Assert.Equal(["verify"], qa.Covers);
         Assert.Equal(
-            [new SkillRef("browser-check", "builtin", "browser-check"), new SkillRef("request-confirmation", "builtin", "request-confirmation")],
-            qa.Skills);
+            ["browser-check", "testing-strategy", "webapp-testing", "browser-testing-with-devtools", "request-confirmation"],
+            qa.Skills.Select(static skill => skill.Name).ToArray());
     }
 
-    /// <summary>#536: the manager role holds the built-in browser-check skill, so it can drive a UI when no QA Engineer is hired.</summary>
+    /// <summary>#536: the manager role holds the built-in browser-check and team-management skills, from the role mapping, so it
+    /// can drive a UI when no QA Engineer is hired.</summary>
     [Fact]
     public void Manifest_Manager_HoldsTheBuiltinBrowserCheckSkill()
     {
@@ -82,7 +83,8 @@ public sealed class BuiltinDevelopmentTypeTests
 
         RoleSpec manager = Assert.Single(manifest.Roles, static r => r.Manager);
 
-        Assert.Contains(new SkillRef("browser-check", "builtin", "browser-check"), manager.Skills);
+        Assert.Contains(manager.Skills, static skill => skill is { Name: "browser-check", Source: "builtin" });
+        Assert.Contains(manager.Skills, static skill => skill is { Name: "team-management", Source: "builtin" });
     }
 
     /// <summary>Exactly one role is the manager, and it is the Development Manager.</summary>
@@ -126,17 +128,38 @@ public sealed class BuiltinDevelopmentTypeTests
         Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
     }
 
-    /// <summary>Developer, reviewer and tech lead carry the Addy Osmani skills that Start Team imports (HR-9).</summary>
+    /// <summary>Every Development Team role the role mapping covers carries the Skills it names, each marked as mapped, so a hire
+    /// gets the ones installed and leaves off the rest (HR-9, ADR-0114).</summary>
+    /// <param name="roleId">The role's id.</param>
+    /// <param name="expected">The Skill names the shipped role mapping gives it, in order.</param>
+    [Theory]
+    [InlineData("development-manager", "team-management,browser-check,planning-and-task-breakdown,standup")]
+    [InlineData("tech-lead", "incremental-implementation,code-review-and-quality,spec-driven-development,api-and-interface-design,architecture,system-design,tech-debt")]
+    [InlineData("developer", "test-driven-development,incremental-implementation,systematic-debugging,verification-before-completion,git-workflow-and-versioning")]
+    [InlineData("reviewer", "code-review-and-quality,code-simplification,performance-optimization")]
+    [InlineData("security-engineer", "security-and-hardening")]
+    [InlineData("release-engineer", "deploy-checklist,shipping-and-launch,ci-cd-and-automation")]
+    [InlineData("retro-agent", "retrospective")]
+    public void Manifest_MappedSkills_OnTheDevelopmentRoles(string roleId, string expected)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        TeamTypeManifest manifest = LoadManifest();
+
+        RoleSpec role = manifest.Roles.Single(r => string.Equals(r.Id, roleId, StringComparison.Ordinal));
+
+        Assert.Equal(expected.Split(','), role.Skills.Where(static skill => skill.Mapped).Select(static skill => skill.Name).ToArray());
+    }
+
+    /// <summary>The reviewer's Skill from the role mapping names its Source and path, as the Get more catalog does.</summary>
     [Fact]
-    public void Manifest_ImportedSkills_OnDeveloperReviewerAndTechLead()
+    public void Manifest_ReviewerSkill_NamesItsSourceAndPath()
     {
         TeamTypeManifest manifest = LoadManifest();
 
-        foreach (string roleId in new[] { "developer", "reviewer", "tech-lead" })
-        {
-            RoleSpec role = manifest.Roles.Single(r => string.Equals(r.Id, roleId, StringComparison.Ordinal));
-            Assert.NotEmpty(role.Skills);
-            Assert.All(role.Skills, static s => Assert.Equal(new SkillRef(s.Name, "addyosmani/agent-skills", $"skills/{s.Name}"), s));
-        }
+        RoleSpec reviewer = manifest.Roles.Single(static r => string.Equals(r.Id, "reviewer", StringComparison.Ordinal));
+
+        SkillRef skill = reviewer.Skills.First(static s => string.Equals(s.Name, "code-review-and-quality", StringComparison.Ordinal));
+        Assert.Equal("addyosmani/agent-skills", skill.Source);
+        Assert.Equal("skills/code-review-and-quality", skill.Path);
     }
 }

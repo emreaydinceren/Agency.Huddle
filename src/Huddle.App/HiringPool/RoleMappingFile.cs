@@ -6,14 +6,18 @@ using System.Text.RegularExpressions;
 namespace Agency.Huddle.App.HiringPool;
 
 /// <summary>
-/// Reads <c>{DataDir}/HiringPool/rolemapping.json</c>, which adds Skills to roles the hiring pool already has. It never replaces,
-/// removes or creates a role. The file is written on the word of a repository's content, so it can never add a built-in Skill, and
-/// every Skill it adds is marked <see cref="SkillRef.Mapped"/> for <see cref="Teams.MappedSkills"/> to judge at each hire.
+/// Reads <c>{DataDir}/HiringPool/rolemapping.json</c>, which gives roles the hiring pool already has their Skills: the pool itself
+/// names none (ADR-0114). It never replaces, removes or creates a role. The user's file is written on the word of a repository's
+/// content, so it can never add a built-in Skill; the one Huddle ships can. Every Skill added is marked
+/// <see cref="SkillRef.Mapped"/> for <see cref="Teams.UsableSkills"/> to judge at each hire.
 /// </summary>
 internal static partial class RoleMappingFile
 {
     /// <summary>The file's name in the user hiring pool folder.</summary>
     public const string FileName = "rolemapping.json";
+
+    /// <summary>The <see cref="SkillRef.Source"/> of a built-in Skill, which only the shipped mapping may name.</summary>
+    public const string BuiltinSource = "builtin";
 
     /// <summary>The source a problem in the shipped mapping names.</summary>
     public const string ShippedSource = "builtin:" + FileName;
@@ -164,6 +168,7 @@ internal static partial class RoleMappingFile
     /// <returns>The job's Skills.</returns>
     private static List<SkillRef> Add(PoolJob job, IReadOnlyList<SkillRef?> added, string path, List<HiringPoolProblem> problems)
     {
+        bool shipped = string.Equals(path, ShippedSource, StringComparison.Ordinal);
         List<SkillRef> skills = [.. job.SkillRefs];
         foreach (SkillRef? skill in added)
         {
@@ -171,7 +176,11 @@ internal static partial class RoleMappingFile
             {
                 problems.Add(new HiringPoolProblem(job.Id, path, "A Skill entry has no name or no source, so it is ignored. New hires don't get it."));
             }
-            else if (SkillCatalog.All.ContainsKey(skill.Name))
+            else if (string.Equals(skill.Source, BuiltinSource, StringComparison.Ordinal) != SkillCatalog.All.ContainsKey(skill.Name))
+            {
+                problems.Add(new HiringPoolProblem(job.Id, path, $"'{skill.Name}' has the source '{skill.Source}', which does not fit: the source \"{BuiltinSource}\" is for Huddle's built-in Skills only. New hires don't get it."));
+            }
+            else if (SkillCatalog.All.ContainsKey(skill.Name) && !shipped)
             {
                 problems.Add(new HiringPoolProblem(job.Id, path, $"'{skill.Name}' is one of Huddle's built-in Skills, which this file cannot add. New hires don't get it from this file."));
             }
@@ -181,7 +190,7 @@ internal static partial class RoleMappingFile
             }
             else if (!skills.Exists(existing => string.Equals(existing.Name, skill.Name, StringComparison.Ordinal)))
             {
-                skills.Add(skill with { Mapped = true, Shipped = string.Equals(path, ShippedSource, StringComparison.Ordinal) });
+                skills.Add(skill with { Mapped = true, Shipped = shipped });
             }
         }
 

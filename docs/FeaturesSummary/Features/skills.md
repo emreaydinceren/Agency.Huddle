@@ -25,8 +25,8 @@ Assign a Skill on an Agent's card. You can override a built-in Skill file by fil
 
 ### The Skills list on an Agent's card
 
-The card's **Skills** section lists the Skills you can tick now and, under **Needs setup first**, the ones your AI tool
-has not fetched yet, each with **Copy prompt**.
+The card's **Skills** section lists the Skills you can tick now and, under **Not downloaded**, the ones that are not on
+this computer yet, each with a **Get more** link. A hire goes ahead without a Skill that is not on this computer.
 
 ## Write your own
 
@@ -131,7 +131,6 @@ including any extra files you added.
 | --- | --- | --- |
 | **Not downloaded** | A catalog lists the Skill, and it has no folder here | Select **Copy prompt** and paste it into your AI tool |
 | **Update available** | Your AI tool's files differ from the copies Agents use | Select **Review update** to see what changed and apply it |
-| **Needs setup** | A hire card or draft names a Skill that isn't ready | Select **Copy prompt** on the card, and it turns ready when the tool finishes |
 | **Broken** | A check failed, or a pointer leads nowhere | Select **Copy fix prompt** and paste it into your AI tool |
 
 ### Adding Skills step by step
@@ -173,4 +172,3 @@ nothing. See [Agents](agents.md#agents-hired-from-a-role).
 | --- | --- |
 | A new Skill doesn't show | Check **Problems** on the **Installed** tab. The `name` must match the folder name |
 | An import says the Skill already exists | The name belongs to a built-in Skill or another source. Nothing was changed |
-| **Approve & hire** says "Skills not ready" | A Skill can't be copied. Use **Copy prompt** on the card, or untick the Skill on the draft |

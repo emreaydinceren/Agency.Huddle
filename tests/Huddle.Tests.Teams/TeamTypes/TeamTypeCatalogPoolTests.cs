@@ -22,8 +22,7 @@ public sealed class TeamTypeCatalogPoolTests
         { "schemaVersion": 1,
           "teamTypes": [ { "id": "alpha", "name": "Alpha Team", "description": "Does alpha work." } ],
           "jobs": [
-            { "id": "lead", "title": "Team Lead", "model": { "tier": "strongest" }, "suggestedNames": [ "Lena" ],
-              "skillRefs": [ { "name": "plan", "source": "builtin", "path": "plan" } ] },
+            { "id": "lead", "title": "Team Lead", "model": { "tier": "strongest" }, "suggestedNames": [ "Lena" ] },
             { "id": "maker", "title": "Maker", "model": { "tier": "fast" }, "requires": [ "email:read" ], "packs": [ "starter" ] },
             { "id": "tutor", "title": "Tutor", "suggestedNames": [ "Tess" ] }
           ] }
@@ -40,6 +39,7 @@ public sealed class TeamTypeCatalogPoolTests
     {
         Dictionary<string, string> poolFiles = Personas();
         poolFiles["hiringpool.json"] = pool;
+        poolFiles["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "lead", "skillRefs": [ { "name": "team-management", "source": "builtin", "path": "team-management" } ] } ] }""";
         HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance, poolFiles);
         Dictionary<string, string> builtins = new(StringComparer.Ordinal)
         {
@@ -61,10 +61,10 @@ public sealed class TeamTypeCatalogPoolTests
         Assert.Equal("Team Lead", lead.Title);
         Assert.Equal(ModelTier.Strongest, lead.Model.Tier);
         Assert.Equal(["Lena"], lead.SuggestedNames);
-        // The lead is the manager, so it also holds the three Second Brain Skills (Task 105) after the job's own.
+        // The lead is the manager, so it also holds the three Second Brain Skills (Task 105) after the one the role mapping gives it.
         Assert.Equal(
             [
-                new SkillRef("plan", "builtin", "plan"),
+                new SkillRef("team-management", "builtin", "team-management") { Mapped = true, Shipped = true },
                 new SkillRef("ingest", "builtin", "ingest"),
                 new SkillRef("wrap-up", "builtin", "wrap-up"),
                 new SkillRef("brain-check", "builtin", "brain-check"),

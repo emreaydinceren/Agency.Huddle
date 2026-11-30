@@ -173,10 +173,10 @@ public sealed class SkillPacksEndToEndTests
         Assert.DoesNotContain(published, snapshot => snapshot.Checked.Findings.Any(finding => finding.Severity == Severity.Error && string.Equals(finding.File, catalogFile, StringComparison.OrdinalIgnoreCase)));
     }
 
-    /// <summary>U13: a withdrawn Source makes a Skill not yet copied Withdrawn, so a new hire needs setup, while the Agent who
+    /// <summary>U13: a withdrawn Source makes a Skill not yet copied Withdrawn, so a new hire is left without it, while the Agent who
     /// holds a copied Skill keeps the copy and their file.</summary>
     [Fact]
-    public async Task U13_WithdrawnSource_BlocksNewHire_HoldersKeepWorking()
+    public async Task U13_WithdrawnSource_LeavesSkillOffNewHire_HoldersKeepWorking()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync();
@@ -187,7 +187,8 @@ public sealed class SkillPacksEndToEndTests
         tool.Withdraw("Licence changed.");
 
         await world.SettleUntilAsync(() => StateOf(world, "pdf") == ItemState.Withdrawn, "Withdrawn");
-        SkillSetupItem blocked = Assert.Single(SkillSetupCheck.For(["docx", "pdf"], world.Registry));
+        Assert.Null(world.Registry.SetupItem("docx"));
+        SkillSetupItem blocked = Assert.IsType<SkillSetupItem>(world.Registry.SetupItem("pdf"));
         Assert.Equal("pdf", blocked.Name);
         Assert.Equal(SkillAvailability.Withdrawn, blocked.Problem);
         Assert.Equal("Licence changed.", blocked.Detail);

@@ -153,7 +153,7 @@ public sealed class TeamTypesPanelTests
     {
         FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("ledger", Enum.Parse<SkillAvailability>(state));
 
-        Assert.Equal(message, MappedSkills.SkipReason("ledger", skills));
+        Assert.Equal(message, UsableSkills.SkipReason("ledger", true, skills));
     }
 
     /// <summary>One role's mapping problems are listed next to each other even when another role's entry comes between them in

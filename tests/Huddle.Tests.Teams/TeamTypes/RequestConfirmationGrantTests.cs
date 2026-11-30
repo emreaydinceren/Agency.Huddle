@@ -73,7 +73,7 @@ public sealed class RequestConfirmationGrantTests
         RoleSpec qa = Assert.Single(BuiltinManifests.Load("development").Roles, static role => role.Id == "qa-engineer");
         IReadOnlyList<IAppTool> all = [.. SkillGrants.Grantable.Order(StringComparer.Ordinal).Select(static name => (IAppTool)new StubTool(name))];
 
-        IReadOnlyList<string> offered = [.. SkillGrants.Offer(all, [.. qa.Skills.Select(static skill => Resolve(skill.Name))]).Select(static tool => tool.Name)];
+        IReadOnlyList<string> offered = [.. SkillGrants.Offer(all, [.. qa.Skills.Where(static skill => SkillCatalog.All.ContainsKey(skill.Name)).Select(static skill => Resolve(skill.Name))]).Select(static tool => tool.Name)];
 
         Assert.DoesNotContain(qa.Skills, static skill => skill.Name == "team-management");
         Assert.Contains(RequestConfirmation, qa.Skills);

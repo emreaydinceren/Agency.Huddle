@@ -40,6 +40,6 @@ public sealed class RoleFormDialogTests : IDisposable
         Assert.Equal("Huddle copies it into Skills/ when an Agent in this role is hired.", cut.Find(".custom-role-copy-caption").TextContent.Trim());
         Assert.Equal("Not downloaded", cut.Find(".custom-role-not-downloaded").TextContent.Trim());
         Assert.Equal("Not on this computer yet (2)", cut.Find(".custom-role-not-here-toggle").TextContent.Trim());
-        Assert.Equal("Skills not downloaded are listed below; ask your AI tool to fetch them.", cut.Find(".custom-role-skills-helper").TextContent.Trim());
+        Assert.Equal("Skills not downloaded are listed below; install one from Settings › Skills › Get more. A role is hired without a Skill that is not on this computer.", cut.Find(".custom-role-skills-helper").TextContent.Trim());
     }
 }

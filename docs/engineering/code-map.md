@@ -363,10 +363,9 @@ order decides per Token, independently.
 | `TeamTypes/Builtin/` | The embedded built-in types: `development/` and `household/` (a manifest, `candidates/` and `processes/` each). Picked up by the csproj glob, so a new built-in file needs no csproj change. |
 | `Teams/HireService.cs` | Writes one hire as an Agent of a Team, enforces the hire limits, copies its Skills through `ISkillCopier` (`EnsureSkillsAsync`), checks and writes Build a team's drafts (`CheckDrafts`, `HireDrafts`), gives a new Team its process (`ProvisionProcess`) and onboards its manager once it runs (`OnboardManagerAsync`). |
 | `Teams/ISkillAvailability.cs` | What the hire path asks of the registry: a Skill's state, its sub-category, and the setup item for one that is not ready. `SkillRegistry` implements it; tests use `FakeSkillAvailability`. |
-| `Teams/SkillSetupCheck.cs` | Turns a card's Skills into the **Needs setup** items (`For`). Pure. |
 | `Teams/RoleHirer.cs` | Turns a type's roles into hire cards for `HireService`. `IHireContext` says which adapters answered and which connectors are connected. |
 | `Teams/HireContext.cs` | The production `IHireContext`: every Adapter profile counts as answered, and models come from `Team:Teams:Tiers`. |
-| `Teams/CardResolver.cs` | Resolves one role's defaults into a hire card: `Ready` when all resolve, `NeedsSetup` otherwise. `SkillSetupOf` is the Skill part on its own, which `CandidateChecker` also uses to refuse a `propose_agents` or `validate_agent` role whose Skills are not ready. |
+| `Teams/CardResolver.cs` | Resolves one role's defaults into a hire card: `Ready` when all resolve, `NeedsSetup` otherwise (a name conflict or no logged-in adapter; never a Skill). Skills that are not ready are left off the card and logged (ADR-0114). |
 | `Teams/TierModelPicker.cs` | Picks a card's model from `Team:Teams:Tiers:<adapterId>:<tier>`; an adapter with no entry for a tier uses its default model. |
 | `Teams/FileConnectorStatus.cs` | Reads the connected connectors from `connectors.json` in the data folder on every call; a missing or malformed file means none. |
 | `Teams/MemberWarnings.cs` | The setup warnings for one member: a shared vendor, too many Skills, and Skills sharing a catalog sub-category. |
@@ -419,7 +418,7 @@ order decides per Token, independently.
 | `HiringPool/HiringPoolFile.cs` | The records `hiringpool.json` reads into: `PoolTeamType`, `PoolJob`, `HiringPoolFile`. |
 | `HiringPool/HiringPoolCatalog.cs` | Loads the embedded pool and the user pool (merged by id), then the role mapping, serves jobs, team type names and personas; watches `rolemapping.json`; never throws for bad content. |
 | `HiringPool/RoleMappingFile.cs` | Reads the shipped `HiringPool/rolemapping.json` (Skills of the Get more Sources, marked `Shipped`), then `{DataDir}/HiringPool/rolemapping.json`, and adds their Skills to pool jobs, reporting what it refuses (ADR-0113). |
-| `Teams/MappedSkills.cs` | The rule for a Skill only the role mapping added: left off a hire when it grants App Tools or is not there, with the reason (ADR-0113). |
+| `Teams/UsableSkills.cs` | The rule for which Skills a hire gets: one that is not ready is left off with the reason, and a mapped third-party Skill that grants App Tools is left off too; a built-in one is not (ADR-0114). |
 | `Components/Teams/ProcessStep.razor` | The Process step on a manager's Agent card: Use this process, or Start blank. |
 | `Components/Teams/ProcessTab.razor` | The Process tab of a Team page: the `_team.md` settings, then the Team's `AGENTS.md` in a section of its own with Edit, or Add a process when there is none. |
 | `Components/Teams/ProcessTabCopy.cs` | The plain words under each switch of the Process tab: what the rule does, and what On and Off mean. |
@@ -443,7 +442,7 @@ an AI tool writes `SKILLS.md` and its files, and this folder reads, watches and 
 | `SkillCopier.cs`, `SkillCopyFolders.cs` | `ISkillCopier`: copies one Skill from its pointer into `Skills/<name>/` through `.staging`, swaps the old copy into `.trash`, writes `.source.json`, and re-checks the folder (an App Tool in `tools:` fails it). |
 | `SkillUpdater.cs` | Applies an accepted update: copies the changed Skill into `Skills/`, which every holder shares, and logs it. Writes no Agent file. |
 | `InstallFileWriter.cs`, `RoleLister.cs` | Writes `InstallSkillPack.md` and `install-context.json` at start-up and on change (once a second at most); `RoleLister` is the union of Roles `install-context.json` lists, and gives appendix D (Role mapping) the pool's jobs. |
-| `SkillPromptBuilder.cs`, `FullPaths.cs` | The three prompts the Human copies (`Fix`, `FetchSkill`, `NeedsSetup`) and the requests **Get more** posts to the Chief of Staff (`AskChiefInstall`, `AskChiefUpdate`, `AskChiefAddCatalog`), built from the `skillPrompt.*` Prompts, with catalog text and links encoded because they are posted as the Human; `SkillLink.cs` decides which typed link **Add another** takes; `FullPaths` writes the install file's path in each prompt. |
+| `SkillPromptBuilder.cs`, `FullPaths.cs` | The two prompts the Human copies (`Fix`, `FetchSkill`) and the requests **Get more** posts to the Chief of Staff (`AskChiefInstall`, `AskChiefUpdate`, `AskChiefAddCatalog`), built from the `skillPrompt.*` Prompts, with catalog text and links encoded because they are posted as the Human; `SkillLink.cs` decides which typed link **Add another** takes; `FullPaths` writes the install file's path in each prompt. |
 | `SkillSourcesSettings.cs` | `skill-sources.json`: the folder override and the `seen` keys; resolves the Skill Sources folder. |
 | `SkillsMdWriter.cs` | The only code that edits `SKILLS.md`: removes one row's lines, or several rows' in one write, through a temporary file, retrying once. |
 | `SkillSourcesRemover.cs` | Remove a whole Source (its catalogs and notes) and hide or unhide a Skill; deletes nothing outside the Skill Sources folder. |

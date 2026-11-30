@@ -303,7 +303,14 @@ internal sealed partial class HiringPoolCatalog : IDisposable
             string? why = this.Reject(job);
             if (why is null)
             {
-                valid[job.Id] = job;
+                PoolJob accepted = job;
+                if (job.SkillRefs.Count > 0)
+                {
+                    problems.Add(new HiringPoolProblem(job.Id, source, $"Skills for a role belong in {RoleMappingFile.FileName}; a hiring pool names none, so the {job.SkillRefs.Count} listed for this job are ignored. No new hire gets them from here."));
+                    accepted = job with { SkillRefs = [] };
+                }
+
+                valid[job.Id] = accepted;
             }
             else
             {

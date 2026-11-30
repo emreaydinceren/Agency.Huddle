@@ -5,7 +5,6 @@ using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.SkillPacks.Checking;
-using Agency.Huddle.SkillPacks.Resolving;
 using Agency.Huddle.Tests.Library;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
@@ -404,21 +403,6 @@ public sealed partial class SkillPromptBuilderTests
         Assert.Empty(document.QuerySelectorAll("a.library-ref"));
     }
 
-    /// <summary>Needs setup writes one line per missing Skill.</summary>
-    [Fact]
-    public void NeedsSetup_MissingRule()
-    {
-        MissingItem[] missing =
-        [
-            new("code-review-and-quality", ItemState.NotDownloaded, "r", "addyosmani-agent-skills"),
-            new("orphan", ItemState.Broken, "r", null),
-        ];
-
-        string prompt = Builder().NeedsSetup("reviewer", "Reviewer", missing);
-
-        Assert.Contains("Skill \"code-review-and-quality\" (catalog addyosmani-agent-skills)\nSkill \"orphan\" (not in any catalog)", prompt, StringComparison.Ordinal); // contains-ok: the prompt holds much more than this
-    }
-
     /// <summary>Every default starts by telling the tool to read the install file, is 5 to 15 lines, and leaves no
     /// placeholder once a builder method has rendered it.</summary>
     [Fact]
@@ -429,7 +413,6 @@ public sealed partial class SkillPromptBuilderTests
         [
             builder.Fix("Skills", "p", "Broken", []),
             builder.FetchSkill("docx", "c", "p", "o"),
-            builder.NeedsSetup("dev", "Developer", [new MissingItem("a", ItemState.NotDownloaded, "r", null)]),
         ];
 
         Assert.All(prompts, static prompt =>
@@ -444,7 +427,7 @@ public sealed partial class SkillPromptBuilderTests
     [Fact]
     public void Defaults_InDefaultsFileAndGrouped()
     {
-        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.fetchSkill", "skillPrompt.needsSetup", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
+        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.fetchSkill","skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
         string file = Path.Combine(AppContext.BaseDirectory, "prompts.default.json");
         using JsonDocument defaults = JsonDocument.Parse(File.ReadAllText(file));
 

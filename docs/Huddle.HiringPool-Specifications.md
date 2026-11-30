@@ -37,8 +37,9 @@ a user job replaces a shipped job of the same id, and never hides the rest. Pers
 user folder first.
 
 After that merge, `{DataDir}/HiringPool/rolemapping.json` adds Skills to jobs the pool has, without replacing them
-([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)). A Skill added this way is left off a hire when it
-grants App Tools or is neither in `Skills/` nor downloaded.
+([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)). This file is the only place a role names Skills, built-in ones included
+([ADR-0114](adr/0114-skills-never-block-a-hire.md)). A Skill that is not ready on this computer is left off a hire, never a
+reason for **Needs setup**, and a third-party Skill that grants App Tools is left off too; a built-in one is given.
 
 Huddle also ships a role mapping, the embedded `HiringPool/rolemapping.json`, applied under the same rules just before the
 user's file. It maps Skills of the Sources listed in **Get more** to the roles they fit and ships none of their content, so
@@ -58,7 +59,6 @@ under **Problems**.
       "description": "One sentence.",
       "tags": [ "accounting", "finance" ],
       "skills": [ "budget-modeling", "data-cleaning" ],
-      "skillRefs": [ { "name": "…", "source": "builtin", "path": "…" } ],
       "teamTypes": [ "small-business", "tax-season" ],
       "persona": "personas/bookkeeper.md",
       "model": { "tier": "balanced" },
@@ -75,10 +75,10 @@ under **Problems**.
 | `teamTypes[]` | The type's id, display name and description. The pool is the source of a type's name and description; a manifest `displayName` is the fallback for a user type the pool does not name. |
 | `id` | Lower-case letters, digits and hyphens. It is the role id the job takes in a type. |
 | `tags`, `skills` | What the second cloud filters by. `skills` are names only. |
-| `skillRefs` | The installable skills a hire carries (`name`, `source`, `path`), unchanged from ADR-0038. |
+| `skillRefs` | Not allowed. A pool file that has one gets a **Problems** entry ("Skills for a role belong in rolemapping.json") and the field is ignored. |
 | `teamTypes` | The types the job suits. It drives the first cloud. |
 | `persona` | The persona file below the pool folder; `personas/<id>.md` when omitted. |
-| `model`, `requires`, `suggestedNames` | As on a role in ADR-0038, now owned by the job. A job names its Skills in `skillRefs` alone: Packs were removed on 2026-11-29 ([ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)). |
+| `model`, `requires`, `suggestedNames` | As on a role in ADR-0038, now owned by the job. A job names no Skills: its Skills are in the role mapping alone ([ADR-0114](adr/0114-skills-never-block-a-hire.md); Packs were removed on 2026-11-29, [ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)). |
 | `avatars` | Avatar library files suggested for the job, best first. A suggestion for the avatar picker. The library has no professions (since 2026-11-12), so these are chosen by gender and skin, not by job. |
 
 ### 2.2 A persona

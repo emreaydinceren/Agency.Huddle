@@ -1232,9 +1232,10 @@ public sealed class BuildTeamTests
         Assert.Equal(2, fixture.Personas.Entries.Count(entry => entry.Teams.Contains("Garden", StringComparer.Ordinal)));
     }
 
-    /// <summary>A Skill that is not ready stops the approval before the Team is created, names the Skill and links to Settings.</summary>
+    /// <summary>A Skill that is not downloaded never stops the approval: the draft is Ready, and when the copy fails the Team is
+    /// hired without it (ADR-0114).</summary>
     [Fact]
-    public async Task Approve_SkillNotReady_BlocksBeforeAnythingIsWritten()
+    public async Task Approve_SkillNotReady_DoesNotBlockAndHiresWithoutIt()
     {
         using Fixture fixture = new(typeCount: 3);
         fixture.Installer.Missing = [FakeSkillCopier.NotDownloaded("ext-skill")];
@@ -1243,13 +1244,14 @@ public sealed class BuildTeamTests
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
         await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
         await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+        Assert.Empty(cut.FindAll(".roster-setup"));
 
         await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
 
-        Assert.Equal("Skills not ready: ext-skill. Copy a prompt for your AI tool from the cards that need setup, then try again.", cut.Find(".build-team-approve-error .mud-alert-message").FirstChild?.TextContent.Trim());
-        Assert.Equal("/settings/skills", cut.Find(".build-team-skills-link").GetAttribute("href"));
-        Assert.DoesNotContain("CreateTeam:Garden", fixture.Folders.Calls);
-        Assert.DoesNotContain(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.Empty(cut.FindAll(".build-team-approve-error"));
+        PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
+        Assert.Empty(identity.Skills ?? []);
     }
 
     /// <summary>A Skill only the role mapping added never stops the approval: when its copy fails, the Team is hired without
@@ -1316,7 +1318,7 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
 
         Assert.Equal(
-            "A card for role bookkeeper leaves off a mapped Skill: There is no Skill called 'mapped-skill' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
+            "A card for role bookkeeper leaves off a Skill: There is no Skill called 'mapped-skill' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
             Assert.Single(logger.Messages));
     }
 
@@ -2285,10 +2287,10 @@ public sealed class BuildTeamTests
         });
     }
 
-    /// <summary>A draft whose role's Skill is not downloaded shows Needs setup and Copy prompt, keeps Approve off with the
-    /// setup hint, and turns Ready by itself once the registry finds the Skill (Skill Packs spec §6.10.6).</summary>
+    /// <summary>A draft whose role's Skill is not downloaded, as the real registry sees it, is Ready: no setup line, no Copy
+    /// prompt, and Approve stays on (ADR-0114).</summary>
     [Fact]
-    public async Task BuildTeamSetup_NotDownloaded_WaitsThenFlipsWhenFetched()
+    public async Task BuildTeamSetup_NotDownloaded_DraftIsReadyAndApproveIsOn()
     {
         using Fixture fixture = new(typeCount: 3);
         using Agency.Huddle.Tests.SkillPacks.RegistryService.RegistryHost host = new();
@@ -2300,7 +2302,6 @@ public sealed class BuildTeamTests
         {
             services.AddSingleton(host.Registry);
             services.AddSingleton<ISkillAvailability>(host.Registry);
-            services.AddSingleton(new Agency.Huddle.App.SkillSources.SkillPromptBuilder(new Agency.Huddle.Tests.SkillPacks.Prompts.RecordingPromptSource(), new FixedInstall(Path.Combine(host.DataDir, "InstallSkillPack.md"))));
         };
         await using MudBunitContext ctx = fixture.NewContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -2309,23 +2310,9 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
         await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
 
-        Assert.NotEmpty(cut.FindAll(".roster-copy-prompt"));
-        Assert.True(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
-        Assert.Equal("Some Agents need setup. Copy their prompt, paste it into your AI tool, and they update here by themselves.", cut.Find(".build-team-approve-hint").TextContent.Trim());
-
-        host.Catalog("extra", ["ext-skill"], name => host.CloneSkill(name));
-        await Task.Run(host.ReadAsync, Xunit.TestContext.Current.CancellationToken);
-
-        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".roster-copy-prompt")));
+        Assert.Empty(cut.FindAll(".roster-copy-prompt"));
+        Assert.Empty(cut.FindAll(".roster-setup"));
         Assert.False(cut.Find("button.build-team-approve-button").HasAttribute("disabled"));
-    }
-
-    /// <summary>An install file at a fixed path.</summary>
-    /// <param name="path">Its full path.</param>
-    private sealed class FixedInstall(string path) : Agency.Huddle.App.SkillSources.IInstallFileLocation
-    {
-        /// <inheritdoc/>
-        public string InstallFilePath => path;
     }
     /// <summary>Opens a member's Remove menu and picks one of its items.</summary>
     private static async Task PickRemoveAsync(IRenderedComponent<ContainerFragment> cut, string member, string item)
@@ -2723,7 +2710,8 @@ public sealed class BuildTeamTests
             this.Roles = new CustomRoleStore(this.dir.Options());
             Dictionary<string, string> poolFiles = new(StringComparer.Ordinal)
             {
-                ["hiringpool.json"] ="""{ "schemaVersion": 1, "jobs": [ { "id": "tutor", "title": "Tutor", "description": "Teaches.", "requires": [ "email:read" ]""" + tutorNames + """ }, { "id": "bookkeeper", "title": "Bookkeeper", "description": "Keeps the books.", "avatars": [ "book-1.png" ], "skillRefs": [ { "name": "ext-skill", "source": "acme/skills", "path": "skills/ext-skill" } ] }""" + extraJobsJson + """ ] }""",
+                ["hiringpool.json"] ="""{ "schemaVersion": 1, "jobs": [ { "id": "tutor", "title": "Tutor", "description": "Teaches.", "requires": [ "email:read" ]""" + tutorNames + """ }, { "id": "bookkeeper", "title": "Bookkeeper", "description": "Keeps the books.", "avatars": [ "book-1.png" ] }""" + extraJobsJson + """ ] }""",
+                ["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "ext-skill", "source": "acme/skills", "path": "skills/ext-skill" } ] } ] }""",
                 ["personas/tutor.md"] = "---\ntitle: Tutor\nconsult_when: asked\n---\nYou teach.",
                 ["personas/bookkeeper.md"] = "---\ntitle: Bookkeeper\nconsult_when: receipts\n---\nYou keep books.",
             };

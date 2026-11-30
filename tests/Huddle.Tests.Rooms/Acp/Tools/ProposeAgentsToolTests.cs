@@ -280,9 +280,9 @@ public sealed class ProposeAgentsToolTests
         Assert.Equal(["Vera", "Quill"], stored.Candidates.Select(c => c.Name));
     }
 
-    /// <summary>A Candidate whose role needs a Skill that is in no catalog is refused naming the Skill and the ready roles, and nothing is stored.</summary>
+    /// <summary>A Candidate whose role needs a Skill that is in no catalog is stored as proposed: a Skill never blocks a hire (ADR-0114).</summary>
     [Fact]
-    public async Task InvokeAsync_RoleNeedsUnknownSkill_RefusesNamingTheSkillAndStoresNothing()
+    public async Task InvokeAsync_RoleNeedsUnknownSkill_StoresTheProposal()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("test-driven-development", SkillAvailability.Unknown);
@@ -297,9 +297,9 @@ public sealed class ProposeAgentsToolTests
         var result = await tool.InvokeAsync(MakeArguments(room.Id, new JsonArray(candidate)), ct);
 
         Assert.Equal(
-            "Vera's role 'web/dev' cannot be hired yet: Skill \"test-driven-development\" is not in any catalog. Roles of team type 'web' ready to hire: lead. Propose one of those, leave 'role' out, or ask the Human to set it up first.",
+            $"Proposed 1 Agents (Vera) in Room 'Launch' (id {room.Id}). The Human has been asked to approve. Do not create Rooms for them or mention them yet; you will be told the outcome in this Room.",
             result);
-        Assert.Null(fixture.Proposals.Get(room.Id));
+        Assert.NotNull(fixture.Proposals.Get(room.Id));
     }
 
     /// <summary>A Candidate whose role has every Skill ready is stored as proposed.</summary>
@@ -439,7 +439,7 @@ public sealed class ProposeAgentsToolTests
             var gateway = new FakeAgentGateway();
             var checker = skills is null
                 ? new CandidateChecker(personas, directory, gateway)
-                : new CandidateChecker(personas, directory, gateway, RoleFixtures.Types(dataDir), null, null, skills);
+                : new CandidateChecker(personas, directory, gateway, RoleFixtures.Types(dataDir));
             var events = new RoomEvents(NullLogger<RoomEvents>.Instance);
             var proposals = new ProposalStore(events);
 

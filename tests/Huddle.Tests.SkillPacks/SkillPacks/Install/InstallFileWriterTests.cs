@@ -158,9 +158,10 @@ public sealed class InstallAppendixTests
         {
             ["hiringpool.json"] = """
                 { "schemaVersion": 1, "jobs": [
-                  { "id": "bookkeeper", "title": "Bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/a" } ] },
+                  { "id": "bookkeeper", "title": "Bookkeeper" },
                   { "id": "tutor", "title": "Tutor" } ] }
                 """,
+            ["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/a" } ] } ] }""",
             ["personas/bookkeeper.md"] = "---\ntitle: 'Bookkeeper'\n---\nYou keep books.",
             ["personas/tutor.md"] = "---\ntitle: 'Tutor'\n---\nYou teach.",
         };

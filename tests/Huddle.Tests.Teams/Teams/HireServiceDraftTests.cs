@@ -75,10 +75,30 @@ public sealed class HireServiceDraftTests : IDisposable
         Assert.Equal("sonnet", this.personas.Get("Ada")?.Model);
     }
 
-    /// <summary>A Skill only the role mapping added is left off a drafted Agent when it grants App Tools or is not there,
-    /// while the draft's own Skills are written as they are.</summary>
+    /// <summary>A mapped built-in Skill that grants App Tools is written to the drafted Agent, as team-management is for a
+    /// manager; a mapped third-party Skill that grants them is left off (ADR-0114).</summary>
     [Fact]
-    public void HireDrafts_MappedSkillThatCannotBeGiven_IsLeftOff()
+    public void HireDrafts_MappedBuiltInGrantingTools_IsGivenAndThirdPartyIsNot()
+    {
+        _ = this.availability.Granting.Add("team-management");
+        _ = this.availability.Granting.Add("grants");
+        DraftHire draft = Draft("Ada") with
+        {
+            Skills = ["team-management", "grants"],
+            MappedSkills = ["team-management", "grants"],
+        };
+
+        DraftHireResult result = this.service.HireDrafts("Garden", [draft]);
+
+        Assert.Null(result.Error);
+        Assert.True(PersonaFrontmatter.TryReadIdentity(Assert.Single(this.personas.Entries).Text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["team-management"], identity.Skills);
+    }
+
+    /// <summary>A Skill that is not ready on this computer is left off a drafted Agent, whether the role mapping added it or the
+    /// Human picked it, and a copyable one is kept (ADR-0114).</summary>
+    [Fact]
+    public void HireDrafts_SkillThatCannotBeGiven_IsLeftOff()
     {
         _ = this.availability.Granting.Add("grants");
         _ = this.availability.WithSkill("gone", SkillAvailability.Unknown).WithSkill("own", SkillAvailability.Unknown);
@@ -93,7 +113,7 @@ public sealed class HireServiceDraftTests : IDisposable
 
         Assert.Null(result.Error);
         Assert.True(PersonaFrontmatter.TryReadIdentity(Assert.Single(this.personas.Entries).Text, out PersonaIdentity? identity, out _));
-        Assert.Equal(["own", "copying"], identity.Skills);
+        Assert.Equal(["copying"], identity.Skills);
     }
 
     /// <summary>Ensuring the Skills copies a mapped Skill that can be given and does not ask for one that cannot.</summary>

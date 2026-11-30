@@ -1,0 +1,39 @@
+---
+status: accepted
+date: 2026-11-29
+---
+
+# Skills never block a hire, and one file maps Skills to roles
+
+The owner's rules: a Skill that is not on this computer is left off a hire, never a reason the hire waits; and every
+role-to-Skill reference lives in one place, `rolemapping.json`.
+
+[ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md) put a role's Skills in the hiring pool's
+`skillRefs`, and [ADR-0113](0113-a-role-mapping-file-adds-skills-to-pool-roles.md) added the role mapping file for
+Skills added later. A Skill that came from the pool still turned a card to **Needs setup** when it was not downloaded,
+and the hire waited for the Human to paste a prompt into an AI tool. Two places named Skills for a role, with two rules.
+
+## The decision
+
+| | Decision |
+| --- | --- |
+| Not ready | A Skill that is not ready on this computer (not downloaded, broken, withdrawn, unknown) is left off the card, the draft and the hire. It is never a reason for **Needs setup**. This covers a Skill the Human hand-picked on a draft. The hire says nothing in the page; the log has one line naming the role and the reason |
+| Needs setup | Only a name conflict or no logged-in adapter for the role's tier. A Skill never causes it |
+| One place | Every role's Skills are in `HiringPool/rolemapping.json` (embedded, plus the user's file), built-in Skills included (`team-management`, `browser-check`, `retrospective`). The Development Team's roles are mapped there too |
+| Pool | A hiring pool names no Skills. `skillRefs` in any `hiringpool.json`, shipped or the user's, is reported in **Problems** ("Skills for a role belong in rolemapping.json") and ignored. The job's `skills` tag list is not a Skill reference and is unchanged |
+| Built-in source | A ref with the source `builtin` must name a built-in Skill, and the reverse. Only the embedded mapping may name one; the user's file still refuses a built-in name |
+| App Tools | A mapped Skill that grants App Tools is left off unless it is built in. A built-in one is Huddle's own, so `team-management` is given to a manager. A third-party Skill granting tools is still left off ([ADR-0113](0113-a-role-mapping-file-adds-skills-to-pool-roles.md)) |
+| Where to get one | The profile card's folded **Not downloaded** group links to Settings › Skills › Get more, in place of a per-Skill Copy prompt. Save of an existing Agent still asks the Human to untick a Skill that is not ready, because that edit is not a hire |
+
+## What is removed
+
+The setup check for Skills, the `skillPrompt.needsSetup` prompt and the placeholders only it used, the Copy prompt
+on a draft card and in the role form, and the refusal that a role naming an unknown Skill got from the candidate
+checker. A proposed Agent whose role names an unknown Skill is stored like any other.
+
+## Consequences
+
+- A hire can go ahead with fewer Skills than its role lists. The Human sees which Skills an Agent holds on its profile
+  card, and installs a missing one from Get more; Agents already hired do not change.
+- A pool job loses its Skills when a pool file still names them. The Problems list says so.
+- The existing rule that Skills the mapping adds are matched by name alone is unchanged.

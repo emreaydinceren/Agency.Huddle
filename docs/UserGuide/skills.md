@@ -103,9 +103,8 @@ When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent us
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. | Pick it under [Get more](#get-more). For a Skill you already have a copy of, select **Copy prompt** on its row. |
+| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. A new hire goes without it. | Pick it under [Get more](#get-more). For a Skill you already have a copy of, select **Copy prompt** on its row. |
 | **Update available** | The files your AI tool has now differ from the copies Agents use. | Select **Review update** to see what changed and apply it. |
-| **Needs setup** | A hire card or draft names a Skill that is not ready. | Select **Copy prompt** on the card. The card turns ready by itself when the AI tool finishes. |
 | **Broken** | A check failed or a pointer leads nowhere. | Select **Copy fix prompt** and paste it into your AI tool. |
 
 An installed Skill keeps a `.source.json` file in its folder, which records where it came from. Wherever the Skill appears, its provenance line shows the Source, repository, commit and licence. If the folder has changed since the copy, the line also shows a **modified locally** chip. A Skill you wrote yourself shows "Yours", and a shipped one shows "Built in".

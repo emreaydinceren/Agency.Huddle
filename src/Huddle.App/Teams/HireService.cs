@@ -107,14 +107,14 @@ internal sealed class HireService(
 
     /// <summary>Makes sure every named Skill is in <c>Skills/</c>, copying the copyable ones (Skill Packs spec §6.10.3). It
     /// downloads nothing and never replaces a folder that is there. A <see cref="SkillRef"/>'s source and path are ignored.</summary>
-    /// <param name="skills">The Skills the cards or drafts carry. A mapped one that is skipped (see <see cref="MappedSkills"/>)
+    /// <param name="skills">The Skills the cards or drafts carry. One that is skipped (see <see cref="UsableSkills"/>)
     /// is not asked for.</param>
     /// <param name="ct">Cancels the copy.</param>
     /// <returns>One item per Skill that is not ready; empty when every one is in place.</returns>
     public Task<IReadOnlyList<SkillSetupItem>> EnsureSkillsAsync(IReadOnlyList<SkillRef> skills, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(skills);
-        return copier.EnsureAvailableAsync([.. MappedSkills.Usable(skills, availability).Select(static skill => skill.Name).Distinct(StringComparer.Ordinal)], ct);
+        return copier.EnsureAvailableAsync([.. UsableSkills.Usable(skills, availability).Select(static skill => skill.Name).Distinct(StringComparer.Ordinal)], ct);
     }
 
     /// <summary>Checks that a batch of drafts can be hired together, writing nothing: no repeated name, no name in use, and the hire limits hold for the whole batch.</summary>
@@ -167,7 +167,7 @@ internal sealed class HireService(
             foreach (DraftHire draft in drafts)
             {
                 string alias = draft.Name.ToLowerInvariant();
-                IReadOnlyList<string> held = [.. draft.Skills.Where(name => !draft.MappedSkills.Contains(name, StringComparer.Ordinal) || this.Gives(name, draft.Name))];
+                IReadOnlyList<string> held = [.. draft.Skills.Where(name => this.Gives(name, draft.MappedSkills.Contains(name, StringComparer.Ordinal), draft.Name))];
                 PersonaIdentity identity = new(draft.Name, draft.Title, alias, [team], draft.Adapter, held, Role: draft.Role);
                 try
                 {
@@ -252,7 +252,7 @@ internal sealed class HireService(
             alias,
             [request.Team],
             request.Card.Pick?.AdapterId ?? template.Adapter,
-            [.. request.Card.Skills.Where(s => !s.Mapped || this.Gives(s.Name, name)).Select(static s => s.Name)],
+            [.. request.Card.Skills.Where(s => this.Gives(s.Name, s.Mapped, name)).Select(static s => s.Name)],
             Role: new RoleRef(request.TypeId, request.RoleId, type.Version),
             ConsultWhen: consultWhen);
 
@@ -273,14 +273,14 @@ internal sealed class HireService(
         return this.SaveAvatar(name);
     }
 
-    /// <summary>Whether a Skill the role mapping added is written on the Agent being hired, asked at the write because the Skill
+    /// <summary>Whether a Skill is written on the Agent being hired, asked at the write because the Skill
     /// can have changed since the card was made; a skipped one is logged.</summary>
-    private bool Gives(string skill, string agent)
+    private bool Gives(string skill, bool mapped, string agent)
     {
-        string? why = MappedSkills.SkipReason(skill, availability);
+        string? why = UsableSkills.SkipReason(skill, mapped, availability);
         if (why is not null)
         {
-            logger.LogWarning("{PersonaName} was hired without a mapped Skill: {Reason}", agent, why);
+            logger.LogWarning("{PersonaName} was hired without a Skill: {Reason}", agent, why);
         }
 
         return why is null;

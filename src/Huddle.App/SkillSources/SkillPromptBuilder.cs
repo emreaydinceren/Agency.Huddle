@@ -232,27 +232,6 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         });
     }
 
-    /// <summary><b>Copy prompt</b> on a Needs setup draft in Build a team.</summary>
-    public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing)
-    {
-        ArgumentNullException.ThrowIfNull(roleId);
-        ArgumentNullException.ThrowIfNull(roleTitle);
-        ArgumentNullException.ThrowIfNull(missing);
-        string lines = string.Join('\n', missing.Select(MissingLine));
-        return this.Render("skillPrompt.needsSetup", new()
-        {
-            ["{{roleId}}"] = OneLine(roleId, MaxPurpose),
-            ["{{roleTitle}}"] = OneLine(roleTitle, MaxPurpose),
-            ["{{missing}}"] = lines,
-        });
-    }
-
-    /// <summary>One <c>{{missing}}</c> line: <c>Skill "name" (catalog id)</c> or <c>Skill "name" (not in any catalog)</c>.</summary>
-    private static string MissingLine(MissingItem item)
-    {
-        return item.CatalogId is { } catalog ? $"Skill \"{item.Name}\" (catalog {catalog})" : $"Skill \"{item.Name}\" (not in any catalog)";
-    }
-
     /// <summary>Text the Human typed as one line: control characters dropped, white space runs one space, trimmed, cut at
     /// <paramref name="max"/> with an ellipsis.</summary>
     internal static string OneLine(string text, int max)

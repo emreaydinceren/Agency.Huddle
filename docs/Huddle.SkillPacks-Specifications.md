@@ -26,6 +26,14 @@ any code (Appendix A, task P0) · **Vocabulary:** [language.md](engineering/lang
 > ([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)).
 
 > [!NOTE]
+> **Amended 2026-11-29: Skills never block a hire** ([ADR-0114](adr/0114-skills-never-block-a-hire.md)). A Skill that is
+> not ready on this computer is left off a card, a draft and a hire, and is never a **Needs setup** reason, so
+> `SkillSetupCheck`, `CardState.SkillSetup`, `SkillSetupText.Reason`, `SkillPromptBuilder.NeedsSetup`, the prompt
+> `skillPrompt.needsSetup` and the Copy prompt on a draft card are removed. The profile card's folded group is **Not
+> downloaded** and links to **Get more**. Every role's Skills are in `rolemapping.json`. Sections 6.10.1 to 6.10.8 and the
+> build record below still describe the removed behaviour.
+
+> [!NOTE]
 > **Amended 2026-11-29: Get more is one row per repository** ([§6.9.14](#6914-get-more)). The prompt `skillPrompt.add`
 > and its method `Add` are removed, because their only control, **Copy prompt** on a moved Source, is now **Ask Chief of
 > Staff to add the new place**. The build record below (section 13 and the appendices) may still name them.
@@ -93,7 +101,7 @@ Each row is a scenario the finished system must handle. §13 walks U1 end to end
 | U3 | The AI tool pulls a new commit of anthropics/skills | Cards for the Pack and its holders show **Update available**; nothing changes for any Agent |
 | U4 | Applies the update in `G7` | Changed Skill copies are replaced for every holder, with no restart; checked Agents get the membership change and restart |
 | U5 | Starts this version of Huddle for the first time | The move writes SKILLS.md, six catalog files holding 263 Skills, the Sources' notes, rows for the skills repository and for every imported Skill. No Agent file changes; no card shows **Update available** |
-| U6 | Opens Build a team for a reviewer while `code-review-and-quality` has no path | The draft shows **Needs setup** with **Copy prompt**; **Approve & hire** waits |
+| U6 | Opens Build a team for a reviewer while `code-review-and-quality` has no path | The draft is Ready without that Skill and **Approve & hire** is on (ADR-0114) |
 | U7 | Shares the Skill Sources folder with a laptop that cloned to `C:\src` | Rows with only `DESK-01:` entries are **Not downloaded** on the laptop; **Copy fix prompt** asks the laptop's AI tool to add a `LAPTOP:` entry |
 | U8 | Edits SKILLS.md by hand and breaks a row | That row is **Broken** with the check that failed; every other row still loads |
 | U9 | The AI tool is mid-write when Huddle reads a pack file | No **Broken** flash: Huddle rereads 2 seconds later |
@@ -2072,7 +2080,7 @@ the network; it returns text.
 
 **Responsibilities.**
 
-- One method of `SkillPromptBuilder` per prompt: **Add**, **Fix**, **Fetch one Skill** and **Needs setup**.
+- One method of `SkillPromptBuilder` per prompt: **Add**, **Fix** and **Fetch one Skill** (**Needs setup** was removed, ADR-0114).
   (`skillPrompt.findForRole` and `skillPrompt.update` were removed on 2026-11-28,
   [ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md).)
 - Render the prompt's key with named placeholders, through `IPromptSource`, so
@@ -2090,7 +2098,6 @@ first. The defaults are in [Appendix C](#appendix-c--default-prompt-texts).
 | --- | --- | --- | --- |
 | `skillPrompt.fix` | `Fix(table, localPath, state, findings)` | **`{{installFile}}`**, `{{table}}`, **`{{localPath}}`**, `{{state}}`, `{{problems}}` | **Copy fix prompt** on a **Broken** or **Not downloaded** Pack card (`G4c`) or catalog problem |
 | `skillPrompt.fetchSkill` | `FetchSkill(skillName, catalogId, catalogPath, origin)` | **`{{installFile}}`**, **`{{skillName}}`**, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | **Copy prompt** beside a **Not downloaded** Skill, on an Agent card, the role form, a draft's Skills list and the Skills tab |
-| `skillPrompt.needsSetup` | `NeedsSetup(roleId, roleTitle, missing)` | **`{{installFile}}`**, `{{roleTitle}}`, **`{{roleId}}`**, **`{{missing}}`** | **Copy prompt** on a **Needs setup** draft card in Build a team (`BuildTeam.razor`, beside `skillsBlocked`) |
 
 All four have `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
 the next copy. A placeholder in the template that the method does not fill is left as written
@@ -2414,9 +2421,8 @@ your AI tool**, **Check for updates** on the Pack bar and **Find more Packs for 
 `G5b` (**Copy path ▾**, with its Windows, WSL and forward-slash forms) was removed the same day: it sat only on the
 empty state (§6.9.6). Every prompt carries the install file's Windows path.
 
-Every **Copy prompt** and **Copy fix prompt** button (a Not downloaded Skill, a Broken card, a draft's Needs
-setup, a moved Source) copies at once, using the matching `skillPrompt.fetchSkill`, `skillPrompt.fix`,
-`skillPrompt.needsSetup` or `skillPrompt.add` template.
+Every **Copy prompt** and **Copy fix prompt** button (a Not downloaded Skill, a Broken card, a moved Source) copies at once, using the matching `skillPrompt.fetchSkill`, `skillPrompt.fix`
+or `skillPrompt.add` template.
 
 #### 6.9.8 The update card, `G7`
 
@@ -5375,7 +5381,6 @@ into a raw string literal in the key's `PromptDefinition.Default` in
 | `skillPrompt.add` | `{{installFile}}`, `{{where}}`, `{{purposeLine}}` | `{{installFile}}`, `{{where}}` |
 | `skillPrompt.fix` | `{{installFile}}`, `{{table}}`, `{{localPath}}`, `{{state}}`, `{{problems}}` | `{{installFile}}`, `{{localPath}}` |
 | `skillPrompt.fetchSkill` | `{{installFile}}`, `{{skillName}}`, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | `{{installFile}}`, `{{skillName}}` |
-| `skillPrompt.needsSetup` | `{{installFile}}`, `{{roleTitle}}`, `{{roleId}}`, `{{missing}}` | `{{installFile}}`, `{{roleId}}`, `{{missing}}` |
 
 ### `installSkillPack.body`
 
@@ -5392,7 +5397,7 @@ add about 0.4 KB with ordinary paths and 1.4 KB with 260-character ones. So the 
 `InstallSkillPack.md` (body plus table, appendices excluded) is about 18 KB rendered, and a
 second test pins **20,480 bytes (20 KB)** for it with 260-character paths and the full catalog. Section 9 adds a fifth
 task, **Fetch Skills**, which the vision's list of four does not name: `skillPrompt.fetchSkill`
-and `skillPrompt.needsSetup` point at it.
+points at it.
 
 ```text
 ## 1. What you are doing
@@ -5638,25 +5643,4 @@ Fetch exactly the commit in the origin as section 2 says, and set the Skill's
 "path" in the catalog file (this computer's entry if the catalog is shared). Do not change the
 SKILLS.md row or any other Skill. Run the validate command on the catalog file with --strict
 until it prints Errors=0, then tell me when it is ready.
-```
-
-### `skillPrompt.needsSetup`
-
-**Copy prompt** on a **Needs setup** draft card in Build a team. `{{missing}}` is one line per
-missing item: `Pack "MSBuild Authoring" (msbuild-authoring)` or `Skill "code-review-and-quality"
-(catalog addyosmani-agent-skills)`.
-
-```text
-Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding
-Skills and Packs, with this Huddle's roles and Skills in its appendix.
-
-Task: set up what the {{roleTitle}} role (id: {{roleId}}) needs before I can hire it
-(section 9, "Fetch Skills"). Missing on this computer:
-
-{{missing}}
-
-Fetch each one here and fill in its path (this computer's entry if the file is shared). Reuse
-a catalog entry when one exists (appendix D) and fetch exactly the commit in its origin. Run
-the validate command with --strict on each file you change until it prints Errors=0. Then tell
-me what is ready; I will return to Huddle and approve the hire.
 ```
