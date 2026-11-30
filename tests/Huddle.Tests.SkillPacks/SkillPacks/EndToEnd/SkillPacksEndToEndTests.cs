@@ -135,16 +135,16 @@ public sealed class SkillPacksEndToEndTests
         await world.SettleUntilAsync(() => StateOf(world) == ItemState.InUse, "In use after the update");
     }
 
-    /// <summary>U5: on a first start the move writes seventeen catalogs holding 654 Skills before the first read; nothing it
+    /// <summary>U5: on a first start the move writes nineteen catalogs holding 671 Skills before the first read; nothing it
     /// wrote shows New.</summary>
     [Fact]
-    public async Task U5_FirstStart_MoveWritesSeventeenCatalogs654Skills_NothingNew()
+    public async Task U5_FirstStart_MoveWritesNineteenCatalogs671Skills_NothingNew()
     {
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync(runMove: true);
 
         ResolvedRegistry resolved = world.Registry.Current.Resolved;
-        Assert.Equal(17, resolved.Catalogs.Count);
-        Assert.Equal(654, resolved.Catalogs.Sum(static catalog => catalog.SkillNames.Count));
+        Assert.Equal(19, resolved.Catalogs.Count);
+        Assert.Equal(671, resolved.Catalogs.Sum(static catalog => catalog.SkillNames.Count));
         Assert.Empty(world.Registry.Current.NewKeys);
         Assert.True(File.Exists(Path.Combine(world.Host.Dir, "SKILLS.md")));
     }

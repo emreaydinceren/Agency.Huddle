@@ -646,6 +646,13 @@
     overflow-wrap: anywhere;
 }
 
+/* What the repository holds takes the room left between its name and its counts, cut to one line; with less than 12rem
+   left it moves to a line of its own. */
+.recommended-source-about {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
 .recommended-source > .mud-expand-panel-header.mud-disabled {
     color: var(--mud-palette-text-primary);
 }

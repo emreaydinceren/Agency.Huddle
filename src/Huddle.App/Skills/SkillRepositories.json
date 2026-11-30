@@ -1,0 +1,21 @@
+{
+  "github.com/addyosmani/agent-skills": "Production-grade engineering skills for AI coding agents.",
+  "github.com/alirezarezvani/claude-skills": "Skills across engineering, marketing, product, compliance, executive advice, research and finance.",
+  "github.com/anthropics/knowledge-work-plugins": "Anthropic's skills for knowledge work: sales, support, product, legal, finance, data and more.",
+  "github.com/anthropics/skills": "Anthropic's public Agent Skills, including documents, spreadsheets, slides and PDFs.",
+  "github.com/cooklang/cooklang-skills": "Cooking and recipe skills built on the Cooklang format.",
+  "github.com/coreyhaines31/marketingskills": "Marketing skills: conversion, copywriting, SEO, analytics and growth.",
+  "github.com/dotnet/skills": "Skills for AI coding agents working with .NET and C#, from the .NET team.",
+  "github.com/drcathicks/informed-patient": "Builds an evidence review to inform a specific health question.",
+  "github.com/ericporres/family-assistant-skill": "A family's personal assistant: forms, insurance claims, medical details and travel booking.",
+  "github.com/garrytan/gstack": "Garry Tan's setup: tools acting as CEO, designer, engineering manager, release manager and QA.",
+  "github.com/googlarz/health-skill": "A health and longevity companion: labs, training, sleep and family history.",
+  "github.com/ibelick/skills": "Design engineering skills: interface polish, accessibility, motion and product imagery.",
+  "github.com/mattpocock/skills": "Matt Pocock's skills for real engineers.",
+  "github.com/nextlevelbuilder/ui-ux-pro-max-skill": "UI and UX design intelligence: styles, colour palettes, typography, brand and slides.",
+  "github.com/obra/superpowers": "An agentic skills framework and software development method.",
+  "github.com/pbakaus/impeccable": "A design vocabulary for agents that catches generic AI-looking interfaces before they ship.",
+  "github.com/reason-healthcare/health-skills": "Skills for building healthcare software and digital health products.",
+  "github.com/ritesh-root/agora-plus": "A self-hosted household assistant that asks for approval before it acts.",
+  "github.com/x1wealth/x1-agent-skills": "Family office skills for financial work, with a hard stop before money moves."
+}

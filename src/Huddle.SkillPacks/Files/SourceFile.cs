@@ -33,6 +33,9 @@ public sealed record SourceFile(
     /// <summary>The file's name.</summary>
     public const string FileName = "source.json";
 
+    /// <summary>One sentence saying what the Source holds, shown to the Human beside its name; null when not written.</summary>
+    public string? Description { get; init; }
+
     /// <summary>Reads a <c>source.json</c>; <paramref name="filePath"/> is its full path.</summary>
     public static ParseResult<SourceFile> Parse(string json, string filePath)
     {
@@ -82,7 +85,10 @@ public sealed record SourceFile(
             signInValue,
             statusValue,
             reason,
-            movedTo);
+            movedTo)
+        {
+            Description = JsonFields.String(root, "description"),
+        };
         return new ParseResult<SourceFile>(file, findings);
     }
 

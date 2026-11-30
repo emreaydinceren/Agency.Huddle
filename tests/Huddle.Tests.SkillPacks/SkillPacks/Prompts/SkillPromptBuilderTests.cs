@@ -246,7 +246,7 @@ public sealed partial class SkillPromptBuilderTests
                 string.Empty,
                 "Then, in the Skill Sources folder, with OWNER and REPO in lower case:",
                 string.Empty,
-                "1. Write sources/github.com/OWNER/REPO/source.json and NOTES.md (section 6), with \"commit\" the full head commit of the default branch. For another host, use its name in place of github.com.",
+                "1. Write sources/github.com/OWNER/REPO/source.json and NOTES.md (section 6), with \"commit\" the full head commit of the default branch and \"description\" one sentence on what the repository holds. For another host, use its name in place of github.com.",
                 "2. Write catalogs/OWNER-REPO.skillcatalog.json (section 4): \"id\" the file name before .skillcatalog.json, only a to z, 0 to 9 and single hyphens, at most 64 characters; \"title\" OWNER/REPO; \"source\" the folder names of step 1, github.com/OWNER/REPO. In \"source\" and the folder names, write any character but a to z, 0 to 9, . and - as a hyphen.",
                 "   - Two repositories can give the same names (a-b/c and a/b-c, or my_repo and my-repo), and the \"url\" in a source.json says which one it is. Never write over another repository's catalog or into its folder: if the catalog file is there for another repository, end the catalog name in -2 (then -3, and so on); if the source.json in the folder names another repository, end the last folder name the same way, in the folder names and \"source\". Cut an OWNER-REPO that is too long so that the id, ending included, has at most 64 characters and no hyphen at either end or twice running.",
                 "   - One entry for each folder with a SKILL.md. \"name\" and \"description\" are copied from its frontmatter, the description on one line, cut at a sentence end only if over 500 characters. A name is lower-case words joined by hyphens, at most 64 characters, and the same as its folder's name.",
@@ -316,7 +316,7 @@ public sealed partial class SkillPromptBuilderTests
             ["Link: https://github.com/o/r", $"Skill Sources folder: \"{Sources}\"", $"Registry file: \"{Registry}\"", $"InstallSkillPack.md: \"{InstallFile}\""],
             document.QuerySelectorAll("ul")[0].Children.Select(static item => item.TextContent.Trim()));
         Assert.Equal(
-            "Write sources/github.com/OWNER/REPO/source.json and NOTES.md (section 6), with \"commit\" the full head commit of the default branch. For another host, use its name in place of github.com.",
+            "Write sources/github.com/OWNER/REPO/source.json and NOTES.md (section 6), with \"commit\" the full head commit of the default branch and \"description\" one sentence on what the repository holds. For another host, use its name in place of github.com.",
             document.QuerySelectorAll("ol > li")[0].TextContent.Trim());
         Assert.Empty(document.QuerySelectorAll("a.library-ref, img"));
     }

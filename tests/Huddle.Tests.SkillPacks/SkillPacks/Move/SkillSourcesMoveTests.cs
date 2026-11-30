@@ -168,9 +168,9 @@ public sealed class MoveCrashSafetyTests
 /// <summary>Pins the split of the old catalog (§6.13, Steps 1 and 2).</summary>
 public sealed class CatalogSplitTests
 {
-    /// <summary>Seventeen catalogs, one per repository: 654 Skills, with the two duplicates omitted and logged.</summary>
+    /// <summary>Nineteen catalogs, one per repository: 671 Skills, with the three duplicates omitted and logged.</summary>
     [Fact]
-    public async Task Split_SeventeenCatalogs_654Skills()
+    public async Task Split_NineteenCatalogs_671Skills()
     {
         using MoveFixture fixture = new();
 
@@ -197,16 +197,19 @@ public sealed class CatalogSplitTests
             ["cooklang-cooklang-skills"] = 14,
             ["reason-healthcare-health-skills"] = 8,
             ["x1wealth-x1-agent-skills"] = 6,
-            ["jaskirat1616-grok-skills"] = 2,
             ["drcathicks-informed-patient"] = 1,
             ["ericporres-family-assistant-skill"] = 1,
             ["googlarz-health-skill"] = 1,
             ["ritesh-root-agora-plus"] = 1,
+            ["ibelick-skills"] = 13,
+            ["nextlevelbuilder-ui-ux-pro-max-skill"] = 5,
+            ["pbakaus-impeccable"] = 1,
         }, counts);
-        Assert.Equal(654, report?.CatalogSkills);
-        Assert.Equal(2, report?.OmittedDuplicates);
+        Assert.Equal(671, report?.CatalogSkills);
+        Assert.Equal(3, report?.OmittedDuplicates);
         Assert.Contains("duplicate-omitted", File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "mattpocock", "skills", "log.jsonl")), StringComparison.Ordinal);
         Assert.Contains("retro (kept in garrytan-gstack)", File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "mattpocock", "skills", "NOTES.md")), StringComparison.Ordinal);
+        Assert.Contains("design-system (kept in anthropics-knowledge-work-plugins)", File.ReadAllText(Path.Combine(fixture.Dir, "sources", "github.com", "nextlevelbuilder", "ui-ux-pro-max-skill", "NOTES.md")), StringComparison.Ordinal); // contains-ok: haystack is a whole generated notes file
     }
 
     /// <summary>An entry keeps its fields, gets its origin from the old link and an empty path; its Source has no commit.</summary>
@@ -359,7 +362,7 @@ public sealed class MoveOutputChecksTests
         string[] errors = [.. result.Findings.Where(static finding => finding.Severity == Severity.Error && finding.Code != "S010").Select(static finding => $"{finding.Code} {Path.GetFileName(finding.File)}: {finding.Message}")];
         Assert.True(errors.Length == 0, string.Join("\n", errors));
         Assert.DoesNotContain(result.Findings, static finding => finding.Code is "O002" or "D003");
-        Assert.Equal(17, registry.Catalogs.Count);
+        Assert.Equal(19, registry.Catalogs.Count);
     }
 }
 
@@ -390,7 +393,7 @@ public sealed class MoveReportTests
         MoveReport? second = new MoveReportStore(fixture.Settings()).TakeUnshown();
 
         Assert.NotNull(first);
-        Assert.Equal(654, first.CatalogSkills);
+        Assert.Equal(671, first.CatalogSkills);
         Assert.Null(second);
     }
 
@@ -404,7 +407,7 @@ public sealed class MoveReportTests
 
         Assert.NotNull(report);
         Assert.False(report.Failed);
-        Assert.Equal(654, report.CatalogSkills);
+        Assert.Equal(671, report.CatalogSkills);
         Assert.True(File.Exists(Path.Combine(fixture.DataDir, MoveReportStore.FileName)));
         using JsonDocument stored = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.DataDir, MoveReportStore.FileName)));
         Assert.True(stored.RootElement.GetProperty("shown").GetBoolean());

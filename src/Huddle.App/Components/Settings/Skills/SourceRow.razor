@@ -1,6 +1,6 @@
 @*
     One repository under Get more (Skill Packs spec §6.9.14, G4f): an expansion panel whose row holds its owner/repo, the New
-    and status chips, its counts and ⋮ (when and by what it was fetched, check for updates, Show notes, Remove). The open panel
+    and status chips, what it holds in one line, its counts and ⋮ (when and by what it was fetched, check for updates, Show notes, Remove). The open panel
     starts with the deprecated, withdrawn or moved words, then what its host passes. A moved one offers to ask the Chief of
     Staff to add the new place. Every Source a catalog names has a row, and Remove takes its catalogs and notes together, so
     nothing is left without a row to remove it from. One with no catalog to show cannot be opened: its row holds the words and
@@ -29,6 +29,10 @@
             <div class="d-flex flex-wrap align-center gap-2">
                 <MudText Typo="Typo.subtitle2" HtmlTag="span" Class="recommended-source-name" title="@source.Id">@name</MudText>
                 @this.Chips(source)
+                @if (RepositoryDescriptions.For(source.Id, source.File?.Description) is { } about)
+                {
+                    <MudText Typo="Typo.body2" HtmlTag="span" Class="recommended-source-about truncate mud-text-secondary" title="@about">@about</MudText>
+                }
                 <div class="d-flex align-center gap-2 ml-auto">
                     @if (this.Summary is { } summary)
                     {

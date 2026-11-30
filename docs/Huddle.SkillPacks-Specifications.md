@@ -4276,6 +4276,7 @@ A Pack that today's `SkillPackStore` file would have held (`Id`, `Version`, `Tit
 | `status` | string | Yes | `active`, `deprecated`, `withdrawn` or `moved` |
 | `statusReason` | string | When `status` is not `active` (`O003`) | One sentence for the Human |
 | `movedTo` | string | When `status` is `moved` (`O003`) | A Source id or URL |
+| `description` | string | No | One sentence on what the Source holds, shown beside its name under **Get more**. It wins over the text Huddle ships for a recommended repository (`Skills/SkillRepositories.json`); the move writes none |
 
 ```json
 {
@@ -5501,10 +5502,13 @@ Each Source has sources/<id>/source.json (<id> as in section 3; `huddle-packs sc
 
     { "schemaVersion": 1, "kind": "github", "url": "https://github.com/anthropics/skills",
       "ref": "main", "commit": "dbd4588f...",
-      "fetchedBy": "Claude Code", "signIn": "none", "status": "active" }
+      "fetchedBy": "Claude Code", "signIn": "none", "status": "active",
+      "description": "Anthropic's public Agent Skills, including documents and slides." }
 
-ref, commit, localPath are optional; localPath names a folder that stays, never your temporary
-clone. kind: github, git or local. signIn: none or required, never a credential. status: active,
+description is one plain sentence saying what the repository holds, in your own words and under
+120 characters: the Human reads it beside the repository's name.
+ref, commit, localPath, description are optional; localPath names a folder that stays, never your
+temporary clone. kind: github, git or local. signIn: none or required, never a credential. status: active,
 deprecated, withdrawn or moved; the last three need "statusReason", and moved needs
 "movedTo". Record a move or deprecation you read about, with the reason.
 NOTES.md starts with front matter naming its layout (layout: claude-marketplace, say), then

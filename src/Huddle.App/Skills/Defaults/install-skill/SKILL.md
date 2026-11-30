@@ -90,12 +90,14 @@ The Source id is `host/owner/repo` in lower case, for example
   "commit": "<full commit>",
   "fetchedBy": "<your Agent name>",
   "signIn": "none",
-  "status": "active"
+  "status": "active",
+  "description": "<one sentence: what the Source holds>"
 }
 ```
 
 `kind` is `github`, `git` or `local`. A `local` Source needs no `url` or
-`commit`.
+`commit`. The Human reads `description` beside the Source's name, so write it
+in your own words, under 120 characters.
 
 Beside it, `NOTES.md` (under 16 KB):
 

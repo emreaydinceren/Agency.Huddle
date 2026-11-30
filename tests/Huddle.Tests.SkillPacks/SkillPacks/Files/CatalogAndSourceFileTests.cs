@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Agency.Huddle.SkillPacks.Files;
 
 namespace Agency.Huddle.Tests.SkillPacks.Files;
@@ -99,6 +100,25 @@ public sealed class SourceFileTests
         Assert.NotNull(result.Value);
         Assert.Null(result.Value.Commit);
         Assert.Equal(SourceKind.Github, result.Value.Kind);
+    }
+
+    /// <summary>A Source's <c>description</c> is read as written; a file without one has none and is still valid, and
+    /// the schema names the field.</summary>
+    [Fact]
+    public void Parse_Description_IsReadAndOptional()
+    {
+        const string with = """{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Me", "signIn": "none", "status": "active", "description": "Skills for the school run." }""";
+        const string without = """{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Me", "signIn": "none", "status": "active" }""";
+
+        ParseResult<SourceFile> described = SourceFile.Parse(with, FilePath);
+        ParseResult<SourceFile> plain = SourceFile.Parse(without, FilePath);
+
+        Assert.Equal("Skills for the school run.", described.Value?.Description);
+        Assert.True(plain.Ok);
+        Assert.NotNull(plain.Value);
+        Assert.Null(plain.Value.Description);
+        using JsonDocument schema = JsonDocument.Parse(SchemaFiles.Read("source") ?? "{}");
+        Assert.Equal("string", schema.RootElement.GetProperty("properties").GetProperty("description").GetProperty("type").GetString());
     }
 
     /// <summary>A withdrawn Source without a reason is O003; the record still loads.</summary>
