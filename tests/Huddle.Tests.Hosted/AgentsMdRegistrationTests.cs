@@ -36,7 +36,7 @@ public sealed class AgentsMdRegistrationTests
 
         PersonaSupervisor.StartPlan plan = supervisor.PlanStart(new Persona("Vera", "---\nname: 'Vera'\n---\nYou help."));
 
-        Assert.Equal(["TeamRenamed", "NameChanged", "AgentsMd"], plan.Hooks.HookNames.Take(3));
+        Assert.Equal(["TeamRenamed", "NameChanged", "SkillsChanged", "AgentsMd"], plan.Hooks.HookNames.Take(4));
     }
 
     /// <summary>The supervisor's File Changes hook is built with the AGENTS.md scopes: an in-scope AGENTS.md change is left out of File Changes through the real provider.</summary>

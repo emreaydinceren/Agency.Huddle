@@ -51,6 +51,7 @@ internal static partial class ToolActivityText
         ["propose_team_memory"] = "Proposing a Team memory",
         ["propose_retro_changes"] = "Proposing retro changes",
         ["mark_retro_row"] = "Marking a retro row",
+        ["give_skills"] = "Giving an Agent Skills",
     };
 
     /// <summary>An absolute path inside a sentence: a drive path, or a POSIX path with at least two segments.</summary>

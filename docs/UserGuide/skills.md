@@ -13,12 +13,16 @@ keeps the Agent's main instructions short.
 On an Agent's Edit card, pick Skills in the **Skills** list and save.
 
 **In the background:** Huddle writes `skills: ['a', 'b']` into the Agent's
-`<Name>.md` and restarts it. The Agent's system prompt then lists each Skill's
-name and description, and it gets the `read_skill` tool to read them.
+`<Name>.md`. An Agent that already holds a Skill keeps working and keeps what it remembers: on its next Turn in each
+Room it is told which Skills it gained or lost, with their descriptions, and it reads them with the `read_skill` tool.
+Huddle restarts the Agent instead when it held no Skill before, or when a Skill gives it new tools, because both change
+the tools it started with. After a restart its system prompt lists each Skill's name and description. The same holds
+whether the change comes from the Edit card, your Chief of Staff or an editor.
 
 If a Skill the Agent names does not exist when the Agent starts, the Agent starts without it and shows **Degraded**
 with the Skill's name. Adding the Skill changes the message to say that it now exists, but the Agent stays
-**Degraded** and does not use it until you click **Restart** on the Agent's card.
+**Degraded** until you click **Restart** on the Agent's card. If it holds another Skill, it is told about the new one on
+its next Turn and can read it before then.
 
 ## Writing your own Skill
 
@@ -87,7 +91,12 @@ deleting only the folder it created, never by a wildcard.
 
 After the Skills are installed, whoever fetched them can also add them to roles in the hiring pool. The Chief of Staff
 is told to say which roles each Skill fits, or that none does, and to change nothing until you say yes, which is a
-separate yes from the one to download. Every Agent hired into that role from then on gets the Skill. Agents you already have do not change.
+separate yes from the one to download. Every Agent hired into that role from then on gets the Skill.
+
+Agents you already have get a Skill only on your yes. When the Chief of Staff asks to download Skills, it also names the
+Agents you already have whose role names each one, and says which of them would restart. Say yes to all, some or none;
+it gives each Agent only what you agreed to, and only Skills its own role names. An Agent hired by hand, outside a role,
+gets Skills only on its Edit card.
 The additions are kept in `HiringPool/rolemapping.json` in Huddle's data folder. The file only adds: it cannot take
 away a Skill a role ships with or add a role. It can name one of Huddle's built-in Skills, which come with their App
 Tools. It cannot give App Tools from any other Skill: a new hire goes without an added Skill that grants any, even one

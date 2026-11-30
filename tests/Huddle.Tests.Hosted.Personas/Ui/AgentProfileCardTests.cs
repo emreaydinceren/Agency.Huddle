@@ -720,11 +720,11 @@ public sealed class AgentProfileCardTests
     }
 
     /// <summary>
-    /// Spec §6.7: the Skills select's helper text warns that a Skill, like a Model, an Effort and an
-    /// Adapter, is fixed for the life of a session - changing it is a restart, not a live edit.
+    /// Spec §6.7, as ADR-0114 amends it: the Skills select's helper text says when a change to the Skills restarts the Agent -
+    /// only if it had none before, or a Skill gives it new tools.
     /// </summary>
     [Fact]
-    public async Task SkillsSelect_HelperText_SaysChangingRestarts()
+    public async Task SkillsSelect_HelperText_SaysWhenChangingRestarts()
     {
         await using var factory = new TeamWebApplicationFactory();
         await SeedPersonaAsync(factory, "coo", "x");
@@ -733,7 +733,9 @@ public sealed class AgentProfileCardTests
         var cut = await OpenViewCardAsync(ctx, factory, "coo");
         await ClickButtonAsync(cut, "Edit");
 
-        Assert.Contains("Changing Skills restarts this Agent.", cut.Markup, StringComparison.Ordinal);
+        Assert.Equal(
+            "None ticked. Changing Skills restarts this Agent only if it had none before, or a Skill gives it new tools.",
+            cut.Find(".agent-profile-card-skills-helper").TextContent.Trim());
     }
 
     /// <summary>

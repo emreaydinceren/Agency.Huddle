@@ -1341,13 +1341,16 @@
     /// <summary>The line under the Skills heading that says what a Skill is.</summary>
     internal const string SkillsIntro = "A Skill is a written how-to the Agent follows for one kind of task, such as reviewing a change. Tick the ones this Agent needs.";
 
-    /// <summary>The line under the Skills list: how many are ticked and, for an existing Agent, that a change restarts it.</summary>
+    /// <summary>The line under the Skills list for an existing Agent: when a change to its Skills alone restarts it (ADR-0114).</summary>
+    internal const string SkillsRestartNote = "Changing Skills restarts this Agent only if it had none before, or a Skill gives it new tools.";
+
+    /// <summary>The line under the Skills list: how many are ticked and, for an existing Agent, when a change restarts it.</summary>
     private string SkillsHelperText
     {
         get
         {
             string ticked = this.skills.Count == 0 ? "None ticked." : $"{Plural.Of(this.skills.Count, "Skill", "Skills")} ticked.";
-            return this.mode == AgentProfileCardMode.Edit ? $"{ticked} Changing Skills restarts this Agent." : ticked;
+            return this.mode == AgentProfileCardMode.Edit ? $"{ticked} {SkillsRestartNote}" : ticked;
         }
     }
 
