@@ -93,7 +93,7 @@ public sealed partial class SkillsCatalogFileTests
     }
 
     /// <summary>
-    /// 264 of the 265 entries pin their folder with a 64-character hex SHA-256, so the S010 check runs for them.
+    /// 655 of the 656 entries pin their folder with a 64-character hex SHA-256, so the S010 check runs for them.
     /// The one without is <c>garrytan/gstack/gstack</c>, whose empty path makes it the whole repository (with a
     /// symlink), so a healthy fetch can differ; a new entry must come with a hash.
     /// </summary>
@@ -102,12 +102,12 @@ public sealed partial class SkillsCatalogFileTests
     {
         List<JsonElement> entries = LoadEntries();
 
-        Assert.Equal(265, entries.Count);
+        Assert.Equal(656, entries.Count);
         List<string?> unhashed = [.. entries
             .Where(static entry => !entry.TryGetProperty("sha256", out JsonElement hash) || !HashPattern().IsMatch(hash.GetString() ?? string.Empty))
             .Select(static entry => entry.GetProperty("id").GetString())];
         Assert.Equal(["garrytan/gstack/gstack"], unhashed);
-        Assert.Equal(264, entries.Count - unhashed.Count);
+        Assert.Equal(655, entries.Count - unhashed.Count);
     }
 
     /// <summary>The catalog carries metadata only: no description is long enough to be skill body text.</summary>

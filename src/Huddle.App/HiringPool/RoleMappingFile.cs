@@ -15,6 +15,9 @@ internal static partial class RoleMappingFile
     /// <summary>The file's name in the user hiring pool folder.</summary>
     public const string FileName = "rolemapping.json";
 
+    /// <summary>The source a problem in the shipped mapping names.</summary>
+    public const string ShippedSource = "builtin:" + FileName;
+
     /// <summary>Adds the file's Skills to the roles they name.</summary>
     /// <param name="path">The file; nothing happens when it does not exist.</param>
     /// <param name="jobs">The merged jobs by id; a job that gains a Skill is replaced.</param>
@@ -23,24 +26,55 @@ internal static partial class RoleMappingFile
     /// again; true otherwise.</returns>
     public static bool Apply(string path, Dictionary<string, PoolJob> jobs, List<HiringPoolProblem> problems)
     {
-        IReadOnlyList<Role?> roles = Read(path, problems, out bool opened);
+        ApplyRoles(Read(path, problems, out bool opened), path, jobs, problems);
+        return opened;
+    }
+
+    /// <summary>Adds the Skills of the mapping Huddle ships, under the same rules as the user's file. It names Skills of the
+    /// Sources listed in Get more, and Huddle ships none of their content, so each one is mapped: a hire gets it only once it is
+    /// installed.</summary>
+    /// <param name="text">The shipped file's text, or null when there is none.</param>
+    /// <param name="jobs">The merged jobs by id; a job that gains a Skill is replaced.</param>
+    /// <param name="problems">Receives one problem per rejected entry.</param>
+    public static void ApplyShipped(string? text, Dictionary<string, PoolJob> jobs, List<HiringPoolProblem> problems)
+    {
+        if (text is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<Role?> roles = Parse(text, out string? why);
+        if (why is not null)
+        {
+            problems.Add(new HiringPoolProblem(FileName, ShippedSource, why));
+            return;
+        }
+
+        ApplyRoles(roles, ShippedSource, jobs, problems);
+    }
+
+    /// <summary>Adds each entry's Skills to the role it names.</summary>
+    /// <param name="roles">The entries.</param>
+    /// <param name="source">The file, as a problem's source.</param>
+    /// <param name="jobs">The merged jobs by id.</param>
+    /// <param name="problems">Receives one problem per rejected entry.</param>
+    private static void ApplyRoles(IReadOnlyList<Role?> roles, string source, Dictionary<string, PoolJob> jobs, List<HiringPoolProblem> problems)
+    {
         foreach (Role? role in roles)
         {
             if (role?.Id is not { } id)
             {
-                problems.Add(new HiringPoolProblem(FileName, path, "An entry does not say which role it is for (it has no \"id\"), so it is ignored."));
+                problems.Add(new HiringPoolProblem(FileName, source, "An entry does not say which role it is for (it has no \"id\"), so it is ignored."));
             }
             else if (jobs.TryGetValue(id, out PoolJob? job))
             {
-                jobs[id] = job with { SkillRefs = Add(job, role.SkillRefs ?? [], path, problems) };
+                jobs[id] = job with { SkillRefs = Add(job, role.SkillRefs ?? [], source, problems) };
             }
             else
             {
-                problems.Add(new HiringPoolProblem(id, path, $"The hiring pool has no role with the id '{id}', so the Skills listed for it are ignored. No new hire gets them."));
+                problems.Add(new HiringPoolProblem(id, source, $"The hiring pool has no role with the id '{id}', so the Skills listed for it are ignored. No new hire gets them."));
             }
         }
-
-        return opened;
     }
 
     /// <summary>Whether the file is there and an I/O error still stops it being opened.</summary>
@@ -76,10 +110,37 @@ internal static partial class RoleMappingFile
             return [];
         }
 
-        string why;
+        string? why;
+        IReadOnlyList<Role?> roles = [];
         try
         {
-            Document? document = JsonSerializer.Deserialize<Document>(File.ReadAllText(path), TeamTypeJson.Options);
+            roles = Parse(File.ReadAllText(path), out why);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            opened = ex is not IOException;
+            why = "The file could not be opened. New hires don't get any Skill from it.";
+        }
+
+        if (why is null)
+        {
+            return roles;
+        }
+
+        problems.Add(new HiringPoolProblem(FileName, path, why));
+        return [];
+    }
+
+    /// <summary>The role entries of a mapping's text.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="why">Why the whole text is rejected, or null when it is usable.</param>
+    /// <returns>The entries; empty when the text is rejected.</returns>
+    private static IReadOnlyList<Role?> Parse(string text, out string? why)
+    {
+        why = null;
+        try
+        {
+            Document? document = JsonSerializer.Deserialize<Document>(text, TeamTypeJson.Options);
             if (document is { SchemaVersion: 1 })
             {
                 return document.Roles ?? [];
@@ -91,13 +152,7 @@ internal static partial class RoleMappingFile
         {
             why = "The file is not written correctly, so Huddle cannot read it. New hires don't get any Skill from it.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            opened = ex is not IOException;
-            why = "The file could not be opened. New hires don't get any Skill from it.";
-        }
 
-        problems.Add(new HiringPoolProblem(FileName, path, why));
         return [];
     }
 
@@ -126,7 +181,7 @@ internal static partial class RoleMappingFile
             }
             else if (!skills.Exists(existing => string.Equals(existing.Name, skill.Name, StringComparison.Ordinal)))
             {
-                skills.Add(skill with { Mapped = true });
+                skills.Add(skill with { Mapped = true, Shipped = string.Equals(path, ShippedSource, StringComparison.Ordinal) });
             }
         }
 

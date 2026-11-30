@@ -95,7 +95,8 @@
     }
 
     /// <summary>What the pool rejected, then what is wrong in the role mapping, one role's entries together. The latter also
-    /// holds each mapped Skill a new hire would not get right now, worked out at each render because it depends on what is in
+    /// holds each Skill the user's mapping adds that a new hire would not get right now (a shipped one that is not installed
+    /// is normal, not a problem), worked out at each render because it depends on what is in
     /// Skills/ and not on the pool files alone.</summary>
     private IReadOnlyList<HiringPoolProblem> PoolProblems()
     {
@@ -103,7 +104,7 @@
         IEnumerable<HiringPoolProblem> skipped =
             from job in this.Catalog.Pool.Jobs
             from skill in job.SkillRefs
-            where skill.Mapped
+            where skill is { Mapped: true, Shipped: false }
             let why = MappedSkills.SkipReason(skill.Name, this.Availability)
             where why is not null
             select new HiringPoolProblem(job.Id, mapping, why);

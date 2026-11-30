@@ -97,6 +97,7 @@
     <EmbeddedResource Include="Overlays\second-brain\**\*.md" LogicalName="Overlays/second-brain/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="Playbooks\HuddleRules\*.md" LogicalName="Playbooks/HuddleRules/%(Filename)%(Extension)" />
     <EmbeddedResource Include="HiringPool\hiringpool.json" LogicalName="HiringPool/hiringpool.json" />
+    <EmbeddedResource Include="HiringPool\rolemapping.json" LogicalName="HiringPool/rolemapping.json" />
     <EmbeddedResource Include="Teams\OutdatedReviewWording.json" LogicalName="Teams/OutdatedReviewWording.json" />
     <!-- Built-in diagrams (ADR-0087): embedded, never copied out, so no SVG is ever on disk to be served. -->
     <Content Remove="Guide\**" />

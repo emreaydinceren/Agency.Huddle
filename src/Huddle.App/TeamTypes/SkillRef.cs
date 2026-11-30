@@ -12,4 +12,9 @@ internal sealed record SkillRef(string Name, string Source, string? Path)
     /// when it is not ready or grants an App Tool. No file can set this.</summary>
     [JsonIgnore]
     public bool Mapped { get; init; }
+
+    /// <summary>Whether the mapping Huddle ships added it, rather than the user's file. Such a Skill names a Source listed in
+    /// Get more, so not having it installed is the normal state and is not listed as a problem. No file can set this.</summary>
+    [JsonIgnore]
+    public bool Shipped { get; init; }
 }

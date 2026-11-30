@@ -119,6 +119,28 @@ public sealed class TeamTypesPanelTests
             rows.Select(static row => row.QuerySelector(".teamtypes-problem-message")?.TextContent.Trim()));
     }
 
+    /// <summary>A Skill the shipped mapping adds is not listed when it is not installed: it names a Source in Get more, so that is
+    /// the normal state of a fresh install, not something wrong.</summary>
+    [Fact]
+    public async Task Panel_ShippedMappedSkillNotInstalled_IsNotListed()
+    {
+        using TempDataDir dir = new();
+        Dictionary<string, string> poolFiles = new(StringComparer.Ordinal)
+        {
+            ["hiringpool.json"] = """{ "schemaVersion": 1, "jobs": [ { "id": "tutor", "title": "Tutor" } ] }""",
+            ["personas/tutor.md"] = Candidate,
+            ["rolemapping.json"] = """{ "schemaVersion": 1, "roles": [ { "id": "tutor", "skillRefs": [ { "name": "gone", "source": "local/a" } ] } ] }""",
+        };
+        HiringPoolCatalog pool = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance, poolFiles);
+        TeamTypeCatalog catalog = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, new Dictionary<string, string>(StringComparer.Ordinal), pool);
+        await using MudBunitContext ctx = new();
+
+        IRenderedComponent<ContainerFragment> cut = RenderPanel(ctx, catalog, new FakeSkillAvailability().WithSkill("gone", SkillAvailability.Unknown));
+
+        Assert.Equal([new SkillRef("gone", "local/a", null) { Mapped = true, Shipped = true }], pool.FindJob("tutor")?.SkillRefs);
+        Assert.Empty(cut.FindAll(".teamtypes-pool-problem"));
+    }
+
     /// <summary>A Skill that is there to be had but cannot be given says which of the ways it is unusable, so a Human is not
     /// told to check the spelling of a Skill that only needs downloading.</summary>
     /// <param name="state">The Skill's state, by name.</param>
