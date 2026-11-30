@@ -122,6 +122,16 @@ const SHOTS = [
     },
   },
   {
+    // Step 12: where Skills come from, on the Skills page's second tab.
+    file: 'skills-get-more.png',
+    lane: 'team',
+    url: '/settings/skills',
+    step: async (page) => {
+      await page.getByRole('tab', { name: /^Get more/ }).first().click();
+      await page.waitForTimeout(1500);
+    },
+  },
+  {
     file: 'team-avatar.png',
     lane: 'team',
     url: () => `/teams/${encodeURIComponent(TEAM_NAME())}`,

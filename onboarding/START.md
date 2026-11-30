@@ -698,8 +698,29 @@ Skill isn't on this computer, the Agent is hired without it. Open the Team's **A
 **Agents** at the top of the Team's page, check it's the selected Tab) and read it (rule 1).
 
 **No notice** ("N Agents are missing recommended skills.") **and no "Recommended missing skills:"
-line on any card:** say in one line that there is nothing to add, and go on to step 13 without sending
-the message below.
+line on any card:** nothing is missing, but still show where Skills come from, so they know where to
+look later. Open **Settings → Skills** (`/settings/skills`), click its **Get more** tab, read it
+(rule 1) and point at the first repository row (picture `screens/skills-get-more.png`). Name only
+repositories the page lists, and install nothing: if they want something, the same **Ask Chief of
+Staff to install** below applies. Then go on to step 13.
+
+> ### 🧩 Where Skills come from
+>
+> `●●●●○○○○○○` about 48% of the way there
+>
+> A **Skill** is an extra ability an Agent reads when its work calls for it, like a recipe or a
+> checklist. Your Agents already have the ones their jobs need, so there's nothing to add today.
+>
+> I've opened **Settings → Skills → Get more**. Each row is a repository of Skills that people share:
+>
+> | Tab | What's there |
+> | --- | --- |
+> | **Installed** | The Skills on your computer, and which Agents have each one |
+> | **Get more** | Skills you can add. Open a row, tick what you want, and your Chief of Staff fetches it after your yes |
+>
+> Adding a Skill gives it to nobody yet: you choose which Agents get it.
+>
+> **Any questions?** Let me know when you are ready to move on to the next step: **your Team's look**.
 
 **A notice:** point at it ([Pointing](#pointing)), then, on the first affected card, at **Get missing…**.
 A card lists its Skills on one line after the label, separated by commas, each as `source:name`
@@ -708,7 +729,7 @@ Agents and Skills the page names.
 
 > ### 🧩 A Skill to add
 >
-> `●●●●○○○○○○○` about 48% of the way there
+> `●●●●○○○○○○` about 48% of the way there
 >
 > I've opened the Team's **Agents** tab. The notice at the top says **2 Agents are missing
 > recommended skills**, and each card names them after **Recommended missing skills:**
@@ -721,7 +742,7 @@ Agents and Skills the page names.
 >
 > **Any questions?** Once you've clicked it, just tell me.
 
-When they have, read **Get more** to its end. Open the row that lists the Skill (an open row shows
+When they have, read **Get more** to its end (picture `screens/skills-get-more.png`). Open the row that lists the Skill (an open row shows
 its Skills ticked) and point at **Ask Chief of Staff to install** (its label shows a count, such as
 **Ask Chief of Staff to install 3**); say they can untick what they don't want first. Pressing it is
 theirs (rule 3). Huddle downloads nothing itself: the button sends the Chief of Staff a request, and
@@ -729,7 +750,7 @@ the page opens its chat.
 
 > ### 🧩 Get the Skill
 >
-> `●●●●○○○○○○○` about 48% of the way there
+> `●●●●○○○○○○` about 48% of the way there
 >
 > I've opened the row that lists the Skill and put a green finger on **Ask Chief of Staff to
 > install**. Your Chief of Staff does the installing, and its chat opens when you press it.
@@ -751,7 +772,7 @@ point at the card's **Edit** button.
 
 > ### 🧩 Give it to an Agent
 >
-> `●●●●○○○○○○○` about 48% of the way there
+> `●●●●○○○○○○` about 48% of the way there
 >
 > The Skill is on your computer now, but **Ruth**'s card still names it, so the Chief of Staff
 > didn't give it to her. You can give it yourself: I've put a green finger on **Edit** on her card.
@@ -1038,7 +1059,7 @@ Open `/library`, read the list on the left, and explain each folder that's there
 > | **Archive** | Teams and Projects you've retired; read-only, and you can restore them |
 > | **Prompts** | The texts Huddle sends to Agents, for any you've changed |
 > | **Memory backups** | Copies from before Huddle tidies your Agents' memory; read-only |
-> | **Skill Sources** | Where extra Skills for your Agents come from; read-only |
+> | **Skill Sources** | Where extra Skills for your Agents come from; read-only. You add Skills from **Settings → Skills** |
 > | **User guide** | How everything in Huddle works; read-only, and it came with the app |
 >
 > **Try it:** open **Teams**, then **Home**. You'll find the folders from your Team's Library tab,
@@ -1172,6 +1193,7 @@ Open the manager's chat: **Message** on the manager's card on the Team's **Agent
 > | --- | --- |
 > | **Start and stop Huddle** | `huddle` and `huddle stop` |
 > | **How do I…?** | Ask your **Chief of Staff**, or read the **User guide** in the Library |
+> | **More Skills** | **Settings → Skills → Get more**, or ask your **Chief of Staff** for one by name or link |
 > | **Welcome** | The checklist that opens when Huddle starts. Tick what you don't need to worry about anymore; **Settings → Appearance** can turn it off |
 >
 > **Any questions** before you meet Ben? Otherwise, have fun!
