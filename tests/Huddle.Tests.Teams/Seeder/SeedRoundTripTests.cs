@@ -424,7 +424,7 @@ public sealed class SeedRoundTripTests
         Assert.NotNull(expected);
         Assert.Equal(expected.ReplaceLineEndings("\n").TrimEnd('\n'), process.ReplaceLineEndings("\n").TrimEnd('\n'));
         Assert.True(ProcessDocument.TryParse(process, out _));
-        Assert.Equal(["household/household-manager@1.2.0", "household/meal-planner@1.2.0", "household/home-keeper@1.2.0", "household/schedule-keeper@1.2.0"], await RolesAsync(seed, ["Hattie", "Theo", "Ravi", "Iris"], ct));
+        Assert.Equal(["household/household-manager@1.2.0", "household/meal-planner@1.2.0", "household/home-keeper@1.2.0", "household/schedule-keeper@1.2.0", "household/health-admin@1.2.0"], await RolesAsync(seed, ["Hattie", "Theo", "Ravi", "Iris", "Rosa"], ct));
     }
 
     /// <summary>

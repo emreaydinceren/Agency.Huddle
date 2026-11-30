@@ -32,7 +32,7 @@ public sealed class SchoolFeedScenarioTests
 
         Assert.Equal(teams, plan.Teams.Select(static t => t.Name));
         Assert.Empty(plan.ArchivedTeams);
-        Assert.Equal(11, plan.Agents.Count);
+        Assert.Equal(12, plan.Agents.Count);
         Assert.All(plan.Agents, a => Assert.Single(a.Teams, t => teams.Contains(t, StringComparer.Ordinal)));
         Assert.All(plan.Tasks, t => Assert.Contains(t.Location.Team, teams));
         Assert.All(plan.Rooms, r => Assert.Contains(r.Team, teams));

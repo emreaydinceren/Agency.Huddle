@@ -582,5 +582,7 @@ internal static class SoftwareCoHomeNotes
         new("Agents/Iris/work/memory/grandma-likes-lemon.md", "Grandma Rose's favourite cake is lemon sponge.\n"),
         new("Agents/Nia/work/memory/compare-with-bags.md", "Compare flight prices with bags included, never the headline fare.\n"),
         new("Agents/Nia/work/memory/trip-cap.md", "The weekend away is capped at £900 for flights and rooms.\n"),
+        new("Agents/Rosa/work/memory/mia-since-swimming.md", "Mia has been flat since swimming stopped in the summer, and lit up at the skating taster.\n"),
+        new("Agents/Rosa/work/memory/ask-before-adding-evenings.md", "Before recommending another evening out, ask Hattie how school is going and Nia what it costs.\n"),
     ];
 }

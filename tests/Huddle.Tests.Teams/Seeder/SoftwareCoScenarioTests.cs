@@ -42,13 +42,13 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.Equal(3, plan.Agents.Count(t => t.Teams.Intersect(working, StringComparer.OrdinalIgnoreCase).Count() >= 2));
     }
 
-    /// <summary>SEED-SC-3: The cast agreed in the interview: nine work Agents, then the five household Agents, then the six Storefront Agents, with these Team memberships.</summary>
+    /// <summary>SEED-SC-3: The cast agreed in the interview: nine work Agents, then the six household Agents, then the six Storefront Agents, with these Team memberships.</summary>
     [Fact]
     public void Plan_HasTheAgreedCast()
     {
         SeedPlan plan = Plan();
 
-        Assert.Equal(["Grace", "Marcus", "Lena", "Owen", "Sofia", "Dana", "Alan", "Maya", "Ben", "Hattie", "Theo", "Ravi", "Iris", "Nia", "Priya", "Jonas", "Kenji", "Amara", "Rhys", "Noor"], plan.Agents.Select(t => t.Name));
+        Assert.Equal(["Grace", "Marcus", "Lena", "Owen", "Sofia", "Dana", "Alan", "Maya", "Ben", "Hattie", "Theo", "Ravi", "Iris", "Nia", "Rosa", "Priya", "Jonas", "Kenji", "Amara", "Rhys", "Noor"], plan.Agents.Select(t => t.Name));
         Assert.Equal(["Platform", "Growth"], plan.Agents.Single(t => t.Name == "Lena").Teams);
         Assert.Equal(["Growth"], plan.Agents.Single(t => t.Name == "Maya").Teams);
         Assert.Equal(["Support", "Records"], plan.Agents.Single(t => t.Name == "Dana").Teams);
@@ -231,7 +231,7 @@ public sealed partial class SoftwareCoScenarioTests
 
     /// <summary>
     /// SEED-SC-9: Six root Rooms (two one-to-one, three groups and one archived; one custom-named) and the Team-scoped ones: a Team
-    /// Room per live Team and the archived Team, and twelve other Team chats, three of them archived (SEED-SC-18); transcripts of 5 to 17 messages.
+    /// Room per live Team and the archived Team, and fourteen other Team chats, three of them archived (SEED-SC-18); transcripts of 5 to 17 messages.
     /// </summary>
     [Fact]
     public void Plan_HasTheAgreedRooms()
@@ -240,7 +240,7 @@ public sealed partial class SoftwareCoScenarioTests
 
         Assert.Equal(["Grace", "Owen", "Platform standup", "Launch crew", "Q2 retro", "Incident 0412 war room"], plan.Rooms.Where(r => r.Team is null).Select(r => r.Name));
         Assert.Equal(["Platform", "Growth", "Support", "Home and Family", "Storefront", SoftwareCoArchive.LegacySite], plan.Rooms.Where(r => r.IsTeamRoom).Select(r => r.Team));
-        Assert.Equal(12, plan.Rooms.Count(r => r.Team is not null && !r.IsTeamRoom));
+        Assert.Equal(14, plan.Rooms.Count(r => r.Team is not null && !r.IsTeamRoom));
         Assert.Equal(2, plan.Rooms.Count(r => r.Team is null && r.Members.Count == 1));
         Assert.Equal(["Q2 retro", SoftwareCoArchive.LegacySite, "Checkout v1 sunset", "Log shipping spike", "Spring promo wrap-up"], plan.Rooms.Where(r => r.Archived).Select(r => r.Name));
         Assert.All(plan.Rooms, r => Assert.InRange(r.Messages.Count, 5, 17));
@@ -503,7 +503,7 @@ public sealed partial class SoftwareCoScenarioTests
             Assert.DoesNotContain('\n', fact.Content.TrimEnd('\n')));
     }
 
-    /// <summary>SEED-HOME-1, -2: Home and Family has its five Projects, and its five Agents belong to it and nothing else.</summary>
+    /// <summary>SEED-HOME-1, -2: Home and Family has its five Projects, and its six Agents belong to it and nothing else.</summary>
     [Fact]
     public void Plan_HomeAndFamily_HasItsProjectsAndCast()
     {
@@ -511,8 +511,33 @@ public sealed partial class SoftwareCoScenarioTests
 
         SeedTeam home = Assert.Single(plan.Teams, t => t.Name == SoftwareCoHome.Team);
         Assert.Equal(["Kids and School", "Meals", "Home Maintenance", "Family Admin", "Holidays and Events"], home.Projects);
-        Assert.Equal(["Hattie", "Theo", "Ravi", "Iris", "Nia"], plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)).Select(a => a.Name));
+        Assert.Equal(["Hattie", "Theo", "Ravi", "Iris", "Nia", "Rosa"], plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)).Select(a => a.Name));
         Assert.All(plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)), a => Assert.Equal([SoftwareCoHome.Team], a.Teams));
+    }
+
+    /// <summary>
+    /// SEED-HOME-11, SEED-DEV-11: two Team chats where three Agents disagree on judgement. You ask all three at once, each answers
+    /// in turn, and the chat ends on You choosing, so neither adds a Needs You row.
+    /// </summary>
+    [Fact]
+    public void Plan_JudgementChats_AskThreeAndEndOnTheHumansChoice()
+    {
+        SeedPlan plan = Plan();
+
+        AssertAsksThree(plan, SoftwareCoHome.ChatSkating, SoftwareCoHome.Team, ["Rosa", "Hattie", "Nia"]);
+        AssertAsksThree(plan, SoftwareCoStorefront.ProductPageChat, SoftwareCoStorefront.Team, ["Kenji", "Rhys", "Noor"]);
+    }
+
+    private static void AssertAsksThree(SeedPlan plan, string key, string team, string[] members)
+    {
+        SeedRoom room = Assert.Single(plan.Rooms, r => r.Key == key);
+
+        Assert.Equal(team, room.Team);
+        Assert.Equal(members, room.Members);
+        Assert.Equal(plan.HumanName, room.Messages[0].Sender);
+        Assert.All(members, m => Assert.Contains("@" + m, room.Messages[0].Text, StringComparison.Ordinal));
+        Assert.Equal(members, room.Messages.Skip(1).Take(members.Length).Select(static m => m.Sender));
+        Assert.Equal(plan.HumanName, room.Messages[^1].Sender);
     }
 
     /// <summary>SEED-HOME-3: family members are never users: no Task is assigned to them, no Room holds them, and Sam's card is tagged instead.</summary>

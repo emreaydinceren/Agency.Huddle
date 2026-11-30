@@ -33,6 +33,9 @@ internal static class SoftwareCoHome
     /// <summary>The Team chat where the family's flight home is chosen.</summary>
     internal const string ChatWeekendAway = "chat-home-weekend-away";
 
+    /// <summary>The Team chat where Mia's skating lessons are weighed: wellbeing, homework and cost (SEED-HOME-11).</summary>
+    internal const string ChatSkating = "chat-home-mias-skating";
+
     /// <summary>One day in minutes, for Feed items placed on the days the Messages describe.</summary>
     private const int Day = 24 * 60;
 
@@ -53,7 +56,7 @@ internal static class SoftwareCoHome
         Owns = "Everything that keeps the household running: school, meals, the house, paperwork and family events.",
     };
 
-    /// <summary>The five household Agents (SEED-HOME-2, §9.4).</summary>
+    /// <summary>The six household Agents (SEED-HOME-2, §9.4).</summary>
     internal static IReadOnlyList<SeedAgent> Agents { get; } =
     [
         new(
@@ -179,6 +182,30 @@ internal static class SoftwareCoHome
             Gender = SeedGender.Woman,
             AvatarFile = "pixel-avatar_dark_f_05.png",
             Role = "household/finance-tracker@1.2.0",
+        },
+        new(
+            "Rosa",
+            "Wellness Advisor",
+            "how each of the family is doing: sleep, exercise, mood, what they enjoy",
+            [Team],
+            [],
+            """
+            You are Rosa, who keeps an eye on how each of the family is doing.
+
+            Voice: warm and direct. You lead with the person, then what would help them.
+
+            How you work:
+            - You notice sleep, exercise, mood and what each of the family enjoys, and record what lasts as memory.
+            - You speak up for what is good for someone even when it costs time or money, and you say what you are weighing.
+            - When another Agent knows something you do not, such as school or the budget, you ask them before you recommend.
+
+            Boundaries: you never diagnose or interpret symptoms. Anything medical goes to the Human, to take to the
+            family's doctor. You never book or pay for anything.
+            """)
+        {
+            Gender = SeedGender.Woman,
+            AvatarFile = "pixel-avatar_tan_f_15.png",
+            Role = "household/health-admin@1.2.0",
         },
     ];
 
@@ -378,10 +405,10 @@ internal static class SoftwareCoHome
         },
     ];
 
-    /// <summary>The household Rooms: a Team Room, four Team chats and a Team one-to-one (SEED-HOME-5).</summary>
+    /// <summary>The household Rooms: a Team Room, five Team chats and a Team one-to-one (SEED-HOME-5, -11).</summary>
     internal static IReadOnlyList<SeedRoom> Rooms { get; } =
     [
-        new(TeamRoom, Team, ["Hattie", "Theo", "Ravi", "Iris", "Nia"], false,
+        new(TeamRoom, Team, ["Hattie", "Theo", "Ravi", "Iris", "Nia", "Rosa"], false,
         [
             new("Hattie", 6, "18:00", "Sunday preview for the week ahead. Due first: the school-trip consent form, HOME-0001, with you by Monday night."),
             new("Hattie", 6, "18:01", "Overdue: the boiler service, HOME-0002. Ravi has it. Who owns what is in {{lib:Teams/Home and Family/Who-Owns-What.md}}."),
@@ -451,6 +478,18 @@ internal static class SoftwareCoHome
             new("Nia", 0, "12:04", "I didn't know about the test. I'd pay the £140."),
             new(Human, 0, "12:06", "The earlier flight, then."),
             new("Nia", 0, "12:07", "Noted in the trip budget. Nothing is booked: that's yours."),
+        ], Team: Team),
+        new(ChatSkating, "Mia's skating", ["Rosa", "Hattie", "Nia"], false,
+        [
+            new(Human, 0, "19:30", "@Rosa @Hattie @Nia Mia wants ice skating lessons: Tuesdays and Thursdays at 7pm, $60 a session. Should we sign her up?"),
+            new("Rosa", 0, "19:31", "Yes. Mia's been flat since swimming stopped in the summer, and she came off the ice at the taster beaming. Two evenings of exercise she loves is worth a lot."),
+            new("Hattie", 0, "19:31", "I'd hold off. Mia handed in three of the last five pieces of homework late, and her teacher says she's rushing. Two evenings out will make that worse."),
+            new("Nia", 0, "19:31", "Two sessions a week at $60 is about $520 a month."),
+            new(Human, 0, "19:34", "@Rosa So what are my options?"),
+            new("Rosa", 0, "19:35", "@Hattie Which homework is the late work?"),
+            new("Hattie", 0, "19:36", "@Rosa Maths, all three. It's set on Monday and due on Wednesday, so Tuesday evening is when it gets done."),
+            new("Rosa", 0, "19:38", "1. Both nights. Mia skates twice, and Tuesday's maths gets squeezed.\n2. No skating. Homework time stays, and Mia stays flat.\n3. Thursdays only, for half a term. Tuesday stays maths night, and it's about $260 a month. If the late work stops, add Tuesday."),
+            new(Human, 0, "19:41", "Option 3. I'll ask Mia if one night a week is a deal."),
         ], Team: Team),
     ];
 
