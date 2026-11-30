@@ -160,9 +160,10 @@ public sealed class SkillCatalogTests
         Assert.Equal(["list_teams", "read_records"], validation.Tools);
     }
 
-    /// <summary>The catalog holds <c>install-skill</c> (ADR-0110): valid, one file, and it grants no tools.</summary>
+    /// <summary>The catalog holds <c>install-skill</c> (ADR-0110): valid, one file, and its tools list is exactly <c>give_skills</c>,
+    /// so the Chief of Staff can give installed Skills to Agents already hired into a role that names them (ADR-0114).</summary>
     [Fact]
-    public void All_ContainsInstallSkill_GrantingNoTools()
+    public void All_ContainsInstallSkill_GrantingGiveSkills()
     {
         Assert.Contains("install-skill", SkillCatalog.All.Keys);
         IReadOnlyDictionary<string, string> files = SkillCatalog.All["install-skill"];
@@ -171,7 +172,7 @@ public sealed class SkillCatalogTests
 
         Assert.Equal(["SKILL.md"], files.Keys.ToList());
         Assert.Empty(validation.Issues);
-        Assert.Empty(validation.Tools);
+        Assert.Equal(["give_skills"], validation.Tools);
     }
 
     /// <summary>The catalog holds <c>retrospective</c> (Task 68): valid, one file, and its tools list is exactly <c>read_records</c>.</summary>

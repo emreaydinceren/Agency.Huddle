@@ -387,9 +387,16 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
     // them changing means stop-and-restart; there is no other way for an edit to take effect. The `started is null` clause is defensive only and should now be
     // unreachable: OnPersonasChanged calls this exclusively for a name present in `hosts`, and
     // StartHostIfMissingAsync assigns `hosts[name]` and `startedByName[name]` together under the same
-    // lock, so `started` is non-null here by construction.
-    private static bool NeedsRestart(Persona persona, Persona? started) =>
-        started is null || persona != started;
+    // lock, so `started` is non-null here by construction. One edit is let through without a restart:
+    // a change to `skills:` alone that keeps `read_skill` and the granted App Tools as they were
+    // (ADR-0114). `started` stays the Persona the host was started with, so the next comparison is still
+    // against what the session really holds; SkillsChangedTurnHook tells each Room what changed.
+    private bool NeedsRestart(Persona persona, Persona? started) =>
+        started is null || (persona != started && !SkillsOnlyChange.Applies(persona, started, this.GrantsOf));
+
+    /// <summary>The App Tools the Skill of that name grants now; empty when it grants none or does not exist.</summary>
+    /// <param name="skill">The Skill's name.</param>
+    private IReadOnlyCollection<string> GrantsOf(string skill) => this.skills.Get(skill)?.Tools ?? [];
 
     /// <summary>Spec §4 Human copy for an expired or missing sign-in, shared by the start path and the Turn path.</summary>
     internal const string SignInAgainReason = "Claude needs you to sign in again. Run claude in a terminal and sign in, then send the Message again.";
@@ -791,7 +798,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
             ? [.. skillResolution.Warnings, .. watchWarnings]
             : [adapterWarning, .. skillResolution.Warnings, .. watchWarnings];
 
-        TurnHookScope scope = new(persona.Name, profile.ReadsFiles, fileChangesOn, declaredWatches);
+        TurnHookScope scope = new(persona.Name, profile.ReadsFiles, fileChangesOn, declaredWatches, StartedSkills: [.. skillResolution.Skills.Select(static skill => skill.Name)]);
         TurnHookPipeline hooks = TurnHookPipeline.ForPersona(scope, this.turnHooks, this.loggerFactory.CreateLogger<TurnHookPipeline>());
         return new StartPlan(
             this.BuildEnrichers(profile.ReadsFiles), warnings, hooks, tracker?.MemoryPaths, Unresolved(skillNames, skillResolution));

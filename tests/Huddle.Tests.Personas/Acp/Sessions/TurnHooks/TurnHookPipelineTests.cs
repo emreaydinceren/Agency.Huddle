@@ -25,11 +25,11 @@ public sealed class TurnHookPipelineTests
         Assert.Equal(["AgentsMd", "HuddleMemory", "FileChanges"], pipeline.HookNames);
     }
 
-    /// <summary>The production order is TeamRenamed, NameChanged, AgentsMd, Playbooks, HuddleMemory, FileChanges: Playbooks rank below AGENTS.md and above Memory (Team Playbooks spec §6.4).</summary>
+    /// <summary>The production order is TeamRenamed, NameChanged, SkillsChanged, AgentsMd, Playbooks, HuddleMemory, FileChanges: Playbooks rank below AGENTS.md and above Memory (Team Playbooks spec §6.4), and the Skills an Agent gained or lost come right after who is who (ADR-0114).</summary>
     [Fact]
     public void ProductionOrder_PlaybooksFollowAgentsMd()
     {
-        Assert.Equal(["TeamRenamed", "NameChanged", "AgentsMd", "Playbooks", "HuddleMemory", "FileChanges"], TurnHookPipeline.ProductionOrder);
+        Assert.Equal(["TeamRenamed", "NameChanged", "SkillsChanged", "AgentsMd", "Playbooks", "HuddleMemory", "FileChanges"], TurnHookPipeline.ProductionOrder);
     }
 
     /// <summary>Every production hook handed over in reverse runs in the production order, Playbooks between AgentsMd and HuddleMemory.</summary>

@@ -68,7 +68,7 @@ internal static class PromptCatalog
         ..BuildPart20(),
         ..BuildPart20Records(),
         ..BuildPart21(),
-        ..BuildPart22(),
+        ..BuildPart22(), ..BuildPartGiveSkills(),
         ..BuildPart23(),
         ..BuildPart24(),
         ..BuildPart25(),
@@ -1718,6 +1718,42 @@ internal static class PromptCatalog
             Placeholders: [],
             RequiredPlaceholders: [],
             Timing: PromptTiming.NextSession),
+    ];
+
+    /// <summary>Builds the slice for giving a hired Agent Skills (ADR-0114): <c>tool.giveSkills.description</c> and the two Turn
+    /// notices of <c>SkillsChangedTurnHook</c>.</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildPartGiveSkills() =>
+    [
+        new PromptDefinition(
+            Key: "tool.giveSkills.description",
+            Label: "give_skills description",
+            HelperText:
+                "The one-line job description a model reads for the give_skills tool. Takes no " +
+                "placeholders.",
+            Default:
+                """
+                Gives an existing Agent Skills its role names, after the Human said yes. Without 'agent' it only lists, for each Skill, the hired Agents whose role names it and who has it already. With 'agent' it gives that Agent the Skills: only Skills of its own role that are installed; anything else is refused and nothing changes. The reply says whether the Agent keeps working or restarts with a fresh memory.
+                """,
+            Placeholders: [],
+            RequiredPlaceholders: [],
+            Timing: PromptTiming.NextSession),
+
+        new PromptDefinition(
+            Key: "turn.skillsAdded",
+            Label: "Skills added: Turn notice",
+            HelperText: "Tells an Agent it now holds more Skills, without a restart (ADR-0114). {{skills}} is one line per Skill: its name and description.",
+            Default:
+                "You now hold these Skills too, beside the ones you started with:\n{{skills}}\n" +
+                "Read a Skill before you act on it, the same way as your others, whenever your work calls for it.",
+            Placeholders: ["{{skills}}"], RequiredPlaceholders: ["{{skills}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "turn.skillsRemoved",
+            Label: "Skills removed: Turn notice",
+            HelperText: "Tells an Agent it no longer holds some Skills (ADR-0114). {{skills}} is their names, comma separated.",
+            Default: "You no longer hold these Skills: {{skills}}. Do not follow them any more.",
+            Placeholders: ["{{skills}}"], RequiredPlaceholders: ["{{skills}}"], Timing: PromptTiming.Live),
     ];
 
     /// <summary>Builds one contiguous slice of the catalog, from <c>tool.proposeRetroChanges.description</c> to <c>tool.postMessage.description</c>.</summary>

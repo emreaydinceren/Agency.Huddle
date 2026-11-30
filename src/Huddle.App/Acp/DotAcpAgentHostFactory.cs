@@ -628,6 +628,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
             ActivatorUtilities.CreateInstance<ReadRecordsTool>(this.serviceProvider, agentId),
             ActivatorUtilities.CreateInstance<ProposeRetroChangesTool>(this.serviceProvider, agentId),
             ActivatorUtilities.CreateInstance<MarkRetroRowTool>(this.serviceProvider, agentId),
+            ActivatorUtilities.CreateInstance<GiveSkillsTool>(this.serviceProvider),
 
             // Memory is not optional know-how, so it is not gated by a Skill, and it is offered whether or not the
             // Adapter reads files (Instructions spec §5.1).

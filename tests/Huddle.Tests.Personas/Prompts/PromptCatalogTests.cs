@@ -55,11 +55,12 @@ public sealed partial class PromptCatalogTests
     /// used (ADR-0111).
     /// Count now 248: minus <c>skillPrompt.add</c>, whose only control, Copy prompt on a moved Source, is now a request to the
     /// Chief of Staff.
+    /// Count now 251: plus <c>tool.giveSkills.description</c>, <c>turn.skillsAdded</c> and <c>turn.skillsRemoved</c> (ADR-0114).
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(248, PromptCatalog.All.Count);
+        Assert.Equal(251, PromptCatalog.All.Count);
     }
 
     /// <summary>
