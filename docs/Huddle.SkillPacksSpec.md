@@ -169,7 +169,7 @@ a prompt to paste.
 │                │ └──────────────────────────────────────────────────────────┘ │ │
 │                │ ┌ Code Review and Quality   1.0.0 ───────── Not downloaded ┐ │ │
 │                │ │ repos/skills · 1 Skill · reviewer                        │ │ │
-│                │ │ code-review-and-quality has no folder[ Copy fix prompt ] │ │ │
+│                │ │ code-review-and-quality has no folder[ Go to Get more  ] │ │ │
 │                │ └──────────────────────────────────────────────────────────┘ │ │
 │                │                                                          G4c │ │
 │                └──────────────────────────────────────────────────────────────┘ │
@@ -181,7 +181,7 @@ a prompt to paste.
 | `G4` | Skills section | The existing `SkillsPanel` (`G3`), split into tabs. The Skills row in the section menu (`G2a`) shows how many Packs or Skills have a problem |
 | `G4a` | Skills tab rail | **Skills** (today's list, now with every Skill from the catalogs, marked **Not downloaded** until fetched), **Packs**, **Sources** |
 | `G4b` | Pack bar | **Add with your AI tool** and **Check for updates** (both open `G5`), **Reload** (reads SKILLS.md and its pointers again), and a status line |
-| `G4c` | Pack card | Title, version or short commit, Source, Skill count, the roles it suits, its **Last updated** from SKILLS.md, and its state chip. **⋯** opens Details (`G6`), Hide, Remove and Show in Library. A card with a problem has **Copy fix prompt** |
+| `G4c` | Pack card | Title, version or short commit, Source, Skill count, the roles it suits, its **Last updated** from SKILLS.md, and its state chip. **⋯** opens Details (`G6`), Hide, Remove and Show in Library. A **Not downloaded** row links to **Get more**; a Broken catalog has **Copy fix prompt** |
 
 A Pack or Skill shows one of these states:
 
@@ -668,8 +668,7 @@ files, and notes.
 A path is a path on one computer. A relative path into the shared folder works everywhere.
 For a clone elsewhere, each computer adds its own entry to the path, as in
 [One path per computer](#one-path-per-computer). On a computer with no entry, the row shows
-**Not downloaded**, and **Copy fix prompt** asks that computer's AI tool to fetch it and add
-its entry.
+**Not downloaded**, and **Go to Get more** is where to ask the Chief of Staff to fetch it on that computer.
 
 > [!NOTE]
 > A Skill that someone copied into the shared folder is readable by everyone who can read it.

@@ -738,12 +738,15 @@ a Skill the Human asks for, for the Chief of Staff). `request-confirmation` is h
 and `browser-check` by a Development Team's QA Engineer and manager. A built-in Skill can be
 overridden file by file and restored. PRs: #71, then #136, #335, #553, #589.
 
-**14.2 Skills fetched by your AI tool.** Huddle never downloads Skills itself. The Chief of
-Staff, or the user's own AI tool (Claude Code, Codex), fetches them and adds pointers to `SKILLS.md` in the Skill Sources
-folder; Huddle checks every file and shows the state (Ready, Not downloaded, Update
-available, Needs setup, Broken). **Settings > Skills** lists the Skills on this
-computer and, under **Get more**, catalog Skills by repository; the Human can ask the Chief of Staff to install one or to
-check a repository's downloaded Skills for updates. After an install, the Chief of Staff can add the Skill to roles in the
+**14.2 Skills fetched by the Chief of Staff.** Huddle never downloads Skills itself. The Chief of
+Staff fetches them with the `install-skill` Skill when the Human asks, and adds pointers to `SKILLS.md` in the Skill Sources
+folder; Huddle checks every file and shows the state (Available, Update available, Not downloaded,
+Deprecated, Withdrawn, Broken, In use, New). **Settings > Skills** lists the Skills on this
+computer (**Installed**) and, under **Get more**, catalog Skills by repository; the Human can ask the Chief of Staff to install the
+ones they pick or to check a repository's downloaded Skills for updates. A Skill never blocks a hire: a role's built-in
+Skills are always on, and a hire missing recommended Skills goes ahead, with the Team page's Agents tab listing
+what is missing. The Chief of Staff gives a newly installed Skill to running Agents with `give_skills`, without a restart, and
+can add it to roles in the
 hiring pool on the Human's yes, so later hires into them get it. Each Skill
 records its provenance in `.source.json`. The install request asks for a
 byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
