@@ -26,6 +26,7 @@ internal sealed class SkillRegistry : ISkillAvailability, IDisposable
     private readonly CachingFileReader files;
     private readonly SemaphoreSlim rebuildGate = new(1, 1);
     private readonly Lock pendingGate = new();
+    private readonly Lock retryGate = new();
     private RebuildScope? pending;
     private RegistrySnapshot current = RegistrySnapshot.Empty;
     private ITimer? retryTimer;
@@ -289,16 +290,20 @@ internal sealed class SkillRegistry : ISkillAvailability, IDisposable
     /// <summary>Stops listening.</summary>
     public void Dispose()
     {
-        if (this.disposed)
+        lock (this.retryGate)
         {
-            return;
+            if (this.disposed)
+            {
+                return;
+            }
+
+            this.disposed = true;
+            this.retryTimer?.Dispose();
         }
 
-        this.disposed = true;
         this.personas.PersonasChanged -= this.OnPersonasChanged;
         this.hidden.Changed -= this.OnHiddenChanged;
         this.skills.SkillsChanged -= this.OnSkillsChanged;
-        this.retryTimer?.Dispose();
         this.rebuildGate.Dispose();
     }
 
@@ -480,16 +485,25 @@ internal sealed class SkillRegistry : ISkillAvailability, IDisposable
         EventRaise.Isolated(handlers, change, exception => this.logger.LogError(exception, "A SkillRegistry.Changed subscriber threw; the others still run."));
     }
 
-    /// <summary>Reads again, after the grace, a half-written file (once) and a file that could not be opened (until it can).</summary>
+    /// <summary>Reads again, after the grace, a half-written file (once) and a file that could not be opened (until it can).
+    /// A rebuild and the timer's own callback both call this, so the swap and <see cref="Dispose"/> share a lock.</summary>
     private void ScheduleRetry(IReadOnlyList<string> retry)
     {
-        if (retry.Count == 0 || this.disposed)
+        if (retry.Count == 0)
         {
             return;
         }
 
-        this.retryTimer?.Dispose();
-        this.retryTimer = this.clock.CreateTimer(_ => this.Retry(retry), null, RegistryResolver.Grace, Timeout.InfiniteTimeSpan);
+        lock (this.retryGate)
+        {
+            if (this.disposed)
+            {
+                return;
+            }
+
+            this.retryTimer?.Dispose();
+            this.retryTimer = this.clock.CreateTimer(_ => this.Retry(retry), null, RegistryResolver.Grace, Timeout.InfiniteTimeSpan);
+        }
     }
 
     /// <summary>Rebuilds for the files due again. While none of them can be opened a rebuild would only publish the same

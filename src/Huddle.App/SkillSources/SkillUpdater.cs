@@ -13,9 +13,18 @@ internal sealed class SkillUpdater(SkillRegistry registry, ISkillCopier copier, 
     {
         ArgumentNullException.ThrowIfNull(plan);
         ResolvedRegistry resolved = registry.Current.Resolved;
-        IReadOnlyList<SkillEntry> toCopy = [.. plan.FileChanges.Select(static change => change.Name)
-            .Select(resolved.FindSkill)
-            .OfType<SkillEntry>()];
+        List<SkillEntry> toCopy = [];
+        foreach (SkillFileChange change in plan.FileChanges)
+        {
+            // A Skill can leave the registry between the plan and Update; a part-update would still read as done.
+            if (resolved.FindSkill(change.Name) is not { } entry)
+            {
+                return new RemovalOutcome(false, $"{change.Name} is no longer available, so nothing was updated.");
+            }
+
+            toCopy.Add(entry);
+        }
+
         CopyResult copied = await copier.CopyAsync(toCopy, ct).ConfigureAwait(false);
         if (!copied.Ok)
         {

@@ -218,6 +218,41 @@ public sealed class UpdateDialogTests : IDisposable
         Assert.Equal(new RemovalOutcome(false, "docx could not be copied: The disk is full."), outcome);
     }
 
+    /// <summary>A Skill that left the registry between the plan and Update is reported, not called updated.</summary>
+    [Fact]
+    public async Task Update_SkillGoneSinceThePlan_SaysNothingWasUpdated()
+    {
+        await this.fixture.SeedAsync();
+        SkillUpdatePlan plan = this.fixture.Plan();
+        this.fixture.Host.SkillsMd();
+        await this.fixture.Host.ReadAsync();
+
+        RemovalOutcome outcome = await this.Updater().ApplyAsync(plan, Xunit.TestContext.Current.CancellationToken);
+
+        Assert.Equal(new RemovalOutcome(false, "docx is no longer available, so nothing was updated."), outcome);
+    }
+
+    /// <summary>When only part of the plan could be copied, nothing is copied and the missing Skill is named.</summary>
+    [Fact]
+    public async Task Update_PartOfThePlanGone_CopiesNothingAndNamesIt()
+    {
+        await this.fixture.SeedAsync();
+        SkillUpdatePlan docx = this.fixture.Plan();
+        SkillUpdatePlan plan = docx with { FileChanges = [.. docx.FileChanges, docx.FileChanges[0] with { Name = "ghost" }] };
+
+        RemovalOutcome outcome = await this.Updater().ApplyAsync(plan, Xunit.TestContext.Current.CancellationToken);
+
+        Assert.Equal(new RemovalOutcome(false, "ghost is no longer available, so nothing was updated."), outcome);
+        Assert.False(File.Exists(Path.Combine(this.fixture.Host.Settings.SkillsDir, "docx", "extra.md")));
+    }
+
+    /// <summary>An updater over the host with the real copier.</summary>
+    private SkillUpdater Updater()
+    {
+        RegistryHost host = this.fixture.Host;
+        return new SkillUpdater(host.Registry, new SkillCopier(host.Registry, host.Settings, host.Log, NullLogger<SkillCopier>.Instance, host.Clock), host.Log);
+    }
+
     /// <summary>Opens the update card for docx.</summary>
     private static async Task<IRenderedComponent<ContainerFragment>> OpenAsync(MudBunitContext ctx)
     {

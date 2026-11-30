@@ -7,8 +7,11 @@
     SkillStore.SkillsChanged and SkillSourcesSettings.Changed, so a part redraws when its picture changed. The three events
     arrive on a thread-pool thread and are marshalled through RendererDispatch, as the old panel's SkillsChanged was.
 
-    "N new" at the top counts the rows Your Skills marks New. Leaving the page marks its Skill and catalog keys as seen, so
-    a row that arrives while the page is open stays New until then.
+    "N new" at the top counts the rows Your Skills marks New. Disposal marks the page's Skill and catalog keys as seen only
+    when this instance was on screen for at least three seconds, counted from its first OnAfterRender, so a row that
+    arrives while the page is open stays New until then. A copy that is gone sooner was never looked at: the first
+    interactive one when the stored Tabs are restored and give the Tab a new id. The prerendered copy has no OnAfterRender,
+    so it never marks.
 *@
 @using Agency.Huddle.App.Components.Settings.Skills
 @using Agency.Huddle.App.Skills
@@ -19,6 +22,7 @@
 @inject SkillRegistry Registry
 @inject SkillStore Store
 @inject SkillSourcesSettings SourcesSettings
+@inject TimeProvider Clock
 
 @if (this.NewSkillCount > 0)
 {
@@ -29,16 +33,26 @@
 <RecommendedTab Revision="@this.revision" />
 
 @code {
+    /// <summary>How long the page is on screen before the Human counts as having seen it.</summary>
+    private static readonly TimeSpan SeenAfter = TimeSpan.FromSeconds(3);
+
     private long revision;
     private SkillsTab? skillsTab;
+
+    /// <summary>When this instance first reached the screen; <see langword="null"/> before that, and in prerender.</summary>
+    private long? shownAt;
 
     /// <summary>The rows Your Skills marks New: not a held or updatable one, which says that instead, nor a hidden one.</summary>
     private int NewSkillCount => SkillRow.Of(this.Registry, this.Store).Count(static row => row.IsNew && !row.Hidden);
 
-    /// <summary>Marks the page's keys as seen and unsubscribes from all three events.</summary>
+    /// <summary>Marks the page's keys as seen, when it was on screen long enough, and unsubscribes from all three events.</summary>
     public void Dispose()
     {
-        this.MarkSeen();
+        if (this.shownAt is long since && this.Clock.GetElapsedTime(since) >= SeenAfter)
+        {
+            this.MarkSeen();
+        }
+
         this.Registry.Changed -= this.OnRegistryChanged;
         this.Store.SkillsChanged -= this.OnChanged;
         this.SourcesSettings.Changed -= this.OnChanged;
@@ -51,6 +65,15 @@
         this.Registry.Changed += this.OnRegistryChanged;
         this.Store.SkillsChanged += this.OnChanged;
         this.SourcesSettings.Changed += this.OnChanged;
+    }
+
+    /// <summary>Starts the count of time on screen.</summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            this.shownAt = this.Clock.GetTimestamp();
+        }
     }
 
     /// <summary>Marks the Skill rows and the catalog rows as seen.</summary>

@@ -1464,9 +1464,10 @@ Rules:
    start after the move), the first complete rebuild writes `seen` with every key then present.
    Nothing is New. This is why the move's own output never wears **New**.
 2. **New** = a key in the snapshot and not in `seen`. `NewKeys` holds them.
-3. **Marking seen** is explicit. A tab calls `MarkSeenAsync(keys)` when the Human leaves it or
-   closes Settings, with the keys that tab showed, not when it opens: the vision's *"since you
-   last opened this tab"* needs the chip to show once during the visit. The call merges into
+3. **Marking seen** is explicit. `MarkSeenAsync(keys)` is called when the Human leaves a page
+   that was on screen for at least three seconds, with the keys the page showed, not when it
+   opens: the vision's *"since you last opened this tab"* needs the chip to show once during the
+   visit ([§6.9.9](#699-the-new-chip-and-the-snackbar)). The call merges into
    `seen` and writes the file through `SkillSourcesSettings`, the one writer of `skill-sources.json`, through a temporary
    file and a move; it keeps `dir` as it is, so Sources › Folder and `MarkSeenAsync` never overwrite each other.
 4. **Pruning.** Whenever `seen` is written, keys that no longer exist in the snapshot are
@@ -2499,9 +2500,13 @@ Keys are lowercase-prefixed: `packs:<id>`, `catalogs:<id>` (`Current.Resolved.Ro
 
 1. The move needs nothing here: the first complete read writes the baseline, so the move's own output
    and an upgrade never show **New**.
-2. **New** stays while the Human is on the Skills section. Leaving the tab (a different `view`,
-   another Settings section, or `Dispose`) calls `SkillRegistry.MarkSeenAsync` with the keys that tab
-   listed. A row that arrives while the Human watches stays **New** until they leave.
+2. **New** stays while the Human is on the Skills section. When the page is disposed after at least
+   three seconds on screen (`TimeProvider`, from its first interactive render), it calls
+   `SkillRegistry.MarkSeenAsync` with the keys it listed. A row that arrives while the Human watches
+   stays **New** until then. A shorter life marks nothing, so the copy replaced by the restore of
+   stored Tabs does not; the prerendered copy is never on screen and never marks. How the page was
+   left does not matter: another Settings section, another page or Tab, and also a reload or a closed
+   browser tab, whenever the server then disposes the page.
 3. The status line counts `NewKeys` on the Packs tab. A tab label's badge is the count of **New**
    items on that tab: `packs:`/`catalogs:` keys on Packs; on Skills, the **Your Skills** rows marked **New** that
    are not hidden, so the count never includes something the page does not mark. Leaving Skills marks the `skill:`

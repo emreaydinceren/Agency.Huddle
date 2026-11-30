@@ -60,6 +60,7 @@ public sealed class RoleMappingHireTests
         HireResult result = tutor.Service.Hire(new HireRequest("Web Team", "web", "tutor", card));
 
         Assert.Equal(CardReadiness.Ready, card.Readiness);
+        Assert.Empty(card.Skills);
         Assert.True(result.Ok, result.Error);
         Assert.Empty(RoleMappingHireTests.SkillsOfTess(host));
     }

@@ -1,12 +1,17 @@
 using System.Reflection;
+using Agency.Huddle.App.Components.Layout;
 using Agency.Huddle.App.Components.Settings;
 using Agency.Huddle.App.Components.Shared;
 using Agency.Huddle.App.Skills.Ui;
+using Agency.Huddle.App.Tabs;
 using Agency.Huddle.Tests.Waiting;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
@@ -134,7 +139,7 @@ public sealed class SkillsPanelTests : IDisposable
     {
         this.fixture.Host.Settings.SetSeen([]);
         await this.fixture.SeedAsync("alpha");
-        await using MudBunitContext ctx = this.fixture.NewContext();
+        await using MudBunitContext ctx = this.NewClockedContext();
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
@@ -142,10 +147,89 @@ public sealed class SkillsPanelTests : IDisposable
         Assert.NotNull(cut.Find("tr:has([data-skill='docx'])").QuerySelector(".skill-state-chip-new"));
         Assert.Contains("skill:docx", this.fixture.Host.Registry.Current.NewKeys); // contains-ok: membership; the set holds other keys
 
+        this.fixture.Host.Clock.Advance(TimeSpan.FromSeconds(3));
         await ctx.DisposeComponentsAsync();
 
         cut.WaitForAssertion(() => Assert.Empty(this.fixture.Host.Registry.Current.NewKeys));
         Assert.Contains("skill:docx", this.fixture.Host.Settings.Seen ?? []); // contains-ok: membership; the set holds other keys
+    }
+
+    /// <summary>Disposal marks the page's keys seen only when the page was on screen for three seconds, whatever the
+    /// address: a copy replaced sooner was never looked at.</summary>
+    [Theory]
+    [InlineData("/settings/skills", 2999, false)]
+    [InlineData("/", 2999, false)]
+    [InlineData("/settings/skills", 3000, true)]
+    [InlineData("/", 3000, true)]
+    public async Task Disposed_MarksSeen_OnlyAfterThreeSecondsOnScreen(string address, int milliseconds, bool marked)
+    {
+        this.fixture.Host.Settings.SetSeen([]);
+        await this.fixture.SeedAsync("alpha");
+        await using MudBunitContext ctx = this.NewClockedContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+        _ = ctx.Render<SkillsPanel>();
+
+        this.fixture.Host.Clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+        await ctx.DisposeComponentsAsync();
+
+        Assert.Equal(marked, (this.fixture.Host.Settings.Seen ?? []).Contains("skill:docx", StringComparer.Ordinal));
+    }
+
+    /// <summary>The restore of stored Tabs after the first render gives the Skills Tab a new id, so its page is remounted.
+    /// The first copy was on screen for no time and sees nothing; the second one counts its own three seconds.</summary>
+    [Fact]
+    public async Task RestoringStoredTabs_RemountsThePanel_AndOnlyTheStayingCopySees()
+    {
+        this.fixture.Host.Settings.SetSeen([]);
+        await this.fixture.SeedAsync("alpha");
+        await using MudBunitContext ctx = this.NewClockedContext().WithTabs();
+        ctx.Services.AddSingleton(new TabPageRoutes(typeof(SkillsPanelTests).Assembly));
+        NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/settings/skills");
+        TabService tabs = ctx.Services.GetRequiredService<TabService>();
+        _ = tabs.Open("/settings/skills");
+        IRenderedComponent<TabHost> cut = ctx.Render<TabHost>();
+        SkillsPanel first = cut.FindComponent<SkillsPanel>().Instance;
+        TabService stored = new();
+        _ = stored.Open("/scheduled");
+        stored.KeepByKey("scheduled");
+        _ = stored.Open("/settings/skills");
+
+        await cut.InvokeAsync(() =>
+        {
+            Assert.True(tabs.Restore(stored.Export()));
+            _ = tabs.Open(navigation.Uri);
+        });
+
+        Assert.NotSame(first, cut.FindComponent<SkillsPanel>().Instance);
+        Assert.Empty(this.fixture.Host.Settings.Seen ?? []);
+
+        this.fixture.Host.Clock.Advance(TimeSpan.FromSeconds(3));
+        await cut.InvokeAsync(() => cut.Find(".tab-item:nth-of-type(1)").ClickAsync());
+
+        Assert.Empty(cut.FindComponents<SkillsPanel>());
+        Assert.Contains("skill:docx", this.fixture.Host.Settings.Seen ?? []); // contains-ok: membership; the set holds other keys
+    }
+
+    /// <summary>The prerendered copy of the page, which the server renders as static HTML and disposes before the Human sees
+    /// anything, marks nothing seen however long it lived: it is never on screen. <see cref="HtmlRenderer"/> is the static
+    /// renderer prerendering is built on.</summary>
+    [Fact]
+    public async Task PrerenderedCopy_Disposed_MarksNothingSeen()
+    {
+        this.fixture.Host.Settings.SetSeen([]);
+        await this.fixture.SeedAsync("alpha");
+        await using MudBunitContext ctx = this.NewClockedContext();
+
+        await using (HtmlRenderer renderer = new(ctx.Services, NullLoggerFactory.Instance))
+        {
+            string html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<SkillsPanel>()).ToHtmlString());
+            Assert.Contains("skills-panel-new", html, StringComparison.Ordinal); // contains-ok: the whole page's HTML; this shows the panel really rendered
+            this.fixture.Host.Clock.Advance(TimeSpan.FromHours(1));
+        }
+
+        Assert.Empty(this.fixture.Host.Settings.Seen ?? []);
+        Assert.Contains("skill:docx", this.fixture.Host.Registry.Current.NewKeys); // contains-ok: membership; the set holds other keys
     }
 
     /// <summary>A new catalog whose Skills are not downloaded has no row marked New, so the page counts nothing.</summary>
@@ -192,6 +276,26 @@ public sealed class SkillsPanelTests : IDisposable
 
         Assert.Equal(broke + this.fixture.Host.Skills.Issues.Count, SkillProblemCount.Of(this.fixture.Host.Registry, this.fixture.Host.Skills));
         Assert.NotEmpty(this.fixture.Host.Skills.Issues);
+    }
+
+    /// <summary>A context whose panel reads the registry's fake clock, which each test advances itself.</summary>
+    private MudBunitContext NewClockedContext()
+    {
+        MudBunitContext ctx = this.fixture.NewContext();
+        ctx.Services.AddSingleton<TimeProvider>(this.fixture.Host.Clock);
+        return ctx;
+    }
+
+    /// <summary>Stands in for the Settings page, which needs the whole app.</summary>
+    [Route("/settings/skills")]
+    private sealed class SettingsStubPage : ComponentBase
+    {
+        /// <inheritdoc/>
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<SkillsPanel>(0);
+            builder.CloseComponent();
+        }
     }
 
     /// <summary>How many handlers an event's backing field holds.</summary>
