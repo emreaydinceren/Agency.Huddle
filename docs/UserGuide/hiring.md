@@ -121,7 +121,7 @@ What each draft card shows:
   the card turns ready by itself when the tool finishes.
 
 A hired Agent runs on the adapter and model its role's strength resolved to and carries the role's
-Skills and packs. **Edit** on a draft can change them.
+Skills. **Edit** on a draft can change them.
 
 <details>
 <summary>What the Skills section of a draft card holds</summary>
@@ -149,7 +149,8 @@ The **Settings** page's **Team Types** tab lists every type Huddle can serve: it
 name, id, version, whether it is **Built-in** or **Yours**, and how many roles it
 has. **Reload** rereads the built-in types and your `TeamTypes` folder. Under
 **Problems**, each type Huddle rejected is listed with its file and the reason,
-so you can see why a folder you wrote never reached the Team type list.
+so you can see why a folder you wrote never reached the Team type list. Refused entries of the
+[role mapping](skills.md#adding-skills), which adds Skills to roles, are listed there too.
 
 To make a Team from a type, use **Build a team**: select the type in step 1, name the Team
 and give it a Library folder in step 2, add the roles in step 3 and select **Approve &

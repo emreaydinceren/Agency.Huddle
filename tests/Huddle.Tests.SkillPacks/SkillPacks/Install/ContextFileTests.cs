@@ -20,7 +20,7 @@ public sealed class ContextFileTests
             InMemoryFileReader.At("Data"),
             InMemoryFileReader.At("Data", "SkillSources"),
             InMemoryFileReader.At("Data", "Skills"),
-            [new RoleInfo("developer", "Developer", "Writes code.", ["msbuild-authoring"]), new RoleInfo("bookkeeper", "Bookkeeper", "Keeps the books.", [])],
+            [new RoleInfo("developer", "Developer", "Writes code."), new RoleInfo("bookkeeper", "Bookkeeper", "Keeps the books.")],
             [new InstalledSkill("read-skill", null, null, true), new InstalledSkill("docx", "https://github.com/o/r/tree/abc/docx", "9f2c", false)],
             ["propose_sprint", "propose_agents"],
             new DateTimeOffset(2026, 10, 17, 16, 25, 0, TimeSpan.FromHours(2)));
@@ -40,16 +40,17 @@ public sealed class ContextFileTests
         Assert.DoesNotContain("\r", written.ToJson(), StringComparison.Ordinal);
     }
 
-    /// <summary>A role without <c>suggestedPacks</c> reads with an empty list.</summary>
+    /// <summary>A context file written before Packs were removed, whose roles carry <c>suggestedPacks</c>, still reads.</summary>
     [Fact]
-    public void OptionalSuggestedPacks_Absent_Reads()
+    public void OldSuggestedPacks_AreIgnored()
     {
-        string json = Sample().ToJson().Replace("\"suggestedPacks\": [\n        \"msbuild-authoring\"\n      ]", "\"x\": 1", StringComparison.Ordinal);
+        string json = Sample().ToJson().Replace("\"id\": \"developer\",", "\"id\": \"developer\", \"suggestedPacks\": [\"msbuild-authoring\"],", StringComparison.Ordinal);
+        Assert.Contains("suggestedPacks", json, StringComparison.Ordinal); // contains-ok: the haystack also holds the rest of the context
 
         InstallContextReadResult read = InstallContext.Parse(json);
 
         Assert.NotNull(read.Value);
-        Assert.Empty(read.Value.Roles[0].SuggestedPacks);
+        Assert.Equal("developer", read.Value.Roles[0].Id);
     }
 
     /// <summary>A missing required field is named in the reason.</summary>
@@ -112,7 +113,7 @@ public sealed class RoleListerTests
         Assert.Contains(roles, role => role.Id == mine.Id && role.Description == "Checks the books.");
     }
 
-    /// <summary>The list holds custom roles, pool jobs (with their suggested Packs) and team-type roles.</summary>
+    /// <summary>The list holds custom roles, pool jobs and team-type roles.</summary>
     [Fact]
     public void Write_Roles_UnionsCustomPoolAndTeamTypes()
     {
@@ -126,7 +127,7 @@ public sealed class RoleListerTests
 
         PoolJob job = pool.Jobs[0];
         Assert.Contains(roles, role => role.Id == mine.Id);
-        Assert.Contains(roles, role => role.Id == job.Id && role.SuggestedPacks.SequenceEqual(job.Packs));
+        Assert.Contains(roles, role => role.Id == job.Id && role.Title == job.Title); // contains-ok: the haystack also holds the rest of the context
         Assert.Contains(roles, static role => role.Id == "lead" && role.Title == "Lead");
         Assert.Contains(roles, static role => role.Id == "dev");
     }

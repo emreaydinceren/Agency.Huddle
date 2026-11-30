@@ -19,13 +19,13 @@ namespace Agency.Huddle.App.TeamTypes;
 internal sealed class TeamTypeCatalog
 {
     private const string ResourcePrefix = "TeamTypes/Builtin/";
-    private const string SkillPacksFolder = "SkillPacks/";
     private const string ManifestFile = "team-type.json";
 
     private readonly string userDir;
     private readonly ILogger<TeamTypeCatalog> logger;
     private readonly IReadOnlyDictionary<string, string> builtins;
     private readonly HiringPoolCatalog pool;
+    private readonly Lock gate = new();
     private volatile Snapshot snapshot = new([], [], new Dictionary<string, TeamTypeManifest>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal));
 
     /// <summary>Creates the catalog over the assembly's embedded built-in types and the embedded hiring pool.</summary>
@@ -150,6 +150,19 @@ internal sealed class TeamTypeCatalog
     /// <summary>Rereads the built-ins and the user folder, replacing the loaded types and problems, then raises <see cref="Changed"/>.</summary>
     public void Reload()
     {
+        // Read and publish under one lock: the hiring pool's watcher reloads from a timer thread, and a read that started
+        // earlier must not publish after a later one. Changed is raised outside it, so a subscriber may read or reload.
+        lock (this.gate)
+        {
+            this.Load();
+        }
+
+        EventRaise.Isolated(this.Changed, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.Changed)));
+    }
+
+    /// <summary>Builds and publishes a new snapshot; the caller holds <see cref="gate"/>.</summary>
+    private void Load()
+    {
         List<TeamTypeFileProblem> problems = [];
         Dictionary<string, TeamTypeManifest> byId = new(StringComparer.Ordinal);
 
@@ -175,7 +188,6 @@ internal sealed class TeamTypeCatalog
 
         List<TeamTypeManifest> types = [.. byId.Values.OrderBy(static t => t.Order).ThenBy(static t => t.DisplayName, StringComparer.Ordinal)];
         this.snapshot = new Snapshot(types, problems, byId, userIds);
-        EventRaise.Isolated(this.Changed, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.Changed)));
     }
 
     /// <summary>Tells whether a type-relative path is a plain relative path with no parent segments.</summary>
@@ -195,10 +207,7 @@ internal sealed class TeamTypeCatalog
     /// <returns>Path, such as <c>development/team-type.json</c>, to its text with <c>\n</c> line endings.</returns>
     private static Dictionary<string, string> ReadEmbedded()
     {
-        return EmbeddedResources.ReadFolder(
-            typeof(TeamTypeCatalog).Assembly,
-            ResourcePrefix,
-            static relative => !relative.StartsWith(SkillPacksFolder, StringComparison.Ordinal));
+        return EmbeddedResources.ReadFolder(typeof(TeamTypeCatalog).Assembly, ResourcePrefix);
     }
 
     /// <summary>Lists the ids of the built-in types and the user folders, without duplicates.</summary>
@@ -344,7 +353,6 @@ internal sealed class TeamTypeCatalog
                     Title = job.Title,
                     Candidate = job.Persona,
                     Skills = RoleSkills(role, job),
-                    Packs = job.Packs,
                     Requires = job.Requires,
                     SuggestedNames = job.SuggestedNames,
                     Model = new ModelSpec(job.Model.Tier, role.Model.DifferentVendorFrom),
@@ -430,7 +438,6 @@ internal sealed class TeamTypeCatalog
                 job.Persona,
                 Model: job.Model,
                 Skills: job.SkillRefs,
-                Packs: job.Packs,
                 Requires: job.Requires,
                 SuggestedNames: job.SuggestedNames,
                 Job: job.Id,

@@ -5,7 +5,7 @@ using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.Tests.SkillPacks.Resolving;
 
-/// <summary>Pins §8.3: catalog references, first row wins, one Skill per name, the pointer and installed hashes, the
+/// <summary>Pins §8.3: first row wins, one Skill per name, the pointer and installed hashes, the
 /// two-second grace, and that the resolver assigns no state.</summary>
 public sealed class RegistryResolverTests
 {
@@ -34,33 +34,13 @@ public sealed class RegistryResolverTests
         Assert.Equal(ItemCheckState.Usable, result.StateOf("skill:docx"));
     }
 
-    /// <summary>A Pack Skill that names a catalog takes the entry's path, origin and licence.</summary>
-    [Fact]
-    public void Resolve_PackSkillByCatalog_TakesCatalogPathAndOrigin()
-    {
-        RegistryFixture fixture = new();
-        string folder = fixture.CloneSkill("docx");
-        fixture.SkillFolder(folder).Source()
-            .Pack("documents", """[{ "name": "docx", "catalog": "shipped" }]""")
-            .Catalog("shipped", $$"""[{ "name": "docx", "description": "Word", "license": "MIT", "origin": "{{Origin}}", "path": "{{Json(folder)}}" }]""");
-
-        ResolvedRegistry resolved = fixture.Resolve();
-
-        SkillEntry skill = Assert.Single(resolved.Skills);
-        Assert.Equal(folder, skill.FolderPath);
-        Assert.Equal(Origin, skill.Origin);
-        Assert.Equal("MIT", skill.License);
-        Assert.Equal(["pack:documents", "catalog:shipped"], skill.Providers);
-        Assert.Equal("shipped", skill.Claims[0].ViaCatalog);
-    }
-
     /// <summary>The library never produces the New or In use states: they are the app's overlays.</summary>
     [Fact]
     public void Resolve_LibraryNeverProducesNewOrInUse()
     {
         RegistryFixture fixture = new();
         string folder = fixture.CloneSkill("docx");
-        fixture.SkillFolder(folder).Source().Pack("documents", $$"""[{ "name": "docx", "path": "{{Json(folder)}}", "origin": "{{Origin}}" }]""");
+        fixture.SkillFolder(folder).Source().Catalog("documents", Entry(folder));
 
         CheckResult result = fixture.Check();
 
@@ -75,7 +55,7 @@ public sealed class RegistryResolverTests
     {
         RegistryFixture fixture = new();
         string folder = fixture.CloneSkill("docx");
-        fixture.SkillFolder(folder).Source().Pack("documents", $$"""[{ "name": "docx", "path": "{{Json(folder)}}", "origin": "{{Origin}}" }]""");
+        fixture.SkillFolder(folder).Source().Catalog("documents", Entry(folder));
 
         ResolvedRegistry first = fixture.Resolve();
         ResolvedRegistry second = fixture.Resolve();
@@ -90,7 +70,7 @@ public sealed class RegistryResolverTests
         RegistryFixture fixture = new();
         string folder = fixture.CloneSkill("docx");
         fixture.SkillFolder(folder).Source().Copy("docx", Origin, "old-hash")
-            .Pack("documents", $$"""[{ "name": "docx", "path": "{{Json(folder)}}", "origin": "{{Origin}}" }]""");
+            .Catalog("documents", Entry(folder));
 
         SkillEntry skill = Assert.Single(fixture.Resolve().Skills);
 
@@ -106,7 +86,7 @@ public sealed class RegistryResolverTests
         RegistryFixture fixture = new();
         string folder = fixture.CloneSkill("docx");
         fixture.SkillFolder(folder).Source().Copy("docx", OtherOrigin, "old-hash")
-            .Pack("documents", $$"""[{ "name": "docx", "path": "{{Json(folder)}}", "origin": "{{Origin}}" }]""");
+            .Catalog("documents", Entry(folder));
 
         SkillEntry skill = Assert.Single(fixture.Resolve().Skills);
 
@@ -114,22 +94,22 @@ public sealed class RegistryResolverTests
         Assert.False(skill.HasUpdate);
     }
 
-    /// <summary>A Pack with one Skill whose folder is missing names it and is Not downloaded.</summary>
+    /// <summary>A catalog with one Skill whose folder is missing marks that Skill alone.</summary>
     [Fact]
-    public void Resolve_PackWithOneMissingSkill_IsNotDownloaded()
+    public void Resolve_CatalogWithOneMissingFolder_MarksThatSkill()
     {
         RegistryFixture fixture = new();
         string present = fixture.CloneSkill("docx");
         string absent = fixture.CloneSkill("pdf");
         fixture.SkillFolder(present).Source()
-            .Pack("documents", $$"""[{ "name": "docx", "path": "{{Json(present)}}", "origin": "{{Origin}}" }, { "name": "pdf", "path": "{{Json(absent)}}", "origin": "{{Origin}}x" }]""");
+            .Catalog("documents", $$"""[{ "name": "docx", "description": "d", "origin": "{{Origin}}", "path": "{{Json(present)}}" }, { "name": "pdf", "description": "d", "origin": "{{Origin}}x", "path": "{{Json(absent)}}" }]""");
 
         ResolvedRegistry resolved = fixture.Resolve();
         CheckResult result = fixture.Check();
 
-        Assert.Equal(["pdf"], Assert.Single(resolved.Packs).MissingSkills);
-        Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("pack:documents"));
+        Assert.Equal(SkillPathState.Present, resolved.FindSkill("docx")?.PathState);
         Assert.Equal(SkillPathState.Missing, resolved.FindSkill("pdf")?.PathState);
+        Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("skill:pdf"));
     }
 
     /// <summary>A catalog entry with a <c>sha256</c> that matches the folder's content leaves the Skill present and usable.</summary>
@@ -230,21 +210,21 @@ public sealed class RegistryResolverTests
         return $$"""[{ "name": "docx", "description": "Word", "origin": "{{Origin}}", "path": "{{Json(folder)}}"{{pin}} }]""";
     }
 
-    /// <summary>A pack file that fails to parse within two seconds of its last write is not reported yet; it is listed for a retry.</summary>
+    /// <summary>A catalog file that fails to parse within two seconds of its last write is not reported yet; it is listed for a retry.</summary>
     [Fact]
     public void Resolve_ParseFailureWithinTwoSeconds_NotReportedYet()
     {
         RegistryFixture fixture = new();
-        string path = Path.Combine(fixture.Dir, "packs", "half.skillpack.json");
+        string path = Path.Combine(fixture.Dir, "catalogs", "half.skillcatalog.json");
         fixture.Files.Add(path, """{ "schemaVersion": 1, "id": "ha""", fixture.Now.AddSeconds(-1));
-        fixture.PackRow("packs/half.skillpack.json");
+        fixture.CatalogRow("catalogs/half.skillcatalog.json");
 
         ResolvedRegistry resolved = fixture.Resolve();
         CheckResult result = fixture.Check();
 
         Assert.Equal([path], resolved.Retry);
-        Assert.DoesNotContain(result.Findings, static finding => finding.Code == "P001");
-        Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("row:pack:0"));
+        Assert.DoesNotContain(result.Findings, static finding => finding.Code == "D001");
+        Assert.Equal(ItemCheckState.NotDownloaded, result.StateOf("row:catalog:0"));
     }
 
     /// <summary>The same failure three seconds after the write is reported and the row is Broken; Reload ignores the grace.</summary>
@@ -252,14 +232,14 @@ public sealed class RegistryResolverTests
     public void Resolve_ParseFailureAfterRetry_IsBroken()
     {
         RegistryFixture fixture = new();
-        string path = Path.Combine(fixture.Dir, "packs", "half.skillpack.json");
+        string path = Path.Combine(fixture.Dir, "catalogs", "half.skillcatalog.json");
         fixture.Files.Add(path, """{ "schemaVersion": 1, "id": "ha""", fixture.Now.AddSeconds(-3));
-        fixture.PackRow("packs/half.skillpack.json");
+        fixture.CatalogRow("catalogs/half.skillcatalog.json");
 
         CheckResult result = fixture.Check();
 
-        Assert.Contains(result.Findings, static finding => finding.Code == "P001");
-        Assert.Equal(ItemCheckState.Broken, result.StateOf("row:pack:0"));
+        Assert.Contains(result.Findings, static finding => finding.Code == "D001"); // contains-ok: membership; other findings may occur
+        Assert.Equal(ItemCheckState.Broken, result.StateOf("row:catalog:0"));
 
         fixture.Files.Add(path, """{ "schemaVersion": 1, "id": "ha""", fixture.Now);
         Assert.Empty(fixture.Resolve(new ResolveOptions(IgnoreGrace: true)).Retry);
@@ -297,7 +277,7 @@ public sealed class RegistryResolverTests
     public void SourceId_DotDot_O001AndNothingRead()
     {
         RegistryFixture fixture = new();
-        fixture.Pack("documents", """[{ "name": "docx", "path": "" }]""", source: "local/../../etc");
+        fixture.Catalog("documents", """[{ "name": "docx", "description": "d", "origin": "https://example.invalid/docx", "path": "" }]""", source: "local/../../etc");
 
         ResolvedSource source = Assert.Single(fixture.Resolve().Sources);
 
@@ -306,6 +286,28 @@ public sealed class RegistryResolverTests
         Assert.False(SourceId.IsValid("local/../x"));
         Assert.True(SourceId.IsValid("github.com/anthropics/skills"));
         Assert.True(SourceId.IsValid("local/my-packs"));
+    }
+
+    /// <summary>A Source's date is when its <c>source.json</c> was last written, whatever the file says about it.</summary>
+    [Fact]
+    public void Resolve_SourceFetchedAt_IsWhenSourceJsonWasLastWritten()
+    {
+        RegistryFixture fixture = new();
+        DateTimeOffset written = new(2026, 10, 5, 9, 30, 0, TimeSpan.Zero);
+        fixture.Files.DefaultWriteTime = written;
+        fixture.Source(extra: ", \"fetchedAt\": \"2020-01-01T00:00:00Z\"")
+            .Catalog("documents", """[{ "name": "docx", "description": "d", "origin": "https://example.invalid/docx", "path": "" }]""");
+
+        ResolvedSource source = Assert.Single(fixture.Resolve().Sources);
+
+        Assert.NotNull(source.File);
+        Assert.Equal(written, source.FetchedAt);
+    }
+
+    /// <summary>A one-entry list for the <c>docx</c> folder, from <see cref="Origin"/>.</summary>
+    private static string Entry(string folder)
+    {
+        return $$"""[{ "name": "docx", "description": "d", "origin": "{{Origin}}", "path": "{{Json(folder)}}" }]""";
     }
 
     /// <summary>A JSON string for a path.</summary>
@@ -318,9 +320,9 @@ public sealed class RegistryResolverTests
     private static string Describe(ResolvedRegistry resolved)
     {
         StringBuilder text = new();
-        foreach (PackEntry pack in resolved.Packs)
+        foreach (var catalog in resolved.Catalogs)
         {
-            text.Append(pack.StateKey).Append(pack.FilePath).Append(string.Join(',', pack.SkillNames)).Append(string.Join(',', pack.Findings)).Append('|');
+            text.Append(resolved.RowKey(catalog)).Append(catalog.FilePath).Append(string.Join(',', catalog.Findings)).Append('|');
         }
 
         foreach (SkillEntry skill in resolved.Skills)

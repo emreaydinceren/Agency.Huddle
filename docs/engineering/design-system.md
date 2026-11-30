@@ -391,8 +391,14 @@ outlined and filled alike. The Status and Tag chips are 24px and the Filter chip
 
 > **One height per toolbar row: 28px.** Small buttons, the segmented control, filter chips, and a
 > `SearchField` or select with `Class="toolbar-compact"` (28px box, 13px text) all match. A
-> full-height dense input belongs in a form. An inline add row (a field and its **Add**) follows
-> the same rule.
+> full-height dense input belongs in a form. An inline add row with no visible label (a compact
+> field and its **Add**) follows the same rule.
+>
+> **A labelled field with a button beside it is a form row, not a toolbar.** The button is as tall as
+> the field's box (32px) and level with it, not with the label above or the error below. Write the row
+> as `.field-action-row` (see [UXDesignGuidelines](UXDesignGuidelines.md#stylesheet-classes)), never
+> with a margin or an `align-items` that guesses where the box is. An icon button there stays 28px,
+> centred on the box.
 
 **Spacing in markup uses MudBlazor's utility classes**, on a 4px step:
 

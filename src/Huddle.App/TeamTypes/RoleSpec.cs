@@ -10,7 +10,6 @@ namespace Agency.Huddle.App.TeamTypes;
 /// <param name="Covers">The coverage steps this role provides, or null when omitted.</param>
 /// <param name="Model">The model the role asks for, or null when omitted (Balanced).</param>
 /// <param name="Skills">The skills the role carries, or null when omitted.</param>
-/// <param name="Packs">The suggested skill pack ids, or null when omitted.</param>
 /// <param name="Requires">The connectors the role needs, such as <c>email:read</c>, or null when omitted.</param>
 /// <param name="SuggestedNames">The names offered when the role is hired, or null when omitted.</param>
 /// <param name="Job">The id of the hiring-pool job this role is; when set, title, persona, skills, model tier, connectors and names come from the pool job.</param>
@@ -25,7 +24,6 @@ internal sealed record RoleSpec(
     IReadOnlyList<string>? Covers = null,
     ModelSpec? Model = null,
     IReadOnlyList<SkillRef>? Skills = null,
-    IReadOnlyList<string>? Packs = null,
     IReadOnlyList<string>? Requires = null,
     IReadOnlyList<string>? SuggestedNames = null,
     string? Job = null,
@@ -39,9 +37,6 @@ internal sealed record RoleSpec(
 
     /// <summary>The skills the role carries; empty when omitted.</summary>
     public IReadOnlyList<SkillRef> Skills { get; init; } = Skills ?? [];
-
-    /// <summary>The suggested skill pack ids; empty when omitted.</summary>
-    public IReadOnlyList<string> Packs { get; init; } = Packs ?? [];
 
     /// <summary>The connectors the role needs; empty when omitted.</summary>
     public IReadOnlyList<string> Requires { get; init; } = Requires ?? [];

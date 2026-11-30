@@ -3,7 +3,7 @@ using Agency.Huddle.SkillPacks.Files;
 
 namespace Agency.Huddle.Tests.SkillPacks.Files;
 
-/// <summary>Pins the three embedded JSON Schema files: each parses, and each names as required exactly the fields
+/// <summary>Pins the two embedded JSON Schema files: each parses, and each names as required exactly the fields
 /// the reader refuses a file without (the "step" test of §6.4).</summary>
 public sealed class SchemaFilesTests
 {
@@ -21,19 +21,6 @@ public sealed class SchemaFilesTests
         }
 
         Assert.Null(SchemaFiles.Read("agent"));
-    }
-
-    /// <summary>The pack schema's required list is the set of fields whose absence the reader rejects.</summary>
-    [Fact]
-    public void PackSchema_Required_MatchesReader()
-    {
-        string[] required = Required("pack");
-        const string full = """{ "schemaVersion": 1, "id": "a", "version": "1", "title": "A", "source": "local/a", "skills": [{ "name": "x", "path": "" }] }""";
-        string path = InMemoryFileReader.At("a.skillpack.json");
-
-        Assert.True(PackFile.Parse(full, path).Ok);
-        Assert.All(required, field => Assert.False(PackFile.Parse(Without(full, field), path).Ok, field));
-        Assert.True(PackFile.Parse(Without(full, "appliesTo"), path).Ok);
     }
 
     /// <summary>The catalog schema's required list is the set of fields whose absence the reader rejects.</summary>
@@ -54,7 +41,7 @@ public sealed class SchemaFilesTests
     public void SourceSchema_Required_MatchesReader()
     {
         string[] required = Required("source");
-        const string full = """{ "schemaVersion": 1, "kind": "local", "fetchedAt": "2026-10-17T16:40:00+02:00", "fetchedBy": "Me", "signIn": "none", "status": "active", "ref": "main" }""";
+        const string full = """{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Me","signIn": "none", "status": "active", "ref": "main" }""";
         string path = InMemoryFileReader.At("source.json");
 
         Assert.True(SourceFile.Parse(full, path).Ok);

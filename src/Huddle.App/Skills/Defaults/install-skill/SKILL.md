@@ -15,8 +15,9 @@ web tools.
 | --- | --- |
 | Skill folder | `<SKILL_FOLDER>` |
 | Registry file | `<SKILLS_MD>` |
+| Install file | `<INSTALL_FILE>` |
 
-The Human can also give either one in their message, and that wins. If a value is
+The Human can also give any of them in their message, and that wins. If a value is
 still in angle brackets and the message gives none, ask for it and stop. Never
 guess a path.
 
@@ -24,8 +25,12 @@ guess a path.
 - **Registry file:** the full path of `SKILLS.md`. Its folder is called the
   **registry folder** below.
 
-If `InstallSkillPack.md` is in the registry folder, read it first. Where it
-disagrees with this page, follow it, except for where Skills are downloaded.
+`InstallSkillPack.md` is in Huddle's data folder, not necessarily near the
+registry. Read it first, at the full path the message gives, or else the Install
+file above. If you have neither, ask the Human for the path, and never guess it.
+Where it disagrees with this page, follow it, except for where Skills are
+downloaded. Read the whole file to the end, appendices included, not just the
+top.
 
 ## Rules
 
@@ -71,7 +76,6 @@ The Source id is `host/owner/repo` in lower case, for example
   "kind": "github",
   "url": "https://github.com/owner/repo",
   "commit": "<full commit>",
-  "fetchedAt": "2026-01-31T14:30:00+00:00",
   "fetchedBy": "<your Agent name>",
   "signIn": "none",
   "status": "active"
@@ -128,8 +132,8 @@ per Skill:
 
 - If the catalog already has a row, change only its **Last updated**.
 - Add a new row at the end of the table. Change nothing else in the file.
-- If the file does not exist, ask before creating it. It needs a `## Packs` and a
-  `## Catalogs` heading, each with this header:
+- If the file does not exist, ask before creating it. It needs a `## Catalogs`
+  heading with this header:
 
 ```markdown
 | Local path | Origin URL | Last updated | Notes |

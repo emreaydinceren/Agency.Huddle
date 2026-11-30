@@ -429,9 +429,14 @@
     margin-inline-end: 0;
 }
 
-/* The Library panel's "Pin a folder" row: two labelled fields and the button on one line. */
+/* The Library panel's "Pin a folder" row is a .field-action-row with two fields that share its width. */
 .library-panel-add-row {
-    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Remote access's password row is a .field-action-row whose field keeps its own width. */
+.remote-access-password-row {
+    grid-template-columns: auto;
 }
 
 /* The Skills grid: the name leads and the description under it is meta text, a caption in the name's cell. */
@@ -439,31 +444,48 @@
     font-weight: 500;
 }
 
-/* The grid fits its panel: fixed columns, so Name takes what State, Source and Used by leave and nothing scrolls
-   sideways at the standard desktop width; the description stops at two lines (its full text is the cell's tooltip). */
+/* The grid fits its panel: fixed columns, so nothing scrolls sideways at the standard desktop width; the description
+   stops at two lines (its full text is the cell's tooltip). Every column needs a width: a group heading spans
+   colspan="1000", and a column without one shares the leftover with hundreds of empty columns and collapses.
+   The widths stop below 600px, where the grid is one card per row and each cell is a full line of the card. */
 .skills-grid table {
     width: 100%;
     table-layout: fixed;
 }
 
-.skills-grid th:nth-child(2),
-.skills-grid td:nth-child(2) {
-    width: 20%;
+@media (min-width: 600px) {
+    .skills-grid .skills-name-cell {
+        width: 58%;
+    }
+
+    .skills-grid .skills-state-cell {
+        width: 24%;
+    }
+
+    .skills-grid .skills-used-by-cell {
+        width: 18%;
+    }
+
+    .skills-grid .skills-menu-cell {
+        width: 48px;
+    }
 }
 
-.skills-grid th:nth-child(3),
-.skills-grid td:nth-child(3) {
-    width: 22%;
+/* A group's heading is its source, then how many of the listed Skills it holds. */
+.skills-grid .skills-group-name {
+    font-weight: 500;
+    overflow-wrap: anywhere;
 }
 
-.skills-grid th:nth-child(4),
-.skills-grid td:nth-child(4) {
-    width: 14%;
+.skills-grid .skills-group-count {
+    margin-inline-start: 8px;
+    color: var(--hu-text-subtle);
 }
 
-.skills-grid th:nth-child(5),
-.skills-grid td:nth-child(5) {
-    width: 48px;
+/* The tooltip wraps the name alone and must not put it beside the description. */
+.skills-grid .skills-name-tip {
+    display: block;
+    width: fit-content;
 }
 
 /* An empty "Used by" reads as a quiet "None", not a blank cell. */
@@ -617,7 +639,122 @@
     padding: 16px 24px 24px;
 }
 
-/* Settings › Skills: a Pack card's title is the card's name, at weight 600 (Skill Packs spec 6.9.5, G4c). */
-.pack-card-title {
-    font-weight: 600;
+/* Settings › Skills › Get more: one expansion panel a repository (Skill Packs spec 6.9.14). The row's title takes the whole
+   header, and a row that cannot be opened keeps its ordinary ink, as its menu still works. */
+.recommended-source > .mud-expand-panel-header .mud-expand-panel-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.recommended-source > .mud-expand-panel-header.mud-disabled {
+    color: var(--mud-palette-text-primary);
+}
+
+.recommended-source > .mud-expand-panel-header.mud-disabled .source-row-menu .mud-icon-root {
+    color: inherit;
+}
+
+/* MudBlazor makes an open panel's wrapper a scroller, which would stop the action bar sticking to the Tab's scroll area. */
+.recommended-repositories .mud-collapse-entered .mud-collapse-wrapper {
+    overflow: visible;
+}
+
+/* The tick-all box, the count and the Install button stay in view while a long list scrolls. */
+.recommended-actions {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 4px 0;
+    background: var(--mud-palette-surface);
+    border-bottom: 1px solid var(--ink-line);
+}
+
+.recommended-actions .mud-input-control {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+/* The Skills of a repository as a dense list: the box or mark with the name, the description cut to one line, and the word
+   saying why there is no box. */
+.recommended-skills {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recommended-skill-tip {
+    display: block;
+    width: 100%;
+}
+
+.recommended-skill-line {
+    display: grid;
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 32px;
+}
+
+.recommended-skill-line .mud-input-control {
+    grid-column: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+/* The mark is as wide as a dense checkbox, so names line up with and without one. */
+.recommended-skill-mark {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 4px;
+}
+
+.recommended-skill-mark > .mud-icon-root {
+    flex: 0 0 auto;
+    width: 32px;
+}
+
+.recommended-skill-name {
+    overflow-wrap: anywhere;
+}
+
+.recommended-skill-about {
+    grid-column: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recommended-state {
+    grid-column: 3;
+}
+
+/* On a narrow screen the description drops under the name and may take two lines. */
+@media (max-width: 600px) {
+    .recommended-skill-line {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .recommended-skill-about {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        padding-left: 32px;
+        white-space: normal;
+    }
+
+    .recommended-state {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
+/* The downloads path sits in a row with Change… and Use default, so it drops its own bottom margin and may break anywhere. */
+.recommended-folder .settings-stored-at {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
 }

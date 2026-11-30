@@ -474,7 +474,7 @@ named through its attributes.
 | Area | Raw `MudTextField` (CV17) | Raw `MudSelect` (CV18) | Files |
 | --- | --- | --- | --- |
 | Room | 4 | 1 | `ElicitationCard` (2), `RetroProposalCard`, `SprintProposalCard`; `InviteAgent` |
-| Settings | 6 | 0 | `AddWithAiDialog` (3), `SkillSourcesFolderDialog`, `ThemeLab` (2) |
+| Settings | 3 | 0 | `SkillSourcesFolderDialog`, `ThemeLab` (2) |
 | Shared | 3 | 0 | `AvatarLibraryPicker`, `FolderPickerDialog`, `NeedsYouLevelControl` |
 | Tasks | 1 | 0 | `ReasonDialog` |
 | Teams | 0 | 1 | `ProcessStep` |
@@ -517,7 +517,6 @@ How the 20 controls were classified (by reading what each change does, not its l
 | `AgentConnectorsRow` Account connectors | Switch | `SettingSwitch` | Acts at once after an inline confirm; its state lines stay outside the component, because they branch on the confirm |
 | `ProcessTab` gates | Switch | `SettingSwitch`, `Helper`, `WhenOn`, `WhenOff` | Turning a gate off writes `_team.md` after a confirm; every gate's words are in `ProcessTabCopy` |
 | `LibraryPanel` Hide (7 rows) | Switch, no colour | `SettingSwitch` | Hides the root at once; now Primary |
-| `PackBar` Show hidden | Switch, Small | `SettingSwitch` | A view filter, at once |
 | `SkillsTab` Show hidden | Switch, Small | `SettingSwitch` | A view filter, at once |
 | `ThemeLab` Inspect | Switch | `SettingSwitch` | Starts the inspector at once |
 | `HelperCard` "On" | Switch | Checkbox "Helper on" | Waits for the card's Save; the label named the state |
@@ -525,9 +524,9 @@ How the 20 controls were classified (by reading what each change does, not its l
 | `RemoteAccessPanel` Use Tailscale sign-in | Switch | Checkbox | Waits for Save |
 | `TaskHumanGate` Requires your acceptance | Switch | Checkbox | The Task panel buffers it until Save; the lock icon and its tooltip stay |
 | `FieldsDialog` field rows | Switch | Checkbox | Waits for the dialog's Save; the hook class `view-editor-field-switch-{key}` is kept |
-| `AddWithAiDialog` All sources | Switch "All Sources" | Checkbox "All sources" | Waits for the dialog's action, beside the source checkboxes |
+| `AddWithAiDialog` All sources (removed 2026-11-28) | Switch "All Sources" | Checkbox "All sources" | Waits for the dialog's action, beside the source checkboxes |
 | `ElicitationCard` yes-or-no field | Switch | Checkbox | Sent with the card's Submit |
-| `AddWithAiDialog` sources | Checkbox, no colour | Checkbox, Primary | Picks items |
+| `AddWithAiDialog` sources (removed 2026-11-28) | Checkbox, no colour | Checkbox, Primary | Picks items |
 | `AgentProfileCard` Skills (disabled) | Checkbox, no colour | Checkbox, Primary | Shows a pick |
 | `ElicitationCard` options | Checkbox, Primary | unchanged | Picks items |
 | `JobEditorDialog` weekdays | Checkbox, no colour | Checkbox, Primary | Saved with the Job |
@@ -607,7 +606,7 @@ A row menu is always `Dense`, so its items are 32 px rows of 13 px text (`base.c
 Its activator is the round icon button at every site (`Q-A3-1`), so the sidebar's 6 px radius is
 gone. `OnHover` hides it until the row is hovered or holds keyboard focus, and shows it at once on a
 touch screen. The row is a sidebar `.hover-reveal-row` or carries `.row-actions-host` (`Q-A3-2`):
-the Skills table rows, the Pack, Source and catalog cards and the Teams scope rows. The Tasks and
+the Skills table rows and the Teams scope rows. The Tasks and
 Scheduled page headers, the board column and the Build a team roster keep their menu shown
 (`Always`): a page header's ⋮ sits beside visible header buttons and is not a row, so the old
 Fix 2 is applied to the Skills menus only. The board column keeps its "{column} column menu" wording, so
@@ -642,7 +641,7 @@ hides its start icon and draws the button's own spinner, and its label says the 
 in wave 5 (A8, 2026-11-18); convention rule CV24 counts a raw `MudProgressCircular` anywhere but
 `BusyLabel.razor` and `ActionButton.razor`, and is zero everywhere.
 
-**What changed.** `visual`: the two Skills Reload buttons (`PackBar`, `SkillsTab`) no longer draw a
+**What changed.** `visual`: the two Skills Reload buttons (`SkillsTab`, and the since-removed `PackBar`) no longer draw a
 spinner with `mr-2` beside the Refresh icon; they set `Busy`, so the icon goes, the button's own
 spinner shows and the label reads "Reloading…". `markup only`: the search group's spinner and the
 profile popover's are named by a `role="status"` region instead of an `aria-label` on the
@@ -960,14 +959,14 @@ case in `markdown-commands.js`.
 
 ### Skills table and Remote access
 
-![A Skills toolbar and table: Import skill and Reload, a search box, a State filter chip, a Show hidden switch, then rows with name, source, a Not downloaded chip and a row menu](../images/components/skills-table-toolbar.png)
+![A Skills search and table: a search box, a State filter chip, a Show hidden switch, the Name, State and Used by columns, a Built in group heading with its count, then rows with name and description, state chips and who uses each](../images/components/skills-table-toolbar.png)
 
 ![The Gateway card: a Running chip, a Strict local switch with a helper line, and a masked token with Show and Rotate](../images/components/remote-access-gateway-card.png)
 
 | Component | Path | Sites |
 | --- | --- | --- |
-| `SkillStateChips` | `Components/Settings/Skills/SkillStateChips.razor` | 5 (4 files) |
-| `PackCard`, `SourceRow` | `Components/Settings/Skills/` | 1 each |
+| `SkillStateChips` | `Components/Settings/Skills/SkillStateChips.razor` | 1 |
+| `SourceRow` | `Components/Settings/Skills/SourceRow.razor` | 1 |
 | `RemoteAccessPanel` | `Components/Settings/RemoteAccess/` | 1 |
 
 ### Archived list
@@ -1010,24 +1009,23 @@ ignores new parameters.
 
 | Component | Path | Sites | Key parameters |
 | --- | --- | --- | --- |
-| `DialogFooter` | `Components/Shared/DialogFooter.razor` | 19 in 18 dialogs | `CancelText` (default "Cancel"), `OnCancel`, `ShowCancel`, `CancelTooltip`, `OnBack`, `ChildContent` (a middle option), `PrimaryText`, `OnPrimary`, `PrimaryDisabled`, `PrimaryIcon`, `Busy`, `BusyText`, `Destructive`, `CancelClass`, `PrimaryClass` |
+| `DialogFooter` | `Components/Shared/DialogFooter.razor` | 17 in 16 dialogs | `CancelText` (default "Cancel"), `OnCancel`, `ShowCancel`, `CancelTooltip`, `OnBack`, `ChildContent` (a middle option), `PrimaryText`, `OnPrimary`, `PrimaryDisabled`, `PrimaryIcon`, `Busy`, `BusyText`, `Destructive`, `CancelClass`, `PrimaryClass` |
 
 Placed inside `<DialogActions>`, it draws Cancel (Quiet), Back when `OnBack` has a handler, a middle
 option, then the one primary: `Primary`, or `Danger` with `Destructive`. All four were Medium in
 the Task dialogs (30.2 px) and are 28 px now. `Busy` disables the primary and draws a spinner; Cancel stays
-live. With no `PrimaryText` it is a Close- or Cancel-only row (`AddWithAiDialog`, `LibraryFilePickerDialog`,
+live. With no `PrimaryText` it is a Close- or Cancel-only row (`LibraryFilePickerDialog`,
 `TaskDecisionDialog`). The cancel word varies ("Close", "Not now", "Skip", `HumanGateCopy.CancelButton`);
 the look does not. `CancelClass` and `PrimaryClass` keep a dialog's test hooks. Of the 21 dialogs that had
 `<DialogActions>`: 18 use it (Duplicate team twice, once per state, so its two primaries are never shown
 together), `SkillsHelpDialog` and `NeedsYouLevelDialog` became pickers with no actions row (`Q-A2-1`), and
-`PackDetailsDialog` writes three Quiet `ActionButton`s (Remove is `DangerQuiet`), because Close there is not a
-Cancel.
+the since-removed `PackDetailsDialog` wrote three Quiet `ActionButton`s of its own.
 
 `Busy` is set where the primary awaits real work: `NameDialog` (its `SubmitAsync`, a Library or Team write),
-`MoveDialog` (the Library move, "Moving…"), `UpdateDialog` (applying a Pack update) and `AgentProfileCard`
+`MoveDialog` (the Library move, "Moving…"), `UpdateDialog` (applying a Skill update) and `AgentProfileCard`
 (copying an Agent). The others close with an in-memory result for the caller to act on (`ConfirmDialog`,
 `AvatarEditorDialog`, `FolderPickerDialog`, `DuplicatePickerDialog`, `ReasonDialog`, `RoleFormDialog`,
-`RemovePackDialog`, `SkillSourcesFolderDialog`), or save synchronously, so a busy state could never render
+`SkillSourcesFolderDialog`), or save synchronously, so a busy state could never render
 (`JobEditorDialog`, `FieldsDialog`, `DuplicateTeamDialog`).
 
 ### Name dialog

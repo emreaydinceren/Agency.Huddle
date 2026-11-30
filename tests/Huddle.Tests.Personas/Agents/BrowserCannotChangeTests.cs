@@ -7,7 +7,7 @@ namespace Agency.Huddle.Tests.Agents;
 
 /// <summary>
 /// Only <c>PersonaStore.SetBrowser</c> (and <c>Add</c> for a new Agent) writes the browser row (issue #551): <c>propose_agents</c>,
-/// a Pack update, <c>PersonaStore.Update</c> and a key in an Agent's own file leave it alone.
+/// <c>PersonaStore.Update</c> and a key in an Agent's own file leave it alone.
 /// </summary>
 public sealed class BrowserCannotChangeTests
 {
@@ -23,9 +23,9 @@ public sealed class BrowserCannotChangeTests
         Assert.DoesNotContain("browser", schema, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>A Pack update rewrites the Agent's text through <c>Update</c> with the Agent's own values; an Agent switched off stays off.</summary>
+    /// <summary>A rewrite of the Agent's text through <c>Update</c> with the Agent's own values leaves an Agent that is switched off, off.</summary>
     [Fact]
-    public void PackUpdate_KeepsOff()
+    public void TextRewrite_KeepsOff()
     {
         using TempDataDir dir = new();
         using PersonaStore store = dir.CreatePersonaStore();
@@ -33,7 +33,7 @@ public sealed class BrowserCannotChangeTests
         store.SetBrowser("nova", false);
         Persona persona = store.Get("nova") ?? throw new InvalidOperationException("nova is missing.");
 
-        _ = store.Update(persona.Name, persona.Text + "\nUse the documents pack.", persona.Model, persona.Effort, persona.WorkMode);
+        _ = store.Update(persona.Name, persona.Text + "\nUse the documents Skill.", persona.Model, persona.Effort, persona.WorkMode);
 
         Assert.True(store.Get("nova")?.BrowserOff);
         Assert.True(new PersonaBrowserStore(dir.Options()).IsOff("nova"));

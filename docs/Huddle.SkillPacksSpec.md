@@ -10,8 +10,15 @@ feature before it is designed.
 > **Status: envisioned 2026-10-17. Requirements met by [Huddle.SkillPacks-Specifications.md](Huddle.SkillPacks-Specifications.md)**,
 > built 2026-10-18. Where this page and the specification differ, the specification wins; the corrections
 > it made are folded in here (the update card, the catalog's count, the Skills repository, **Learn more**
-> and the move's Source ids). What Packs and Skills do now is in the
+> and the move's Source ids). What Skills do now is in the
 > [User Guide](UserGuide/skills.md).
+> The **Sources** tab described below was removed on 2026-11-28:
+> [ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md) says where its parts went.
+> The prompt dialog (`G5`, `G5a`) and every way into it, also shown below, were removed the same day:
+> [ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md), which also records the later removal of the
+> Packs empty state and **Copy path** (`G4d`, `G5b`).
+> Packs were removed on 2026-11-29: [ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md). Read every
+> mention of a Pack below as history.
 
 This page does not cover writing your own Skill, or Theme style packs, which are a different
 feature that shares the word.
@@ -619,24 +626,23 @@ on its own; it tells you and lets you choose.
 | --- | --- | --- |
 | **Deprecated**, with a reason | A grey chip on the card and on Agent cards, with the reason on hover | Nothing else. You can still choose it |
 | **Withdrawn**, with a reason | A red chip and a warning on every Agent card that holds it | New hires cannot choose it. **Remove from Agents** is one click on the card |
-| **Moved** to another place | "This Source moved to openai/plugins" on the Source row | Offers **Copy prompt** to add the new Source. Agents keep their copies until you update them |
+| **Moved** to another place | A **Moved** chip on the repository's row under **Get more**, and "This Source moved to openai/plugins" inside it | Offers **Ask Chief of Staff to add the new place**. Agents keep their copies until you update them |
 
-> **Example.** After a **Check for updates**, Emre's `openai/skills` Source shows "Deprecated:
-> moved to openai/plugins (from the repository's README, seen 2026-10-17)". He copies the
-> prompt into Codex, which adds two Packs from `openai/plugins`, and he updates the Agents
-> who held the old ones.
+> **Example.** After a check for updates, Emre's `openai/skills` repository shows **Moved**, to
+> openai/plugins (from the repository's README, seen 2026-10-17). He selects **Ask Chief of Staff to
+> add the new place**, picks what he wants from the new catalog, and updates the Agents who held
+> the old Skills.
 
 ## Removing a Pack, a Skill or a Source
 
-Huddle deletes only what lives in the Skill Sources folder. It never deletes a clone, wherever
-it is: delete it yourself, or ask your AI tool.
+Huddle deletes only what lives in the Skill Sources folder. It leaves a clone alone, except one
+that sits inside the folder of a Source you remove, which the confirm list names.
 
 | You remove | From | What happens |
 | --- | --- | --- |
 | A Pack | Its card's **⋯** › **Remove** | Removes its row from SKILLS.md, and its `.skillpack.json` if that is in the Skill Sources folder. If Agents hold it, Huddle asks first: **Keep their Skills** leaves their `skills:` lists and copies alone and only drops `_packs`; **Remove from Agents too** also takes off the Skills that no other Pack or role gave them |
-| A catalog | Sources tab › the catalog › **Remove** | Removes its row from SKILLS.md, and its `.skillcatalog.json` if that is in the Skill Sources folder. Agents keep their copies of its Skills |
-| One Skill from a catalog | Its row in a Skills list › **Hide** | Huddle never edits a catalog file, so it hides the Skill instead: it stops showing in Skills lists. **Show hidden** brings it back. Ask your AI tool to take it out of the catalog for good |
-| A Source | Sources tab › its row › **Remove** | Asks **Remove Source?** first. Deletes `sources/<source>/` (its `NOTES.md`, `source.json` and `log.jsonl`), every row whose file names that Source, and those files if they are in the Skill Sources folder. Agents keep their copies in `Skills/`, whose provenance line then shows **Source removed** |
+| One Skill from a catalog | Its row on **Installed** › **⋯** › **Hide**, once it is downloaded | Huddle never edits a catalog file, so it hides the Skill instead: it stops showing in Skills lists. **Show hidden** brings it back. A catalog Skill that is not downloaded has no row, so it cannot be hidden: leave it unticked under **Get more**, or ask your AI tool to take it out of the catalog |
+| A Source, with its catalogs and Packs | Skills tab › **Get more** › the repository's row › **⋯** › **Remove** | Lists what goes and asks first. Deletes every row whose file names that Source, those files if they are in the Skill Sources folder, and `sources/<source>/` (its `NOTES.md`, `source.json` and `log.jsonl`). Agents keep their copies in `Skills/`, whose provenance line then shows **Source removed**. There is no removing a catalog on its own |
 
 > [!CAUTION]
 > Removing a Source deletes its notes for good. If the Skill Sources folder is shared, they
@@ -669,7 +675,6 @@ App_Data\
   "ref": "main",
   "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
   "localPath": "E:\\Clones\\anthropics-skills",
-  "fetchedAt": "2026-10-17T16:40:00+02:00",
   "fetchedBy": "Claude Code",
   "signIn": "none",
   "status": "active"
@@ -679,7 +684,9 @@ App_Data\
 `kind` is one of `github`, `git` or `local`. `localPath` is where
 the AI tool put the clone, for its own next visit; Huddle does not use it. `signIn` is `none`
 or `required`, never a credential. `status` is `active`, `deprecated`, `withdrawn` or `moved`;
-the last three need `statusReason`, and `moved` needs `movedTo`.
+the last three need `statusReason`, and `moved` needs `movedTo`. The file holds no date: Huddle
+records it itself, as the day `source.json` was last written, and ignores a `fetchedAt` an older
+file has.
 
 `NOTES.md` is for the next AI tool that visits, and for you. `InstallSkillPack.md` asks your AI
 tool to read it before it touches the Source again, and to keep it under 16 KB.
@@ -751,7 +758,7 @@ the Huddle that wrote each line.
 | Add or update a Pack or Skill | Your AI tool | Its clone, wherever it is; its pack or catalog file; `sources/<source>/`; one row in SKILLS.md | None until you choose it or apply the update |
 | Choose a Pack or Skill on an Agent | Huddle | `Skills/<name>/` copied from the pointer, with `.source.json`; the Agent's `<Name>.md` | Restarts |
 | Apply an update | Huddle | `Skills/<name>/` for new or changed Skills; each checked Agent's `<Name>.md` | Each checked Agent restarts |
-| Remove a Pack or a catalog | Huddle | The SKILLS.md row, and its file if it is in the Skill Sources folder; optionally each holder's `<Name>.md` | Holders restart if their files changed |
+| Remove a Pack | Huddle | The SKILLS.md row, and its file if it is in the Skill Sources folder; optionally each holder's `<Name>.md` | Holders restart if their files changed |
 | Remove a Source | Huddle | `sources/<source>/`, the rows and files that name it, inside the Skill Sources folder | None; copies in `Skills/` stay; clones stay |
 
 ## Plan: the InstallSkillPack.md file
@@ -792,7 +799,7 @@ one by name:
 | # | Heading | What it tells the AI tool |
 | --- | --- | --- |
 | 1 | **What you are doing** | You add or update Skills and Packs for one Huddle. Huddle does not download; you do. Finish by telling the Human what is ready in Huddle |
-| 2 | **Rules** | Clone or download wherever suits you, and record where. Write Huddle's files only in the Skill Sources folder or beside your clone, never in `Skills/`, Agent files or settings. Never run, build or install anything a Skill contains. Never store a token, password or cookie in any file. Ask the Human before fetching more than 20 Skills or 50 MB, and before using a Source that needs sign-in |
+| 2 | **Rules** | Clone into a new, empty temporary folder, never inside Huddle's data folder or the Skill Sources folder; keep fetched Skills in `downloads`; remove your temporary files, deleting only the folder you created, by its exact path, never with a wildcard. Write only in the Skill Sources folder, your temporary folder and files a row already points at, never in `Skills/`, Agent files or settings. Never run, build or install anything a Skill contains. Never store a token, password or cookie in any file. Ask the Human before fetching more than 20 Skills or 50 MB, and before using a Source that needs sign-in |
 | 3 | **Where things go** | Suggested places: `*.skillpack.json` in `packs/`, `*.skillcatalog.json` in `catalogs/`, notes in `sources/<host>/<owner>/<repo>/`. Add a single Skill to its Source's catalog rather than starting a new one. Never touch `log.jsonl` |
 | 4 | **The skill pack and skill catalog files** | Every field of both schemas, with the examples on this page; that every Skill in either carries a `path`, empty until fetched; how managers use `appliesTo` and `consultWhenAdds`; `id` is lowercase with hyphens, matches the file name, and is unique across SKILLS.md |
 | 5 | **The SKILLS.md tables** | The Packs and Catalogs tables, one row per file and never one per Skill, their four columns, that **Local path** is the only required one and may be absolute, relative to SKILLS.md, or one entry per computer; to add or update only this computer's entry (from the front matter's `computer`); the date format; and to touch only your own rows. Name a catalog's Skill in a Pack with `catalog` rather than copying its path |

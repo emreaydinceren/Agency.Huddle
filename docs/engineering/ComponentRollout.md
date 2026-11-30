@@ -194,7 +194,7 @@ its sites.
 | `Q-A6-1` Label column | A fixed 120 px, in compact lists too | Task read and edit, roster card, Library properties, Feed previews |
 | `Q-A6-2` Row hairline | Only on the Task read view | Task read view |
 | `Q-A7-1` Switch size | Small (44 by 24 px) everywhere | Every switch |
-| `Q-A7-2` "On" as a label | Not allowed: "Helper on", "All sources" | `HelperCard`, `AddWithAiDialog` |
+| `Q-A7-2` "On" as a label | Not allowed: "Helper on", "All sources" | `HelperCard` |
 | `Q-A5-1` Arrow keys on the chip group | Plain arrows move the choice and wrap; Ctrl or Alt arrows are ignored by the group | Feed notifications, search scopes |
 | `Q-A8-1` Spinner in a button | `ActionButton` `Busy` and "Reloading…", no second spinner | The two Skills Reload buttons |
 

@@ -36,6 +36,10 @@ A **user pool** at `{DataDir}/HiringPool/hiringpool.json` (and `personas/`) is m
 a user job replaces a shipped job of the same id, and never hides the rest. Personas resolve the
 user folder first.
 
+After that merge, `{DataDir}/HiringPool/rolemapping.json` adds Skills to jobs the pool has, without replacing them
+([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)). A Skill added this way is left off a hire when it
+grants App Tools or is neither in `Skills/` nor downloaded.
+
 ### 2.1 `hiringpool.json`
 
 ```json
@@ -55,7 +59,6 @@ user folder first.
       "model": { "tier": "balanced" },
       "requires": [ "email:read" ],
       "suggestedNames": [ "Ann", "Raj", "Eve" ],
-      "packs": [ "msbuild-authoring" ],
       "avatars": [ "pixel-avatar_fair_m_01.png" ]
     }
   ]
@@ -70,7 +73,7 @@ user folder first.
 | `skillRefs` | The installable skills a hire carries (`name`, `source`, `path`), unchanged from ADR-0038. |
 | `teamTypes` | The types the job suits. It drives the first cloud. |
 | `persona` | The persona file below the pool folder; `personas/<id>.md` when omitted. |
-| `model`, `requires`, `suggestedNames`, `packs` | As on a role in ADR-0038, now owned by the job. |
+| `model`, `requires`, `suggestedNames` | As on a role in ADR-0038, now owned by the job. A job names its Skills in `skillRefs` alone: Packs were removed on 2026-11-29 ([ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)). |
 | `avatars` | Avatar library files suggested for the job, best first. A suggestion for the avatar picker. The library has no professions (since 2026-11-12), so these are chosen by gender and skin, not by job. |
 
 ### 2.2 A persona

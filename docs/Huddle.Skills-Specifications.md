@@ -275,6 +275,9 @@ now", merging shipped defaults with the Human's files.
   a Skill the Human wrote.
 - Parse and validate each resolved `SKILL.md` (§8.1).
 - Publish an immutable snapshot and a `SkillsChanged` event.
+- Rebuild on demand (`Refresh`) for a writer inside the app, so a Skill it just wrote resolves when
+  its call returns instead of after the watcher's debounce. `SkillCopier` and the start-up repair of
+  `Skills/.trash` use it.
 - Remove an override folder on **Restore default**.
 
 **Inputs / outputs.**
@@ -403,7 +406,14 @@ Turn, so it can recognise when a Skill applies.
 - A new Prompt, `systemPrompt.skills`, rendered after the tools block.
 - Omit the block entirely for a Persona with no resolved Skills, so every existing golden
   file stays byte-identical.
-- Surface unresolved Skill names as a Degraded reason at start.
+- Surface unresolved Skill names as a Degraded reason at start. The reason stands for the runner's
+  whole life: a completed Turn or a Human Message reports Degraded with it again, never Online,
+  because the session still runs without the Skill. A Skill that appears later reaches the Agent
+  only on a restart (Design Principle 7). While such a Skill exists, its line of the reason reads
+  *"Skill 'x' now exists. Click Restart on the Agent's card to use it."*, and the original line
+  returns if the Skill goes. The Agent stays Degraded, nothing restarts, the other warnings keep
+  their text and order, and a reason that is not the standing one (a failed Turn, a failed start)
+  is not overwritten.
 
 **Inputs / outputs.** In: `Persona`, `SkillResolution`, the prefixed `read_skill` name. Out:
 one more `\n\n`-joined block in `SystemPromptComposer.Compose`.
@@ -541,6 +551,8 @@ same way `CreateRoomTool` binds `callerAgentId` through `ActivatorUtilities.Crea
   model reads (Timing: Live).
 - Frontmatter is stripped from `SKILL.md` before returning it; the model already has the
   name and description.
+- One Skill's text is not returned as stored: `install-skill`'s path placeholders are filled
+  in ([ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)).
 
 **Constraints.** No `file` value is ever joined into a path (§6.2). Returns at most 64 KB,
 which `SkillStore` already guarantees.
@@ -578,8 +590,9 @@ from `Skill.FolderPath`, which the store computed, never from UI input.
 **V1 vs V2.** V2: in-app editing with validation (the Prompts pattern) and "New Skill".
 
 > [!NOTE]
-> **Superseded in part on 2026-10-18.** Settings › Skills is now three tabs (Skills, Packs, Sources),
-> and Skills from outside Huddle arrive through `SKILLS.md`, written by the Human's own AI tool, and
+> **Superseded in part on 2026-10-18 and 2026-11-29.** Settings › Skills is now one page,
+> the **Installed** and **Get more** tabs (Packs were removed,
+> [ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)), and Skills from outside Huddle arrive through `SKILLS.md`, written by the Human's own AI tool, and
 > are copied into `{DataDir}/Skills/` when an Agent needs them. The Agent card's select also
 > offers those copyable Skills. Huddle no longer imports or downloads a Skill. See
 > [Huddle.SkillPacks-Specifications.md](Huddle.SkillPacks-Specifications.md) §6.9 and §6.10. This
@@ -1223,7 +1236,7 @@ was told and what it can call in agreement.
 
 | ID | Case | Behaviour |
 | --- | --- | --- |
-| F-1 | Persona lists a Skill that does not exist | Starts; **Degraded** *"Skill 'x' does not exist."*; the Skill is absent from the index; the card shows the name with a warning chip |
+| F-1 | Persona lists a Skill that does not exist | Starts; **Degraded** *"Skill 'x' does not exist."*; the Skill is absent from the index; the card shows the name with a warning chip. Once the Skill exists the reason says to Restart (§6.4) |
 | F-2 | Override `SKILL.md` is invalid | Default `SKILL.md` used; Settings shows the Warning; other overridden files still apply |
 | F-3 | The Human's own Skill is invalid | Omitted; Settings shows the Error; Personas listing it hit F-1 |
 | F-4 | Skill folder name ≠ frontmatter `name` | Error (F-2 or F-3 path) |

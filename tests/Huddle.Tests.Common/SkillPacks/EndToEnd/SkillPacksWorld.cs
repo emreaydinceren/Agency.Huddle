@@ -1,13 +1,10 @@
-using Agency.Huddle.App;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.SkillSources.Move;
 using Agency.Huddle.SkillPacks;
-using Agency.Huddle.Tests.SkillPacks.Move;
 using Agency.Huddle.Tests.SkillPacks.Prompts;
 using Agency.Huddle.Tests.SkillPacks.RegistryService;
 using Agency.Huddle.Tests.Ui.SkillPacks;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace Agency.Huddle.Tests.SkillPacks.EndToEnd;
 
@@ -26,7 +23,7 @@ internal sealed class SkillPacksWorld : IAsyncDisposable
         this.watcher = new RegistryWatcher(this.Host.Registry, move, this.Host.Settings, NullLogger<RegistryWatcher>.Instance, this.Host.Clock);
         this.Install = new InstallFileWriter(this.Host.Roles, this.Host.Skills, this.Host.Registry, new RecordingPromptSource(), this.Host.Settings, NullLogger<InstallFileWriter>.Instance, this.Host.Clock);
         this.Copier = new SkillCopier(this.Host.Registry, this.Host.Settings, this.Host.Log, NullLogger<SkillCopier>.Instance, this.Host.Clock);
-        this.Updater = new PackUpdater(this.Host.Registry, this.Copier, this.Host.Personas, this.Host.Log);
+        this.Updater = new SkillUpdater(this.Host.Registry, this.Copier, this.Host.Log);
     }
 
     /// <summary>The bUnit side, for the components that react to the registry; its host holds every store.</summary>
@@ -44,11 +41,11 @@ internal sealed class SkillPacksWorld : IAsyncDisposable
     /// <summary>The copier the Agent card and the hire path use.</summary>
     public SkillCopier Copier { get; }
 
-    /// <summary>The updater the update card uses.</summary>
-    public PackUpdater Updater { get; }
+    /// <summary>The updater the update dialog uses.</summary>
+    public SkillUpdater Updater { get; }
 
     /// <summary>Starts a world: the watcher (which runs the move when asked, then reads), then the install file writer.</summary>
-    /// <param name="runMove">Run the real move, with the fixture skills repository as <c>Team:SkillsRepositoryDir</c>.</param>
+    /// <param name="runMove">Run the real move.</param>
     /// <param name="quietFiles">Put the clock an hour ahead so every file is past its grace; false keeps it at the real time.</param>
     public static async Task<SkillPacksWorld> StartAsync(bool runMove = false, bool quietFiles = true)
     {
@@ -86,11 +83,10 @@ internal sealed class SkillPacksWorld : IAsyncDisposable
         Assert.True(done(), $"Timed out waiting for: {what}");
     }
 
-    /// <summary>The real move over this data folder, pointed at the fixture skills repository.</summary>
+    /// <summary>The real move over this data folder.</summary>
     private SkillSourcesMove NewMove()
     {
-        IOptions<TeamOptions> options = Microsoft.Extensions.Options.Options.Create(new TeamOptions { DataDir = this.Host.DataDir, ComputerName = "DESK-01", SkillsRepositoryDir = MoveFixture.FixtureRepository });
-        return new SkillSourcesMove(options, this.Host.Settings, new PhysicalMoveFiles(), new MoveReportStore(this.Host.Settings), this.Host.Log, NullLogger<SkillSourcesMove>.Instance, this.Host.Clock);
+        return new SkillSourcesMove(this.Host.Settings, new PhysicalMoveFiles(), new MoveReportStore(this.Host.Settings), this.Host.Log, NullLogger<SkillSourcesMove>.Instance, this.Host.Clock);
     }
 
     /// <summary>Stops the watcher and the writer, then deletes the folder.</summary>
@@ -106,12 +102,12 @@ internal sealed class SkillPacksWorld : IAsyncDisposable
 }
 
 /// <summary>A test double of the Human's AI tool (Skill Packs spec §13). It reads <c>InstallSkillPack.md</c>'s front matter
-/// for the folder, the registry and the validate command, writes the Skill folders, the Source, the pack file and the
+/// for the folder, the registry and the validate command, writes the Skill folders, the Source, the catalog file and the
 /// SKILLS.md row exactly where the file says, and runs <c>huddle-packs validate</c> through <c>Program.Run</c>.</summary>
 internal sealed class FakeAiTool
 {
     private readonly RegistryHost host;
-    private readonly List<string> packRows = [];
+    private readonly List<string> catalogRows = [];
 
     /// <summary>Reads the install file once, as a real AI tool would before it starts.</summary>
     public FakeAiTool(string installFile, RegistryHost host)
@@ -136,9 +132,9 @@ internal sealed class FakeAiTool
     /// <summary>The validate command the install file gives.</summary>
     public string ValidateCommand { get; }
 
-    /// <summary>Fetches the Skills into its clone, records the Source <c>local/test</c>, writes the pack file and adds its
+    /// <summary>Fetches the Skills into its clone, records the Source <c>local/test</c>, writes the catalog file and adds its
     /// row to SKILLS.md, then validates. Returns validate's exit code and output.</summary>
-    public (int Exit, string Output) AddPack(string id, string version, IReadOnlyList<string> skills)
+    public (int Exit, string Output) AddCatalog(string id, IReadOnlyList<string> skills)
     {
         foreach (string skill in skills)
         {
@@ -149,26 +145,14 @@ internal sealed class FakeAiTool
         }
 
         this.WriteSource("active", null);
-        this.WritePack(id, version, skills);
-        string row = $"packs/{id}.skillpack.json";
-        if (!this.packRows.Contains(row))
+        this.WriteCatalog(id, skills);
+        string row = $"catalogs/{id}.skillcatalog.json";
+        if (!this.catalogRows.Contains(row))
         {
-            this.packRows.Add(row);
+            this.catalogRows.Add(row);
         }
 
         this.WriteSkillsMd();
-        return this.Validate();
-    }
-
-    /// <summary>Rewrites the pack file at a new version and validates; the SKILLS.md row stays.</summary>
-    public (int Exit, string Output) UpdatePack(string id, string version, IReadOnlyList<string> skills)
-    {
-        foreach (string skill in skills.Where(skill => !Directory.Exists(Path.Combine(this.host.Clone, "skills", skill))))
-        {
-            _ = this.host.CloneSkill(skill);
-        }
-
-        this.WritePack(id, version, skills);
         return this.Validate();
     }
 
@@ -217,30 +201,30 @@ internal sealed class FakeAiTool
     private void WriteSource(string status, string? reason)
     {
         string because = reason is null ? string.Empty : $", \"statusReason\": \"{reason}\"";
-        RegistryHost.Write(this.SkillSourcesDir, "sources/local/test/source.json", $$"""{ "schemaVersion": 1, "kind": "local", "fetchedAt": "2026-10-17T10:00:00+02:00", "fetchedBy": "Fake AI tool", "signIn": "none", "status": "{{status}}"{{because}} }""");
+        RegistryHost.Write(this.SkillSourcesDir, "sources/local/test/source.json", $$"""{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Fake AI tool","signIn": "none", "status": "{{status}}"{{because}} }""");
         RegistryHost.Write(this.SkillSourcesDir, "sources/local/test/NOTES.md", "---\nlayout: skills/<name>/\n---\nFetched by the fake AI tool.");
     }
 
-    /// <summary>Writes <c>packs/&lt;id&gt;.skillpack.json</c> pointing at the clone.</summary>
-    private void WritePack(string id, string version, IReadOnlyList<string> skills)
+    /// <summary>Writes <c>catalogs/&lt;id&gt;.skillcatalog.json</c> pointing at the clone.</summary>
+    private void WriteCatalog(string id, IReadOnlyList<string> skills)
     {
         IEnumerable<string> entries = skills.Select(skill =>
-            $$"""{ "name": "{{skill}}", "path": "{{Path.Combine(this.host.Clone, "skills", skill).Replace("\\", "\\\\", StringComparison.Ordinal)}}", "origin": "https://github.com/o/r/tree/0123456789abcdef0123456789abcdef01234567/skills/{{skill}}" }""");
-        RegistryHost.Write(this.SkillSourcesDir, $"packs/{id}.skillpack.json", $$"""
-            { "schemaVersion": 1, "id": "{{id}}", "version": "{{version}}", "title": "Documents", "source": "local/test", "appliesTo": ["dev"], "consultWhenAdds": "office documents", "skills": [{{string.Join(", ", entries)}}] }
+            $$"""{ "name": "{{skill}}", "description": "Does {{skill}} things.", "origin": "https://github.com/o/r/tree/0123456789abcdef0123456789abcdef01234567/skills/{{skill}}", "publisher": "Pub", "license": "MIT", "path": "{{Path.Combine(this.host.Clone, "skills", skill).Replace("\\", "\\\\", StringComparison.Ordinal)}}" }""");
+        RegistryHost.Write(this.SkillSourcesDir, $"catalogs/{id}.skillcatalog.json", $$"""
+            { "schemaVersion": 1, "id": "{{id}}", "title": "Documents", "source": "local/test", "skills": [{{string.Join(", ", entries)}}] }
             """);
     }
 
-    /// <summary>The text of a SKILLS.md with these Packs rows and no catalogs.</summary>
-    public static string SkillsMdText(IReadOnlyList<string> packRows)
+    /// <summary>The text of a SKILLS.md with these catalog rows.</summary>
+    public static string SkillsMdText(IReadOnlyList<string> catalogRows)
     {
-        string rows = string.Concat(packRows.Select(static row => $"| {row} |\n"));
-        return $"# Skills registry\n\n## Packs\n\n| Local path |\n| --- |\n{rows}\n## Catalogs\n\n| Local path |\n| --- |\n";
+        string rows = string.Concat(catalogRows.Select(static row => $"| {row} |\n"));
+        return $"# Skills registry\n\n## Catalogs\n\n| Local path |\n| --- |\n{rows}";
     }
 
-    /// <summary>Writes SKILLS.md at the path the install file names, with every Packs row so far.</summary>
+    /// <summary>Writes SKILLS.md at the path the install file names, with every row so far.</summary>
     private void WriteSkillsMd()
     {
-        File.WriteAllText(this.RegistryPath, SkillsMdText(this.packRows));
+        File.WriteAllText(this.RegistryPath, SkillsMdText(this.catalogRows));
     }
 }

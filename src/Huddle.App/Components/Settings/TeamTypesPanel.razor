@@ -6,10 +6,13 @@
     repaints it; it is released in Dispose.
 *@
 
+@using Agency.Huddle.App.HiringPool
+@using Agency.Huddle.App.Teams
 @using Agency.Huddle.App.TeamTypes
 @implements IDisposable
 
 @inject TeamTypeCatalog Catalog
+@inject ISkillAvailability Availability
 
 <div class="teamtypes-panel">
     <SettingsIntro>
@@ -53,7 +56,11 @@
         </tbody>
     </MudSimpleTable>
 
-    <ProblemList Count="@(this.Catalog.Problems.Count + this.Catalog.Pool.Problems.Count)">
+    @{
+        IReadOnlyList<HiringPoolProblem> poolProblems = this.PoolProblems();
+    }
+
+    <ProblemList Count="@(this.Catalog.Problems.Count + poolProblems.Count)">
         @foreach (var problem in this.Catalog.Problems)
         {
             <MudPaper Outlined="true" Class="pa-3 mb-2 teamtypes-problem">
@@ -63,10 +70,10 @@
             </MudPaper>
         }
 
-        @foreach (var problem in this.Catalog.Pool.Problems)
+        @foreach (var problem in poolProblems)
         {
             <MudPaper Outlined="true" Class="pa-3 mb-2 teamtypes-pool-problem">
-                <MudText Typo="Typo.subtitle1" Class="card-title teamtypes-problem-id">@problem.Id</MudText>
+                <MudText Typo="Typo.subtitle1" Class="card-title teamtypes-problem-id">@this.PoolProblemTitle(problem)</MudText>
                 <MudText Typo="Typo.caption" Class="teamtypes-problem-file d-block">@problem.Source</MudText>
                 <MudText Class="teamtypes-problem-message">@problem.Message</MudText>
             </MudPaper>
@@ -85,6 +92,38 @@
     public void Dispose()
     {
         this.Catalog.Changed -= this.OnCatalogChanged;
+    }
+
+    /// <summary>What the pool rejected, then what is wrong in the role mapping, one role's entries together. The latter also
+    /// holds each mapped Skill a new hire would not get right now, worked out at each render because it depends on what is in
+    /// Skills/ and not on the pool files alone.</summary>
+    private IReadOnlyList<HiringPoolProblem> PoolProblems()
+    {
+        string mapping = this.Catalog.Pool.RoleMappingPath;
+        IEnumerable<HiringPoolProblem> skipped =
+            from job in this.Catalog.Pool.Jobs
+            from skill in job.SkillRefs
+            where skill.Mapped
+            let why = MappedSkills.SkipReason(skill.Name, this.Availability)
+            where why is not null
+            select new HiringPoolProblem(job.Id, mapping, why);
+        ILookup<bool, HiringPoolProblem> all = this.Catalog.Pool.Problems.Concat(skipped)
+            .ToLookup(problem => string.Equals(problem.Source, mapping, StringComparison.Ordinal));
+        return [.. all[false], .. all[true].GroupBy(static problem => problem.Id, StringComparer.Ordinal).SelectMany(static role => role)];
+    }
+
+    /// <summary>A problem's heading: its id, except that a role the mapping names is said to be a role of that file.</summary>
+    /// <param name="problem">The problem.</param>
+    private string PoolProblemTitle(HiringPoolProblem problem)
+    {
+        if (!string.Equals(problem.Source, this.Catalog.Pool.RoleMappingPath, StringComparison.Ordinal)
+            || string.Equals(problem.Id, RoleMappingFile.FileName, StringComparison.Ordinal))
+        {
+            return problem.Id;
+        }
+
+        string role = this.Catalog.Pool.FindJob(problem.Id)?.Title ?? problem.Id;
+        return $"{role} role ({RoleMappingFile.FileName})";
     }
 
     /// <summary>Rereads the hiring pool, which makes the catalog reread the built-ins and the user's TeamTypes folder.</summary>

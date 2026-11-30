@@ -100,9 +100,9 @@ internal static class ArgumentParser
             return "No command given.";
         }
 
-        if (command == "schema" && argument is not ("pack" or "catalog" or "source"))
+        if (command == "schema" && argument is not ("catalog" or "source"))
         {
-            return argument is null ? "schema needs pack, catalog or source." : $"Unknown schema {argument}.";
+            return argument is null ? "schema needs catalog or source." : $"Unknown schema {argument}.";
         }
 
         return null;

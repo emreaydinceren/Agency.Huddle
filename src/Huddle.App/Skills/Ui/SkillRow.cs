@@ -1,17 +1,18 @@
+using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.App.Skills.Ui;
 
-/// <summary>One row of the Skills tab (Skill Packs spec §6.9.3): a <see cref="SkillStore"/> Skill and/or a registry
+/// <summary>One row of the Installed tab (Skill Packs spec §6.9.3): a <see cref="SkillStore"/> Skill and/or a registry
 /// <see cref="SkillEntry"/>, joined by name.</summary>
 /// <param name="Name">The Skill name.</param>
 /// <param name="Copy">The copy in <c>Skills/</c> (or the built-in), when there is one.</param>
-/// <param name="Entry">The registry's entry, when a catalog or Pack lists it.</param>
+/// <param name="Entry">The registry's entry, when a catalog lists it.</param>
 /// <param name="Origin">Which of the three it is.</param>
 /// <param name="State">The registry's display state; null for a built-in or Yours Skill, which carries none.</param>
 /// <param name="Holders">The Agents whose <c>skills:</c> holds it.</param>
 /// <param name="Hidden">Whether <c>hidden.json</c> hides it.</param>
-/// <param name="IsNew">Whether its key is new since the Human last left this tab (the registry's display state says so).</param>
+/// <param name="IsNew">Whether its key is new since the Human last left this page (the registry's display state says so).</param>
 internal sealed record SkillRow(
     string Name,
     Skill? Copy,
@@ -25,8 +26,29 @@ internal sealed record SkillRow(
     /// <summary>The key <c>MarkSeenAsync</c> takes for this row.</summary>
     public string SeenKey => $"skill:{this.Name}";
 
+    /// <summary>Whether the Skill has files here: a built-in or a copy in <c>Skills/</c>, or a downloaded folder. A catalog
+    /// Skill with neither is offered under Get more instead.</summary>
+    public bool IsOnThisComputer => this.Copy is not null || this.Entry?.PathState is SkillPathState.Present or SkillPathState.Altered;
+
     /// <summary>The description: the copy's, else the registry's.</summary>
     public string Description => this.Copy?.Description is { Length: > 0 } own ? own : this.Entry?.Description ?? string.Empty;
+
+    /// <summary>Every row the store and the registry's current snapshot give: what Installed filters, and what its tab's
+    /// New count reads.</summary>
+    /// <param name="registry">The registry.</param>
+    /// <param name="store">The Skill store.</param>
+    public static IReadOnlyList<SkillRow> Of(SkillRegistry registry, SkillStore store)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(store);
+        RegistrySnapshot snapshot = registry.Current;
+        return Join(
+            store.All,
+            snapshot.Resolved.Skills,
+            registry.DisplayState,
+            name => snapshot.SkillHolders.TryGetValue(name, out IReadOnlyList<string>? holders) ? holders : [],
+            snapshot.HiddenSkills);
+    }
 
     /// <summary>Joins the Skill store and the registry by name, sorted by name (ordinal, ignoring case).</summary>
     /// <param name="copies">Every Skill the store resolves.</param>

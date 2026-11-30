@@ -1,5 +1,4 @@
 using Agency.Huddle.App.TeamTypes;
-using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.App.Teams;
 
@@ -11,20 +10,21 @@ internal static class CardResolver
     public const string RegistrySource = "registry";
 
     /// <summary>Resolves a role's card. Needs setup when a default is missing (a name conflict, no adapter for the tier) or a
-    /// Pack or Skill is not ready to hire. A connector that is not connected is listed in <see cref="CardState.Unconnected"/>
+    /// Skill is not ready to hire. A connector that is not connected is listed in <see cref="CardState.Unconnected"/>
     /// and never blocks.</summary>
     /// <param name="role">The role being hired.</param>
     /// <param name="namesInUse">The Agent names already taken, compared without case.</param>
     /// <param name="answered">The adapters that answered their model probe.</param>
     /// <param name="tierMap">Configured model ids by adapter id, then tier.</param>
     /// <param name="avoidAdapters">Adapter ids to avoid when another adapter answered.</param>
-    /// <param name="skills">The registry: which Packs exist and which Skills are ready.</param>
+    /// <param name="skills">The registry: which Skills are ready.</param>
     /// <param name="connectors">The connector status.</param>
     /// <param name="chosenName">A name the user chose, or <see langword="null"/> to take the first free suggestion.</param>
+    /// <param name="logger">Receives one warning per mapped Skill left off the card.</param>
     /// <returns>The resolved card.</returns>
     public static CardState Resolve(RoleSpec role, IReadOnlyCollection<string> namesInUse, IReadOnlyList<AdapterAvailability> answered,
         IReadOnlyDictionary<string, IReadOnlyDictionary<ModelTier, string>> tierMap, IReadOnlyCollection<string> avoidAdapters,
-        ISkillAvailability skills, IConnectorStatus connectors, string? chosenName = null)
+        ISkillAvailability skills, IConnectorStatus connectors, string? chosenName = null, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(role);
         ArgumentNullException.ThrowIfNull(namesInUse);
@@ -43,48 +43,46 @@ internal static class CardResolver
 
         List<string> unconnected = [.. role.Requires.Where(connector => !connectors.IsConnected(connector))];
 
-        List<string> names = [.. role.Skills.Select(static skill => skill.Name)];
-        List<VersionedRef> usedPacks = [];
-        foreach (PackEntry pack in CardResolver.UsedPacks(role, skills))
-        {
-            usedPacks.Add(new VersionedRef(pack.Id, pack.Version));
-            names.AddRange(pack.SkillNames);
-        }
-
         IReadOnlyList<SkillSetupItem> setup = CardResolver.SkillSetupOf(role, skills);
         reasons.AddRange(setup.Select(SkillSetupText.Reason));
-        IReadOnlyList<SkillRef> distinctSkills = [.. names.Distinct(StringComparer.Ordinal).Select(static skillName => new SkillRef(skillName, RegistrySource, null))];
+        CardResolver.LogLeftOff(role, skills, logger);
+        IReadOnlyList<SkillRef> distinctSkills =
+        [
+            .. MappedSkills.Usable(role.Skills, skills)
+                .DistinctBy(static skill => skill.Name, StringComparer.Ordinal)
+                .Select(static skill => new SkillRef(skill.Name, RegistrySource, null) { Mapped = skill.Mapped }),
+        ];
         CardReadiness readiness = reasons.Count == 0 ? CardReadiness.Ready : CardReadiness.NeedsSetup;
-        return new CardState(role.Id, name, pick, distinctSkills, usedPacks, readiness, reasons, setup, unconnected);
+        return new CardState(role.Id, name, pick, distinctSkills, readiness, reasons, setup, unconnected);
     }
 
     /// <summary>What a role needs set up before it can be hired: the one rule <see cref="Resolve"/> and the Candidate check share.</summary>
     /// <param name="role">The role being hired.</param>
-    /// <param name="skills">The registry: which Packs exist and which Skills are ready.</param>
-    /// <returns>One item per Skill or Pack that is not ready; empty when the role is ready.</returns>
+    /// <param name="skills">The registry: which Skills are ready.</param>
+    /// <returns>One item per Skill that is not ready; empty when the role is ready. A skipped mapped Skill (see
+    /// <see cref="MappedSkills"/>) is never one of them.</returns>
     public static IReadOnlyList<SkillSetupItem> SkillSetupOf(RoleSpec role, ISkillAvailability skills)
     {
         ArgumentNullException.ThrowIfNull(role);
         ArgumentNullException.ThrowIfNull(skills);
 
-        List<VersionedRef> usedPacks = [.. CardResolver.UsedPacks(role, skills).Select(static pack => new VersionedRef(pack.Id, pack.Version))];
-        return SkillSetupCheck.For([.. role.Skills.Select(static skill => skill.Name)], usedPacks, skills);
+        return SkillSetupCheck.For([.. MappedSkills.Usable(role.Skills, skills).Select(static skill => skill.Name)], skills);
     }
 
-    /// <summary>The role's Packs the registry finds. A Pack no row provides is skipped silently: R008 warns on the Packs tab, and a
-    /// stock install with no skills repository must still be able to hire a role that names one.</summary>
-    private static List<PackEntry> UsedPacks(RoleSpec role, ISkillAvailability skills)
+    /// <summary>Logs each mapped Skill a card leaves off. Only <see cref="Resolve"/> calls it, once per card, so a page that
+    /// redraws or rechecks does not repeat the line.</summary>
+    /// <param name="role">The role being hired.</param>
+    /// <param name="skills">The registry: which Skills are ready.</param>
+    /// <param name="logger">Receives the warnings, or <see langword="null"/>.</param>
+    private static void LogLeftOff(RoleSpec role, ISkillAvailability skills, ILogger? logger)
     {
-        List<PackEntry> found = [];
-        foreach (string packId in role.Packs)
+        foreach (string skill in role.Skills.Where(static skill => skill.Mapped).Select(static skill => skill.Name).Distinct(StringComparer.Ordinal))
         {
-            if (skills.FindPack(packId) is { } pack)
+            if (MappedSkills.SkipReason(skill, skills) is { } why)
             {
-                found.Add(pack);
+                logger?.LogWarning("A card for role {Role} leaves off a mapped Skill: {Reason}", role.Id, why);
             }
         }
-
-        return found;
     }
 
     /// <summary>Picks the card's name: the chosen one, else the first free suggestion, else the first suggestion.</summary>

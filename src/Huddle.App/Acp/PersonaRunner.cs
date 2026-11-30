@@ -11,6 +11,7 @@ using Agency.Huddle.App.Memory;
 using Agency.Huddle.App.Pipes;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Services;
+using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.Agents;
 using Agency.Huddle.Contracts;
 
@@ -69,6 +70,26 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
     // runner, from whichever Room Session opens first - 0 means not yet reported, 1 means reported;
     // Interlocked because more than one Room Session can open concurrently in per-Room mode.
     private int modelWarningReported;
+
+    // What stays true for this runner's whole life: the start warnings (a missing Skill, an unknown Adapter) and, once a Room
+    // Session has opened, a Model the Adapter does not offer. Nothing a Turn does repairs any of them, so every Online this
+    // runner would report is reported as Degraded with these instead. Only a restart clears them. One of them changes its
+    // words while the runner lives: a Skill that was missing at the start and exists now says to Restart (ComposeStanding).
+    private readonly IReadOnlyList<string> startWarnings;
+    private readonly IReadOnlyList<string> missingSkills;
+    private readonly SkillStore? skills;
+
+    // Volatile: written by the one Room Session that reports the models, read wherever the standing reason is composed.
+    private volatile string? modelWarning;
+
+    // Orders the status reports: SkillsChanged arrives on the watcher thread or a copier's thread, beside the read loop and
+    // the Room Sessions, so composing a status and raising it happen as one step. Guards the two fields below it.
+    private readonly Lock statusLock = new();
+
+    // The standing reason the last report showed; null when it showed something else (a failed Turn, a lost loop), which a
+    // Skill appearing must not overwrite. Starts as the start warnings, which the supervisor itself reports.
+    private string? shownStanding;
+    private bool skillReportsStopped;
 
     // The third layer of the cap (roadmap item 2). tokensConsumed is written by RoomSession's event
     // reader (through AddTokens below) and read on both the read loop and RoomSession's own consumer,
@@ -153,7 +174,10 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         ISessionSettings? sessionSettings = null,
         LastCatchUpStore? lastCatchUp = null,
         TurnHookPipeline? hooks = null,
-        MemoryPaths? memoryPaths = null)
+        MemoryPaths? memoryPaths = null,
+        IReadOnlyList<string>? startWarnings = null,
+        SkillStore? skills = null,
+        IReadOnlyList<string>? missingSkills = null)
     {
         ArgumentNullException.ThrowIfNull(persona);
         ArgumentNullException.ThrowIfNull(options);
@@ -181,6 +205,10 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         this.spend = spend;
         this.commands = commands;
         this.elicitationBridge = elicitationBridge;
+        this.startWarnings = startWarnings ?? [];
+        this.skills = skills;
+        this.missingSkills = missingSkills ?? [];
+        this.shownStanding = this.startWarnings.Count > 0 ? string.Join(' ', this.startWarnings) : null;
         if (PersonaFrontmatter.TryReadIdentity(persona.Text, out var identity, out _))
         {
             this.ownHandles = [persona.Name, identity.Alias];
@@ -399,12 +427,108 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
             return;
         }
 
-        this.RaiseStatusChanged(
-            PersonaState.Degraded,
-            $"The Model '{storedModel}' is not in the Adapter's catalog; running on its default.");
+        this.modelWarning = $"The Model '{storedModel}' is not in the Adapter's catalog; running on its default.";
+
+        // Reported as Online, which a runner with a standing warning turns into Degraded with every one of them.
+        this.RaiseStatusChanged(PersonaState.Online, null);
     }
 
+    /// <summary>Brings the Persona online. A Skill missing at the start is watched for until the runner stops or the start fails.</summary>
+    /// <param name="cancellationToken">Cancels the start.</param>
     public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        this.WatchForMissingSkills();
+        try
+        {
+            await this.ConnectAndOpenAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // The caller reports this runner Offline next; a Skill appearing must not report over that.
+            this.StopWatchingForSkills();
+            throw;
+        }
+    }
+
+    /// <summary>Subscribes to <see cref="SkillStore.SkillsChanged"/> when a Skill was missing at the start.</summary>
+    private void WatchForMissingSkills()
+    {
+        if (this.skills is null || this.missingSkills.Count == 0)
+        {
+            return;
+        }
+
+        this.skills.SkillsChanged += this.OnSkillsChanged;
+
+        // A Skill that appeared between the start's own check and this subscription raised nothing this runner heard.
+        this.OnSkillsChanged();
+    }
+
+    /// <summary>Unsubscribes; once this returns, no Skill change reports anything for this runner.</summary>
+    private void StopWatchingForSkills()
+    {
+        if (this.skills is not null)
+        {
+            this.skills.SkillsChanged -= this.OnSkillsChanged;
+        }
+
+        // Waits out a handler already in flight, and refuses one that was captured before the unsubscribe.
+        lock (this.statusLock)
+        {
+            this.skillReportsStopped = true;
+        }
+    }
+
+    /// <summary>
+    /// Reports the standing reason again when a Skill appearing or disappearing changed its words and it is what the Human
+    /// is being shown. Only the words change: the session keeps the Skills it started with, so nothing restarts here.
+    /// </summary>
+    private void OnSkillsChanged()
+    {
+        lock (this.statusLock)
+        {
+            if (this.skillReportsStopped
+                || this.shownStanding is not { } shown
+                || string.Equals(shown, this.ComposeStanding(), StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            this.RaiseStatusChanged(PersonaState.Online, null);
+        }
+    }
+
+    /// <summary>
+    /// The standing reason as it reads now: the start warnings in their own order, each missing Skill that exists by now
+    /// saying to Restart, then the Model warning.
+    /// </summary>
+    /// <returns>The reason, or <see langword="null"/> when there is nothing to warn about.</returns>
+    private string? ComposeStanding()
+    {
+        List<string> warnings = [.. this.startWarnings];
+        if (this.skills is not null)
+        {
+            foreach (Skill found in this.skills.Resolve(this.missingSkills).Skills)
+            {
+                int at = warnings.IndexOf(SkillStore.MissingWarning(found.Name));
+                if (at >= 0)
+                {
+                    warnings[at] = $"Skill '{found.Name}' now exists. Click Restart on the Agent's card to use it.";
+                }
+            }
+        }
+
+        if (this.modelWarning is { } model)
+        {
+            warnings.Add(model);
+        }
+
+        return warnings.Count > 0 ? string.Join(' ', warnings) : null;
+    }
+
+    /// <summary>Connects to the pipe, registers the Agent, starts its host and begins reading.</summary>
+    /// <param name="cancellationToken">Cancels the start.</param>
+    private async Task ConnectAndOpenAsync(CancellationToken cancellationToken)
     {
         var client = await this.ConnectAsync(cancellationToken).ConfigureAwait(false);
         var jsonLineStream = new JsonLineStream(client);
@@ -620,6 +744,7 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         }
 
         await this.runCts.CancelAsync().ConfigureAwait(false);
+        this.StopWatchingForSkills();
 
         await SafeAwaitAsync(this.readLoopTask).ConfigureAwait(false);
 
@@ -1147,6 +1272,8 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
     /// changed - <see cref="PersonaHealth.Report"/>, reached through <see cref="PersonaSupervisor"/>'s
     /// subscription, is the sole judge of that, so every call here is unconditional.
     /// </summary>
+    /// <remarks>An <see cref="PersonaState.Online"/> is reported as <see cref="PersonaState.Degraded"/> while this runner has a
+    /// standing warning: a completed Turn says the session works, not that it has what its Persona names.</remarks>
     /// <param name="state">What is now known about this Persona's Agent.</param>
     /// <param name="reason">Why, when known; otherwise <see langword="null"/>.</param>
     private void RaiseStatusChanged(PersonaState state, string? reason)
@@ -1159,18 +1286,23 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
             this.commands?.Forget(this.persona.Name);
         }
 
-        if (this.StatusChanged is not { } handlers)
+        lock (this.statusLock)
         {
-            return;
-        }
+            var standing = state == PersonaState.Online ? this.ComposeStanding() : null;
+            this.shownStanding = standing;
+            if (this.StatusChanged is not { } handlers)
+            {
+                return;
+            }
 
-        var status = new PersonaStatus(state, reason, this.timeProvider.GetUtcNow());
-        // Reporting health must never be able to kill the Agent it is reporting on. Every
-        // one of this runner's loops raises this, some of them from a finally, so an
-        // unguarded subscriber could both end the loop and mask the exception that ended it
-        // - turning a diagnostic into the outage it exists to describe. Same reasoning, and
-        // the same shape, as RoomEvents.Publish.
-        EventRaise.Isolated(handlers, status, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.StatusChanged)));
+            var status = new PersonaStatus(standing is null ? state : PersonaState.Degraded, standing ?? reason, this.timeProvider.GetUtcNow());
+            // Reporting health must never be able to kill the Agent it is reporting on. Every
+            // one of this runner's loops raises this, some of them from a finally, so an
+            // unguarded subscriber could both end the loop and mask the exception that ended it
+            // - turning a diagnostic into the outage it exists to describe. Same reasoning, and
+            // the same shape, as RoomEvents.Publish.
+            EventRaise.Isolated(handlers, status, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.StatusChanged)));
+        }
     }
 
     /// <summary>

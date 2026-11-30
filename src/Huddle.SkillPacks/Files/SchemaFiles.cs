@@ -4,7 +4,7 @@ namespace Agency.Huddle.SkillPacks.Files;
 public static class SchemaFiles
 {
     /// <summary>The schema names, in the order <c>huddle-packs schema</c> lists them.</summary>
-    public static IReadOnlyList<string> Names { get; } = ["pack", "catalog", "source"];
+    public static IReadOnlyList<string> Names { get; } = ["catalog", "source"];
 
     /// <summary>The text of the schema called <paramref name="name"/>, or null for an unknown name.</summary>
     public static string? Read(string name)

@@ -1,8 +1,10 @@
 @*
-    One Source on the Sources tab (Skill Packs spec §6.9.3, G4f): its kind, id, URL, short commit, when and by what it was
-    fetched, a status chip, what it provides, and ⋯ (Show notes, Check for updates, Copy prompt when moved, Remove). A
-    deprecated or withdrawn Source gives its reason on the row, in text; a moved one says where it went and offers the prompt
-    that adds the new place.
+    One repository under Get more (Skill Packs spec §6.9.14, G4f): an expansion panel whose row holds its owner/repo, the New
+    and status chips, its counts and ⋮ (when and by what it was fetched, check for updates, Show notes, Remove). The open panel
+    starts with the deprecated, withdrawn or moved words, then what its host passes. A moved one offers to ask the Chief of
+    Staff to add the new place. Every Source a catalog names has a row, and Remove takes its catalogs and notes together, so
+    nothing is left without a row to remove it from. One with no catalog to show cannot be opened: its row holds the words and
+    its menu the actions.
 *@
 @using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Library
@@ -13,55 +15,53 @@
 
 @inject SkillRegistry Registry
 @inject SkillSourcesRemover Remover
-@inject SkillPromptBuilder Prompts
-@inject PathFormatChoice PathChoice
-@inject IJSRuntime JS
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 @inject NavigationManager Navigation
 
 @if (this.Source is { } source)
 {
-    <MudPaper Outlined="true" Class="row-actions-host source-row pa-3 mb-2" data-source="@source.Id">
-        <div class="d-flex flex-wrap align-center gap-2">
-            <MudIcon Icon="@KindIcon(source.File?.Kind)" Size="Size.Small" aria-hidden="true" />
-            <MudText Typo="Typo.subtitle2" Class="source-row-id">@source.Id</MudText>
-            <StatusChip Color="@StatusColor(source.Status)" Icon="@StatusIcon(source.Status)" Class="source-row-status">@source.Status</StatusChip>
-            <RowActionsMenu @ref="this.menu" Name="@source.Id" Class="source-row-menu ml-auto">
-                @foreach (string item in this.MenuItems(source))
-                {
-                    string chosen = item;
-                    <MudMenuItem Class="@($"source-row-menu-{chosen.ToLowerInvariant().Replace(' ', '-')}")" OnClick="@(() => this.OnMenuAsync(chosen))">@chosen</MudMenuItem>
-                }
-            </RowActionsMenu>
-        </div>
-        @if (source.File?.Url is { } url)
-        {
-            <MudLink Href="@url" Target="_blank" Typo="Typo.body2" Class="source-row-url d-block">@url</MudLink>
-        }
-        <MudText Typo="Typo.body2" Class="source-row-fetched mud-text-secondary">@this.FetchedLine(source)</MudText>
-        <MudText Typo="Typo.body2" Class="source-row-counts">@this.Counts(source)</MudText>
-        @if (source.Status is SourceStatus.Deprecated or SourceStatus.Withdrawn)
-        {
-            <MudText Typo="Typo.body2" Class="source-row-reason">@source.Status: @(source.File?.StatusReason ?? "no reason given")</MudText>
-        }
-        @if (source.Status == SourceStatus.Moved)
-        {
-            <div class="d-flex flex-wrap align-center gap-2 mt-1">
-                <MudText Typo="Typo.body2" Class="source-row-moved">This Source moved to @(source.File?.MovedTo ?? "another place").</MudText>
-                <MudTooltip Text="@SkillGuide.For("Copy prompt")" ShowOnFocus="true">
-                    <ActionButton Role="ButtonRole.Secondary" Class="source-row-copy-prompt" OnClick="this.CopyMovedPromptAsync">Copy prompt</ActionButton>
-                </MudTooltip>
+    bool expandable = this.Summary is not null;
+    string name = SkillOriginText.RepositoryName(source.Id);
+    <MudExpansionPanel Class="recommended-source" data-source="@source.Id" Disabled="@(!expandable)" HideIcon="@(!expandable)"
+                       Expanded="@(expandable && this.Expanded)" ExpandedChanged="this.ExpandedChanged">
+        <TitleContent>
+            <div class="d-flex flex-wrap align-center gap-2">
+                <MudText Typo="Typo.subtitle2" HtmlTag="span" Class="recommended-source-name" title="@source.Id">@name</MudText>
+                @this.Chips(source)
+                <div class="d-flex align-center gap-2 ml-auto">
+                    @if (this.Summary is { } summary)
+                    {
+                        <MudText Typo="Typo.body2" HtmlTag="span" Class="recommended-source-summary mud-text-secondary">@summary</MudText>
+                    }
+                    @* The menu sits in the panel's header, so its click and keys must not open or close the panel. *@
+                    <div @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                        @this.Menu(source, name, expandable)
+                    </div>
+                </div>
             </div>
-        }
-    </MudPaper>
+            @if (!expandable)
+            {
+                <MudText Typo="Typo.body2" Class="recommended-no-catalog mud-text-secondary">No catalog to show for this repository.</MudText>
+                @this.StatusWords(source, offerNewPlace: false)
+            }
+        </TitleContent>
+        <ChildContent>
+            @if (expandable && this.Expanded)
+            {
+                @this.StatusWords(source, offerNewPlace: true)
+                @this.ChildContent
+            }
+        </ChildContent>
+    </MudExpansionPanel>
 }
 
 @code {
-    private const string ShowNotesItem = "Show notes";
-    private const string CheckItem = "Check for updates";
-    private const string CopyPromptItem = "Copy prompt";
-    private const string RemoveItem = "Remove";
+    /// <summary>The snackbar key a removal uses.</summary>
+    internal const string SnackbarKey = "skill-removed";
+
+    private const string CheckLabel = "Ask Chief of Staff to check for updates";
+    private const string AddPlaceLabel = "Ask Chief of Staff to add the new place";
 
     private RowActionsMenu? menu;
 
@@ -73,23 +73,58 @@
     [Parameter]
     public long Revision { get; set; }
 
+    /// <summary>Whether the panel is open.</summary>
+    [Parameter]
+    public bool Expanded { get; set; }
+
+    /// <summary>The Human opened or closed the panel.</summary>
+    [Parameter]
+    public EventCallback<bool> ExpandedChanged { get; set; }
+
+    /// <summary>The counts on the row, or null when there is no catalog to show, so the panel cannot be opened.</summary>
+    [Parameter]
+    public string? Summary { get; set; }
+
+    /// <summary>Whether the repository has something the Human has not seen.</summary>
+    [Parameter]
+    public bool IsNew { get; set; }
+
+    /// <summary>Whether asking the Chief of Staff is off now.</summary>
+    [Parameter]
+    public bool AskDisabled { get; set; }
+
+    /// <summary>Whether something of the repository is installed, so there are updates to check for.</summary>
+    [Parameter]
+    public bool CanCheckUpdates { get; set; }
+
+    /// <summary>Whether the check for updates is being sent.</summary>
+    [Parameter]
+    public bool CheckingUpdates { get; set; }
+
+    /// <summary>The Human asked to check for updates.</summary>
+    [Parameter]
+    public EventCallback OnCheckUpdates { get; set; }
+
+    /// <summary>Whether the request to add the new place is being sent.</summary>
+    [Parameter]
+    public bool AddingNewPlace { get; set; }
+
+    /// <summary>The Human asked to add the place a moved Source went to; the value is its link.</summary>
+    [Parameter]
+    public EventCallback<string> OnAddNewPlace { get; set; }
+
+    /// <summary>The open panel's content.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     /// <summary>The Source, or null when it is gone.</summary>
     private ResolvedSource? Source => this.Registry.Current.Resolved.FindSource(this.SourceId);
-
-    /// <summary>The kind's icon.</summary>
-    private static string KindIcon(SourceKind? kind) => kind switch
-    {
-        SourceKind.Github => Icons.Custom.Brands.GitHub,
-        SourceKind.Git => Icons.Material.Filled.AccountTree,
-        _ => Icons.Material.Filled.Folder,
-    };
 
     /// <summary>The status chip's colour.</summary>
     private static Color StatusColor(SourceStatus status) => status switch
     {
         SourceStatus.Withdrawn => Color.Error,
         SourceStatus.Moved => Color.Info,
-        SourceStatus.Active => Color.Success,
         _ => Color.Default,
     };
 
@@ -98,107 +133,135 @@
     {
         SourceStatus.Withdrawn => Icons.Material.Filled.Block,
         SourceStatus.Moved => Icons.Material.Filled.DriveFileMove,
-        SourceStatus.Deprecated => Icons.Material.Filled.NotInterested,
-        _ => Icons.Material.Filled.CheckCircle,
+        _ => Icons.Material.Filled.NotInterested,
     };
 
-    /// <summary>"Commit 0123456 · fetched Oct 17, 2026 by Claude Code".</summary>
-    private string FetchedLine(ResolvedSource source)
+    /// <summary>The link to the place a moved Source went to: the <c>movedTo</c> that is a web address, or the one a
+    /// <c>host/owner/repo</c> id stands for. Null for anything else, as Huddle does not guess a host.</summary>
+    private static string? NewPlaceLink(ResolvedSource source)
     {
-        if (source.File is not { } file)
+        if (source.Status != SourceStatus.Moved || source.File?.MovedTo is not { } movedTo)
+        {
+            return null;
+        }
+
+        if (SkillLink.TryRead(movedTo, out string? link))
+        {
+            return link;
+        }
+
+        bool isRepository = Agency.Huddle.SkillPacks.Resolving.SourceId.IsValid(movedTo)
+            && !movedTo.StartsWith(Agency.Huddle.SkillPacks.Resolving.SourceId.LocalPrefix, StringComparison.Ordinal);
+        return isRepository && SkillLink.TryRead($"https://{movedTo}", out string? built) ? built : null;
+    }
+
+    /// <summary>"Commit 0123456 · fetched Oct 17, 2026 by Claude Code".</summary>
+    private static string FetchedLine(ResolvedSource source)
+    {
+        if (source.File is not { } file || source.FetchedAt is not { } fetchedAt)
         {
             return "No source.json, so Huddle does not know where it came from.";
         }
 
         string commit = file.Commit is { Length: >= 7 } sha ? $"Commit {sha[..7]} · " : string.Empty;
-        return $"{commit}fetched {Agency.Huddle.App.Tasks.HumanDate.Full(DateOnly.FromDateTime(file.FetchedAt.LocalDateTime))} by {file.FetchedBy}";
+        return $"{commit}fetched {Agency.Huddle.App.Tasks.HumanDate.Full(DateOnly.FromDateTime(fetchedAt.LocalDateTime))} by {file.FetchedBy}";
     }
 
-    /// <summary>"2 Packs · 1 catalog · 61 Skills".</summary>
-    private string Counts(ResolvedSource source)
+    /// <summary>The row's chips: New, the status of a Source that is not active, and the spinner of a check being sent.</summary>
+    private RenderFragment Chips(ResolvedSource source) => __builder =>
     {
-        ResolvedRegistry resolved = this.Registry.Current.Resolved;
-        int packs = resolved.PacksOfSource(source.Id).Count;
-        int catalogs = resolved.CatalogsOfSource(source.Id).Count;
-        int skills = resolved.Skills.Count(skill => string.Equals(skill.Source, source.Id, StringComparison.OrdinalIgnoreCase));
-        string[] parts = [Plural.Of(packs, "Pack", "Packs"), Plural.Of(catalogs, "catalog", "catalogs"), Plural.Of(skills, "Skill", "Skills")];
-        return string.Join(" · ", parts);
-    }
-
-    /// <summary>The ⋯ items.</summary>
-    private IReadOnlyList<string> MenuItems(ResolvedSource source)
-    {
-        List<string> items = [];
-        if (source.HasNotes)
+        if (this.IsNew)
         {
-            items.Add(ShowNotesItem);
+            <StatusChip Color="Color.Info" Icon="@Icons.Material.Filled.FiberNew" Class="source-row-new">New</StatusChip>
         }
 
-        items.Add(CheckItem);
+        if (source.Status != SourceStatus.Active)
+        {
+            <StatusChip Color="@StatusColor(source.Status)" Icon="@StatusIcon(source.Status)" Class="source-row-status">@source.Status</StatusChip>
+        }
+
+        if (this.CheckingUpdates)
+        {
+            <BusyLabel Label="Sending the check for updates" Class="source-row-checking" />
+        }
+    };
+
+    /// <summary>The row's ⋮ menu. A repository that cannot be opened offers the new place here.</summary>
+    private RenderFragment Menu(ResolvedSource source, string name, bool expandable) => __builder =>
+    {
+        <RowActionsMenu @ref="this.menu" Name="@name" Reveal="RowActionsReveal.Always" Class="source-row-menu">
+            <MudText Typo="Typo.caption" Class="source-row-fetched d-block px-4 py-1 mud-text-secondary">@FetchedLine(source)</MudText>
+            @if (this.CanCheckUpdates)
+            {
+                <MudMenuItem Class="source-row-menu-check-updates" Disabled="@this.AskDisabled" OnClick="@this.CheckUpdatesAsync">@CheckLabel</MudMenuItem>
+            }
+            @if (!expandable && NewPlaceLink(source) is { } link)
+            {
+                <MudMenuItem Class="source-row-menu-add-moved" Disabled="@this.AskDisabled" OnClick="@(() => this.AddNewPlaceAsync(link))">@AddPlaceLabel</MudMenuItem>
+            }
+            @if (source.HasNotes && source.Folder is not null)
+            {
+                <MudMenuItem Class="source-row-menu-show-notes" OnClick="@(() => this.ShowNotes(source))">Show notes</MudMenuItem>
+            }
+            <MudDivider />
+            <MudMenuItem Class="source-row-menu-remove menu-item-destructive" OnClick="@(() => this.RemoveAsync(source))">Remove</MudMenuItem>
+        </RowActionsMenu>
+    };
+
+    /// <summary>What a deprecated, withdrawn or moved Source says, in words.</summary>
+    private RenderFragment StatusWords(ResolvedSource source, bool offerNewPlace) => __builder =>
+    {
+        if (source.Status is SourceStatus.Deprecated or SourceStatus.Withdrawn)
+        {
+            <MudText Typo="Typo.body2" Class="source-row-reason mb-2">@source.Status: @(source.File?.StatusReason ?? "no reason given")</MudText>
+        }
+
         if (source.Status == SourceStatus.Moved)
         {
-            items.Add(CopyPromptItem);
+            <div class="d-flex flex-wrap align-center gap-2 mb-2">
+                <MudText Typo="Typo.body2" Class="source-row-moved">This Source moved to @(source.File?.MovedTo ?? "another place").</MudText>
+                @if (offerNewPlace && NewPlaceLink(source) is { } link)
+                {
+                    <MudTooltip Text="@SkillGuide.For(AddPlaceLabel)" ShowOnFocus="true">
+                        <ActionButton Role="ButtonRole.Secondary" Class="source-row-add-moved" Disabled="@this.AskDisabled" Busy="@this.AddingNewPlace"
+                                      OnClick="@(() => this.OnAddNewPlace.InvokeAsync(link))">@AddPlaceLabel</ActionButton>
+                    </MudTooltip>
+                }
+            </div>
         }
+    };
 
-        if (source.Folder is not null)
-        {
-            items.Add(RemoveItem);
-        }
+    /// <summary>Closes the menu, so the row's spinner is not hidden behind it, then asks the host to check for
+    /// updates.</summary>
+    private Task CheckUpdatesAsync() => MenuDialogs.AfterClosingAsync(this.menu?.Menu, () => this.OnCheckUpdates.InvokeAsync());
 
-        return items;
-    }
+    /// <summary>Closes the menu, then asks the host to add the new place.</summary>
+    private Task AddNewPlaceAsync(string link) => MenuDialogs.AfterClosingAsync(this.menu?.Menu, () => this.OnAddNewPlace.InvokeAsync(link));
 
-    /// <summary>Runs a menu item.</summary>
-    private async Task OnMenuAsync(string item)
+    /// <summary>Opens the Source's notes in the Library.</summary>
+    private void ShowNotes(ResolvedSource source)
     {
-        if (this.Source is not { } source)
+        if (source.Folder is { } folder)
         {
-            return;
-        }
-
-        switch (item)
-        {
-            case ShowNotesItem when source.Folder is { } folder:
-                string notes = Path.GetRelativePath(this.Registry.SkillSourcesDir, Path.Combine(folder, "NOTES.md")).Replace('\\', '/');
-                this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri(LibraryRootStore.SkillSourcesRootId, notes));
-                break;
-            case CheckItem:
-                await MenuDialogs.AfterClosingAsync(this.menu?.Menu, () => SkillDialogs.OpenAddWithAiAsync(this.DialogService, "update", sourceIds: source.Id));
-                break;
-            case CopyPromptItem:
-                await this.CopyMovedPromptAsync();
-                break;
-            case RemoveItem:
-                await MenuDialogs.AfterClosingAsync(this.menu?.Menu, () => this.RemoveAsync(source));
-                break;
-            default:
-                break;
+            string notes = Path.GetRelativePath(this.Registry.SkillSourcesDir, Path.Combine(folder, "NOTES.md")).Replace('\\', '/');
+            this.Navigation.NavigateTo(LibraryLinkQuery.BuildPageUri(LibraryRootStore.SkillSourcesRootId, notes));
         }
     }
 
-    /// <summary>Copies the prompt that adds the place the Source moved to.</summary>
-    private async Task CopyMovedPromptAsync()
-    {
-        if (this.Source?.File?.MovedTo is { } movedTo)
-        {
-            string prompt = this.Prompts.Add(movedTo, $"The Source {this.SourceId} moved here.", this.PathChoice.Format);
-            _ = await PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompt, CancellationToken.None);
-        }
-    }
-
-    /// <summary>Asks, removes the Source, re-reads and reports.</summary>
+    /// <summary>Asks, listing what goes, then removes the Source, re-reads and says what the removal did.</summary>
     private async Task RemoveAsync(ResolvedSource source)
     {
-        ResolvedRegistry resolved = this.Registry.Current.Resolved;
-        IReadOnlyList<string> rows = [.. resolved.PacksOfSource(source.Id).Select(static pack => pack.Title), .. resolved.CatalogsOfSource(source.Id).Select(static catalog => catalog.Title)];
         string? clone = source.File?.LocalPath?.FirstText is { Length: > 0 } local ? local : null;
-        if (!await this.DialogService.ConfirmAsync("Remove Source?", RemovalText.SourceMessage(source.Id, rows, clone), "Remove Source", danger: true))
+        SourceRemovalPlan plan = this.Remover.Plan(source.Id);
+        IReadOnlyList<ConfirmPoint> points = RemovalText.SourcePoints(plan, this.Registry.SkillSourcesDir, clone);
+        bool confirmed = await MenuDialogs.AfterClosingAsync(this.menu?.Menu, () => this.DialogService.ConfirmAsync(RemovalText.SourceTitle(source.Id), RemovalText.SourceMessage, points, "Remove", danger: true));
+        if (!confirmed)
         {
             return;
         }
 
-        RemovalOutcome outcome = this.Remover.RemoveSource(source.Id);
+        RemovalOutcome outcome = this.Remover.RemoveSource(plan);
         await this.Registry.RebuildAsync(RebuildScope.All, CancellationToken.None);
-        this.Snackbar.Add(outcome.Message, outcome.Ok ? Severity.Success : Severity.Error, configure: null, key: PackRemoval.SnackbarKey);
+        this.Snackbar.Add(outcome.Message, outcome.Ok ? Severity.Success : Severity.Error, configure: null, key: SnackbarKey);
     }
 }

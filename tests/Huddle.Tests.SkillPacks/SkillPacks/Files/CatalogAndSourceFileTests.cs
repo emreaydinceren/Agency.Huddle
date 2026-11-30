@@ -67,12 +67,29 @@ public sealed class SourceFileTests
 {
     private static readonly string FilePath = InMemoryFileReader.At("SS", "sources", "github.com", "o", "r", "source.json");
 
+    /// <summary>A date the AI tool wrote into the file is neither read nor checked: an older file still loads, whatever
+    /// its <c>fetchedAt</c> holds, and the schema does not name the field.</summary>
+    [Theory]
+    [InlineData("\"2026-10-17T16:40:00+02:00\"")]
+    [InlineData("\"yesterday\"")]
+    [InlineData("42")]
+    public void Parse_OldFileWithFetchedAt_LoadsAndIgnoresIt(string value)
+    {
+        string json = $$"""{ "schemaVersion": 1, "kind": "local", "fetchedAt": {{value}}, "fetchedBy": "Me", "signIn": "none", "status": "active" }""";
+
+        ParseResult<SourceFile> result = SourceFile.Parse(json, FilePath);
+
+        Assert.True(result.Ok);
+        Assert.Empty(result.Findings);
+        Assert.DoesNotContain("fetchedAt", SchemaFiles.Read("source") ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>A Source with no ref, commit or localPath is valid.</summary>
     [Fact]
     public void Parse_SourceWithoutRefCommitLocalPath_IsValid()
     {
         const string json = """
-            { "schemaVersion": 1, "kind": "github", "url": "https://github.com/o/r", "fetchedAt": "2026-10-17T16:40:00+02:00", "fetchedBy": "Claude Code", "signIn": "none", "status": "active" }
+            { "schemaVersion": 1, "kind": "github", "url": "https://github.com/o/r", "fetchedBy": "Claude Code", "signIn": "none", "status": "active" }
             """;
 
         ParseResult<SourceFile> result = SourceFile.Parse(json, FilePath);
@@ -82,7 +99,6 @@ public sealed class SourceFileTests
         Assert.NotNull(result.Value);
         Assert.Null(result.Value.Commit);
         Assert.Equal(SourceKind.Github, result.Value.Kind);
-        Assert.Equal(TimeSpan.FromHours(2), result.Value.FetchedAt.Offset);
     }
 
     /// <summary>A withdrawn Source without a reason is O003; the record still loads.</summary>
@@ -90,7 +106,7 @@ public sealed class SourceFileTests
     public void Parse_StatusWithdrawnWithoutReason_IsO003()
     {
         const string json = """
-            { "schemaVersion": 1, "kind": "local", "fetchedAt": "2026-10-17T16:40:00Z", "fetchedBy": "Me", "signIn": "none", "status": "withdrawn" }
+            { "schemaVersion": 1, "kind": "local", "fetchedBy": "Me", "signIn": "none", "status": "withdrawn" }
             """;
 
         ParseResult<SourceFile> result = SourceFile.Parse(json, FilePath);
@@ -105,8 +121,8 @@ public sealed class SourceFileTests
     [Fact]
     public void Parse_MissingUrlOrUnknownKind_IsO001()
     {
-        const string noUrl = """{ "schemaVersion": 1, "kind": "github", "fetchedAt": "2026-10-17T16:40:00Z", "fetchedBy": "Me", "signIn": "none", "status": "active" }""";
-        const string badKind = """{ "schemaVersion": 1, "kind": "svn", "fetchedAt": "2026-10-17T16:40:00Z", "fetchedBy": "Me", "signIn": "none", "status": "active" }""";
+        const string noUrl = """{ "schemaVersion": 1, "kind": "github", "fetchedBy": "Me", "signIn": "none", "status": "active" }""";
+        const string badKind = """{ "schemaVersion": 1, "kind": "svn", "fetchedBy": "Me", "signIn": "none", "status": "active" }""";
 
         ParseResult<SourceFile> first = SourceFile.Parse(noUrl, FilePath);
         ParseResult<SourceFile> second = SourceFile.Parse(badKind, FilePath);

@@ -12,6 +12,7 @@ using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.Acp.DotAcp;
 using Agency.Huddle.Acp.Hosting;
 using Agency.Huddle.Acp.Tests.Fakes;
+using StreamJsonRpc.Protocol;
 using Xunit;
 
 public sealed class DotAcpAgentSessionTests
@@ -586,6 +587,46 @@ public sealed class DotAcpAgentSessionTests
         }
     }
 
+    /// <summary>The send is started under the lock <c>CancelAsync</c> takes, so a cancel made while the prompt is being put on
+    /// the wire waits for it. Without that, a cancel could read "not cancelled" as already settled and write its
+    /// session/cancel around a send still being started. JSON-RPC serialises session/prompt on the sending thread and traces
+    /// it there, so the trace is where a second thread calls <c>CancelAsync</c>; the send goes on only once that thread has
+    /// returned or is blocked.</summary>
+    [Fact(Timeout = 10000)]
+    public async Task CancelAsync_WhileThePromptIsBeingSent_WaitsForTheSend()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using PromptSendHook hook = new();
+        await using TracedSession traced = await TracedSession.CreateAsync(hook, cancellationToken);
+        traced.Launcher.Agent.OnPrompt = async context =>
+        {
+            await context.WaitForCancelAsync().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+            return "cancelled";
+        };
+        Task? cancel = null;
+        bool? cancelReturnedDuringTheSend = null;
+        Thread cancelling = new(() => cancel = traced.Session.CancelAsync(cancellationToken)) { IsBackground = true };
+        int sendingThread = Environment.CurrentManagedThreadId;
+        int? serialisingThread = null;
+        hook.Sending = () =>
+        {
+            serialisingThread = Environment.CurrentManagedThreadId;
+            cancelling.Start();
+            _ = SpinWait.SpinUntil(() => !cancelling.IsAlive || (cancelling.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0, TimeSpan.FromSeconds(5));
+            cancelReturnedDuringTheSend = !cancelling.IsAlive;
+        };
+
+        Task<PromptResult> promptTask = traced.Session.PromptAsync(new AgentPrompt("hello"), cancellationToken);
+
+        // Both must hold, or the hook proved nothing: it ran, on this thread, inside the call above.
+        Assert.Equal(sendingThread, serialisingThread);
+        Assert.True(cancelling.Join(TimeSpan.FromSeconds(5)));
+        Assert.False(cancelReturnedDuringTheSend);
+        Assert.NotNull(cancel);
+        await cancel.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        Assert.Equal(StopReason.Cancelled, (await promptTask.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken)).StopReason);
+    }
+
     /// <summary>A caller whose token is cancelled without a CancelAsync that took effect (a Stop that ran before the prompt
     /// was registered) still gets the Agent told, once.</summary>
     [Fact(Timeout = 10000)]
@@ -654,6 +695,58 @@ public sealed class DotAcpAgentSessionTests
         }
         finally
         {
+            await harness.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// A prompt gets one <c>session/cancel</c> however the cancels are ordered: a <c>CancelAsync</c> that follows the
+    /// caller's token, or an earlier <c>CancelAsync</c>, sends nothing more. The close is the barrier: the Agent has
+    /// read everything written before it once it answers.
+    /// </summary>
+    [Theory(Timeout = 10000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelAsync_AfterACancelAlreadyDue_SendsNoSecondSessionCancel(bool callerTokenFirst)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            harness.Launcher.Agent.OnPrompt = async _ =>
+            {
+                started.SetResult();
+                await answer.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+                return "cancelled";
+            };
+            using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            Task<PromptResult> promptTask = harness.Session.PromptAsync("hello", caller.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            if (callerTokenFirst)
+            {
+                await caller.CancelAsync();
+            }
+            else
+            {
+                await harness.Session.CancelAsync(cancellationToken);
+            }
+
+            await harness.Session.CancelAsync(cancellationToken);
+            Assert.True(((DotAcpAgentSession)harness.Session).PromptCancellation.IsCancellationRequested);
+            answer.SetResult();
+            _ = await promptTask.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            Assert.True(await harness.Session.TryCloseAsync());
+
+            Assert.Single(
+                harness.Launcher.Agent.Received,
+                message => string.Equals((string?)message["method"], "session/cancel", StringComparison.Ordinal));
+        }
+        finally
+        {
+            answer.TrySetResult();
             await harness.DisposeAsync();
         }
     }
@@ -1023,6 +1116,88 @@ public sealed class DotAcpAgentSessionTests
         }
 
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => this.GetEnumerator();
+    }
+
+    /// <summary>Runs <see cref="Sending"/> on the thread that serialises session/prompt. Thread-safe by declaration, so
+    /// tracing takes no lock of its own that a second sender could block on instead of the session's.</summary>
+    private sealed class PromptSendHook : TraceListener
+    {
+        /// <summary>Gets or sets what runs while session/prompt is being serialised.</summary>
+        internal Action? Sending { get; set; }
+
+        public override bool IsThreadSafe => true;
+
+        public override void TraceData(TraceEventCache? eventCache, string source, TraceEventType eventType, int id, object? data)
+        {
+            if (data is JsonRpcRequest { Method: "session/prompt" })
+            {
+                this.Sending?.Invoke();
+            }
+        }
+
+        public override void Write(string? message)
+        {
+        }
+
+        public override void WriteLine(string? message)
+        {
+        }
+    }
+
+    /// <summary>A session built the way the host builds it, but over a connection that traces to a <see cref="PromptSendHook"/>.</summary>
+    private sealed class TracedSession(FakeAgentProcessLauncher launcher, dotacp.client.Connection connection, NdjsonMethodRewriteStream agentOutput, DotAcpAgentSession session) : IAsyncDisposable
+    {
+        /// <summary>Gets the launcher that owns the fake agent.</summary>
+        internal FakeAgentProcessLauncher Launcher => launcher;
+
+        /// <summary>Gets the session under test.</summary>
+        internal DotAcpAgentSession Session => session;
+
+        internal static async Task<TracedSession> CreateAsync(PromptSendHook hook, CancellationToken cancellationToken)
+        {
+            FakeAgentProcessLauncher launcher = new();
+            IAgentProcess process = launcher.Launch(new AgentProcessOptions("fake", []));
+            WireOrderLedger ledger = new();
+            NdjsonMethodRewriteStream agentOutput = new(process.StandardOutput, ledger, rewriteElicitation: false);
+            DotAcpClientAdapter adapter = new(new ListLogger<DotAcpClientAdapter>(), ledger);
+            TraceSource trace = new("test", SourceLevels.Information);
+            trace.Listeners.Clear();
+            _ = trace.Listeners.Add(hook);
+            dotacp.client.Connection connection = dotacp.client.Connection.RunClient(adapter, process.StandardInput, agentOutput, trace)
+                ?? throw new InvalidOperationException("Failed to create connection.");
+            _ = await connection.InitializeAsync(
+                new dotacp.protocol.InitializeRequest
+                {
+                    ProtocolVersion = dotacp.protocol.ProtocolMeta.Version,
+                    ClientCapabilities = new dotacp.protocol.ClientCapabilities(),
+                    ClientInfo = new dotacp.protocol.Implementation { Name = "test", Version = "0" },
+                },
+                cancellationToken);
+            dotacp.protocol.NewSessionResponse created = await connection.NewSessionAsync(
+                new dotacp.protocol.NewSessionRequest { Cwd = Path.GetTempPath(), McpServers = [] },
+                cancellationToken);
+
+#pragma warning disable HAA0601 // The protocol id is a struct with an implicit conversion to string: a method call, not a boxing conversion.
+            string sessionId = (string)created.SessionId;
+#pragma warning restore HAA0601
+            DotAcpAgentSession session = new(
+                sessionId,
+                connection,
+                new RecordingPermissionHandler(),
+                id => adapter.Unregister(id),
+                new ListLogger<DotAcpAgentHost>(),
+                [],
+                ledger);
+            adapter.Register(session);
+            return new TracedSession(launcher, connection, agentOutput, session);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await session.DisposeAsync();
+            connection.Dispose();
+            await agentOutput.DisposeAsync();
+        }
     }
 
     private sealed class Harness : IAsyncDisposable

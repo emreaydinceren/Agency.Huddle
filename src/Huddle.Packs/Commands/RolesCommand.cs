@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Agency.Huddle.Packs.Commands;
 
-/// <summary><c>huddle-packs roles</c>: every role id a Pack may name.</summary>
+/// <summary><c>huddle-packs roles</c>: every role id in this Huddle.</summary>
 internal static class RolesCommand
 {
     /// <summary>Prints the roles, sorted ordinally ignoring case.</summary>

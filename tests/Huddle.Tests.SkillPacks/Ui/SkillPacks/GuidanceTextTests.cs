@@ -9,26 +9,15 @@ namespace Agency.Huddle.Tests.Ui.SkillPacks;
 /// control, every check code composing with its hint and the code last, and no "simply", "just" or "easy".</summary>
 public sealed partial class GuidanceTextTests
 {
-    /// <summary>The four intros with the word each must define first.</summary>
-    public static TheoryData<string, string> Intros => new()
+    /// <summary>The intro is three to five sentences, defines Skill in the first, says what Huddle never does, and has no
+    /// link and no <c>.md</c> path other than SKILLS.md, which the Human sees in the Library.</summary>
+    [Fact]
+    public void Intro_HasTheShapeTheSpecSets()
     {
-        { SkillGuide.RecommendedIntro, "A recommended Skill is" },
-        { SkillGuide.SkillsIntro, "A Skill is" },
-        { SkillGuide.PacksIntro, "A Pack is" },
-        { SkillGuide.SourcesIntro, "A Source is" },
-    };
+        string intro = SkillGuide.SkillsIntro;
 
-    /// <summary>Each intro is three to five sentences, defines its word in the first, says what Huddle never does, and has
-    /// no link and no <c>.md</c> path other than SKILLS.md, which the Human sees in the Library.</summary>
-    [Theory]
-    [MemberData(nameof(Intros))]
-    public void Intro_HasTheShapeTheSpecSets(string intro, string definition)
-    {
-        ArgumentNullException.ThrowIfNull(intro);
-        int sentences = SentenceEnd().Count(intro);
-
-        Assert.InRange(sentences, 3, 5);
-        Assert.StartsWith(definition, intro, StringComparison.Ordinal); // contains-ok: the rule is that the first words define the term
+        Assert.InRange(SentenceEnd().Count(intro), 3, 5);
+        Assert.StartsWith("A Skill is", intro, StringComparison.Ordinal); // contains-ok: the rule is that the first words define the term
         Assert.Contains("never", intro, StringComparison.Ordinal); // contains-ok: the rule is that the intro says what Huddle never does, in any words
         Assert.DoesNotContain("http", intro, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotMatch(MarkdownPath(), intro.Replace("SKILLS.md", string.Empty, StringComparison.Ordinal));
@@ -49,10 +38,10 @@ public sealed partial class GuidanceTextTests
     {
         foreach (CheckInfo check in CheckCatalog.All)
         {
-            string text = SkillProblemText.Compose(new Finding(check.Severity, check.Code, "packs/x.skillpack.json", "Something is wrong"));
+            string text = SkillProblemText.Compose(new Finding(check.Severity, check.Code, "catalogs/x.skillcatalog.json", "Something is wrong"));
 
             Assert.False(string.IsNullOrWhiteSpace(check.FixHint), $"{check.Code} has no fix hint");
-            Assert.Contains(check.FixHint.Trim().TrimEnd('.'), text, StringComparison.Ordinal); // contains-ok: all 46 codes; the exact form is pinned by ProblemText_Compose_ExactText
+            Assert.Contains(check.FixHint.Trim().TrimEnd('.'), text, StringComparison.Ordinal); // contains-ok: every code; the exact form is pinned by ProblemText_Compose_ExactText
             Assert.EndsWith($"({check.Code})", text, StringComparison.Ordinal); // contains-ok: the rule is that the code comes last
         }
     }
@@ -64,7 +53,7 @@ public sealed partial class GuidanceTextTests
         string warning = SkillProblemText.Compose(Finding.Warning("S008", "skills/x", "Scripts"));
         string perComputer = SkillProblemText.Compose(Finding.Error("R009", "SKILLS.md", "No path"), "DESK-01");
 
-        Assert.Contains("Nothing is blocked. Open Details to see the files.", warning, StringComparison.Ordinal); // contains-ok: the UI addition, beside a hint pinned elsewhere
+        Assert.Contains("Nothing is blocked.", warning, StringComparison.Ordinal); // contains-ok: the UI addition, beside a hint pinned elsewhere
         Assert.Contains("There is no entry for DESK-01.", perComputer, StringComparison.Ordinal); // contains-ok: the UI addition, beside a hint pinned elsewhere
         Assert.EndsWith("(R009)", perComputer, StringComparison.Ordinal); // contains-ok: the code stays last after the addition
     }
@@ -73,9 +62,9 @@ public sealed partial class GuidanceTextTests
     [Fact]
     public void ProblemText_Compose_ExactText()
     {
-        string text = SkillProblemText.Compose(Finding.Error("P005", "packs/x.skillpack.json", "appliesTo lists accountant"));
+        string text = SkillProblemText.Compose(Finding.Error("D001", "catalogs/x.skillcatalog.json", "skills is missing"));
 
-        Assert.Equal($"appliesTo lists accountant. {CheckCatalog.HintFor("P005")} (P005)", text);
+        Assert.Equal($"skills is missing. {CheckCatalog.HintFor("D001")} (D001)", text);
     }
 
     /// <summary>No intro, state sentence or button sentence says "simply", "just" or "easy".</summary>
@@ -83,7 +72,7 @@ public sealed partial class GuidanceTextTests
     public void NoText_SaysSimplyJustOrEasy()
     {
         IEnumerable<string> texts = [
-            SkillGuide.RecommendedIntro, SkillGuide.SkillsIntro, SkillGuide.PacksIntro, SkillGuide.SourcesIntro,
+            SkillGuide.SkillsIntro,
             .. Enum.GetValues<ItemState>().Select(static state => SkillStateText.For(state).Sentence),
             SkillStateText.Hidden.Sentence, SkillStateText.ModifiedLocally.Sentence,
             .. SkillGuide.ButtonSentences.Values];

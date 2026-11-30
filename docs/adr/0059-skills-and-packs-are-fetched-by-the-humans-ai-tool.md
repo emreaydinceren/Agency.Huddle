@@ -12,6 +12,8 @@ date: 2026-10-17
 > **Amended by [ADR-0110](0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md):** the built-in Chief of
 > Staff may also fetch a Skill, with its own tools, when the Human asks and says yes. Huddle itself still makes no
 > network call.
+>
+> **Amended by [ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md):** Packs are removed. Huddle reads catalogs only, and a `Packs` table in `SKILLS.md` is ignored.
 
 ## The problem
 

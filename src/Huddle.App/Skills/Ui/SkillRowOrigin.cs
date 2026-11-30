@@ -1,6 +1,6 @@
 namespace Agency.Huddle.App.Skills.Ui;
 
-/// <summary>Where a Skills tab row comes from, for its Source column.</summary>
+/// <summary>Where an Installed row comes from, for the group it is listed in.</summary>
 internal enum SkillRowOrigin
 {
     /// <summary>Shipped with Huddle (a default, or a default overridden on disk).</summary>

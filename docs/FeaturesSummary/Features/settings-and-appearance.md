@@ -15,7 +15,7 @@ step-by-step help, see the [User Guide](../../UserGuide/settings.md).
 | **Spending** | Reported cost |
 | 🎨 **Appearance** | Themes, accent colour and the Welcome page |
 | **Needs You level** | How much of the Teams' work waits for you |
-| 🧩 **Skills** | Recommended Skills, Skills, Packs and Sources |
+| 🧩 **Skills** | The Skills you have installed, and more you can get |
 | **Team types** | Built-in and custom types, and any **Problems** |
 | **Library** | Pinned folders, and where Agent definitions are stored |
 | **Sessions** | How much an Agent rereads when it catches up |

@@ -3,38 +3,33 @@ using Agency.Huddle.App.Teams;
 
 namespace Agency.Huddle.Tests.Acp;
 
-/// <summary>Exercises the reserved <c>_role</c> and <c>_packs</c> frontmatter keys (Spec §Hired).</summary>
+/// <summary>Exercises the reserved <c>_role</c> frontmatter key (Spec §Hired).</summary>
 public sealed class PersonaFrontmatterRoleTests
 {
     private const string Header = "---\nName: Dev\nTitle: Developer\nAlias: dev\n";
 
-    /// <summary>Both keys read back into <see cref="PersonaIdentity"/>.</summary>
+    /// <summary>The key reads back into <see cref="PersonaIdentity"/>.</summary>
     [Fact]
-    public void TryReadIdentity_RoleAndPacks_ReadsBoth()
+    public void TryReadIdentity_Role_Reads()
     {
-        string text = Header + "_role: development/developer@1.0.0\n_packs: [msbuild-authoring@1.0.0, git@2.1.0]\n---\nbody";
+        string text = Header + "_role: development/developer@1.0.0\n---\nbody";
 
         bool ok = PersonaFrontmatter.TryReadIdentity(text, out PersonaIdentity? identity, out string error);
 
         Assert.True(ok, error);
         Assert.NotNull(identity);
         Assert.Equal(new RoleRef("development", "developer", "1.0.0"), identity.Role);
-        Assert.Equal(
-            [new VersionedRef("msbuild-authoring", "1.0.0"), new VersionedRef("git", "2.1.0")],
-            identity.Packs);
     }
 
-    /// <summary>Absent keys give a null role and an empty pack list.</summary>
+    /// <summary>An absent key gives a null role.</summary>
     [Fact]
-    public void TryReadIdentity_NoKeys_RoleNullPacksEmpty()
+    public void TryReadIdentity_NoKeys_RoleNull()
     {
         bool ok = PersonaFrontmatter.TryReadIdentity(Header + "---\nbody", out PersonaIdentity? identity, out _);
 
         Assert.True(ok);
         Assert.NotNull(identity);
         Assert.Null(identity.Role);
-        Assert.NotNull(identity.Packs);
-        Assert.Empty(identity.Packs);
     }
 
     /// <summary>An unparseable <c>_role</c> is ignored and the file still loads.</summary>
@@ -50,17 +45,16 @@ public sealed class PersonaFrontmatterRoleTests
         Assert.Null(identity.Role);
     }
 
-    /// <summary>Compose then read returns the same role and packs.</summary>
+    /// <summary>Compose then read returns the same role.</summary>
     [Fact]
-    public void Compose_RoleAndPacks_RoundTrips()
+    public void Compose_Role_RoundTrips()
     {
         PersonaIdentity identity = new(
             "Dev",
             "Developer",
             "dev",
             [],
-            Role: new RoleRef("development", "developer", "1.0.0"),
-            Packs: [new VersionedRef("msbuild-authoring", "1.0.0")]);
+            Role: new RoleRef("development", "developer", "1.0.0"));
 
         string text = PersonaFrontmatter.Compose(identity, "body");
         bool ok = PersonaFrontmatter.TryReadIdentity(text, out PersonaIdentity? read, out string error);
@@ -68,17 +62,29 @@ public sealed class PersonaFrontmatterRoleTests
         Assert.True(ok, error);
         Assert.NotNull(read);
         Assert.Equal(identity.Role, read.Role);
-        Assert.Equal(identity.Packs, read.Packs);
     }
 
-    /// <summary>Compose writes neither key when unset.</summary>
+    /// <summary>An Agent file written when there were Packs still loads with its <c>skills:</c>, and colleagues are not shown the <c>_packs</c> line.</summary>
+    [Fact]
+    public void TryReadIdentity_OldPacksKey_LoadsWithItsSkills()
+    {
+        string text = Header + "skills: [docx]\n_packs: [msbuild-authoring@1.0.0]\n---\nbody";
+
+        bool ok = PersonaFrontmatter.TryReadIdentity(text, out PersonaIdentity? identity, out string error);
+
+        Assert.True(ok, error);
+        Assert.NotNull(identity);
+        Assert.Equal(["docx"], identity.Skills);
+        Assert.DoesNotContain("_packs", PersonaFrontmatter.ComposeJobDescription(text), StringComparison.Ordinal);
+    }
+
+    /// <summary>Compose writes no <c>_role</c> when unset.</summary>
     [Fact]
     public void Compose_NothingSet_WritesNoReservedKeys()
     {
         string text = PersonaFrontmatter.Compose(new PersonaIdentity("Dev", "Developer", "dev", []), "body");
 
         Assert.DoesNotContain("_role", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("_packs", text, StringComparison.Ordinal);
     }
 
     /// <summary>The job description never shows <c>_role</c>, <c>_packs</c> or any unknown <c>_x</c> key.</summary>

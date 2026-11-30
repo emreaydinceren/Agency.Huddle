@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 namespace Agency.Huddle.App.SkillSources;
 
-/// <summary><c>SkillSources/hidden.json</c> (§6.12.4, §7.2): items hidden from lists, shared by every Huddle on the folder.
+/// <summary><c>SkillSources/hidden.json</c> (§6.12.4, §7.2): Skills hidden from lists, shared by every Huddle on the folder.
 /// The hide and unhide commands are its only writers; a malformed file is read as empty and never overwritten.</summary>
 /// <param name="settings">Where the Skill Sources folder is.</param>
 /// <param name="logger">Reports a <see cref="Changed"/> subscriber that threw; defaults to a logger that discards.</param>
@@ -44,7 +44,6 @@ internal sealed class HiddenStore(SkillSourcesSettings settings, ILogger<HiddenS
             }
 
             return new HiddenSet(
-                new HashSet<string>(Strings(root["packs"]), StringComparer.OrdinalIgnoreCase),
                 new HashSet<string>(Strings(root["skills"]), StringComparer.Ordinal),
                 false);
         }
@@ -58,22 +57,22 @@ internal sealed class HiddenStore(SkillSourcesSettings settings, ILogger<HiddenS
         }
     }
 
-    /// <summary>Adds <paramref name="name"/> to the list of <paramref name="kind"/>.</summary>
-    public HiddenWriteResult Hide(HiddenKind kind, string name)
+    /// <summary>Adds <paramref name="name"/> to the hidden Skills.</summary>
+    public HiddenWriteResult Hide(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return this.Change(kind, name, add: true);
+        return this.Change(name, add: true);
     }
 
-    /// <summary>Removes <paramref name="name"/> from the list of <paramref name="kind"/>.</summary>
-    public HiddenWriteResult Unhide(HiddenKind kind, string name)
+    /// <summary>Removes <paramref name="name"/> from the hidden Skills.</summary>
+    public HiddenWriteResult Unhide(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return this.Change(kind, name, add: false);
+        return this.Change(name, add: false);
     }
 
     /// <summary>Applies one change and writes the whole file through a temporary file and a move.</summary>
-    private HiddenWriteResult Change(HiddenKind kind, string name, bool add)
+    private HiddenWriteResult Change(string name, bool add)
     {
         HiddenWriteResult result;
         lock (this.gate)
@@ -84,10 +83,8 @@ internal sealed class HiddenStore(SkillSourcesSettings settings, ILogger<HiddenS
                 return HiddenWriteResult.Refused;
             }
 
-            HashSet<string> packs = new(current.Packs, StringComparer.OrdinalIgnoreCase);
             HashSet<string> skills = new(current.Skills, StringComparer.Ordinal);
-            HashSet<string> target = kind == HiddenKind.Pack ? packs : skills;
-            bool changed = add ? target.Add(name) : target.Remove(name);
+            bool changed = add ? skills.Add(name) : skills.Remove(name);
             if (!changed)
             {
                 return HiddenWriteResult.Unchanged;
@@ -96,7 +93,6 @@ internal sealed class HiddenStore(SkillSourcesSettings settings, ILogger<HiddenS
             JsonObject root = new()
             {
                 ["schemaVersion"] = 1,
-                ["packs"] = new JsonArray([.. packs.Order(StringComparer.Ordinal).Select(static id => (JsonNode?)JsonValue.Create(id))]),
                 ["skills"] = new JsonArray([.. skills.Order(StringComparer.Ordinal).Select(static id => (JsonNode?)JsonValue.Create(id))]),
             };
             Directory.CreateDirectory(settings.Dir);

@@ -5,9 +5,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Agency.Huddle.Tests.Agents;
 
 /// <summary>
-/// A fake team type catalog, skill pack store and hire context shared by the tests that propose
+/// A fake team type catalog, Skill availability and hire context shared by the tests that propose
 /// Candidates by role. The type <c>web</c> has a required manager role <c>lead</c> and a
-/// <c>dev</c> role with one skill and one pack.
+/// <c>dev</c> role with one Skill.
 /// </summary>
 internal static class RoleFixtures
 {
@@ -18,7 +18,7 @@ internal static class RoleFixtures
         [
             { "id": "lead", "title": "Lead", "candidate": "candidates/lead.md", "manager": true, "required": true },
             { "id": "dev", "title": "Developer", "candidate": "candidates/dev.md", "maxPerTeam": 2,
-              "skills": [{ "name": "test-driven-development", "source": "builtin" }], "packs": ["msbuild-authoring"] }
+              "skills": [{ "name": "test-driven-development", "source": "builtin" }] }
         ]
         """);
 
@@ -37,12 +37,10 @@ internal static class RoleFixtures
         return new TeamTypeCatalog(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
     }
 
-    /// <summary>A registry stand-in holding the <c>msbuild-authoring</c> Pack, every Skill present.</summary>
-    /// <param name="dir">The data directory; kept so callers read as before.</param>
-    public static Agency.Huddle.Tests.Teams.FakeSkillAvailability Packs(TempDataDir dir)
+    /// <summary>A registry stand-in in which every Skill is present.</summary>
+    public static Agency.Huddle.Tests.Teams.FakeSkillAvailability Skills()
     {
-        _ = dir;
-        return new Agency.Huddle.Tests.Teams.FakeSkillAvailability().WithPack("msbuild-authoring", "1.0.0", "MSBuild", ["target-authoring"], ".csproj changes");
+        return new Agency.Huddle.Tests.Teams.FakeSkillAvailability();
     }
 
     /// <summary>A hire context in which one adapter answered and nothing else is connected.</summary>

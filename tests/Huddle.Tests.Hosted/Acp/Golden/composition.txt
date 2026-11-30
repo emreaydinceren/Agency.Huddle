@@ -137,7 +137,7 @@ Singleton Agency.Huddle.App.Helpers.TeamMemory.TeamMemoryHelper -> Agency.Huddle
 Singleton Agency.Huddle.App.Helpers.TeamMemory.TeamMemoryInputBuilder -> Agency.Huddle.App.Helpers.TeamMemory.TeamMemoryInputBuilder
 Singleton Agency.Huddle.App.Helpers.TeamMemory.TeamMemoryTrigger -> factory Agency.Huddle.App.Helpers.TeamMemory.TeamMemoryTrigger
 Singleton Agency.Huddle.App.HiringPool.CustomRoleStore -> Agency.Huddle.App.HiringPool.CustomRoleStore
-Singleton Agency.Huddle.App.HiringPool.HiringPoolCatalog -> Agency.Huddle.App.HiringPool.HiringPoolCatalog
+Singleton Agency.Huddle.App.HiringPool.HiringPoolCatalog -> factory Agency.Huddle.App.HiringPool.HiringPoolCatalog
 Singleton Agency.Huddle.App.Jobs.IJobDestination -> Agency.Huddle.App.Jobs.FollowUpDestination
 Singleton Agency.Huddle.App.Jobs.IJobDestination -> Agency.Huddle.App.Jobs.JobRoomDestination
 Singleton Agency.Huddle.App.Jobs.IJobGaveUpNotice -> Agency.Huddle.App.Jobs.JobGaveUpNotice
@@ -234,14 +234,13 @@ Singleton Agency.Huddle.App.SkillSources.InstallFileWriter -> Agency.Huddle.App.
 Singleton Agency.Huddle.App.SkillSources.Move.IMoveFiles -> Agency.Huddle.App.SkillSources.Move.PhysicalMoveFiles
 Singleton Agency.Huddle.App.SkillSources.Move.MoveReportStore -> Agency.Huddle.App.SkillSources.Move.MoveReportStore
 Singleton Agency.Huddle.App.SkillSources.Move.SkillSourcesMove -> Agency.Huddle.App.SkillSources.Move.SkillSourcesMove
-Singleton Agency.Huddle.App.SkillSources.PackUpdater -> Agency.Huddle.App.SkillSources.PackUpdater
-Scoped Agency.Huddle.App.SkillSources.PathFormatChoice -> Agency.Huddle.App.SkillSources.PathFormatChoice
 Singleton Agency.Huddle.App.SkillSources.RegistryWatcher -> Agency.Huddle.App.SkillSources.RegistryWatcher
 Singleton Agency.Huddle.App.SkillSources.RoleLister -> Agency.Huddle.App.SkillSources.RoleLister
 Singleton Agency.Huddle.App.SkillSources.SkillPromptBuilder -> Agency.Huddle.App.SkillSources.SkillPromptBuilder
 Singleton Agency.Huddle.App.SkillSources.SkillRegistry -> Agency.Huddle.App.SkillSources.SkillRegistry
 Singleton Agency.Huddle.App.SkillSources.SkillSourcesRemover -> Agency.Huddle.App.SkillSources.SkillSourcesRemover
 Singleton Agency.Huddle.App.SkillSources.SkillSourcesSettings -> Agency.Huddle.App.SkillSources.SkillSourcesSettings
+Singleton Agency.Huddle.App.SkillSources.SkillUpdater -> Agency.Huddle.App.SkillSources.SkillUpdater
 Singleton Agency.Huddle.App.SkillSources.SkillsMdWriter -> Agency.Huddle.App.SkillSources.SkillsMdWriter
 Singleton Agency.Huddle.App.SkillSources.SourceLog -> Agency.Huddle.App.SkillSources.SourceLog
 Singleton Agency.Huddle.App.Skills.SkillStore -> Agency.Huddle.App.Skills.SkillStore

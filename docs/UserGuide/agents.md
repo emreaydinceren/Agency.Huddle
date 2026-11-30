@@ -4,7 +4,7 @@ Part of the [Huddle user guide](../Huddle.UserGuide.md).
 
 Find, add, edit, rename, remove and restart Agents, and read their status badge.
 
-[Status at a glance](#status-at-a-glance) · [Adding an Agent](#adding-an-agent) · [Editing an Agent](#editing-an-agent) · [Renaming an Agent](#renaming-an-agent) · [Removing an Agent](#removing-an-agent) · [Restarting an Agent](#restarting-an-agent) · [Editing the file by hand](#editing-the-file-by-hand) · [Packs, setup warnings and the Process step](#packs-setup-warnings-and-the-process-step)
+[Status at a glance](#status-at-a-glance) · [Adding an Agent](#adding-an-agent) · [Editing an Agent](#editing-an-agent) · [Renaming an Agent](#renaming-an-agent) · [Removing an Agent](#removing-an-agent) · [Restarting an Agent](#restarting-an-agent) · [Editing the file by hand](#editing-the-file-by-hand) · [Setup warnings and the Process step](#setup-warnings-and-the-process-step)
 
 Agents live in Teams. Open a Team and its **Agents** tab to see who is on it, each
 with their status as a badge on the avatar. An Agent in two Teams is on both
@@ -143,30 +143,23 @@ within half a second. It behaves exactly like an in-app edit, including the
 restart. A file that fails validation is listed under **Files that didn't load**
 at the top of every Team's **Agents** tab, with the reason.
 
-## Packs, setup warnings and the Process step
+## Setup warnings and the Process step
 
-An Agent who was hired from a team type's role has a **Complete setup** panel on
-its card. It shows:
+The card of an Agent who was hired from a team type's role shows more:
 
 - **Role:** the role and version the Agent was hired as.
 - **Total spent:** the lasting cost of the Agent, one line per currency, kept
   across restarts. It shows on every Agent card once anything is stored, not
-  only on an Agent with this panel. This is different from **Spent since start**,
+  only on an Agent with a role. This is different from **Spent since start**,
   which counts only the current run.
-- **Packs:** named groups of Skills, such as **MSBuild Authoring**. Select a
-  pack's chip to add its Skills to that Agent, or select it again to take
-  them off. A Skill the role itself carries stays when you remove a pack. Adding
-  a pack also adds a short phrase to the Agent's `consult_when` line, so the
-  manager knows to route that kind of work to it.
-- Each Skill's provenance line (see [Adding Skills with your AI tool](skills.md#adding-skills-with-your-ai-tool)).
+- Each Skill's provenance line (see [Adding Skills](skills.md#adding-skills)).
 
-The panel shows a warning, as a full sentence, in two places:
+The card shows a warning, as a full sentence, in two places:
 
 | Where it shows | Example sentence |
 | --- | --- |
 | Beside the **Model** choice, when the Agent runs on the same vendor as a member whose role it must differ from (the Reviewer and QA, for example, against the Developer) | "Reviewer Jane runs on the same vendor as Developer Joe." |
-| Beneath the packs, when the Agent has more Skills than is advised, or when two or more of its Skills come from the same catalog sub-category | "msbuild-a and msbuild-b are both in Build tooling." |
-
+| Beneath the Skills list, when the Agent has more Skills than is advised, when two or more of its Skills come from the same catalog sub-category, or when a Source has withdrawn one | "msbuild-a and msbuild-b are both in Build tooling." |
 A warning does not stop anything. It tells you where the Team's setup may be
 weaker than you meant. An Agent you added by hand, with no role, shows none of
 this.
@@ -178,9 +171,9 @@ process its team type offers, or **Start blank**. Either one writes the Team's
 "This Team already has a process. Edit it on the Process tab." See
 [Process and gates](team-process.md#process-and-gates).
 
-**Example:** Emre hires a second Developer, Jane, and selects the
-MSBuild Authoring chip on her card. Her card now lists the pack's Skills, and
-if two of them share a sub-category, the card says so.
+**Example:** Emre hires a second Developer, Jane, and ticks the
+`target-authoring` Skill on her card. If two of her Skills share a sub-category,
+the card says so.
 
 ## See also
 

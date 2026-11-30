@@ -20,6 +20,9 @@ public sealed record CatalogFile(
     /// <summary>The file name suffix.</summary>
     public const string Suffix = ".skillcatalog.json";
 
+    /// <summary>The only schema version this Huddle reads.</summary>
+    public const int KnownSchemaVersion = 1;
+
     /// <summary>The entry named <paramref name="name"/>, or null.</summary>
     public CatalogEntry? Find(string name)
     {
@@ -41,7 +44,7 @@ public sealed record CatalogFile(
 
         JsonElement root = document.RootElement;
         int? schema = JsonFields.Int(root, "schemaVersion");
-        if (schema != PackFile.KnownSchemaVersion)
+        if (schema != KnownSchemaVersion)
         {
             return Fail(filePath, schema is null ? "schemaVersion is missing." : $"schemaVersion {schema} is not one this Huddle knows (1).");
         }
@@ -74,7 +77,7 @@ public sealed record CatalogFile(
         }
 
         string title = JsonFields.String(root, "title") is { Length: > 0 } given ? given : id;
-        return new ParseResult<CatalogFile>(new CatalogFile(PackFile.KnownSchemaVersion, id, title, source, entries), findings);
+        return new ParseResult<CatalogFile>(new CatalogFile(KnownSchemaVersion, id, title, source, entries), findings);
     }
 
     /// <summary>Reads one entry, or adds a D002 finding and returns null.</summary>

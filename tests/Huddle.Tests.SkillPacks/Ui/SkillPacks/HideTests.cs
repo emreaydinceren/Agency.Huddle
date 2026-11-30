@@ -24,7 +24,7 @@ public sealed class HideTests : IDisposable
     [Fact]
     public async Task Hide_ThenUndo_RestoresTheRow()
     {
-        await this.fixture.SeedAsync("alpha");
+        await this.fixture.SeedDownloadedAsync("alpha");
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
@@ -51,7 +51,7 @@ public sealed class HideTests : IDisposable
     [Fact]
     public async Task Hide_MalformedFile_Refused()
     {
-        await this.fixture.SeedAsync("alpha");
+        await this.fixture.SeedDownloadedAsync("alpha");
         File.WriteAllText(this.fixture.Host.Hidden.FilePath, "{ broken");
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);

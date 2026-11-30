@@ -7,13 +7,14 @@ namespace Agency.Huddle.App.Teams;
 /// <summary>
 /// Hires a Candidate that carries a role (HR-13): the card is resolved from the role through
 /// <see cref="CardResolver"/> and written by <see cref="HireService"/>, so the Agent gets the
-/// role's skills, packs and model tier instead of the Candidate's own text.
+/// role's skills and model tier instead of the Candidate's own text.
 /// </summary>
 /// <param name="hires">Writes the Agent.</param>
 /// <param name="types">The team types, for the role.</param>
-/// <param name="skills">The registry a card draws its Packs and Skills from.</param>
+/// <param name="skills">The registry a card draws its Skills from.</param>
 /// <param name="context">The adapters and connectors the card resolves against.</param>
-internal sealed class RoleHirer(HireService hires, TeamTypeCatalog types, ISkillAvailability skills, IHireContext context)
+/// <param name="logger">Receives a mapped Skill the card leaves off.</param>
+internal sealed class RoleHirer(HireService hires, TeamTypeCatalog types, ISkillAvailability skills, IHireContext context, ILogger<RoleHirer>? logger = null)
 {
     /// <summary>
     /// Hires <paramref name="candidate"/> into its first Team as its role. When no tier mapping names a model, the
@@ -35,7 +36,7 @@ internal sealed class RoleHirer(HireService hires, TeamTypeCatalog types, ISkill
             return new HireResult(false, $"{candidate.Name} does not name a known role and Team.", null);
         }
 
-        CardState card = CardResolver.Resolve(role, [], context.Answered, context.TierMap, context.AvoidAdapters, skills, context.Connectors, candidate.Name);
+        CardState card = CardResolver.Resolve(role, [], context.Answered, context.TierMap, context.AvoidAdapters, skills, context.Connectors, candidate.Name, logger);
         if (card.Pick is { Model: null } pick && defaults is not null)
         {
             string? model = await defaults.ReadAsync(pick.AdapterId, ct).ConfigureAwait(false);

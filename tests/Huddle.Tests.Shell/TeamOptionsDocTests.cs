@@ -24,7 +24,7 @@ public sealed class TeamOptionsDocTests
         Assert.Empty(missing);
     }
 
-    /// <summary>The four Skill Packs keys are among those checked, so the test above would fail without their rows.</summary>
+    /// <summary>The three Skill Sources keys are among those checked, so the test above would fail without their rows.</summary>
     [Fact]
     public void SkillPacksKeys_AreScalarKeysOfTeamOptions()
     {
@@ -33,7 +33,7 @@ public sealed class TeamOptionsDocTests
             .Where(static property => property.PropertyType == typeof(string))
             .Select(static property => property.Name)];
 
-        Assert.Equal(["DataDir", "PipeName", "HumanName", "SkillSourcesDir", "ComputerName", "SkillsRepositoryDir", "HuddlePacksPath"], names);
+        Assert.Equal(["DataDir", "PipeName", "HumanName", "SkillSourcesDir", "ComputerName", "HuddlePacksPath"], names);
     }
 
 }

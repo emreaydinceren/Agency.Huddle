@@ -49,19 +49,18 @@ public sealed class HireServiceTests
             ["web/processes/flow.md"] = "# Flow",
         };
         TeamTypeCatalog types = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
-        FakeSkillAvailability packs = new FakeSkillAvailability().WithPack("msbuild-authoring", "1.0.0", "MSBuild", ["target-authoring"], ".csproj changes");
         TeamOptions options = new();
         options.Acp.MaxAgentsPerTeam = perTeam;
         harness = new HireLimitHarness(Microsoft.Extensions.Options.Options.Create(options));
         AvatarStore avatars = new(dir.Options(), NullLogger<AvatarStore>.Instance);
-        return new HireService(personas, types, packs, avatars, harness.Guard, new FakeSkillCopier(), new FakeStartGate(), NullLogger<HireService>.Instance);
+        return new HireService(personas, types, avatars, harness.Guard, new FakeSkillCopier(), new FakeSkillAvailability(), new FakeStartGate(), NullLogger<HireService>.Instance);
     }
 
     private static HireRequest Request(string name, string roleId = "dev", string? model = "sonnet")
     {
         CardState card = new(roleId, name, new ModelPick("claude-agent-acp", model),
             [new SkillRef("test-driven-development", "builtin", null), new SkillRef("target-authoring", "builtin", null)],
-            [new VersionedRef("msbuild-authoring", "1.0.0")], CardReadiness.Ready, [], [], []);
+            CardReadiness.Ready, [], [], []);
         return new HireRequest(TeamName, "web", roleId, card);
     }
 
@@ -70,7 +69,7 @@ public sealed class HireServiceTests
         return File.ReadAllText(Path.Combine(dir.Path, "Agents", name, $"{name}.md"));
     }
 
-    /// <summary>A hire writes an ordinary Agent file that parses back with its role, packs, team and merged consult_when.</summary>
+    /// <summary>A hire writes an ordinary Agent file that parses back with its role, Skills, team and consult_when.</summary>
     [Fact]
     public void Hire_ReadyCard_WritesAgentFileThatParsesBack()
     {
@@ -91,9 +90,9 @@ public sealed class HireServiceTests
         Assert.Equal("claude-agent-acp", identity.Adapter);
         Assert.Equal(["test-driven-development", "target-authoring"], identity.Skills);
         Assert.Equal("web/dev@1.2.0", identity.Role?.ToString());
-        Assert.Equal(["msbuild-authoring@1.0.0"], identity.Packs?.Select(p => p.ToString()));
+        Assert.DoesNotContain("_packs", persona.Text, StringComparison.Ordinal);
         (IReadOnlyList<PersonaFrontmatterField> fields, string body) = PersonaFrontmatter.Parse(persona.Text);
-        Assert.Equal("code changes; .csproj changes", fields.Single(f => string.Equals(f.Key, "consult_when", StringComparison.Ordinal)).Value);
+        Assert.Equal("code changes", fields.Single(f => string.Equals(f.Key, "consult_when", StringComparison.Ordinal)).Value);
         Assert.Equal("You build things.", body.Trim());
     }
 

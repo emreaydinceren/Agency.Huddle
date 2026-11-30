@@ -18,13 +18,13 @@
     <DialogContent>
         <MudStack Spacing="2">
             <TextField Label="New team name" @bind-Value="this.title" Class="duplicate-team-title" />
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                <TextField Label="Workspace folder (optional)" @bind-Value="this.workspace" Class="duplicate-team-workspace flex-grow-1" />
+            <div class="field-action-row">
+                <TextField Label="Workspace folder (optional)" @bind-Value="this.workspace" Class="duplicate-team-workspace" />
                 @if (!this.RemoteAccess.IsConfigured)
                 {
                     <ActionButton Role="ButtonRole.Secondary" StartIcon="@Icons.Material.Outlined.Folder" OnClick="this.BrowseAsync" Class="duplicate-team-browse">Browse</ActionButton>
                 }
-            </MudStack>
+            </div>
             @if (this.error is not null)
             {
                 <Notice Severity="NoticeLevel.Error" Class="duplicate-team-error">@this.error</Notice>

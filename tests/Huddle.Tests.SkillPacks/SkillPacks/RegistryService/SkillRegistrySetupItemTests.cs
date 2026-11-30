@@ -6,49 +6,42 @@ namespace Agency.Huddle.Tests.SkillPacks.RegistryService;
 /// not-ready state carries, and null for what is ready or no row provides.</summary>
 public sealed class SkillRegistrySetupItemTests
 {
-    /// <summary>A Pack whose Skill has no path here is NotDownloaded with the Pack's title; its Skill is NotDownloaded too.</summary>
+    /// <summary>A Skill with no path here is NotDownloaded, with no detail.</summary>
     [Fact]
-    public async Task SetupItem_PackNotDownloaded_CarriesTheTitle()
+    public async Task SetupItem_NotDownloaded_HasNoDetail()
     {
         using RegistryHost host = new();
         host.Source();
-        host.Pack("documents", "docx", null);
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"]));
         await ReadAsync(host);
 
-        Assert.Equal(new SkillSetupItem(SkillSetupKind.Pack, "documents", SkillAvailability.NotDownloaded, "documents title"), host.Registry.SetupItem(SkillSetupKind.Pack, "documents"));
-        Assert.Equal(SkillAvailability.NotDownloaded, host.Registry.SetupItem(SkillSetupKind.Skill, "docx")?.Problem);
+        Assert.Equal(new SkillSetupItem("docx", SkillAvailability.NotDownloaded, string.Empty), host.Registry.SetupItem("docx"));
     }
 
-    /// <summary>A withdrawn Source's Pack and Skill carry the Source's reason.</summary>
+    /// <summary>A withdrawn Source's Skill carries the Source's reason.</summary>
     [Fact]
     public async Task SetupItem_Withdrawn_CarriesTheSourceReason()
     {
         using RegistryHost host = new();
         host.Source("withdrawn");
-        host.Pack("documents", "docx", host.CloneSkill("docx"));
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"], _ => host.CloneSkill("docx")));
         await ReadAsync(host);
 
-        Assert.Equal(new SkillSetupItem(SkillSetupKind.Pack, "documents", SkillAvailability.Withdrawn, "Because."), host.Registry.SetupItem(SkillSetupKind.Pack, "documents"));
-        Assert.Equal(new SkillSetupItem(SkillSetupKind.Skill, "docx", SkillAvailability.Withdrawn, "Because."), host.Registry.SetupItem(SkillSetupKind.Skill, "docx"));
+        Assert.Equal(new SkillSetupItem("docx", SkillAvailability.Withdrawn, "Because."), host.Registry.SetupItem("docx"));
     }
 
-    /// <summary>A usable Pack and Skill, a built-in Skill and a Pack no row provides all give null; an unknown Skill does not.</summary>
+    /// <summary>A downloaded Skill and a built-in Skill give null; a Skill no catalog lists does not.</summary>
     [Fact]
-    public async Task SetupItem_ReadyOrNotProvided_IsNull()
+    public async Task SetupItem_Ready_IsNull()
     {
         using RegistryHost host = new();
         host.Source();
-        host.Pack("documents", "docx", host.CloneSkill("docx"));
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"], _ => host.CloneSkill("docx")));
         await ReadAsync(host);
 
-        Assert.Null(host.Registry.SetupItem(SkillSetupKind.Pack, "documents"));
-        Assert.Null(host.Registry.SetupItem(SkillSetupKind.Skill, "docx"));
-        Assert.Null(host.Registry.SetupItem(SkillSetupKind.Skill, "team-building"));
-        Assert.Null(host.Registry.SetupItem(SkillSetupKind.Pack, "no-such-pack"));
-        Assert.Equal(SkillAvailability.Unknown, host.Registry.SetupItem(SkillSetupKind.Skill, "no-such-skill")?.Problem);
+        Assert.Null(host.Registry.SetupItem("docx"));
+        Assert.Null(host.Registry.SetupItem("team-building"));
+        Assert.Equal(SkillAvailability.Unknown, host.Registry.SetupItem("no-such-skill")?.Problem);
     }
 
     /// <summary>Reads the registry with the clock far enough ahead that every file is quiet.</summary>

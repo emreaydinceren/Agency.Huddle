@@ -34,77 +34,26 @@ public static class RegistryResolver
         private readonly List<string> retry = [];
         private readonly HashSet<string> loadedFiles = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ResolvedCatalog> catalogsById = new(StringComparer.Ordinal);
-        private readonly HashSet<string> packIds = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> sourceByFile = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Runs the resolve.</summary>
         public ResolvedRegistry Run()
         {
-            List<PackEntry> packs = [.. registry.Packs.Select(this.LoadPack)];
             List<ResolvedCatalog> catalogs = [.. registry.Catalogs.Select(this.LoadCatalog)];
-            List<ResolvedSource> sources = this.LoadSources(packs, catalogs);
-            List<SkillEntry> skills = this.ResolveSkills(packs, catalogs);
+            List<ResolvedSource> sources = this.LoadSources(catalogs);
+            List<SkillEntry> skills = this.ResolveSkills(catalogs);
 
             Dictionary<string, SkillEntry> byName = skills.ToDictionary(static skill => skill.Name, StringComparer.Ordinal);
-            packs = [.. packs.Select(pack => pack with { MissingSkills = MissingOf(pack, byName) })];
             catalogs = [.. catalogs.Select(catalog => catalog with
             {
                 DownloadedCount = catalog.SkillNames.Count(name => byName.TryGetValue(name, out SkillEntry? skill) && skill.PathState == SkillPathState.Present),
             })];
 
             List<Finding> findings = [.. registry.Findings];
-            findings.AddRange(packs.SelectMany(static pack => pack.Findings));
             findings.AddRange(catalogs.SelectMany(static catalog => catalog.Findings));
             findings.AddRange(sources.SelectMany(static source => source.Findings));
             findings.AddRange(skills.SelectMany(static skill => skill.Findings));
-            return new ResolvedRegistry(registry, packs, catalogs, skills, sources, findings, context.Written, this.retry);
-        }
-
-        /// <summary>The Pack's Skills that are not downloaded here.</summary>
-        private static List<string> MissingOf(PackEntry pack, Dictionary<string, SkillEntry> byName)
-        {
-            return [.. pack.SkillNames.Where(name => byName.TryGetValue(name, out SkillEntry? skill) && skill.PathState != SkillPathState.Present)];
-        }
-
-        /// <summary>Loads one Packs row.</summary>
-        private PackEntry LoadPack(RegistryRow row)
-        {
-            (string? path, string? text, List<Finding> findings) = this.LoadRowFile(row, PackFile.Suffix, "P001");
-            string fallbackTitle = path is null ? row.LocalPath.FirstText : Path.GetFileName(path);
-            PackEntry empty = new(row, path, null, string.Empty, string.Empty, fallbackTitle, string.Empty, [], null, [], [], findings);
-            if (path is null || text is null)
-            {
-                return empty;
-            }
-
-            ParseResult<PackFile> parsed = PackFile.Parse(text, path);
-            if (this.Defer(path, parsed.Ok))
-            {
-                return empty;
-            }
-
-            findings.AddRange(parsed.Findings);
-            if (parsed.Value is not { } pack)
-            {
-                return empty with { Findings = findings };
-            }
-
-            bool first = this.packIds.Add(pack.Id);
-            this.sourceByFile[path] = pack.Source;
-            return new PackEntry(
-                row,
-                path,
-                pack,
-                pack.Id,
-                pack.Version,
-                pack.Title,
-                pack.Source,
-                pack.AppliesTo,
-                pack.ConsultWhenAdds,
-                first ? [.. pack.Skills.Select(static skill => skill.Name)] : [],
-                [],
-                findings,
-                DuplicateId: !first);
+            return new ResolvedRegistry(registry, catalogs, skills, sources, findings, context.Written, this.retry);
         }
 
         /// <summary>Loads one Catalogs row; the first catalog with an id keeps it.</summary>
@@ -152,7 +101,7 @@ public static class RegistryResolver
                 return (null, null, findings);
             }
 
-            string where = row.IsVirtual ? path : string.Create(CultureInfo.InvariantCulture, $"{row.TableName} row {row.Index + 1}: {path}");
+            string where = row.IsVirtual ? path : string.Create(CultureInfo.InvariantCulture, $"{RegistryRow.TableName} row {row.Index + 1}: {path}");
             if (!SafeFileExists(path))
             {
                 findings.Add(Finding.Error("R003", row.IsVirtual ? path : registry.FilePath, $"{where} does not exist."));
@@ -241,11 +190,10 @@ public static class RegistryResolver
             }
         }
 
-        /// <summary>Reads each distinct Source the Packs and catalogs name, in first-use order.</summary>
-        private List<ResolvedSource> LoadSources(List<PackEntry> packs, List<ResolvedCatalog> catalogs)
+        /// <summary>Reads each distinct Source the catalogs name, in first-use order.</summary>
+        private List<ResolvedSource> LoadSources(List<ResolvedCatalog> catalogs)
         {
             List<(string Id, string File)> named = [];
-            named.AddRange(packs.Where(static pack => pack.File is not null && pack.FilePath is not null).Select(static pack => (pack.Source, pack.FilePath ?? string.Empty)));
             named.AddRange(catalogs.Where(static catalog => catalog.File is not null && catalog.FilePath is not null).Select(static catalog => (catalog.Source, catalog.FilePath ?? string.Empty)));
 
             List<ResolvedSource> sources = [];
@@ -278,9 +226,11 @@ public static class RegistryResolver
             }
 
             string text;
+            DateTimeOffset written;
             try
             {
                 text = files.ReadAllText(sourcePath);
+                written = files.LastWriteTime(sourcePath);
             }
             catch (IOException exception)
             {
@@ -293,77 +243,37 @@ public static class RegistryResolver
                 return new ResolvedSource(id, folder, null, hasNotes, []);
             }
 
-            return new ResolvedSource(id, folder, parsed.Value, hasNotes, parsed.Findings);
+            return new ResolvedSource(id, folder, parsed.Value, hasNotes, parsed.Findings) { FetchedAt = parsed.Value is null ? null : written };
         }
 
-        /// <summary>Builds one Skill per distinct name from every provider's claim, in registry order (§8.3 steps 3–4).</summary>
-        private List<SkillEntry> ResolveSkills(List<PackEntry> packs, List<ResolvedCatalog> catalogs)
+        /// <summary>Builds one Skill per distinct name from every catalog's claim, in registry order (§8.3 steps 3–4).</summary>
+        private List<SkillEntry> ResolveSkills(List<ResolvedCatalog> catalogs)
         {
             Dictionary<string, List<(SkillClaim Claim, CatalogEntry? Entry)>> claims = new(StringComparer.Ordinal);
             List<string> order = [];
-
-            void Add(string name, SkillClaim claim, CatalogEntry? entry)
-            {
-                if (!claims.TryGetValue(name, out List<(SkillClaim, CatalogEntry?)>? list))
-                {
-                    list = [];
-                    claims[name] = list;
-                    order.Add(name);
-                }
-
-                list.Add((claim, entry));
-            }
-
             foreach (RegistryRow row in registry.AllRows)
             {
-                if (row.Kind == RowKind.Pack)
+                ResolvedCatalog catalog = catalogs[row.Index];
+                if (catalog.File is null || catalog.FilePath is null || catalog.SkillNames.Count == 0)
                 {
-                    this.AddPackClaims(row, packs[row.Index], Add);
+                    continue;
                 }
-                else
+
+                string baseDir = Path.GetDirectoryName(catalog.FilePath) ?? registry.Directory;
+                foreach (CatalogEntry entry in catalog.File.Skills)
                 {
-                    ResolvedCatalog catalog = catalogs[row.Index];
-                    if (catalog.File is null || catalog.FilePath is null || catalog.SkillNames.Count == 0)
+                    if (!claims.TryGetValue(entry.Name, out List<(SkillClaim, CatalogEntry?)>? list))
                     {
-                        continue;
+                        list = [];
+                        claims[entry.Name] = list;
+                        order.Add(entry.Name);
                     }
 
-                    string baseDir = Path.GetDirectoryName(catalog.FilePath) ?? registry.Directory;
-                    foreach (CatalogEntry entry in catalog.File.Skills)
-                    {
-                        Add(entry.Name, new SkillClaim($"catalog:{catalog.Id}", RowKind.Catalog, row.Index, catalog.FilePath, entry.Origin, entry.License, entry.Path, baseDir, null), entry);
-                    }
+                    list.Add((new SkillClaim($"catalog:{catalog.Id}", row.Index, catalog.FilePath, entry.Origin, entry.License, entry.Path, baseDir), entry));
                 }
             }
 
             return [.. order.Select(name => this.BuildSkill(name, claims[name]))];
-        }
-
-        /// <summary>Hands <paramref name="add"/> a claim for each Skill a Pack lists, from its own path or from a Catalog entry.</summary>
-        private void AddPackClaims(RegistryRow row, PackEntry pack, Action<string, SkillClaim, CatalogEntry?> add)
-        {
-            if (pack.File is null || pack.FilePath is null || pack.SkillNames.Count == 0)
-            {
-                return;
-            }
-
-            string baseDir = Path.GetDirectoryName(pack.FilePath) ?? registry.Directory;
-            foreach (PackSkill skill in pack.File.Skills)
-            {
-                string provider = $"pack:{pack.Id}";
-                if (skill.Path is not null)
-                {
-                    add(skill.Name, new SkillClaim(provider, RowKind.Pack, row.Index, pack.FilePath, skill.Origin ?? string.Empty, null, skill.Path, baseDir, null), null);
-                }
-                else if (skill.Catalog is not null
-                    && this.catalogsById.TryGetValue(skill.Catalog, out ResolvedCatalog? catalog)
-                    && catalog.File?.Find(skill.Name) is { } entry
-                    && catalog.FilePath is not null)
-                {
-                    string catalogDir = Path.GetDirectoryName(catalog.FilePath) ?? registry.Directory;
-                    add(skill.Name, new SkillClaim(provider, RowKind.Pack, row.Index, pack.FilePath, entry.Origin, entry.License, entry.Path, catalogDir, catalog.Id), entry);
-                }
-            }
         }
 
         /// <summary>One Skill from its claims; the first claim's origin decides which claims are the same Skill.</summary>

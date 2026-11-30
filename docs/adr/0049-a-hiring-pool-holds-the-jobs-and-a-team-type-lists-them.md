@@ -5,6 +5,8 @@ date: 2026-10-10
 
 # A hiring pool holds the jobs and a team type lists them
 
+> **Amended by [ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md):** a job has no `packs`; its `skillRefs` name every Skill it brings.
+
 > **Amends [ADR-0038](0038-team-types-are-data-in-json-and-markdown-files.md).** A team type is still
 > data, a manifest plus files, and code still knows no role name. What changes is *where a role's
 > description lives*: in one global **hiring pool**, not inside each type. The full design is in the

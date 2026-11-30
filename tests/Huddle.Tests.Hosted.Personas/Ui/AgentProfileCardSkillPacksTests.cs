@@ -11,8 +11,8 @@ using static Agency.Huddle.Tests.Ui.AgentProfileCardTestSupport;
 
 namespace Agency.Huddle.Tests.Ui;
 
-/// <summary>Pins what the Agent card does with the registry (Skill Packs spec §6.10.4): Pack chips by state, Find more
-/// Packs, the Skills select and its Not on this computer yet list, and copying on Save.</summary>
+/// <summary>Pins what the Agent card does with the registry (Skill Packs spec §6.10.4): the Skills select
+/// and its Needs setup first list, and copying on Save.</summary>
 public sealed class AgentProfileCardSkillPacksTests : IDisposable
 {
     private static readonly string Manifest = Factories.TeamTypeJson.Manifest("web", "Web", order: 1, version: "1.2.0", rolesJson: """
@@ -30,70 +30,6 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
         this.host.Dispose();
     }
 
-    /// <summary>An available Pack is a toggle chip; a not-downloaded one is a line with Copy prompt and no chip.</summary>
-    [Fact]
-    public async Task PackChips_AvailableIsAChip_NotDownloadedIsALine()
-    {
-        this.host.Source();
-        this.host.PackOf("documents", "1.0.0", ("docx", this.host.CloneSkill("docx")));
-        this.host.PackOf("lost", "1.0.0", ("ghost", null));
-        this.host.SkillsMd(["packs/documents.skillpack.json", "packs/lost.skillpack.json"]);
-        await this.host.ReadAsync();
-        await using TeamWebApplicationFactory factory = new();
-        await factory.WriteDefinitionAsync("Dev", Dev(), CancellationToken.None);
-        await using MudBunitContext ctx = this.NewCardContext(factory);
-
-        IRenderedComponent<ContainerFragment> cut = await OpenEditAsync(ctx, factory);
-
-        Assert.Equal(["documents title"], cut.FindAll(".agent-profile-card-pack").Select(static chip => chip.TextContent.Trim()));
-        Assert.Equal("Pack \"lost title\" is not downloaded.", cut.Find(".agent-profile-card-pack-missing .mud-typography").TextContent.Trim());
-        Assert.NotEmpty(cut.FindAll(".agent-profile-card-pack-copy-prompt"));
-        Assert.Equal("Find more Packs for Developer", cut.Find(".agent-profile-card-find-packs").TextContent.Trim());
-    }
-
-    /// <summary>A withdrawn Pack the Agent holds is a red chip with the warning and Remove from this Agent; one it does
-    /// not hold is not offered.</summary>
-    [Fact]
-    public async Task PackChips_Withdrawn_OnlyForAHolder()
-    {
-        this.host.Source("withdrawn");
-        this.host.PackOf("documents", "1.0.0", ("docx", this.host.CloneSkill("docx")));
-        this.host.SkillsMd(["packs/documents.skillpack.json"]);
-        await this.host.ReadAsync();
-        await using TeamWebApplicationFactory factory = new();
-        await factory.WriteDefinitionAsync("Dev", Dev("skills: [docx]\n_packs: ['documents@1.0.0']\n"), CancellationToken.None);
-        await factory.WriteDefinitionAsync("Other", Dev(name: "Other"), CancellationToken.None);
-        await using MudBunitContext ctx = this.NewCardContext(factory);
-
-        IRenderedComponent<ContainerFragment> holder = await OpenEditAsync(ctx, factory);
-
-        Assert.Equal("documents title", holder.Find(".agent-profile-card-pack-withdrawn").TextContent.Trim());
-        Assert.Equal("Pack \"documents title\" was withdrawn by its Source: Because. Dev keeps working.", holder.Find(".agent-profile-card-pack-withdrawn-text").TextContent.Trim());
-        Assert.NotEmpty(holder.FindAll(".agent-profile-card-pack-remove"));
-
-        await using MudBunitContext other = this.NewCardContext(factory);
-        IRenderedComponent<ContainerFragment> notHolder = await OpenEditAsync(other, factory, "Other");
-        Assert.Empty(notHolder.FindAll(".agent-profile-card-pack, .agent-profile-card-pack-withdrawn"));
-    }
-
-    /// <summary>A Pack the Agent records that no row provides shows the warning.</summary>
-    [Fact]
-    public async Task PackNotInRegistry_ShowsWarning()
-    {
-        this.host.Source();
-        this.host.SkillsMd([]);
-        await this.host.ReadAsync();
-        await using TeamWebApplicationFactory factory = new();
-        await factory.WriteDefinitionAsync("Dev", Dev("_packs: ['vanished@1.0.0']\n"), CancellationToken.None);
-        await using MudBunitContext ctx = this.NewCardContext(factory);
-
-        IRenderedComponent<ContainerFragment> cut = await OpenEditAsync(ctx, factory);
-
-        Assert.Equal(
-            ["Pack \"vanished\" is no longer in SKILLS.md. Dev keeps its Skills; remove the Pack here, or ask your AI tool to add it back."],
-            cut.FindAll(".agent-profile-card-warning").Select(static alert => alert.TextContent.Trim()));
-    }
-
     /// <summary>The Skills list offers a copyable registry Skill under "On this computer" with its caption; a not-downloaded one is
     /// only under the folded "Needs setup first" group, with Copy prompt, once that group is opened.</summary>
     [Fact]
@@ -101,7 +37,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     {
         this.host.Source();
         string catalog = this.host.Catalog("extra", ["copyme", "ghost"], name => name == "copyme" ? this.host.CloneSkill("copyme") : null);
-        this.host.SkillsMd([], [catalog]);
+        this.host.SkillsMd(catalog);
         await this.host.ReadAsync();
         await using TeamWebApplicationFactory factory = new();
         await factory.WriteDefinitionAsync("Dev", Dev(), CancellationToken.None);
@@ -124,7 +60,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     {
         this.host.Source();
         string catalog = this.host.Catalog("extra", ["copyme", "ghost"], name => name == "copyme" ? this.host.CloneSkill("copyme") : null);
-        this.host.SkillsMd([], [catalog]);
+        this.host.SkillsMd(catalog);
         await this.host.ReadAsync();
         await using TeamWebApplicationFactory factory = new();
         await factory.WriteDefinitionAsync("Dev", Dev(), CancellationToken.None);
@@ -143,7 +79,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     {
         this.host.Source();
         string catalog = this.host.Catalog("extra", ["ghost"], _ => null);
-        this.host.SkillsMd([], [catalog]);
+        this.host.SkillsMd(catalog);
         await this.host.ReadAsync();
         await using TeamWebApplicationFactory factory = new();
         await factory.WriteDefinitionAsync("Dev", Dev("skills: [ghost]\n"), CancellationToken.None);
@@ -164,7 +100,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     {
         this.host.Source();
         string catalog = this.host.Catalog("extra", ["copyme"], name => this.host.CloneSkill(name));
-        this.host.SkillsMd([], [catalog]);
+        this.host.SkillsMd(catalog);
         await this.host.ReadAsync();
         await using TeamWebApplicationFactory factory = new();
         await factory.WriteDefinitionAsync("Dev", Dev("skills: [copyme]\n"), CancellationToken.None);
@@ -187,7 +123,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     public async Task Save_CopyFails_ShowsMessage_WritesNothing()
     {
         this.host.Source();
-        this.host.SkillsMd([]);
+        this.host.SkillsMd();
         await this.host.ReadAsync();
         await using TeamWebApplicationFactory factory = new();
         await factory.WriteDefinitionAsync("Dev", Dev("skills: [ghost]\n"), CancellationToken.None);
@@ -208,7 +144,7 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
     public async Task Cancel_CopiesNothing()
     {
         this.host.Source();
-        this.host.SkillsMd([]);
+        this.host.SkillsMd();
         await this.host.ReadAsync();
         await using TeamWebApplicationFactory factory = new();
         await factory.WriteDefinitionAsync("Dev", Dev("skills: [ghost]\n"), CancellationToken.None);
@@ -247,7 +183,6 @@ public sealed class AgentProfileCardSkillPacksTests : IDisposable
         ctx.Services.AddSingleton(new TeamTypeCatalog(this.host.Options, NullLogger<TeamTypeCatalog>.Instance, builtins));
         ctx.Services.AddSingleton(this.host.Registry);
         ctx.Services.AddSingleton(new SkillPromptBuilder(new Agency.Huddle.Tests.SkillPacks.Prompts.RecordingPromptSource(), new InstallFileAt(Path.Combine(this.host.DataDir, "InstallSkillPack.md"))));
-        ctx.Services.AddScoped<PathFormatChoice>();
         if (copier is not null)
         {
             ctx.Services.AddSingleton(copier);

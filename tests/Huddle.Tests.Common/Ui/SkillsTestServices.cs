@@ -5,10 +5,12 @@ using Agency.Huddle.App.Questions;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
+using Agency.Huddle.App.Tabs;
 using Agency.Huddle.Tests.Factories;
 using Agency.Huddle.Tests.SkillPacks.RegistryService;
 using Agency.Huddle.Tests.Teams;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui;
@@ -27,12 +29,12 @@ internal static class SkillsTestServices
         services.AddSingleton(factory.Services.GetRequiredService<HiddenStore>());
         services.AddSingleton(factory.Services.GetRequiredService<RoleLister>());
         services.AddSingleton(factory.Services.GetRequiredService<SkillSourcesRemover>());
-        services.AddSingleton(factory.Services.GetRequiredService<PackUpdater>());
+        services.AddSingleton(factory.Services.GetRequiredService<SkillUpdater>());
         services.AddSingleton(factory.Services.GetRequiredService<SkillPromptBuilder>());
         services.AddSingleton(factory.Services.GetRequiredService<PersonaStore>());
         services.AddSingleton(factory.Services.GetRequiredService<ChatService>());
         services.AddSingleton(factory.Services.GetRequiredService<ITeamDirectory>());
-        services.AddScoped<PathFormatChoice>();
+        services.TryAddSingleton<TabService>();
     }
 
     /// <summary>The same services over a <see cref="RegistryHost"/>'s temporary folders, plus its Skill store.</summary>
@@ -46,15 +48,15 @@ internal static class SkillsTestServices
         services.AddSingleton(host.Roles);
         services.AddSingleton(host.Remover);
         services.AddSingleton(host.Personas);
-        services.AddSingleton(new PackUpdater(host.Registry, new SkillCopier(host.Registry, host.Settings, host.Log, Microsoft.Extensions.Logging.Abstractions.NullLogger<SkillCopier>.Instance, host.Clock), host.Personas, host.Log));
+        services.AddSingleton(new SkillUpdater(host.Registry, new SkillCopier(host.Registry, host.Settings, host.Log, Microsoft.Extensions.Logging.Abstractions.NullLogger<SkillCopier>.Instance, host.Clock), host.Log));
         services.AddSingleton<SkillStore>(host.Skills);
         services.AddSingleton(new SkillPromptBuilder(new Agency.Huddle.Tests.SkillPacks.Prompts.RecordingPromptSource(), installFile ?? new FixedInstallFile(Path.Combine(host.Settings.DataDir, "InstallSkillPack.md"))));
-        services.AddScoped<PathFormatChoice>();
         AddChat(services, host);
+        services.TryAddSingleton<TabService>();
     }
 
     /// <summary>The real chat stores over the host's data folder, built only when something resolves them: what the
-    /// Recommended tab posts through. The directory is not initialised.</summary>
+    /// Get more section posts through. The directory is not initialised.</summary>
     private static void AddChat(IServiceCollection services, RegistryHost host)
     {
         services.AddSingleton(_ => host.Options.CreateDirectory());

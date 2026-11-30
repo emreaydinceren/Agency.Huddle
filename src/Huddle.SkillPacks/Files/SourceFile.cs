@@ -1,18 +1,17 @@
 using Agency.Huddle.SkillPacks.Checking;
 using Agency.Huddle.SkillPacks.Reading;
-using System.Globalization;
 using System.Text.Json;
 
 namespace Agency.Huddle.SkillPacks.Files;
 
-/// <summary>A <c>sources/&lt;source&gt;/source.json</c> file (§7.2). Written by the AI tool; Huddle reads it.</summary>
+/// <summary>A <c>sources/&lt;source&gt;/source.json</c> file (§7.2). Written by the AI tool; Huddle reads it. It holds no
+/// date: Huddle takes that from when the file was last written, and ignores a <c>fetchedAt</c> an older file has.</summary>
 /// <param name="SchemaVersion">Always 1 once parsed.</param>
 /// <param name="Kind">Where the files came from.</param>
 /// <param name="Url">The Source's URL; required for github and git.</param>
 /// <param name="Ref">The branch or tag followed.</param>
 /// <param name="Commit">The full commit fetched.</param>
 /// <param name="LocalPath">Where the clone is, for the AI tool's next visit.</param>
-/// <param name="FetchedAt">When it was fetched.</param>
 /// <param name="FetchedBy">The AI tool's name.</param>
 /// <param name="SignIn">Whether a sign-in is needed.</param>
 /// <param name="Status">The Source's status.</param>
@@ -25,7 +24,6 @@ public sealed record SourceFile(
     string? Ref,
     string? Commit,
     PathEntries? LocalPath,
-    DateTimeOffset FetchedAt,
     string FetchedBy,
     SignInMode SignIn,
     SourceStatus Status,
@@ -48,7 +46,7 @@ public sealed record SourceFile(
 
         JsonElement root = document.RootElement;
         int? schema = JsonFields.Int(root, "schemaVersion");
-        if (schema != PackFile.KnownSchemaVersion)
+        if (schema != CatalogFile.KnownSchemaVersion)
         {
             return Fail("O001", filePath, schema is null ? "schemaVersion is missing." : $"schemaVersion {schema} is not one this Huddle knows (1).");
         }
@@ -59,14 +57,12 @@ public sealed record SourceFile(
         SourceStatus? status = ParseEnum<SourceStatus>(JsonFields.String(root, "status"));
         string? fetchedBy = JsonFields.String(root, "fetchedBy");
         string? url = JsonFields.String(root, "url");
-        DateTimeOffset? fetchedAt = ParseTime(JsonFields.String(root, "fetchedAt"));
         AddIf(missing, kind is null, "kind");
-        AddIf(missing, fetchedAt is null, "fetchedAt");
         AddIf(missing, string.IsNullOrWhiteSpace(fetchedBy), "fetchedBy");
         AddIf(missing, signIn is null, "signIn");
         AddIf(missing, status is null, "status");
         AddIf(missing, kind is SourceKind.Github or SourceKind.Git && string.IsNullOrWhiteSpace(url), "url");
-        if (missing.Count > 0 || kind is not { } kindValue || signIn is not { } signInValue || status is not { } statusValue || fetchedAt is not { } fetchedAtValue || fetchedBy is null)
+        if (missing.Count > 0 || kind is not { } kindValue || signIn is not { } signInValue || status is not { } statusValue || fetchedBy is null)
         {
             return Fail("O001", filePath, $"Missing or unknown: {string.Join(", ", missing)}.");
         }
@@ -76,13 +72,12 @@ public sealed record SourceFile(
         string? movedTo = JsonFields.String(root, "movedTo");
         List<Finding> findings = StatusFindings(statusValue, reason, movedTo, filePath);
         SourceFile file = new(
-            PackFile.KnownSchemaVersion,
+            CatalogFile.KnownSchemaVersion,
             kindValue,
             url,
             JsonFields.String(root, "ref"),
             JsonFields.String(root, "commit"),
             localPath,
-            fetchedAtValue,
             fetchedBy,
             signInValue,
             statusValue,
@@ -125,12 +120,6 @@ public sealed record SourceFile(
         }
 
         return Enum.TryParse(text, ignoreCase: true, out TEnum value) ? value : null;
-    }
-
-    /// <summary>An ISO-8601 time with an offset, or null.</summary>
-    private static DateTimeOffset? ParseTime(string? text)
-    {
-        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset value) ? value : null;
     }
 
     /// <summary>Adds <paramref name="field"/> when <paramref name="condition"/> holds.</summary>

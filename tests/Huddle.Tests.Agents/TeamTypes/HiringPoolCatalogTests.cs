@@ -1,6 +1,8 @@
 using Agency.Huddle.App.HiringPool;
 using Agency.Huddle.App.TeamTypes;
+using Agency.Huddle.Tests.Waiting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Agency.Huddle.Tests.TeamTypes;
 
@@ -339,4 +341,280 @@ public sealed class HiringPoolCatalogTests
         Assert.Equal("Bookkeeper", catalog.ReadPersona("bookkeeper")?.Title);
         Directory.Delete(link);
     }
+
+    /// <summary>The role mapping adds its Skills after the built-in and user pools are merged, and keeps the ones the winning job already had.</summary>
+    [Fact]
+    public void RoleMapping_KnownRole_AddsItsSkillsOnTopOfTheMergedPool()
+    {
+        using TempDataDir dir = new();
+        WriteUser(dir, "hiringpool.json", """
+            { "schemaVersion": 1, "jobs": [ { "id": "bookkeeper", "title": "Bookkeeper",
+              "skillRefs": [ { "name": "ledger", "source": "local/mine" } ] } ] }
+            """);
+        WriteMapping(dir, """
+            { "schemaVersion": 1, "roles": [ { "id": "bookkeeper",
+              "skillRefs": [ { "name": "docx", "source": "github.com/anthropics/skills", "path": "skills/docx" } ] } ] }
+            """);
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Equal(
+            [new SkillRef("ledger", "local/mine", null), new SkillRef("docx", "github.com/anthropics/skills", "skills/docx") { Mapped = true }],
+            catalog.FindJob("bookkeeper")?.SkillRefs);
+        Assert.Equal(["ledger", "docx"], Assert.Single(catalog.Jobs).SkillRefs.Select(static skill => skill.Name));
+    }
+
+    /// <summary>A Skill whose name the role already has is ignored, whatever its source says, and so is a repeat within the file.</summary>
+    [Fact]
+    public void RoleMapping_NameTheRoleAlreadyHas_IsIgnored()
+    {
+        using TempDataDir dir = new();
+        WriteUser(dir, "hiringpool.json", """
+            { "schemaVersion": 1, "jobs": [ { "id": "bookkeeper", "title": "Bookkeeper",
+              "skillRefs": [ { "name": "ledger", "source": "local/mine" } ] } ] }
+            """);
+        WriteMapping(dir, """
+            { "schemaVersion": 1, "roles": [
+              { "id": "bookkeeper", "skillRefs": [ { "name": "ledger", "source": "local/other" }, { "name": "docx", "source": "local/a" } ] },
+              { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/b" } ] } ] }
+            """);
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Equal(
+            [new SkillRef("ledger", "local/mine", null), new SkillRef("docx", "local/a", null) { Mapped = true }],
+            catalog.FindJob("bookkeeper")?.SkillRefs);
+        Assert.DoesNotContain(catalog.Problems, static problem => problem.Id != "ghost");
+    }
+
+    /// <summary>A mapping for a role the pool does not have is reported and creates no role.</summary>
+    [Fact]
+    public void RoleMapping_UnknownRole_IsReportedAndCreatesNothing()
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "ghost-writer", "skillRefs": [ { "name": "docx", "source": "local/a" } ] } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Equal(["bookkeeper"], catalog.Jobs.Select(static job => job.Id));
+        HiringPoolProblem problem = Assert.Single(catalog.Problems, static candidate => candidate.Id == "ghost-writer");
+        Assert.Equal("The hiring pool has no role with the id 'ghost-writer', so the Skills listed for it are ignored. No new hire gets them.", problem.Message);
+        Assert.Equal(catalog.RoleMappingPath, problem.Source);
+        Assert.Equal(Path.Combine(dir.Path, "HiringPool", "rolemapping.json"), catalog.RoleMappingPath);
+    }
+
+    /// <summary>The mapping is written from repository content, so it can never hand a built-in Skill to a new hire.</summary>
+    /// <param name="name">A Skill Huddle ships.</param>
+    [Theory]
+    [InlineData("install-skill")]
+    [InlineData("request-confirmation")]
+    [InlineData("brain-check")]
+    public void RoleMapping_BuiltInSkillName_IsRefused(string name)
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, $$"""{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "{{name}}", "source": "builtin" } ] } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Empty(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs);
+        Assert.Equal(
+            $"'{name}' is one of Huddle's built-in Skills, which this file cannot add. New hires don't get it from this file.",
+            Assert.Single(catalog.Problems, static problem => problem.Id == "bookkeeper").Message);
+    }
+
+    /// <summary>A name that is not a plain Skill name is refused, so a trailing newline or a capital cannot slip past the built-in check.</summary>
+    /// <param name="json">The name as written in the JSON string.</param>
+    [Theory]
+    [InlineData("install-skill\\n")]
+    [InlineData(" install-skill")]
+    [InlineData("Install-Skill-2")]
+    [InlineData("../docx")]
+    public void RoleMapping_NameThatIsNotASkillName_IsRefused(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        string name = json.Replace("\\n", "\n", StringComparison.Ordinal);
+        using TempDataDir dir = new();
+        WriteMapping(dir, $$"""{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "{{json}}", "source": "local/a" } ] } ] }""");
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Empty(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs);
+        Assert.Equal(
+            $"'{name}' is not a Skill name: only lower-case letters, digits and hyphens are allowed. New hires don't get it.",
+            Assert.Single(catalog.Problems, static problem => problem.Id == "bookkeeper").Message);
+    }
+
+    /// <summary>A bad entry is reported and skipped, and the sound entries beside it still apply.</summary>
+    [Fact]
+    public void RoleMapping_BadEntries_AreReportedAndTheRestApply()
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, """
+            { "schemaVersion": 1, "roles": [ null, { "skillRefs": [] }, { "id": "bookkeeper" },
+              { "id": "bookkeeper", "skillRefs": [ null, { "source": "local/a" }, { "name": "xlsx" }, { "name": "docx", "source": "local/a" } ] } ] }
+            """);
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.Equal([new SkillRef("docx", "local/a", null) { Mapped = true }], catalog.FindJob("bookkeeper")?.SkillRefs);
+        Assert.Equal(
+            [
+                "An entry does not say which role it is for (it has no \"id\"), so it is ignored.",
+                "An entry does not say which role it is for (it has no \"id\"), so it is ignored.",
+                "A Skill entry has no name or no source, so it is ignored. New hires don't get it.",
+                "A Skill entry has no name or no source, so it is ignored. New hires don't get it.",
+                "A Skill entry has no name or no source, so it is ignored. New hires don't get it.",
+            ],
+            catalog.Problems.Where(static problem => problem.Id != "ghost").Select(static problem => problem.Message));
+    }
+
+    /// <summary>A mapping file that is not usable is reported, and the pool still loads.</summary>
+    /// <param name="text">The file text.</param>
+    /// <param name="message">The reason shown.</param>
+    [Theory]
+    [InlineData("{ not json", "The file is not written correctly, so Huddle cannot read it. New hires don't get any Skill from it.")]
+    [InlineData("""{ "schemaVersion": 2, "roles": [] }""", "The file needs \"schemaVersion\": 1. Until it has that, new hires don't get any Skill from it.")]
+    [InlineData("null", "The file needs \"schemaVersion\": 1. Until it has that, new hires don't get any Skill from it.")]
+    public void RoleMapping_UnusableFile_IsReportedAndThePoolLoads(string text, string message)
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, text);
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.NotNull(catalog.FindJob("bookkeeper"));
+        HiringPoolProblem problem = Assert.Single(catalog.Problems, static candidate => candidate.Id != "ghost");
+        Assert.Equal("rolemapping.json", problem.Id);
+        Assert.Equal(message, problem.Message);
+    }
+
+    /// <summary>A mapping file another program holds open is reported, not thrown.</summary>
+    [Fact]
+    public void RoleMapping_FileLocked_IsReportedAndThePoolLoads()
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [] }""");
+        using FileStream locked = new(Path.Combine(dir.Path, "HiringPool", "rolemapping.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        HiringPoolCatalog catalog = Create(dir);
+
+        Assert.NotNull(catalog.FindJob("bookkeeper"));
+        Assert.Equal("The file could not be opened. New hires don't get any Skill from it.", Assert.Single(catalog.Problems, static candidate => candidate.Id != "ghost").Message);
+    }
+
+    /// <summary>A mapping file its writer holds open is read again after a delay, with no file system event, because Windows
+    /// raises none when a flushed file is closed.</summary>
+    [Fact]
+    public void RoleMapping_FileHeldOpenByItsWriter_IsReadAgainWithoutAnEvent()
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/a" } ] } ] }""");
+        FakeTimeProvider clock = new();
+        using HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance, Builtins(), clock);
+        using (new FileStream(catalog.RoleMappingPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            catalog.Reload();
+        }
+
+        Assert.DoesNotContain(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs, static skill => skill.Mapped);
+
+        clock.Advance(HiringPoolCatalog.ReadAgainDelay);
+
+        Assert.Equal(["docx"], catalog.FindJob("bookkeeper")?.SkillRefs.Where(static skill => skill.Mapped).Select(static skill => skill.Name));
+    }
+
+    /// <summary>While the writer keeps holding the mapping, trying again changes nothing and raises nothing; once it lets go
+    /// the mapping is read.</summary>
+    [Fact]
+    public void RoleMapping_FileStaysHeld_TryingAgainRaisesNothingAndStillRecovers()
+    {
+        using TempDataDir dir = new();
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/a" } ] } ] }""");
+        FakeTimeProvider clock = new();
+        using HiringPoolCatalog catalog = new(dir.Options(), NullLogger<HiringPoolCatalog>.Instance, Builtins(), clock);
+        int raised = 0;
+        using (new FileStream(catalog.RoleMappingPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            catalog.Reload();
+            catalog.Changed += () => raised++;
+
+            clock.Advance(HiringPoolCatalog.ReadAgainDelay);
+            clock.Advance(HiringPoolCatalog.ReadAgainDelay);
+
+            Assert.Equal(0, raised);
+        }
+
+        clock.Advance(HiringPoolCatalog.ReadAgainDelay);
+
+        Assert.Equal(1, raised);
+        Assert.Contains(Assert.IsType<PoolJob>(catalog.FindJob("bookkeeper")).SkillRefs, static skill => skill.Mapped);
+    }
+
+    /// <summary>A watching catalog picks up a mapping written after it started, even when the pool folder did not exist yet.</summary>
+    [Fact]
+    public async Task StartWatching_MappingWritten_ReloadsAndRaisesChanged()
+    {
+        using TempDataDir dir = new();
+        using HiringPoolCatalog catalog = Create(dir);
+        TaskCompletionSource reloaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        catalog.Changed += () =>
+        {
+            if (catalog.FindJob("bookkeeper") is { SkillRefs.Count: 1 })
+            {
+                reloaded.TrySetResult();
+            }
+        };
+
+        catalog.StartWatching();
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/a" } ] } ] }""");
+
+        await reloaded.Task.WaitAsync(TestBudgets.Slow, TestContext.Current.CancellationToken);
+        Assert.Equal([new SkillRef("docx", "local/a", null) { Mapped = true }], catalog.FindJob("bookkeeper")?.SkillRefs);
+    }
+
+    /// <summary>A mapping written between the first load and the start of watching is not missed.</summary>
+    [Fact]
+    public void StartWatching_MappingWrittenSinceTheFirstLoad_IsLoaded()
+    {
+        using TempDataDir dir = new();
+        using HiringPoolCatalog catalog = Create(dir);
+        WriteMapping(dir, """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "docx", "source": "local/a" } ] } ] }""");
+
+        catalog.StartWatching();
+
+        Assert.Equal(["docx"], catalog.FindJob("bookkeeper")?.SkillRefs.Select(static skill => skill.Name));
+    }
+
+    /// <summary>A pool folder that cannot be created costs the watching, not the catalog.</summary>
+    [Fact]
+    public void StartWatching_FolderCannotBeCreated_DoesNotThrow()
+    {
+        using TempDataDir dir = new();
+        File.WriteAllText(Path.Combine(dir.Path, "HiringPool"), "A file where the folder should be.");
+        using HiringPoolCatalog catalog = Create(dir);
+
+        Exception? thrown = Record.Exception(catalog.StartWatching);
+
+        Assert.Null(thrown);
+        Assert.NotNull(catalog.FindJob("bookkeeper"));
+    }
+
+    /// <summary>A disposed catalog ignores a change that was already on its way, so nothing reloads during shutdown.</summary>
+    [Fact]
+    public void OnMappingSettled_AfterDispose_DoesNotReload()
+    {
+        using TempDataDir dir = new();
+        HiringPoolCatalog catalog = Create(dir);
+        catalog.StartWatching();
+        int raised = 0;
+        catalog.Changed += () => raised++;
+
+        catalog.OnMappingSettled();
+        catalog.Dispose();
+        catalog.OnMappingSettled();
+
+        Assert.Equal(1, raised);
+    }
+
+    private static void WriteMapping(TempDataDir dir, string text) => WriteUser(dir, "rolemapping.json", text);
 }

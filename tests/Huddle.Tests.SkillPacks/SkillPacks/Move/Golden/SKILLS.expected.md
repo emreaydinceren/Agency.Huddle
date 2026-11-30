@@ -1,18 +1,10 @@
 # Skills registry
 
 > We do not recommend editing this file by hand. Your AI tool adds and updates its rows by
-> following InstallSkillPack.md, and a mistake here makes a Pack or Skill show as Broken in
+> following InstallSkillPack.md, and a mistake here makes a Skill show as Broken in
 > Huddle.
 
-Every Pack and Skill this Huddle knows about. Each row points at a file on this computer.
-
-## Packs
-
-| Local path | Origin URL | Last updated | Notes |
-| --- | --- | --- | --- |
-| DESK-01: {{skillsRepo}}\packs\msbuild-authoring.skillpack.json | | 2026-10-17 | Shipped with Huddle; moved from the old format |
-| DESK-01: {{skillsRepo}}\packs\code-review-and-quality.skillpack.json | | 2026-10-17 | Shipped with Huddle; moved from the old format |
-| packs/my-pack.skillpack.json | | 2026-10-17 | Your own Pack; moved from SkillPacks/ |
+Every Skill this Huddle knows about. Each row points at a file on this computer.
 
 ## Catalogs
 

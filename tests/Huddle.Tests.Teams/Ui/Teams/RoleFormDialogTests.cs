@@ -26,7 +26,7 @@ public sealed class RoleFormDialogTests : IDisposable
     {
         this.fixture.Host.Source();
         string catalog = this.fixture.Host.Catalog("extra", ["copyme", "ghost", "kept"], name => name == "copyme" ? this.fixture.Host.CloneSkill(name) : null);
-        this.fixture.Host.SkillsMd([], [catalog]);
+        this.fixture.Host.SkillsMd(catalog);
         await this.fixture.Host.ReadAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = ctx.RenderWithPopovers(static _ => { });

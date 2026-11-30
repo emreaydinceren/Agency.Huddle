@@ -450,6 +450,44 @@ public sealed class RoomSessionTests
         Assert.DoesNotContain(owner.ReportCalls, call => call == nameof(IRoomSessionOwner.ReportOffline));
     }
 
+    /// <summary>
+    /// A Stop tells the far side while the prompt is still in flight, however fast the stopped Turn unwinds. A real
+    /// <c>DotAcpAgentSession</c> sends no <c>session/cancel</c> once its prompt has ended, so the Adapter would go on working.
+    /// The callback registered on the Turn's token holds the Stop inside its own cancellation until the Turn has finished,
+    /// which is the interleaving a loaded machine produced by chance.
+    /// </summary>
+    [Fact]
+    public async Task Stop_TurnUnwindsAtOnce_FarSideToldWhilePromptStillInFlight()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeAgentSession session = new();
+        session.EnqueueReplyThenHang("partial");
+        FakeRoomSessionOwner owner = new();
+        bool turnFinishedInsideTheStop = false;
+        TaskCompletionSource registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.OnPrompt = _ =>
+        {
+            session.LastPromptCancellationToken.Register(() =>
+                turnFinishedInsideTheStop = SpinWait.SpinUntil(() => owner.Written.OfType<MessageDelta>().Any(delta => delta.IsFinal), TestBudgets.Standard));
+            registered.SetResult();
+        };
+        await using RoomSessionHarness harness = RoomSessionHarness.Create(owner, RoomSessionHarness.FixedOpen(session), new() { RoomId = null });
+        RoomSession room = harness.Room;
+        room.Enqueue(new QueuedWork(1, RoomAItem));
+        // Not Prompts.Count: the fake records the prompt before it runs OnPrompt, and a Stop landing between the two
+        // registers the callback on a cancelled token, which runs it on the prompt thread and holds the Turn it waits for.
+        await registered.Task.WaitAsync(TestBudgets.Standard, ct);
+
+        await room.StopAsync("room-a", mark: 1, ct);
+
+        await Eventually.UntilAsync(() => owner.Written.OfType<MessageDelta>().Any(delta => delta.IsFinal), ct, timeout: TestBudgets.Standard);
+        Assert.True(session.CancelObservedPromptInFlight);
+        Assert.Empty(owner.Written.OfType<PostMessage>());
+        // Proves the interleaving was forced: the Turn finished inside the Stop's own cancellation, so only a far side
+        // told before that cancellation was still told in flight.
+        Assert.True(turnFinishedInsideTheStop);
+    }
+
     /// <summary>TRAP 2 at unit level: the idle-timeout watchdog cancels the far side before it cancels its own Turn token.</summary>
     [Fact]
     public async Task IdleTimeout_CancelsFarSideFirst()

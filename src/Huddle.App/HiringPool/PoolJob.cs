@@ -14,7 +14,6 @@ namespace Agency.Huddle.App.HiringPool;
 /// <param name="Model">The model the job asks for, or null when omitted (Balanced).</param>
 /// <param name="Requires">The connectors the job needs, such as <c>email:read</c>, or null when omitted.</param>
 /// <param name="SuggestedNames">The names offered when the job is hired, or null when omitted.</param>
-/// <param name="Packs">The suggested skill pack ids, or null when omitted.</param>
 /// <param name="Avatars">The avatar library files that suit the job, best first, or null when omitted.</param>
 internal sealed record PoolJob(
     string Id,
@@ -28,7 +27,6 @@ internal sealed record PoolJob(
     ModelSpec? Model = null,
     IReadOnlyList<string>? Requires = null,
     IReadOnlyList<string>? SuggestedNames = null,
-    IReadOnlyList<string>? Packs = null,
     IReadOnlyList<string>? Avatars = null)
 {
     /// <summary>One sentence on the job; empty when omitted.</summary>
@@ -57,9 +55,6 @@ internal sealed record PoolJob(
 
     /// <summary>The names offered when the job is hired; empty when omitted.</summary>
     public IReadOnlyList<string> SuggestedNames { get; init; } = SuggestedNames ?? [];
-
-    /// <summary>The suggested skill pack ids; empty when omitted.</summary>
-    public IReadOnlyList<string> Packs { get; init; } = Packs ?? [];
 
     /// <summary>The avatar library files that suit the job, best first; empty when omitted.</summary>
     public IReadOnlyList<string> Avatars { get; init; } = Avatars ?? [];

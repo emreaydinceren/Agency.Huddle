@@ -527,7 +527,7 @@ The card re-reads the usage and status stores when the dispatcher raises
 
 **Prompts panel.** `PromptFieldFactory.GroupOrder` gains `("helper.", "Helpers")`. `PromptsPanel`
 gives each field an `id` and honours `?highlight=<key>`: it scrolls to the field and marks it,
-following the Packs tab's `highlight` precedent.
+following the `highlight` precedent of the since-removed Packs tab.
 
 ### 6.8 Prompts
 

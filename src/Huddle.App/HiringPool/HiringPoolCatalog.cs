@@ -2,6 +2,7 @@ using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.App.TeamTypes;
+using Agency.Huddle.App.Watching;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -16,17 +17,26 @@ namespace Agency.Huddle.App.HiringPool;
 /// <c>{DataDir}/HiringPool/hiringpool.json</c>, is merged by id on top: a user job replaces a shipped job of the same id and
 /// never hides the rest, and a user job that is rejected leaves the shipped job in place. A persona resolves the user folder
 /// first, then the shipped file, and a user persona that does not parse falls back to the shipped one. A bad entry is excluded
-/// and listed in <see cref="Problems"/>; loading never throws for bad content.
+/// and listed in <see cref="Problems"/>; loading never throws for bad content. After the two pools are merged,
+/// <see cref="RoleMappingFile"/> adds Skills to roles; once <see cref="StartWatching"/> runs, a change to that file reloads the pool.
 /// </remarks>
-internal sealed partial class HiringPoolCatalog
+internal sealed partial class HiringPoolCatalog : IDisposable
 {
     private const string ResourcePrefix = "HiringPool/";
     private const string PoolFile = "hiringpool.json";
 
+    /// <summary>How long after the role mapping could not be opened it is read again.</summary>
+    public static readonly TimeSpan ReadAgainDelay = TimeSpan.FromSeconds(2);
+
     private readonly string userDir;
     private readonly ILogger<HiringPoolCatalog> logger;
     private readonly IReadOnlyDictionary<string, string> builtins;
+    private readonly Lock gate = new();
+    private readonly TimeProvider clock;
+    private ITimer? readAgainTimer;
     private volatile Snapshot snapshot = new([], [], [], new Dictionary<string, PoolJob>(StringComparer.Ordinal));
+    private DebouncedFileWatcher? watcher;
+    private bool disposed;
 
     /// <summary>Creates the catalog over the assembly's embedded built-in pool.</summary>
     /// <param name="options">Supplies <see cref="TeamOptions.DataDir"/>.</param>
@@ -40,7 +50,8 @@ internal sealed partial class HiringPoolCatalog
     /// <param name="options">Supplies <see cref="TeamOptions.DataDir"/>.</param>
     /// <param name="logger">Receives a warning per rejected entry.</param>
     /// <param name="builtins">Built-in path, such as <c>hiringpool.json</c> or <c>personas/tutor.md</c>, to its text.</param>
-    internal HiringPoolCatalog(IOptions<TeamOptions> options, ILogger<HiringPoolCatalog> logger, IReadOnlyDictionary<string, string> builtins)
+    /// <param name="timeProvider">Times the second read of a role mapping that could not be opened.</param>
+    internal HiringPoolCatalog(IOptions<TeamOptions> options, ILogger<HiringPoolCatalog> logger, IReadOnlyDictionary<string, string> builtins, TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
@@ -48,6 +59,7 @@ internal sealed partial class HiringPoolCatalog
         this.userDir = Path.Combine(options.Value.DataDir, TeamPaths.HiringPoolDir);
         this.logger = logger;
         this.builtins = builtins;
+        this.clock = timeProvider ?? TimeProvider.System;
         this.Reload();
     }
 
@@ -91,8 +103,74 @@ internal sealed partial class HiringPoolCatalog
         return job is null ? null : this.ParsePersona(job.Persona).Result.Template;
     }
 
-    /// <summary>Rereads the built-in pool and the user pool, replacing what is loaded, then raises <see cref="Changed"/>.</summary>
+    /// <summary>The full path of the file that adds Skills to roles, whether or not it exists.</summary>
+    public string RoleMappingPath => Path.Combine(this.userDir, RoleMappingFile.FileName);
+
+    /// <summary>Creates the user pool folder and reloads the pool whenever the role mapping changes, then reloads once so a
+    /// mapping written since the first load is not missed. A folder that cannot be created or watched is logged and the pool
+    /// stays as loaded, with the Reload button still working. Call once.</summary>
+    public void StartWatching()
+    {
+        try
+        {
+            _ = Directory.CreateDirectory(this.userDir);
+            this.watcher = new DebouncedFileWatcher(this.userDir, RoleMappingFile.FileName, this.OnMappingSettled, this.logger, nameof(HiringPoolCatalog));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            this.logger.LogWarning(ex, "The hiring pool folder {Path} cannot be watched, so a change to the role mapping needs a Reload or a restart.", this.userDir);
+        }
+
+        this.Reload();
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        lock (this.gate)
+        {
+            this.disposed = true;
+            this.readAgainTimer?.Dispose();
+        }
+
+        this.watcher?.Dispose();
+    }
+
+    /// <summary>Rereads the built-in pool, the user pool and the role mapping, replacing what is loaded, then raises <see cref="Changed"/>.</summary>
     public void Reload()
+    {
+        lock (this.gate)
+        {
+            this.Load();
+        }
+
+        this.RaiseChanged();
+    }
+
+    /// <summary>The watcher's callback: reloads unless the catalog is disposed. Internal so a test can fire it after disposal.</summary>
+    internal void OnMappingSettled()
+    {
+        lock (this.gate)
+        {
+            if (this.disposed)
+            {
+                return;
+            }
+
+            this.Load();
+        }
+
+        this.RaiseChanged();
+    }
+
+    /// <summary>Raises <see cref="Changed"/>, outside the lock so a subscriber may read or reload.</summary>
+    private void RaiseChanged()
+    {
+        EventRaise.Isolated(this.Changed, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.Changed)));
+    }
+
+    /// <summary>Builds and publishes a new snapshot; the caller holds the lock, so an older read never overwrites a newer one.</summary>
+    private void Load()
     {
         List<HiringPoolProblem> problems = [];
         string builtinSource = "builtin:" + PoolFile;
@@ -101,6 +179,10 @@ internal sealed partial class HiringPoolCatalog
         Dictionary<string, PoolTeamType> types = new(StringComparer.Ordinal);
         this.Accept(ParseFile(builtinSource, this.builtins.GetValueOrDefault(PoolFile), problems), builtinSource, valid, types, problems);
         this.Accept(LoadUser(userSource, problems), userSource, valid, types, problems);
+        if (!RoleMappingFile.Apply(this.RoleMappingPath, valid, problems))
+        {
+            this.ReadAgainLater();
+        }
 
         foreach (HiringPoolProblem problem in problems)
         {
@@ -110,7 +192,34 @@ internal sealed partial class HiringPoolCatalog
         List<PoolJob> jobs = [.. valid.Values.OrderBy(static j => j.Title, StringComparer.Ordinal).ThenBy(static j => j.Id, StringComparer.Ordinal)];
         List<PoolTeamType> typeList = [.. types.Values.OrderBy(static t => t.Name, StringComparer.Ordinal)];
         this.snapshot = new Snapshot(jobs, typeList, problems, valid);
-        EventRaise.Isolated(this.Changed, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.Changed)));
+    }
+
+    /// <summary>Loads again after <see cref="ReadAgainDelay"/>, because Windows raises no event when a file its writer flushed is
+    /// closed; the caller holds the lock.</summary>
+    private void ReadAgainLater()
+    {
+        if (this.disposed)
+        {
+            return;
+        }
+
+        this.readAgainTimer ??= this.clock.CreateTimer(_ => this.ReadAgain(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _ = this.readAgainTimer.Change(ReadAgainDelay, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>Loads the pool once the mapping can be opened; until then it waits, so nothing is republished or logged.</summary>
+    private void ReadAgain()
+    {
+        if (!RoleMappingFile.CannotOpen(this.RoleMappingPath))
+        {
+            this.OnMappingSettled();
+            return;
+        }
+
+        lock (this.gate)
+        {
+            this.ReadAgainLater();
+        }
     }
 
     /// <summary>Reads every embedded built-in pool file, keyed by path below the pool prefix.</summary>

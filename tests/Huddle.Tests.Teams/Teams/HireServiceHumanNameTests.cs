@@ -28,7 +28,7 @@ public sealed class HireServiceHumanNameTests
         TeamTypeCatalog types = new(dir.Options(), NullLogger<TeamTypeCatalog>.Instance, new Dictionary<string, string>(StringComparer.Ordinal));
         AvatarStore avatars = new(dir.Options(), NullLogger<AvatarStore>.Instance);
         HireLimitHarness harness = new(dir.Options());
-        HireService service = new(personas, types, new FakeSkillAvailability(), avatars, harness.Guard, new FakeSkillCopier(), new FakeStartGate(), NullLogger<HireService>.Instance);
+        HireService service = new(personas, types, avatars, harness.Guard, new FakeSkillCopier(), new FakeSkillAvailability(), new FakeStartGate(), NullLogger<HireService>.Instance);
 
         string? refusal = service.CheckDrafts("Garden", [Draft(name)]);
 

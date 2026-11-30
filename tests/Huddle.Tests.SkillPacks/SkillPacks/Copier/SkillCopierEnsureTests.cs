@@ -1,5 +1,8 @@
+using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.Teams;
+using Agency.Huddle.App.Watching;
+using Agency.Huddle.SkillPacks.Resolving;
 using Agency.Huddle.Tests.SkillPacks.RegistryService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.Tests.Waiting;
@@ -68,9 +71,7 @@ public sealed class SkillCopierEnsureTests
         string broken = Path.Combine(host.Clone, "skills", "broken");
         Directory.CreateDirectory(broken);
         File.WriteAllText(Path.Combine(broken, "README.md"), "No SKILL.md here.");
-        host.Pack("lost", "ghost", null);
-        host.Pack("bad", "broken", broken);
-        host.SkillsMd(["packs/lost.skillpack.json", "packs/bad.skillpack.json"]);
+        host.SkillsMd(host.Catalog("lost", ["ghost"]), host.Catalog("bad", ["broken"], _ => broken));
         SkillCopier copier = await CopierAsync(host, ct);
 
         IReadOnlyList<SkillSetupItem> problems = await copier.EnsureAvailableAsync(["ghost", "broken", "no-such"], ct);
@@ -88,8 +89,7 @@ public sealed class SkillCopierEnsureTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         using RegistryHost host = new();
         host.Source("withdrawn");
-        host.Pack("documents", "docx", host.CloneSkill("docx"));
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"], _ => host.CloneSkill("docx")));
         SkillCopier copier = await CopierAsync(host, ct);
 
         IReadOnlyList<SkillSetupItem> problems = await copier.EnsureAvailableAsync(["docx"], ct);
@@ -100,12 +100,67 @@ public sealed class SkillCopierEnsureTests
         Assert.False(Directory.Exists(Path.Combine(host.Settings.SkillsDir, "docx")));
     }
 
-    /// <summary>One Pack pointing at a downloaded <c>docx</c>, read, and a copier over it.</summary>
+    /// <summary>A copied Skill resolves in the Skill store as soon as the call returns, with no wait for the folder watcher: the
+    /// hire writes the Agent file next, and the Agent starts against whatever the store holds then.</summary>
+    [Fact]
+    public async Task Ensure_Copyable_ResolvesAsSoonAsTheCallReturns()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using RegistryHost host = new();
+        SkillCopier copier = await ReadyAsync(host, ct);
+
+        _ = await copier.EnsureAvailableAsync(["docx"], ct);
+
+        SkillResolution resolution = host.Skills.Resolve(["docx"]);
+        Assert.Empty(resolution.Warnings);
+        Assert.Equal(SkillAvailability.Present, host.Registry.Of("docx"));
+    }
+
+    /// <summary>A copy that replaces a Skill is readable with its new text as soon as the call returns.</summary>
+    [Fact]
+    public async Task Copy_Replacing_NewTextReadableAsSoonAsTheCallReturns()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using RegistryHost host = new();
+        SkillCopier copier = await ReadyAsync(host, ct);
+        _ = await copier.EnsureAvailableAsync(["docx"], ct);
+
+        // The copy started a rebuild that reads the source. This one waits behind it, so the write below meets no reader.
+        await host.Registry.ReloadAsync(ct);
+        SkillEntry entry = Assert.IsType<SkillEntry>(host.Registry.Current.Resolved.FindSkill("docx"));
+        string source = Path.Combine(Assert.IsType<string>(entry.FolderPath), "SKILL.md");
+        File.AppendAllText(source, "A newer line.\n");
+
+        CopyResult result = await copier.CopyAsync([entry], ct);
+
+        // First, so a copy that did not happen says why instead of only that the list is empty.
+        Assert.Empty(result.Failed);
+        Assert.Equal(CopyOutcome.Replaced, Assert.Single(result.Copied).Outcome);
+        Assert.Contains("A newer line.", host.Skills.ReadFile("docx", "SKILL.md"), StringComparison.Ordinal); // contains-ok: the one appended line inside a copied file
+    }
+
+    /// <summary>One copy raises <c>SkillsChanged</c> once: the watcher's own later read of the same folder raises nothing more.</summary>
+    [Fact]
+    public async Task Copy_RaisesSkillsChangedOnce_EvenAfterTheWatcherRebuilds()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using RegistryHost host = new();
+        SkillCopier copier = await ReadyAsync(host, ct);
+        int raised = 0;
+        host.Skills.SkillsChanged += () => Interlocked.Increment(ref raised);
+
+        _ = await copier.EnsureAvailableAsync(["docx"], ct);
+
+        Assert.Equal(1, Volatile.Read(ref raised));
+        await Task.Delay(3 * DebouncedFileWatcher.DebounceMilliseconds, ct);
+        Assert.Equal(1, Volatile.Read(ref raised));
+    }
+
+    /// <summary>One catalog pointing at a downloaded <c>docx</c>, read, and a copier over it.</summary>
     private static Task<SkillCopier> ReadyAsync(RegistryHost host, CancellationToken ct)
     {
         host.Source();
-        host.Pack("documents", "docx", host.CloneSkill("docx"));
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        host.SkillsMd(host.Catalog("documents", ["docx"], _ => host.CloneSkill("docx")));
         return CopierAsync(host, ct);
     }
 

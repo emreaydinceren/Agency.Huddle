@@ -10,7 +10,7 @@ internal static class WatchRoots
     public const int MaxWatchers = 32;
 
     /// <summary>Plans the watchers for a registry: the Skill Sources folder (recursive); each folder outside it that holds a
-    /// pack or catalog file (not recursive); and each Skill folder outside it by its parent, nested roots collapsed
+    /// catalog file (not recursive); and each Skill folder outside it by its parent, nested roots collapsed
     /// (recursive). A root that does not exist or is on a network drive is polled, as is every root past the cap.</summary>
     public static WatchPlan Plan(string skillSourcesDir, ResolvedRegistry registry, Func<string, bool> exists, Func<string, bool> isNetwork)
     {
@@ -20,7 +20,7 @@ internal static class WatchRoots
         ArgumentNullException.ThrowIfNull(isNetwork);
         List<WatchRoot> roots = [new WatchRoot(skillSourcesDir, true)];
 
-        IEnumerable<string?> files = registry.Packs.Select(static pack => pack.FilePath).Concat(registry.Catalogs.Select(static catalog => catalog.FilePath));
+        IEnumerable<string?> files = registry.Catalogs.Select(static catalog => catalog.FilePath);
         foreach (string folder in files.OfType<string>()
             .Where(file => !Checks.IsUnder(file, skillSourcesDir))
             .Select(static file => Path.GetDirectoryName(file) ?? file)

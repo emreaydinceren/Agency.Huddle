@@ -4,9 +4,17 @@ using System.Text.Json.Nodes;
 using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App.Prompts;
 using Agency.Huddle.App.Skills;
+using Agency.Huddle.App.SkillSources;
 
-/// <summary>Returns a held Skill's body, or one of its supporting files, to the calling Agent (Spec §6.6).</summary>
-internal sealed class ReadSkillTool(SkillStore skills, PersonaStore personas, string callerPersonaName, IPromptSource prompts) : IAppTool
+/// <summary>Returns a held Skill's body, or one of its supporting files, to the calling Agent (Spec §6.6). The
+/// <c>install-skill</c> body has this Huddle's paths filled in on each call (ADR-0110).</summary>
+internal sealed class ReadSkillTool(
+    SkillStore skills,
+    PersonaStore personas,
+    string callerPersonaName,
+    IPromptSource prompts,
+    SkillRegistry registry,
+    SkillPromptBuilder skillPrompts) : IAppTool
 {
     private const string SkillMdFileName = "SKILL.md";
 
@@ -73,18 +81,25 @@ internal sealed class ReadSkillTool(SkillStore skills, PersonaStore personas, st
             return Task.FromResult($"The Skill '{name}' has no file '{file}'. Its files: {string.Join(", ", skill.Files)}.");
         }
 
-        // The model already has the Skill's name and description (from the Skill Index, or from
-        // list_agents' job description); the frontmatter block that repeats them serves no purpose
-        // in a tool result and is stripped. Only SKILL.md carries frontmatter at all, so this is a
-        // no-op for every other file.
         if (string.Equals(file, SkillMdFileName, StringComparison.Ordinal))
         {
-            (_, text) = PersonaFrontmatter.Parse(text);
+            text = this.SkillMdBody(name, text);
         }
 
         var others = skill.Files.Where(other => !string.Equals(other, file, StringComparison.Ordinal)).ToList();
         var also = others.Count > 0 ? $" · also: {string.Join(", ", others)}" : string.Empty;
 
         return Task.FromResult($"[Skill: {name} · file: {file}{also}]\n\n{text}");
+    }
+
+    /// <summary><c>SKILL.md</c> as served. The frontmatter is stripped: the model already has the Skill's name and
+    /// description (from the Skill Index, or from list_agents' job description). The <c>install-skill</c> settings are
+    /// read on each call, so a moved Skill Sources folder is followed without a restart.</summary>
+    private string SkillMdBody(string name, string text)
+    {
+        var (_, body) = PersonaFrontmatter.Parse(text);
+        return string.Equals(name, SkillPromptBuilder.InstallSkillName, StringComparison.Ordinal)
+            ? skillPrompts.FillInstallSkill(body, registry.SkillSourcesDir, registry.RegistryPath)
+            : body;
     }
 }

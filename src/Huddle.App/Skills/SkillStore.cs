@@ -29,7 +29,8 @@ namespace Agency.Huddle.App.Skills;
 /// fallback and the flat-files constraint (Spec §8.1). A <see cref="FileSystemWatcher"/> then
 /// rebuilds on every filesystem change under a 500 ms debounce, raising <see cref="SkillsChanged"/>
 /// once the new snapshot is published, unless the rebuild produced the same content as before
-/// (Spec §6.2, §9, §12 F-6).
+/// (Spec §6.2, §9, §12 F-6). Huddle's own writes into the folder do not wait for it: they call
+/// <see cref="Refresh"/>.
 /// </para>
 /// </remarks>
 internal sealed class SkillStore : IDisposable
@@ -84,7 +85,8 @@ internal sealed class SkillStore : IDisposable
     /// <summary>
     /// Raised after a filesystem change under <see cref="skillsDir"/> has settled through the
     /// debounce and a rebuilt snapshot that differs in content from the one it replaced (a Skill, a
-    /// file's text or an Issue) has already been published, and after <see cref="RestoreDefault(string)"/>.
+    /// file's text or an Issue) has already been published, and after <see cref="RestoreDefault(string)"/> or a
+    /// <see cref="Refresh"/> that changed the content.
     /// A settled change that rebuilds the same snapshot (the watcher's re-read of this store's own
     /// restore, a file rewritten with the same text, or a file no subscriber can see) raises nothing.
     /// It is raised after the publish — never before, and never from
@@ -196,6 +198,31 @@ internal sealed class SkillStore : IDisposable
         EventRaise.Isolated(changed, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.SkillsChanged)));
     }
 
+    /// <summary>
+    /// Rebuilds from disk now, for the code that has just written into <see cref="SkillsDirectory"/> and goes on to use what it
+    /// wrote: the watcher publishes only after its debounce, so a hire that copies a Skill and starts the Agent at once would
+    /// otherwise resolve against the old snapshot. <see cref="SkillsChanged"/> is raised, outside the lock, only when the
+    /// content differs, so the watcher's own later rebuild of the same write raises nothing. A rebuild that keeps failing
+    /// keeps the previous snapshot, and the watcher tries again.
+    /// </summary>
+    internal void Refresh()
+    {
+        Action? changed;
+
+        lock (this.watched.Gate)
+        {
+            if (this.watched.IsDisposed || this.TryRebuildWithRetries() is not { } rebuilt)
+            {
+                return;
+            }
+
+            changed = SameContent(this.watched.Current, rebuilt) ? null : this.SkillsChanged;
+            this.watched.Current = rebuilt;
+        }
+
+        EventRaise.Isolated(changed, ex => this.logger.LogError(ex, "A {Event} handler threw and was skipped.", nameof(this.SkillsChanged)));
+    }
+
     /// <summary>Resolves a list of Skill names against the current snapshot.</summary>
     /// <remarks>
     /// Pure over the snapshot: no lock, no rebuild, no change to any state. Reads
@@ -230,12 +257,17 @@ internal sealed class SkillStore : IDisposable
             }
             else
             {
-                warnings.Add($"Skill '{name}' does not exist.");
+                warnings.Add(MissingWarning(name));
             }
         }
 
         return new SkillResolution(skills, warnings);
     }
+
+    /// <summary>The warning for a Skill name that resolves to nothing; a running Agent's standing warning is matched against it.</summary>
+    /// <param name="name">The Skill's name.</param>
+    /// <returns>Interface copy for the Human.</returns>
+    internal static string MissingWarning(string name) => $"Skill '{name}' does not exist.";
 
     /// <summary>
     /// Merges <see cref="SkillCatalog.All"/> with whatever Skill folders currently exist on disk and

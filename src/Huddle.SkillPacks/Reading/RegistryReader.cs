@@ -17,6 +17,7 @@ public static class RegistryReader
     /// <summary>The largest SKILLS.md that is parsed (R011).</summary>
     public const long MaxBytes = 1024 * 1024;
 
+    private const string OldPacksHeading = "Packs";
     private const string LocalPathColumn = "Local path";
     private const string OriginUrlColumn = "Origin URL";
     private const string LastUpdatedColumn = "Last updated";
@@ -79,7 +80,6 @@ public static class RegistryReader
 
         List<Finding> findings = [];
         List<RowFinding> rowFindings = [];
-        List<RegistryRow> packs = [];
         List<RegistryRow> catalogs = [];
 
         MarkdownDocument document;
@@ -92,19 +92,19 @@ public static class RegistryReader
             return Only(registryDir, Finding.Error("R001", file, $"{FileName} could not be read as Markdown."));
         }
 
-        bool anyTable = ReadTables(document, file, packs, catalogs, findings, rowFindings);
+        bool anyTable = ReadTables(document, file, catalogs, findings, rowFindings);
         if (!anyTable)
         {
-            findings.Insert(0, Finding.Error("R001", file, $"{FileName} has no Packs or Catalogs table under a level-2 heading."));
+            findings.Insert(0, Finding.Error("R001", file, $"{FileName} has no Catalogs table under a level-2 heading."));
         }
 
-        return new Registry(registryDir, packs, catalogs, findings, rowFindings);
+        return new Registry(registryDir, catalogs, findings, rowFindings);
     }
 
-    /// <summary>Reads the first Packs table and the first Catalogs table under a level-2 heading; false when there was none.</summary>
-    private static bool ReadTables(MarkdownDocument document, string file, List<RegistryRow> packs, List<RegistryRow> catalogs, List<Finding> findings, List<RowFinding> rowFindings)
+    /// <summary>Reads the first Catalogs table under a level-2 heading; false when there was no table. A <c>Packs</c> table,
+    /// written by an older Huddle, counts as a table so its file still loads, and its rows are ignored.</summary>
+    private static bool ReadTables(MarkdownDocument document, string file, List<RegistryRow> catalogs, List<Finding> findings, List<RowFinding> rowFindings)
     {
-        bool sawPacks = false;
         bool sawCatalogs = false;
         bool anyTable = false;
         for (int i = 0; i < document.Count; i++)
@@ -115,57 +115,38 @@ public static class RegistryReader
             }
 
             string title = Flatten(heading.Inline, keepUrl: false).Trim();
-            RowKind? kind = KindOf(title);
-            if (kind is null)
+            if (title.Equals(OldPacksHeading, StringComparison.OrdinalIgnoreCase))
+            {
+                anyTable |= FindTable(document, i + 1) is not null;
+                continue;
+            }
+
+            if (!title.Equals(RegistryRow.TableName, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            bool seen = kind == RowKind.Pack ? sawPacks : sawCatalogs;
-            if (seen)
+            if (sawCatalogs)
             {
                 findings.Add(Finding.Warning("R012", file, $"A second {title} heading at line {heading.Line + 1}; its table is ignored."));
                 continue;
             }
 
-            if (kind == RowKind.Pack)
+            sawCatalogs = true;
+            if (FindTable(document, i + 1) is { } table)
             {
-                sawPacks = true;
+                anyTable = true;
+                ReadTable(table, file, catalogs, findings, rowFindings);
             }
-            else
-            {
-                sawCatalogs = true;
-            }
-
-            Table? table = FindTable(document, i + 1);
-            if (table is null)
-            {
-                continue;
-            }
-
-            anyTable = true;
-            List<RegistryRow> target = kind == RowKind.Pack ? packs : catalogs;
-            ReadTable(table, kind.Value, file, target, findings, rowFindings);
         }
 
         return anyTable;
     }
 
-    /// <summary>The table a level-2 heading introduces, or null for any other heading.</summary>
-    private static RowKind? KindOf(string title)
-    {
-        if (title.Equals("Packs", StringComparison.OrdinalIgnoreCase))
-        {
-            return RowKind.Pack;
-        }
-
-        return title.Equals("Catalogs", StringComparison.OrdinalIgnoreCase) ? RowKind.Catalog : null;
-    }
-
     /// <summary>A registry with no rows and one finding.</summary>
     private static Registry Only(string registryDir, Finding finding)
     {
-        return new Registry(registryDir, [], [], [finding]);
+        return new Registry(registryDir, [], [finding]);
     }
 
     /// <summary>The first table after the heading at <paramref name="start"/> and before the next level-1 or 2 heading.</summary>
@@ -186,26 +167,25 @@ public static class RegistryReader
     }
 
     /// <summary>Reads one table's rows into <paramref name="rows"/>.</summary>
-    private static void ReadTable(Table table, RowKind kind, string file, List<RegistryRow> rows, List<Finding> findings, List<RowFinding> rowFindings)
+    private static void ReadTable(Table table, string file, List<RegistryRow> rows, List<Finding> findings, List<RowFinding> rowFindings)
     {
-        string tableName = kind == RowKind.Pack ? "Packs" : "Catalogs";
         TableRow? header = table.OfType<TableRow>().FirstOrDefault(static row => row.IsHeader);
         if (header is null)
         {
-            findings.Add(Finding.Error("R002", file, $"The {tableName} table has no header row with a Local path column."));
+            findings.Add(Finding.Error("R002", file, $"The {RegistryRow.TableName} table has no header row with a Local path column."));
             return;
         }
 
         TableColumns columns = FindColumns(header);
         if (columns.LocalPath < 0)
         {
-            findings.Add(Finding.Error("R002", file, $"The {tableName} table has no Local path column."));
+            findings.Add(Finding.Error("R002", file, $"The {RegistryRow.TableName} table has no Local path column."));
             return;
         }
 
         foreach (TableRow row in table.OfType<TableRow>().Where(static row => !row.IsHeader))
         {
-            ReadRow(row, kind, tableName, columns, file, rows, findings, rowFindings);
+            ReadRow(row, columns, file, rows, findings, rowFindings);
         }
     }
 
@@ -241,7 +221,7 @@ public static class RegistryReader
     }
 
     /// <summary>Reads one data row into <paramref name="rows"/>, adding the findings it raises.</summary>
-    private static void ReadRow(TableRow row, RowKind kind, string tableName, TableColumns columns, string file, List<RegistryRow> rows, List<Finding> findings, List<RowFinding> rowFindings)
+    private static void ReadRow(TableRow row, TableColumns columns, string file, List<RegistryRow> rows, List<Finding> findings, List<RowFinding> rowFindings)
     {
         int index = rows.Count;
         int line = row.Line + 1;
@@ -251,7 +231,7 @@ public static class RegistryReader
         string? updatedText = Blank(Cell(row, columns.LastUpdated, keepUrl: false));
         string? notesText = Blank(Cell(row, columns.Notes, keepUrl: false)?.Replace('\n', ' '));
         DateOnly? updated = null;
-        string where = string.Create(CultureInfo.InvariantCulture, $"{tableName} row {index + 1}");
+        string where = string.Create(CultureInfo.InvariantCulture, $"{RegistryRow.TableName} row {index + 1}");
         int before = findings.Count;
 
         if (entries.IsEmpty)
@@ -286,8 +266,8 @@ public static class RegistryReader
             findings.Add(Finding.Warning("R007", file, $"{where}: Origin URL '{originUrl}' is not an absolute https, ssh or git URL."));
         }
 
-        rowFindings.AddRange(findings.Skip(before).Select(finding => new RowFinding(kind, index, finding)));
-        rows.Add(new RegistryRow(kind, index, entries, originUrl, updatedText, updated, notesText, new LineSpan(line, line)));
+        rowFindings.AddRange(findings.Skip(before).Select(finding => new RowFinding(index, finding)));
+        rows.Add(new RegistryRow(index, entries, originUrl, updatedText, updated, notesText, new LineSpan(line, line)));
     }
 
     /// <summary>Whether <paramref name="value"/> is an absolute https, ssh or git URL, or an scp-style git address.</summary>

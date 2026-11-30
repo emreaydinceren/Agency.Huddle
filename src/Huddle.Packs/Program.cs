@@ -63,7 +63,7 @@ internal static class Program
         switch (arguments.Command)
         {
             case "version":
-                output.WriteLine($"huddle-packs {HelpText.Version} (schemaVersion {PackFile.KnownSchemaVersion})");
+                output.WriteLine($"huddle-packs {HelpText.Version} (schemaVersion {CatalogFile.KnownSchemaVersion})");
                 return 0;
             case "schema":
                 return SchemaCommand.Run(arguments.Argument ?? string.Empty, output, error);

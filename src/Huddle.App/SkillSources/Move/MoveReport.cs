@@ -6,8 +6,6 @@ namespace Agency.Huddle.App.SkillSources.Move;
 /// <param name="Catalogs">Catalog files written.</param>
 /// <param name="CatalogSkills">Skills listed across them.</param>
 /// <param name="OmittedDuplicates">Entries left out because another catalog kept the name.</param>
-/// <param name="ShippedPackRows">Rows written for the two Packs Huddle used to ship.</param>
-/// <param name="UserPacksMoved">The Human's Packs moved from <c>SkillPacks/</c>.</param>
 /// <param name="SkillsPointedAt">Imported Skills copied to <c>fetched/</c> and pointed at.</param>
 /// <param name="SkillsLeftInPlace">Imported Skills left only in <c>Skills/</c>.</param>
 /// <param name="SkillsWithIgnoredTools">Imported Skills whose <c>tools:</c> line Huddle now ignores.</param>
@@ -18,8 +16,6 @@ internal sealed record MoveReport(
     int Catalogs,
     int CatalogSkills,
     int OmittedDuplicates,
-    int ShippedPackRows,
-    int UserPacksMoved,
     int SkillsPointedAt,
     int SkillsLeftInPlace,
     IReadOnlyList<string> SkillsWithIgnoredTools,
@@ -28,7 +24,7 @@ internal sealed record MoveReport(
     /// <summary>A report for a move that could not finish.</summary>
     public static MoveReport Failure(DateTimeOffset at, IReadOnlyList<MoveProblem> problems)
     {
-        return new MoveReport(at, true, 0, 0, 0, 0, 0, 0, 0, [], problems);
+        return new MoveReport(at, true, 0, 0, 0, 0, 0, [], problems);
     }
 
     /// <summary>The snackbar text for this report (§6.13, the report table).</summary>
@@ -36,16 +32,16 @@ internal sealed record MoveReport(
     {
         if (this.Failed)
         {
-            return "Huddle could not move Packs and Skills to SKILLS.md. It will try again next start.";
+            return "Huddle could not move Skills to SKILLS.md. It will try again next start.";
         }
 
         if (this.Problems.Count > 0)
         {
-            return $"Packs and Skills moved to SKILLS.md · {this.Problems.Count} could not be moved";
+            return $"Skills moved to SKILLS.md · {this.Problems.Count} could not be moved";
         }
 
         return this.SkillsWithIgnoredTools.Count > 0
-            ? $"Packs and Skills moved to SKILLS.md · {this.SkillsWithIgnoredTools.Count} Skills no longer grant tools"
-            : "Packs and Skills moved to SKILLS.md";
+            ? $"Skills moved to SKILLS.md · {this.SkillsWithIgnoredTools.Count} Skills no longer grant tools"
+            : "Skills moved to SKILLS.md";
     }
 }

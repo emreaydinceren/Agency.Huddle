@@ -3,8 +3,7 @@ using Agency.Huddle.App.SkillSources;
 
 namespace Agency.Huddle.App.Skills.Ui;
 
-/// <summary>The one Reload routine behind both the Skills tab's and the Pack bar's Reload button: re-read everything, count
-/// what is broken, and word the snackbar. Two copies of this once drifted apart, so they share it.</summary>
+/// <summary>The Reload routine of Settings › Skills: re-read everything, count what is broken, and word the snackbar.</summary>
 internal static class SkillsReload
 {
     /// <summary>The snackbar key, so a second Reload replaces the first message rather than stacking.</summary>

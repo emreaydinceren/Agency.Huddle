@@ -20,7 +20,6 @@ public sealed class HuddlePacksParityTests
         JsonElement summary = json.RootElement.GetProperty("summary");
         Assert.Equal(huddle.Summary.Errors > 0 ? 1 : 0, exit);
         Assert.Equal(huddle.Summary.Rows, summary.GetProperty("rows").GetInt32());
-        Assert.Equal(huddle.Summary.Packs, summary.GetProperty("packs").GetInt32());
         Assert.Equal(huddle.Summary.Skills, summary.GetProperty("skills").GetInt32());
         Assert.Equal(huddle.Summary.Errors, summary.GetProperty("errors").GetInt32());
         Assert.Equal(huddle.Summary.Warnings, summary.GetProperty("warnings").GetInt32());

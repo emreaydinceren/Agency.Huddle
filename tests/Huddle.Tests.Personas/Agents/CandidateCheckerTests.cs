@@ -420,7 +420,7 @@ public sealed partial class CandidateCheckerTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         using Fixture fixture = await CreateFixtureAsync(ct);
         using TempDataDir typesDir = new();
-        FakeSkillAvailability skills = RoleFixtures.Packs(typesDir).WithSkill("test-driven-development", SkillAvailability.Unknown);
+        FakeSkillAvailability skills = RoleFixtures.Skills().WithSkill("test-driven-development", SkillAvailability.Unknown);
         CandidateChecker checker = RoleChecker(fixture, typesDir, [], skills);
 
         CandidateCheck result = await checker.CheckAsync([MakeCandidate(teams: [RoleFixtures.TeamName]) with { Role = "web/dev" }], ct);
@@ -431,21 +431,21 @@ public sealed partial class CandidateCheckerTests
             result.Problems);
     }
 
-    /// <summary>A role whose Pack is not downloaded is refused with the Pack named.</summary>
+    /// <summary>A role whose Skill is not downloaded is refused with the Skill named.</summary>
     [Fact]
-    public async Task Check_RolePackNotDownloaded_FlaggedNamingPack()
+    public async Task Check_RoleSkillNotDownloaded_FlaggedNamingSkill()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using Fixture fixture = await CreateFixtureAsync(ct);
         using TempDataDir typesDir = new();
-        FakeSkillAvailability skills = RoleFixtures.Packs(typesDir).WithPackProblem("msbuild-authoring", SkillAvailability.NotDownloaded, "MSBuild");
+        FakeSkillAvailability skills = RoleFixtures.Skills().WithSkill("test-driven-development", SkillAvailability.NotDownloaded);
         CandidateChecker checker = RoleChecker(fixture, typesDir, [], skills);
 
         CandidateCheck result = await checker.CheckAsync([MakeCandidate(teams: [RoleFixtures.TeamName]) with { Role = "web/dev" }], ct);
 
         Assert.False(result.IsValid);
         Assert.Equal(
-            ["Vera's role 'web/dev' cannot be hired yet: Pack \"MSBuild\" not downloaded. Roles of team type 'web' ready to hire: lead. Propose one of those, leave 'role' out, or ask the Human to set it up first."],
+            ["Vera's role 'web/dev' cannot be hired yet: Skill \"test-driven-development\" not downloaded. Roles of team type 'web' ready to hire: lead. Propose one of those, leave 'role' out, or ask the Human to set it up first."],
             result.Problems);
     }
 
@@ -483,14 +483,14 @@ public sealed partial class CandidateCheckerTests
             result.Problems);
     }
 
-    /// <summary>A role whose Skills and Packs are all ready is accepted.</summary>
+    /// <summary>A role whose Skills are all ready is accepted.</summary>
     [Fact]
     public async Task Check_RoleSkillsAllPresent_Valid()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using Fixture fixture = await CreateFixtureAsync(ct);
         using TempDataDir typesDir = new();
-        CandidateChecker checker = RoleChecker(fixture, typesDir, [], RoleFixtures.Packs(typesDir));
+        CandidateChecker checker = RoleChecker(fixture, typesDir, [], RoleFixtures.Skills());
 
         CandidateCheck result = await checker.CheckAsync([MakeCandidate(teams: [RoleFixtures.TeamName]) with { Role = "web/dev" }], ct);
 

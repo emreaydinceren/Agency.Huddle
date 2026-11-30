@@ -6,6 +6,7 @@ using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Agency.Huddle.Acp.Abstractions;
@@ -27,6 +28,7 @@ using Agency.Huddle.App.Teams;
 using Agency.Huddle.Tests.Acp;
 using Agency.Huddle.Tests.Acp.Fakes;
 using Agency.Huddle.Tests.Agents;
+using Agency.Huddle.Tests.Elicitation;
 using Agency.Huddle.Tests.Teams;
 
 namespace Agency.Huddle.Tests.Ui.Teams;
@@ -1182,6 +1184,27 @@ public sealed class BuildTeamTests
         Assert.Equal("claude-agent-acp", identity.Adapter);
     }
 
+    /// <summary>A role mapping written while the page is open is on the next draft of a role the chosen type lists itself.</summary>
+    [Fact]
+    public async Task AddRole_AfterTheRoleMappingChanges_TheDraftCarriesTheMappedSkill()
+    {
+        using Fixture fixture = new(typeCount: 3, managedJob: true);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=t97");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Directory.CreateDirectory(Path.GetDirectoryName(fixture.Pool.RoleMappingPath) ?? fixture.DirPath);
+        await File.WriteAllTextAsync(
+            fixture.Pool.RoleMappingPath,
+            """{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "mapped-skill", "source": "local/test" } ] } ] }""",
+            Xunit.TestContext.Current.CancellationToken);
+
+        await cut.InvokeAsync(fixture.Pool.Reload);
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+
+        // The job's Skill, the mapped one and the three Second Brain Skills a manager gets.
+        Assert.Equal("5 skills", Assert.Single(cut.FindAll(".roster-skills")).TextContent.Trim());
+    }
+
     /// <summary>Two drafts that carry the same Skill ask the copier once with the distinct names, and before the Team or any Agent is written.</summary>
     [Fact]
     public async Task Approve_TwoDraftsSharingASkill_CopiesItOnceBeforeAnythingIsWritten()
@@ -1224,9 +1247,77 @@ public sealed class BuildTeamTests
         await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
 
         Assert.Equal("Skills not ready: ext-skill. Copy a prompt for your AI tool from the cards that need setup, then try again.", cut.Find(".build-team-approve-error .mud-alert-message").FirstChild?.TextContent.Trim());
-        Assert.Equal("/settings/skills?view=skills", cut.Find(".build-team-skills-link").GetAttribute("href"));
+        Assert.Equal("/settings/skills", cut.Find(".build-team-skills-link").GetAttribute("href"));
         Assert.DoesNotContain("CreateTeam:Garden", fixture.Folders.Calls);
         Assert.DoesNotContain(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+    }
+
+    /// <summary>A Skill only the role mapping added never stops the approval: when its copy fails, the Team is hired without
+    /// it (ADR-0113).</summary>
+    [Fact]
+    public async Task Approve_MappedSkillNotCopied_HiresWithoutIt()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await fixture.MapBookkeeperAsync("mapped-skill");
+        fixture.Installer.Missing = [FakeSkillCopier.NotDownloaded("mapped-skill")];
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+
+        await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
+
+        Assert.Empty(cut.FindAll(".build-team-approve-error"));
+        PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["ext-skill"], identity.Skills);
+    }
+
+    /// <summary>A mapped Skill that grants App Tools is not on the hired Agent, and the draft does not ask for setup (ADR-0113).</summary>
+    [Fact]
+    public async Task Approve_MappedSkillGrantingTools_IsLeftOff()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await fixture.MapBookkeeperAsync("mapped-skill");
+        _ = fixture.Availability.Granting.Add("mapped-skill");
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+        Assert.Empty(cut.FindAll(".roster-setup"));
+
+        await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
+
+        Assert.Equal(["ext-skill"], Assert.Single(fixture.Installer.Calls));
+        PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["ext-skill"], identity.Skills);
+    }
+
+    /// <summary>A mapped Skill that is not there when the draft is made is logged then, once, naming the role: drawing the
+    /// page again and approving add no further line (ADR-0113).</summary>
+    [Fact]
+    public async Task AddRole_MappedSkillNotAvailable_IsLoggedOnce()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        await fixture.MapBookkeeperAsync("mapped-skill");
+        _ = fixture.Availability.WithSkill("mapped-skill", SkillAvailability.Unknown);
+        RecordingLogger<BuildTeam> logger = new(LogLevel.Warning);
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.Services.AddSingleton<ILogger<BuildTeam>>(logger);
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Orchard"));
+        await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
+
+        Assert.Equal(
+            "A card for role bookkeeper leaves off a mapped Skill: There is no Skill called 'mapped-skill' here or in any catalog. Check the spelling, or add its Source. New hires don't get it.",
+            Assert.Single(logger.Messages));
     }
 
     /// <summary>A role that needs a connector that is not connected shows an informational "Not connected yet" line, no Needs setup line, and is hired by Approve.</summary>
@@ -2203,7 +2294,7 @@ public sealed class BuildTeamTests
         using Agency.Huddle.Tests.SkillPacks.RegistryService.RegistryHost host = new();
         host.Source();
         string catalog = host.Catalog("extra", ["ext-skill"]);
-        host.SkillsMd([], [catalog]);
+        host.SkillsMd(catalog);
         await host.ReadAsync();
         fixture.ExtraServices = services =>
         {
@@ -2648,18 +2739,18 @@ public sealed class BuildTeamTests
             this.Types = filterTypes || managedJob || twoSuggested
                 ? new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins, this.Pool)
                 : new TeamTypeCatalog(this.dir.Options(), NullLogger<TeamTypeCatalog>.Instance, builtins);
-            FakeSkillAvailability packs = new();
+            FakeSkillAvailability availability = new();
             this.Avatars = new AvatarStore(this.dir.Options(), NullLogger<AvatarStore>.Instance);
             HireLimitHarness harness = new(this.dir.Options());
-            this.Packs = packs;
+            this.Availability = availability;
             this.Skills = new SkillStore(this.dir.Options(), NullLogger<SkillStore>.Instance);
             this.Hire = new HireService(
                 this.Personas,
                 this.Types,
-                packs,
                 this.Avatars,
                 harness.Guard,
                 this.Installer,
+                availability,
                 this.Gate,
                 NullLogger<HireService>.Instance,
                 new ProcessProvisioner(this.Types, this.Folders),
@@ -2733,12 +2824,23 @@ public sealed class BuildTeamTests
 
         public FakeSkillCopier Installer { get; } = new();
 
-        public FakeSkillAvailability Packs { get; private set; }
+        public FakeSkillAvailability Availability { get; private set; }
 
         public SkillStore Skills { get; private set; }
 
         /// <summary>Registers more services after the fixture's own, so a test can put a real registry in place.</summary>
         public Action<IServiceCollection>? ExtraServices { get; set; }
+
+        /// <summary>Writes a role mapping that adds <paramref name="skill"/> to the Bookkeeper, and loads it.</summary>
+        public async Task MapBookkeeperAsync(string skill)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(this.Pool.RoleMappingPath) ?? this.DirPath);
+            await File.WriteAllTextAsync(
+                this.Pool.RoleMappingPath,
+                $$"""{ "schemaVersion": 1, "roles": [ { "id": "bookkeeper", "skillRefs": [ { "name": "{{skill}}", "source": "local/test" } ] } ] }""",
+                Xunit.TestContext.Current.CancellationToken);
+            this.Pool.Reload();
+        }
 
         public MudBunitContext NewContext()
         {
@@ -2753,7 +2855,7 @@ public sealed class BuildTeamTests
             ctx.Services.AddSingleton<IAvatarLibraryLoader>(this.Library);
             ctx.Services.AddSingleton<ITeamFolders>(this.Folders);
             ctx.Services.AddSingleton(this.Hire);
-            ctx.Services.AddSingleton<ISkillAvailability>(this.Packs);
+            ctx.Services.AddSingleton<ISkillAvailability>(this.Availability);
             this.ExtraServices?.Invoke(ctx.Services);
             ctx.Services.AddSingleton(this.Skills);
             ctx.Services.AddSingleton<IHireContext>(new RoleFixtures.Context());

@@ -24,14 +24,22 @@ internal sealed class SkillsUiFixture : IDisposable
         return ctx;
     }
 
-    /// <summary>A Source, a catalog listing <paramref name="notDownloaded"/> with no folder here, and a Pack whose Skill
-    /// <c>docx</c> is downloaded; then a read.</summary>
+    /// <summary>A Source, a catalog <c>documents</c> whose Skill <c>docx</c> is downloaded, and a catalog <c>extra</c>
+    /// listing <paramref name="notDownloaded"/> with no folder here; then a read.</summary>
     public async Task SeedAsync(params string[] notDownloaded)
     {
         this.Host.Source();
-        this.Host.Pack("documents", "docx", this.Host.CloneSkill("docx"));
-        string catalog = this.Host.Catalog("extra", notDownloaded);
-        this.Host.SkillsMd(["packs/documents.skillpack.json"], [catalog]);
+        string docx = this.Host.CloneSkill("docx");
+        this.Host.SkillsMd(this.Host.Catalog("documents", ["docx"], _ => docx), this.Host.Catalog("extra", notDownloaded));
+        await this.Host.ReadAsync();
+    }
+
+    /// <summary>As <see cref="SeedAsync"/>, but each catalog Skill's folder is on this computer.</summary>
+    public async Task SeedDownloadedAsync(params string[] downloaded)
+    {
+        this.Host.Source();
+        string docx = this.Host.CloneSkill("docx");
+        this.Host.SkillsMd(this.Host.Catalog("documents", ["docx"], _ => docx), this.Host.Catalog("extra", downloaded, name => this.Host.CloneSkill(name)));
         await this.Host.ReadAsync();
     }
 

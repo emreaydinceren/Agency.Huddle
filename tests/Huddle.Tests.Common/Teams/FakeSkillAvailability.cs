@@ -1,31 +1,19 @@
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.Teams;
-using Agency.Huddle.SkillPacks.Reading;
 using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.Tests.Teams;
 
-/// <summary>An <see cref="ISkillAvailability"/> set up by hand: Packs by id, a state per Skill name (any other name has
-/// <see cref="Default"/>, <see cref="SkillAvailability.Present"/> unless set, as every Skill was before the registry), and an
-/// optional problem per Pack.</summary>
+/// <summary>An <see cref="ISkillAvailability"/> set up by hand: a state per Skill name (any other name has
+/// <see cref="Default"/>, <see cref="SkillAvailability.Present"/> unless set, as every Skill was before the registry).</summary>
 internal sealed class FakeSkillAvailability : ISkillAvailability
 {
-    private readonly Dictionary<string, PackEntry> packs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (SkillAvailability State, string Detail)> skills = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (SkillAvailability State, string Detail)> packProblems = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> subCategories = new(StringComparer.Ordinal);
 
     /// <summary>The state of a Skill name no <see cref="WithSkill"/> set; <see cref="SkillAvailability.Unknown"/> models a
     /// stock install with no catalog.</summary>
     public SkillAvailability Default { get; init; } = SkillAvailability.Present;
-
-    /// <summary>Adds a Pack.</summary>
-    public FakeSkillAvailability WithPack(string id, string version, string title, IReadOnlyList<string> skillNames, string? consultWhenAdds = null)
-    {
-        RegistryRow row = new(RowKind.Pack, this.packs.Count, PathEntries.Empty, null, null, null, null, default);
-        this.packs[id] = new PackEntry(row, null, null, id, version, title, "local/test", [], consultWhenAdds, skillNames, [], []);
-        return this;
-    }
 
     /// <summary>Gives a Skill a state, with the detail its setup item carries.</summary>
     public FakeSkillAvailability WithSkill(string name, SkillAvailability state, string detail = "")
@@ -34,11 +22,13 @@ internal sealed class FakeSkillAvailability : ISkillAvailability
         return this;
     }
 
-    /// <summary>Gives a Pack its own problem (Broken, Withdrawn or NotDownloaded), whatever its Skills are.</summary>
-    public FakeSkillAvailability WithPackProblem(string id, SkillAvailability state, string detail)
+    /// <summary>The Skill names that grant an App Tool.</summary>
+    public HashSet<string> Granting { get; } = new(StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    public bool GrantsTools(string skillName)
     {
-        this.packProblems[id] = (state, detail);
-        return this;
+        return this.Granting.Contains(skillName);
     }
 
     /// <summary>Gives a Skill a catalog sub-category.</summary>
@@ -55,32 +45,18 @@ internal sealed class FakeSkillAvailability : ISkillAvailability
     }
 
     /// <inheritdoc/>
-    public PackEntry? FindPack(string packId)
-    {
-        return this.packs.GetValueOrDefault(packId);
-    }
-
-    /// <inheritdoc/>
     public string? SubCategoryOf(string skillName)
     {
         return this.subCategories.GetValueOrDefault(skillName);
     }
 
     /// <inheritdoc/>
-    public SkillSetupItem? SetupItem(SkillSetupKind kind, string name)
+    public SkillSetupItem? SetupItem(string name)
     {
-        if (kind == SkillSetupKind.Pack)
-        {
-            return this.packs.ContainsKey(name) && this.packProblems.TryGetValue(name, out (SkillAvailability State, string Detail) problem)
-                ? new SkillSetupItem(kind, name, problem.State, problem.Detail)
-                : null;
-        }
-
         (SkillAvailability state, string detail) = this.skills.TryGetValue(name, out (SkillAvailability State, string Detail) entry) ? entry : (this.Default, string.Empty);
-        return state is SkillAvailability.Present or SkillAvailability.Copyable ? null : new SkillSetupItem(kind, name, state, detail);
+        return state is SkillAvailability.Present or SkillAvailability.Copyable ? null : new SkillSetupItem(name, state, detail);
     }
 }
-
 /// <summary>An <see cref="ISkillCopier"/> that records every <see cref="EnsureAvailableAsync"/> call and answers with a
 /// configured list of problems.</summary>
 internal sealed class FakeSkillCopier : ISkillCopier
@@ -111,6 +87,6 @@ internal sealed class FakeSkillCopier : ISkillCopier
     /// <summary>A setup item for a Skill that is not downloaded.</summary>
     public static SkillSetupItem NotDownloaded(string name)
     {
-        return new SkillSetupItem(SkillSetupKind.Skill, name, SkillAvailability.NotDownloaded, string.Empty);
+        return new SkillSetupItem(name, SkillAvailability.NotDownloaded, string.Empty);
     }
 }

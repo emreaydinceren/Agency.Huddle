@@ -125,7 +125,7 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 
 **Team type**
 : A kind of Team, defined as data: a folder with a `team-type.json` manifest, its
-  **Roles** (each naming a **Job** of the **Hiring pool**), **Packs** and **Processes**.
+  **Roles** (each naming a **Job** of the **Hiring pool**) and **Processes**.
   Twenty-six types are built in, from *Development Team* and *Household* to *Home Lab*; a
   user folder with the same id replaces a built-in one. Code knows no role name (ADR-0038, ADR-0049).
 
@@ -147,25 +147,19 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
   hiring pool shows one card per Candidate; hiring a card writes an Agent.
 : *Avoid*: template, profile, persona file.
 
-**Pack**
-: A named set of Skills that an Agent's card adds or removes as one chip: a `.skillpack.json` file
-  that a row of the Packs table in `SKILLS.md` names. An AI tool writes it; Huddle reads it. A pack
-  can also say when to consult the Agent, such as build failures. Huddle ships none. See
-  [the Skill Packs design](../Huddle.SkillPacks-Specifications.md).
-: *Avoid*: bundle, plugin, Skill pack in the old sense of a JSON file in `SkillPacks/`.
-
 **Skill Sources folder**
-: The folder that holds `SKILLS.md`, the Pack and catalog files and one folder per **Source**:
-  `{DataDir}/SkillSources` unless `Team:SkillSourcesDir` or Settings › Skills › Sources moves it.
+: The folder that holds `SKILLS.md`, the catalog files and one folder per **Source**:
+  `{DataDir}/SkillSources` unless `Team:SkillSourcesDir` or **Change…** under Settings › Skills › Get more moves it.
   The AI tool owns what is in it, and several Huddles may share one. Never confuse it with
   `{DataDir}/Skills/`, which holds the copies Agents read.
 : *Avoid*: registry folder, skills repo, library.
 
 **Source**
 : Where a set of Skills came from: a GitHub repository, another git remote, or a local folder,
-  named by an id such as `github.com/anthropics/skills` or `local/my-packs`. Its folder under
-  `sources/` holds `source.json` (URL, commit, when and by what it was fetched, and a status:
-  Active, Deprecated, Withdrawn or Moved), `NOTES.md` and Huddle's `log.jsonl`.
+  named by an id such as `github.com/anthropics/skills` or `local/skills`. Its folder under
+  `sources/` holds `source.json` (URL, commit, by what it was fetched, and a status:
+  Active, Deprecated, Withdrawn or Moved; the day it was fetched is when this file was last
+  written), `NOTES.md` and Huddle's `log.jsonl`.
 : *Avoid*: origin, provider, publisher, repo (a Source need not be a repository).
 
 **Catalog**
@@ -176,11 +170,10 @@ contexts](../Huddle.EngineeringGuide.md#two-bounded-contexts). Back to the hub:
 : *Avoid*: index, marketplace, store.
 
 **Skill pointer**
-: The `path` a catalog or Pack entry gives for one Skill folder on this computer — usually inside
+: The `path` a catalog entry gives for one Skill folder on this computer — usually inside
   a clone the AI tool made, anywhere on disk. Huddle never runs or edits what a pointer names; it
   checks the folder and **copies** it into `{DataDir}/Skills/<name>/` with a `.source.json` when an
-  Agent needs it. A pointer folder whose hash no longer matches the copy is one reason for **Update available**; a
-  Pack whose list of Skills changed is the other.
+  Agent needs it. A pointer folder whose hash no longer matches the copy makes it **Update available**.
 : *Avoid*: link, reference (a reference is the chat feature), install path.
 
 **Process**

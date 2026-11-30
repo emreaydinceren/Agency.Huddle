@@ -33,7 +33,8 @@
     <MudContainer MaxWidth="MaxWidth.Large" Class="page-reading pa-4 theme-lab">
         <PageHeader Title="Theme lab" Subtitle="Development only. Edits preview on this tab and are never saved. Export JSON copies what differs from the base Theme." />
 
-        <div class="theme-lab-controls">
+        @* The labelled select has its own line: beside it, the buttons would not line up with its box. *@
+        <div class="theme-lab-theme">
             <SelectField T="string" Label="Base theme"
                        Value="@this.model.Skin.Id" ValueChanged="this.OnSkinChangedAsync">
                 @foreach (Skin skin in this.skins)
@@ -41,6 +42,9 @@
                     <MudSelectItem T="string" Value="@skin.Id">@skin.Label</MudSelectItem>
                 }
             </SelectField>
+        </div>
+
+        <div class="theme-lab-controls">
             <SettingSwitch id="theme-lab-inspect-toggle" Label="Inspect" Value="@this.inspecting" ValueChanged="this.OnInspectChangedAsync" />
             <ActionButton id="theme-lab-export" Role="ButtonRole.Secondary" OnClick="this.ExportAsync">Export JSON</ActionButton>
             <ActionButton id="theme-lab-reset" OnClick="this.ResetAsync">Reset edits</ActionButton>

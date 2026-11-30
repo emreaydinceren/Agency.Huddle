@@ -55,7 +55,7 @@ Reach for these as your setup grows.
 | --- | --- | --- |
 | **Running a Team** | Add a process, Playbooks, gates, digests, retrospectives and Requests between Teams | [Running a Team](Features/running-a-team.md) |
 | ⏰ **Scheduled Jobs** | Run an instruction on a timetable, for you or an Agent, and let an Agent set a Follow-up to come back to a conversation | [Scheduled Jobs](Features/scheduled-jobs.md) |
-| 🧩 **Skills and Skill Packs** | Teach Agents new abilities with folders of instructions | [Skills and Skill Packs](Features/skills.md) |
+| 🧩 **Skills** | Teach Agents new abilities with folders of instructions | [Skills](Features/skills.md) |
 | 🔍 **Finding your way around** | Search everything, and work in tabs and split panes | [Finding your way around](Features/finding-your-way.md) |
 | **Feed and notifications** | Catch up on what happened without opening every Room, for everything or one Team, and see the dates and news your Agents think you should know | [Feed and notifications](Features/feed-and-notifications.md) |
 | 🎨 **Settings and appearance** | Pick a Theme, see your spending and change the text sent to models | [Settings and appearance](Features/settings-and-appearance.md) |

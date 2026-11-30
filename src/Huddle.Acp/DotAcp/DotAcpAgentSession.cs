@@ -48,7 +48,7 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
     private IElicitationScope? elicitationScope;
 
     // Set under the gate once a session/cancel is due for the current prompt: a prompt not yet sent is never sent, and
-    // a cancelled caller token adds no second notification.
+    // neither CancelAsync nor a cancelled caller token adds a second notification.
     private bool cancelRequested;
 
     // Completed, under the gate, when a cancel becomes due for the current prompt; starts the grace of its response.
@@ -415,9 +415,11 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
     public async Task CancelAsync(CancellationToken cancellationToken)
     {
         CancellationTokenSource? currentPromptCts;
+        bool alreadyDue;
         lock (this.gate)
         {
             currentPromptCts = this.promptCts;
+            alreadyDue = this.cancelRequested;
             this.cancelRequested = currentPromptCts is not null;
             if (currentPromptCts is not null)
             {
@@ -438,6 +440,13 @@ internal sealed partial class DotAcpAgentSession : IAgentSession, ISessionSink
         {
             // The in-flight prompt finished (and disposed its token source) between the check
             // above and this call; there is nothing left to cancel.
+            return;
+        }
+
+        // Checked only here: the token above is cancelled either way, since the caller's token callback marks the cancel
+        // due before the linked prompt token has followed it.
+        if (alreadyDue)
+        {
             return;
         }
 

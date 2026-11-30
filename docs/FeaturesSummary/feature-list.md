@@ -28,7 +28,7 @@ descriptions, and a check of `src/Huddle.App` where those disagreed.
 - [11. Scheduled Jobs](#11-scheduled-jobs)
 - [12. Feed and notifications](#12-feed-and-notifications)
 - [13. Library](#13-library)
-- [14. Skills and Skill Packs](#14-skills-and-skill-packs)
+- [14. Skills](#14-skills)
 - [15. Second Brain](#15-second-brain)
 - [16. Memory and file changes](#16-memory-and-file-changes)
 - [17. Appearance and Settings](#17-appearance-and-settings)
@@ -728,7 +728,7 @@ or to a Task logs as created when it is saved to the Library, and a review an Ag
 goldfish mode reads "Goldfish review by" its name. PRs: #220, then #255, #371, #447,
 #670.
 
-## 14. Skills and Skill Packs
+## 14. Skills
 
 **14.1 Skills.** A Skill is a folder of Markdown instructions (`Skills/<name>/SKILL.md`) that an
 Agent reads on demand with `read_skill`. It is assigned on the Agent's card. Eleven ship built
@@ -738,14 +738,14 @@ a Skill the Human asks for, for the Chief of Staff). `request-confirmation` is h
 and `browser-check` by a Development Team's QA Engineer and manager. A built-in Skill can be
 overridden file by file and restored. PRs: #71, then #136, #335, #553, #589.
 
-**14.2 Skill Packs fetched by your AI tool.** Huddle never downloads Skills itself. The user's AI
-tool (Claude Code, Codex) fetches them and adds pointers to `SKILLS.md` in the Skill Sources
+**14.2 Skills fetched by your AI tool.** Huddle never downloads Skills itself. The Chief of
+Staff, or the user's own AI tool (Claude Code, Codex), fetches them and adds pointers to `SKILLS.md` in the Skill Sources
 folder; Huddle checks every file and shows the state (Ready, Not downloaded, Update
-available, Needs setup, Broken). **Settings > Skills** has four tabs: **Recommended**, **Skills**, **Packs**
-(named sets of Skills for roles, added to an Agent with one chip) and **Sources**. **Recommended** lists catalog
-Skills by Source, and the Human can ask the Chief of Staff to install one or to check a Source's downloaded Skills for
-updates. Each Skill
-records its provenance in `.source.json`. **Copy prompt** hands the AI tool what it needs and
+available, Needs setup, Broken). **Settings > Skills** lists the Skills on this
+computer and, under **Get more**, catalog Skills by repository; the Human can ask the Chief of Staff to install one or to
+check a repository's downloaded Skills for updates. After an install, the Chief of Staff can add the Skill to roles in the
+hiring pool on the Human's yes, so later hires into them get it. Each Skill
+records its provenance in `.source.json`. **Copy prompt** hands an AI tool what it needs and
 asks for a byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
 Skill's folder, so a fetched Skill that differs from the pinned commit is Broken with the
 reason. PRs: #215, then #407, #430.

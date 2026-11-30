@@ -360,14 +360,13 @@ order decides per Token, independently.
 | `TeamTypes/TeamTypeManifest.cs` | The records a `team-type.json` reads into (roles that name a hiring-pool job, coverage, processes, workspace), and `ModelTier` (`Strongest`, `Balanced`, `Fast`). |
 | `TeamTypes/TeamTypeValidator.cs` | Checks a manifest and reports each problem with a code (`TeamTypeProblem`). |
 | `TeamTypes/CandidateTemplate.cs` | One Candidate: an Agent template read from a type's `candidates/*.md`. |
-| `TeamTypes/Builtin/` | The embedded built-in types: `development/` and `household/` (a manifest, `candidates/` and `processes/` each). No Skill packs ship any more: they come from `SKILLS.md`. Picked up by the csproj glob, so a new built-in file needs no csproj change. |
+| `TeamTypes/Builtin/` | The embedded built-in types: `development/` and `household/` (a manifest, `candidates/` and `processes/` each). Picked up by the csproj glob, so a new built-in file needs no csproj change. |
 | `Teams/HireService.cs` | Writes one hire as an Agent of a Team, enforces the hire limits, copies its Skills through `ISkillCopier` (`EnsureSkillsAsync`), checks and writes Build a team's drafts (`CheckDrafts`, `HireDrafts`), gives a new Team its process (`ProvisionProcess`) and onboards its manager once it runs (`OnboardManagerAsync`). |
-| `Teams/ISkillAvailability.cs` | What the hire path asks of the registry: a Pack's contents, a Skill's state, and the setup item for one that is not ready. `SkillRegistry` implements it; tests use `FakeSkillAvailability`. |
-| `Teams/SkillSetupCheck.cs` | Turns a card's Packs and Skills into the **Needs setup** items (`For`); a Pack's own problem folds into one item. Pure. |
-| `Teams/PackMembership.cs` | Adds or removes one Pack on an Agent's `skills`, `_packs` and `consult_when`, keeping Skills another Pack or the Role still gives (`PackContents`). Pure. |
+| `Teams/ISkillAvailability.cs` | What the hire path asks of the registry: a Skill's state, its sub-category, and the setup item for one that is not ready. `SkillRegistry` implements it; tests use `FakeSkillAvailability`. |
+| `Teams/SkillSetupCheck.cs` | Turns a card's Skills into the **Needs setup** items (`For`). Pure. |
 | `Teams/RoleHirer.cs` | Turns a type's roles into hire cards for `HireService`. `IHireContext` says which adapters answered and which connectors are connected. |
 | `Teams/HireContext.cs` | The production `IHireContext`: every Adapter profile counts as answered, and models come from `Team:Teams:Tiers`. |
-| `Teams/CardResolver.cs` | Resolves one role's defaults into a hire card: `Ready` when all resolve, `NeedsSetup` otherwise. `SkillSetupOf` is the Skill and Pack part on its own, which `CandidateChecker` also uses to refuse a `propose_agents` or `validate_agent` role whose Skills are not ready. |
+| `Teams/CardResolver.cs` | Resolves one role's defaults into a hire card: `Ready` when all resolve, `NeedsSetup` otherwise. `SkillSetupOf` is the Skill part on its own, which `CandidateChecker` also uses to refuse a `propose_agents` or `validate_agent` role whose Skills are not ready. |
 | `Teams/TierModelPicker.cs` | Picks a card's model from `Team:Teams:Tiers:<adapterId>:<tier>`; an adapter with no entry for a tier uses its default model. |
 | `Teams/FileConnectorStatus.cs` | Reads the connected connectors from `connectors.json` in the data folder on every call; a missing or malformed file means none. |
 | `Teams/MemberWarnings.cs` | The setup warnings for one member: a shared vendor, too many Skills, and Skills sharing a catalog sub-category. |
@@ -395,7 +394,7 @@ order decides per Token, independently.
 | `Teams/RetroVerifier.cs` | The register rows the next retro must check against later evidence (RT-7), and which are due. |
 | `Skills/SkillProvenance.cs` | The `.source.json` record written beside a copied Skill (Source, origin, `copiedFrom`, commit, folder hash, time), read back for provenance and local-edit detection. |
 | `Skills/Defaults/huddle-guide/SKILL.md` | The Chief of Staff's guide Skill: a row per User Guide page. The pages are not in `src`: `Huddle.App.csproj` embeds `docs/Huddle.UserGuide.md` and `docs/UserGuide/*.md` as that Skill's files, and `HuddleGuideSkillTests` fails when a page has no row. |
-| `Skills/Defaults/install-skill/SKILL.md` | The Chief of Staff's Skill for fetching a Skill the Human asks for, after their yes (ADR-0110). |
+| `Skills/Defaults/install-skill/SKILL.md` | The Chief of Staff's Skill for fetching a Skill the Human asks for, after their yes (ADR-0110). `read_skill` fills its three path placeholders (`SkillPromptBuilder.FillInstallSkill`). |
 | `Teams/TeamOnboarding.cs`, `Teams/ChatOnboardingPoster.cs` | Posts the manager's onboarding prompt as the Human, once, into the manager's one-to-one scoped to the Team (`PostToTeamOneToOneAsync`, the Room the Team page's Message opens; issue #574): the Team card then records `onboarded: true`. `IOnboardingPoster` also has `PostToTeamAsync`, the Team Room post that cadence uses, which falls back to the root-only `PostAsync` (ADR-0052). |
 | `Tasks/RequestFields.cs` | The Request keys of an ordinary Task file, and the `RequestKind` (bug, feature, feedback, question) and `TriageState` enums. ADR-0040. |
 | `Tasks/RequestLifecycle.cs` | The Request state machine: `Apply` decides each transition from the current state and an event, and is pure. |
@@ -418,7 +417,9 @@ order decides per Token, independently.
 | `Components/Pages/TeamSetup.razor` | `/teams/new` and `/teams/{Team}/setup`: the New Team from a type form, then the setup screen with the hiring pool, the team check bar and Start Team. |
 | `Components/Shared/ChipCloud.razor` | A cloud of toggle chips (selected first, optional cap with "Show all"), the avatar picker's cloud as a component. |
 | `HiringPool/HiringPoolFile.cs` | The records `hiringpool.json` reads into: `PoolTeamType`, `PoolJob`, `HiringPoolFile`. |
-| `HiringPool/HiringPoolCatalog.cs` | Loads the embedded pool and the user pool (merged by id), serves jobs, team type names and personas; never throws for bad content. |
+| `HiringPool/HiringPoolCatalog.cs` | Loads the embedded pool and the user pool (merged by id), then the role mapping, serves jobs, team type names and personas; watches `rolemapping.json`; never throws for bad content. |
+| `HiringPool/RoleMappingFile.cs` | Reads `{DataDir}/HiringPool/rolemapping.json` and adds its Skills to pool jobs, reporting what it refuses (ADR-0113). |
+| `Teams/MappedSkills.cs` | The rule for a Skill only the role mapping added: left off a hire when it grants App Tools or is not there, with the reason (ADR-0113). |
 | `Components/Teams/ProcessStep.razor` | The Process step on a manager's Agent card: Use this process, or Start blank. |
 | `Components/Teams/ProcessTab.razor` | The Process tab of a Team page: the `_team.md` settings, then the Team's `AGENTS.md` in a section of its own with Edit, or Add a process when there is none. |
 | `Components/Teams/ProcessTabCopy.cs` | The plain words under each switch of the Process tab: what the rule does, and what On and Off mean. |
@@ -440,24 +441,25 @@ an AI tool writes `SKILLS.md` and its files, and this folder reads, watches and 
 | `RegistryWatcher.cs`, `WatchRoots.cs` | The hosted watcher: runs the move first, then watches the Skill Sources folder and each pointer root (at most `MaxWatchers`, the rest polled) and asks for a rebuild, coalesced. `WatchRoots` is the pure rule for what to watch. **It must not throw at process start**, even with an empty `DataDir`. |
 | `CachingFileReader.cs` | The `IFileReader` the registry reads through: file text cached by write time and length, folder hashes by newest write time and file count. |
 | `SkillCopier.cs`, `SkillCopyFolders.cs` | `ISkillCopier`: copies one Skill from its pointer into `Skills/<name>/` through `.staging`, swaps the old copy into `.trash`, writes `.source.json`, and re-checks the folder (an App Tool in `tools:` fails it). |
-| `PackUpdater.cs` | Applies an accepted update: copies the changed Skills, then rewrites the holders' membership. |
-| `InstallFileWriter.cs`, `RoleLister.cs` | Writes `InstallSkillPack.md` and `install-context.json` at start-up and on change (once a second at most); `RoleLister` is the union of Roles its appendix lists. |
-| `SkillPromptBuilder.cs`, `PathFormats.cs` | The six prompts the Human copies into an AI tool and the request the Recommended tab posts to the Chief of Staff (`AskChiefInstall`), built from the `skillPrompt.*` Prompts; the three path forms (`PathFormatChoice`) the Copy path menu offers. |
+| `SkillUpdater.cs` | Applies an accepted update: copies the changed Skill into `Skills/`, which every holder shares, and logs it. Writes no Agent file. |
+| `InstallFileWriter.cs`, `RoleLister.cs` | Writes `InstallSkillPack.md` and `install-context.json` at start-up and on change (once a second at most); `RoleLister` is the union of Roles `install-context.json` lists, and gives appendix D (Role mapping) the pool's jobs. |
+| `SkillPromptBuilder.cs`, `FullPaths.cs` | The three prompts the Human copies (`Fix`, `FetchSkill`, `NeedsSetup`) and the requests **Get more** posts to the Chief of Staff (`AskChiefInstall`, `AskChiefUpdate`, `AskChiefAddCatalog`), built from the `skillPrompt.*` Prompts, with catalog text and links encoded because they are posted as the Human; `SkillLink.cs` decides which typed link **Add another** takes; `FullPaths` writes the install file's path in each prompt. |
 | `SkillSourcesSettings.cs` | `skill-sources.json`: the folder override and the `seen` keys; resolves the Skill Sources folder. |
-| `SkillsMdWriter.cs` | The only code that edits `SKILLS.md`: removes a row's lines, through a temporary file, retrying once. |
-| `SkillSourcesRemover.cs` | Remove and hide: a Pack (with what to do for its holders), a catalog, a whole Source; refuses anything outside the Skill Sources folder. |
+| `SkillsMdWriter.cs` | The only code that edits `SKILLS.md`: removes one row's lines, or several rows' in one write, through a temporary file, retrying once. |
+| `SkillSourcesRemover.cs` | Remove a whole Source (its catalogs and notes) and hide or unhide a Skill; deletes nothing outside the Skill Sources folder. |
+| `SourceRemovalPlan.cs`, `SourceRemovalItem.cs` | What removing a Source would do now: its rows and files and its notes folder. The confirm lists it. |
 | `HiddenStore.cs`, `SourceLog.cs` | `hidden.json`, and the append-only `log.jsonl` of each Source. |
-| `Move/SkillSourcesMove.cs`, `Move/LegacyReaders.cs`, `Move/MoveTypes.cs` | The one-time move from the old `SkillPacks/` and the embedded `Skills/SkillsCatalog.json` into `SKILLS.md`, six catalogs and the Sources `local/skills` and `local/my-packs`. Runs only while `SKILLS.md` does not exist; writes `skill-sources-move.json`. Changes no Agent. |
+| `Move/SkillSourcesMove.cs`, `Move/LegacyReaders.cs`, `Move/MoveTypes.cs` | The one-time move from the old `SkillPacks/` records and the embedded `Skills/SkillsCatalog.json` into `SKILLS.md`, its catalogs and Sources. Runs only while `SKILLS.md` does not exist; writes `skill-sources-move.json`. Changes no Agent. |
 
 `src/Huddle.App/Skills/Ui` — pure text and view models for the Skills screens, so the components stay
 thin and the wording is tested without rendering:
 
 | Path | Responsibility |
 | --- | --- |
-| `SkillGuide.cs` | Every intro, button sentence, hover text and in-app help page of Settings › Skills (`For`, `HelpFor`). The User Guide subsections are compared with it word for word. |
+| `SkillGuide.cs` | The intro, button sentences and in-app help of Settings › Skills (`For`, `Help`). The User Guide's **The Skills page** section is compared with it word for word. |
 | `SkillStateText.cs`, `SkillProblemText.cs`, `SkillProblemCount.cs` | A state's chip text, colour and sentence; a finding's sentence; the count behind a tab badge. |
-| `SkillRow.cs`, `PackView.cs`, `SkillOriginText.cs`, `SkillNotes.cs`, `ReadAgoText.cs` | One Skills tab row; one Pack card; where a Skill came from; the Source's notes link; "read 2 minutes ago". |
-| `PackUpdatePlanner.cs` | Plans an update card from the snapshot and the holders: which Skill files changed and which membership changes each holder accepts. |
+| `SkillRow.cs`, `SkillOriginText.cs`, `SkillNotes.cs`, `ReadAgoText.cs` | One Installed row (`IsOnThisComputer` decides whether it is listed); where a Skill came from, and the `owner/repo` name a repository goes by (`SkillOriginText.RepositoryName`); the Source's notes link; "read 2 minutes ago". |
+| `SkillUpdatePlanner.cs`, `SkillUpdatePlan.cs`, `SkillFileChange.cs` | Plans a Skill update from the snapshot: which files change and from which commit to which. |
 | `RemovalText.cs` | The confirmation and result sentences for Remove. |
 | `PromptClipboard.cs` | Copies a prompt and says so in a snackbar, with the fallback when the clipboard is refused. |
 
@@ -466,17 +468,15 @@ thin and the wording is tested without rendering:
 
 | Path | Responsibility |
 | --- | --- |
-| `RecommendedTab.razor` | The first and default tab: catalog Skills by Source, and **Ask Chief of Staff to Install**, which posts the request as the Human in the Chief's Room; a Source with a downloaded Skill also has **Ask Chief of Staff to check for updates** (`SkillSources/ChiefUpdateSkill.cs`, `SkillPromptBuilder.AskChiefUpdate`) (`G4g`). |
-| `SkillsTab.razor`, `PacksTab.razor`, `SourcesTab.razor` | The other three tabs, each with its intro and **Learn more**. The Skills grid virtualises only above 500 rows. |
-| `PackBar.razor`, `PackCard.razor`, `PackEmptyState.razor`, `PackDetailsDialog.razor` | The Packs tab's filter bar, one card, the empty state and the details dialog. |
-| `SourceRow.razor`, `SkillSourcesFolderDialog.razor` | One Source on the Sources tab; changing the Skill Sources folder. |
-| `AddWithAiDialog.razor`, `CopyPathMenu.razor` | **Add with your AI tool**: the prompt, where `InstallSkillPack.md` is, and the path forms. |
-| `UpdateDialog.razor`, `RemovePackDialog.razor` | The update card (`G7`) and Remove Pack, with the holders' choice. |
+| `RecommendedTab.razor` | The **Get more** tab: one expansion panel a repository (`SourceRow`), and when it is open an action bar (tick all, "X of Y ticked", **Ask Chief of Staff to install**) over a dense list of its catalog Skills; the button posts one request for the ticked Skills (`SkillSources/ChiefInstallSkill.cs`, `SkillPromptBuilder.AskChiefInstall`) as the Human in the Chief's Room. A row's check for updates (`SkillSources/ChiefUpdateSkill.cs`, `SkillPromptBuilder.AskChiefUpdate`), **Add another** at the top and a moved repository's **Ask Chief of Staff to add the new place** (`SkillSources/SkillLink.cs`, `SkillPromptBuilder.AskChiefAddCatalog`) post the same way. **Skill Sources stored at** with **Change…** and **Use default** is the last line (`G4g`). |
+| `SkillsTab.razor` | The **Installed** tab, with **Problems**, which also lists broken catalogs and registry errors. The grid groups by source through a hidden grouping column (`GroupKey`: repositories, then Yours, then Built in) and virtualises only above 500 rows. **Go to Get more** raises `OnGetMore`; `SkillsPanel.razor`, which holds the two tabs, the address (`?view=get-more`), the per-tab seen marks and the focus on Add another (`scroll.js` `intoView` on `RecommendedTab.SectionId`), switches. |
+| `SourceRow.razor`, `SkillSourcesFolderDialog.razor` | One repository's row under **Get more**, itself the `MudExpansionPanel`: counts, New, status and busy chips, and ⋯ with **Ask Chief of Staff to check for updates**, **Show notes** and **Remove**; changing the Skill Sources folder. |
+| `UpdateDialog.razor` | The update card (`G7`). |
 | `SkillStateChips.razor` | The state chips with their hover text. |
 | `SkillsHelpDialog.razor`, `SkillsLearnMore.razor` | The in-app help (`G8`) and the **Learn more** link that opens it. |
-| `SkillDialogs.cs`, `SkillFlows.cs` | Opening the dialogs, and the multi-step flows (Remove a Pack, Hide with Undo). |
+| `SkillDialogs.cs`, `HideFlow.cs` | Opening the dialogs, and Hide with Undo. |
 
-`Components/Layout/SkillArrivalWatcher.razor` shows the "ready" snackbar when a new Pack or Skill
+`Components/Layout/SkillArrivalWatcher.razor` shows the "ready" snackbar when a new Skill
 appears, and `Components/Layout/MoveReportAnnouncer.razor` reports the move once.
 
 The Library — the explorer, viewer and editor, Spec §6. Paths are relative to `src/Huddle.App`:
@@ -780,10 +780,10 @@ Markdig only and knows nothing of the app: the same code reads `SKILLS.md` for H
 | --- | --- |
 | `IFileReader.cs`, `PhysicalFileReader.cs`, `IFolderHasher.cs` | The only disk seam. The library reads through it and never writes. |
 | `InstallContext.cs` | `install-context.json`: `Parse` and `ToJson`. |
-| `Reading/RegistryReader.cs`, `RegistryRow.cs`, `PathEntries.cs` | Reads the Packs and Catalogs tables of `SKILLS.md` into rows; a per-computer path (`DESK-01: …<br>LAPTOP: …`) resolves for this computer's name, ignoring case. |
-| `Files/PackFile.cs`, `CatalogFile.cs`, `SourceFile.cs`, `SchemaFiles.cs`, `JsonFields.cs` | The three file formats, each with `Parse`, and their embedded JSON Schemas. |
-| `Resolving/RegistryResolver.cs`, `ResolvedRegistry.cs`, `SourceId.cs`, `InstalledProvenance.cs` | Rows to Packs, catalogs, Skills and Sources, without states. |
-| `Checking/Checks.cs`, `CheckCatalog.cs`, `CheckContext.cs`, `CheckResult.cs`, `Finding.cs`, `SecretScanner.cs` | `Checks.Run`: every check once, each finding with its code (`R`, `P`, `D`, `S`, `O`, `X`) and the fix hint from `CheckCatalog`, which `InstallSkillPack.md` prints as its table. |
+| `Reading/RegistryReader.cs`, `RegistryRow.cs`, `PathEntries.cs` | Reads the Catalogs table of `SKILLS.md` into rows (any other table is ignored); a per-computer path (`DESK-01: …<br>LAPTOP: …`) resolves for this computer's name, ignoring case. |
+| `Files/CatalogFile.cs`, `SourceFile.cs`, `SchemaFiles.cs`, `JsonFields.cs` | The two file formats, each with `Parse`, and their embedded JSON Schemas. |
+| `Resolving/RegistryResolver.cs`, `ResolvedRegistry.cs`, `SourceId.cs`, `InstalledProvenance.cs` | Rows to catalogs, Skills and Sources, without states. |
+| `Checking/Checks.cs`, `CheckCatalog.cs`, `CheckContext.cs`, `CheckResult.cs`, `Finding.cs`, `SecretScanner.cs` | `Checks.Run`: every check once, each finding with its code (`R`, `D`, `S`, `O`, `X`) and the fix hint from `CheckCatalog`, which `InstallSkillPack.md` prints as its table. |
 | `Folders/SkillFolderValidator.cs`, `SkillFolderRules.cs`, `SkillFrontmatter.cs`, `SkillFolderHash.cs`, `SkillReviewScanner.cs` | One Skill folder: its `SKILL.md`, its limits, its hash (and which files changed), and what it does that a Human should review. Moved here from `src/Huddle.App/Skills/`. |
 
 `src/Huddle.Packs` — `huddle-packs`, the command an AI tool runs to check its work. Console exe;

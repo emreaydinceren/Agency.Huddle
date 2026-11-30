@@ -157,6 +157,7 @@ component here, move it onto the component rather than writing another copy.
 | A two- to five-way mode switch | `SegmentedControl<T>` | [House defaults](design-system.md#house-defaults) |
 | An on-or-off setting | `SettingSwitch` when it takes effect the moment it is flipped; a `MudCheckBox` with `Color.Primary` and `Dense` when it waits for Save, Create or Apply, or picks items, and also for a checklist tick that saves at once (`WelcomeItem`). Never a raw `MudSwitch` (CV19) | [House defaults](design-system.md#house-defaults) |
 | A button | `ActionButton` with a `Role`: `Primary` (the one filled action), `Secondary`, `Quiet` (Cancel, Close, a row action), `Danger` (the confirm that destroys) or `DangerQuiet` (a trigger that asks first). Never a raw `MudButton` (CV15) | [House defaults](design-system.md#house-defaults) |
+| A button beside a labelled field | A `div.field-action-row` holding the field and the `ActionButton`, so the button is level with the box | [Stylesheet classes](#stylesheet-classes) |
 | A dialog's Cancel and primary buttons | `DialogFooter` inside `<DialogActions>`: `CancelText`, `OnCancel`, `PrimaryText`, `OnPrimary`, `PrimaryDisabled`, `Busy`, `Destructive` | [Dialog anatomy](design-system.md#dialog-anatomy) |
 | Filter chips | `ChipCloud` | [Chips](design-system.md#chips) |
 | A toolbar filter shown as "Label: Value ⌄ ×" | `TaskFilterChip` | [Catalog: actions and input](#actions-and-input) |
@@ -405,6 +406,7 @@ feature's name. A new rule goes in the file of the feature it styles, after the 
 | `.group-label` | The Label, the one small-label style: 12px at 600 in Quiet ink, 8px above its fields; `labels=upper` uppercases it |
 | `.selected-shape` | The chosen row of a list, tree or menu: Accent tint at 14% (20% hovered), Accent ink at 500, inset 4px, rounded to the control radius step |
 | `.toolbar-compact` | A field in a toolbar: a 28px box with 13px text. Written by `TextField`'s `Compact` shape and `SelectField Compact` (so `SearchField Compact` too); no caller writes it |
+| `.field-action-row` | A labelled field with a button beside it: a plain `div` whose grid shares the label, box and helper-or-error tracks between its fields, so the button sits level with the box and as tall as it (an icon button stays 28px, centred). The first column fills; override `grid-template-columns` for two fields, a field at its own width or a leading button (`.library-panel-add-row`, `.remote-access-password-row`, `.folder-picker-bar`). A wrapper around a field wears `d-contents`; no `gap-*` or `d-flex` on the row. It does not wrap, so it suits one or two fields and their buttons |
 | `.picker-row` | A list row in a picker dialog: 32px, 13px, an 18px icon in a 24px slot |
 | `.menu-item-destructive` | A destructive `MudMenuItem`: Error ink on the text and icon. It goes last, after a divider |
 | `.nav-action-link` | A sidebar action link ("New room"): secondary text colour; its "+" and label sit on the sidebar grid like any row |
@@ -443,7 +445,7 @@ Browser-side code lives in `wwwroot/` as ES modules. `Components/App.razor` load
 | Module (`JsModule`) | Does |
 | --- | --- |
 | `composer.js` (`Composer`) | The chat Composer: drafts in `sessionStorage`, the `@`/`#` reference picker, paste and drop of files, Enter to send |
-| `scroll.js` (`Scroll`) | Message list scrolling (`toBottom`, `toMessage`, `isAtBottom`) and `intoView` for a highlighted card; `intoView(id, { block, smooth, focus })` also scrolls smoothly to a section and focuses a field in it (Build a team, after a type is picked) |
+| `scroll.js` (`Scroll`) | Message list scrolling (`toBottom`, `toMessage`, `isAtBottom`) and `intoView` for a highlighted card; `intoView(id, { block, smooth, focus })` also scrolls smoothly to a section and focuses a field in it (Build a team, after a type is picked). It is also the in-page jump: a button that calls it, never a `#fragment` link, which `base href` would send elsewhere (Settings › Skills, **Go to Get more**, after it switches to that tab) |
 | `feed.js` (`Feed`) | The Feed list's scroll awareness and chip focus |
 | `sidebar.js` (`Sidebar`) | Right sidebar panel collapse and the Outline's heading watch |
 | `tabs.js` (`Tabs`), `search.js` (`Search`) | The Tab and global search keyboard shortcuts |

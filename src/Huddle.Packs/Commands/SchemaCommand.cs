@@ -2,7 +2,7 @@ using Agency.Huddle.SkillPacks.Files;
 
 namespace Agency.Huddle.Packs.Commands;
 
-/// <summary><c>huddle-packs schema pack|catalog|source</c>: the embedded JSON Schema.</summary>
+/// <summary><c>huddle-packs schema catalog|source</c>: the embedded JSON Schema.</summary>
 internal static class SchemaCommand
 {
     /// <summary>Prints the schema text, unchanged, then a newline.</summary>

@@ -1,4 +1,3 @@
-using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Components.Layout;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.Skills;
@@ -21,55 +20,45 @@ namespace Agency.Huddle.Tests.SkillPacks.EndToEnd;
 /// the real watcher, registry, copier and updater react on a real disk.</summary>
 public sealed class SkillPacksEndToEndTests
 {
-    /// <summary>The Pack every test adds, and its first version.</summary>
-    private const string PackId = "documents";
+    /// <summary>The catalog every test adds.</summary>
+    private const string CatalogId = "documents";
 
-    /// <summary>The Agent who chooses the Pack.</summary>
+    /// <summary>The Agent who holds the Skill.</summary>
     private const string Holder = "Jane";
 
-    /// <summary>The Pack once it is resolved, or null.</summary>
-    private static PackEntry? Pack(SkillPacksWorld world) => world.Registry.Current.Resolved.FindPack(PackId);
+    /// <summary>The resolved Skill, or a failure while it is not resolved.</summary>
+    private static SkillEntry Skill(SkillPacksWorld world, string name) => world.Registry.Current.Resolved.FindSkill(name) ?? throw new InvalidOperationException($"{name} is not resolved");
 
-    /// <summary>The Pack's display state, or null while it is not resolved.</summary>
-    private static ItemState? StateOf(SkillPacksWorld world) => Pack(world) is { } pack ? world.Registry.DisplayState(pack) : null;
+    /// <summary>The Skill's display state, or null while it is not resolved.</summary>
+    private static ItemState? StateOf(SkillPacksWorld world, string name = "docx") => world.Registry.Current.Resolved.FindSkill(name) is { } entry ? world.Registry.DisplayState(entry) : null;
 
-    /// <summary>The Agent's identity read from their file.</summary>
-    private static PersonaIdentity IdentityOf(SkillPacksWorld world)
-    {
-        Persona persona = world.Host.Personas.Get(Holder) ?? throw new InvalidOperationException($"{Holder} is missing");
-        Assert.True(PersonaFrontmatter.TryReadIdentity(persona.Text, out PersonaIdentity? identity, out string error), error);
-        return identity;
-    }
-
-    /// <summary>The AI tool adds the Pack, and the registry has read it as usable.</summary>
-    private static async Task<FakeAiTool> AddPackAsync(SkillPacksWorld world, params string[] skills)
+    /// <summary>The AI tool adds the catalog, and the registry has read it as usable.</summary>
+    private static async Task<FakeAiTool> AddCatalogAsync(SkillPacksWorld world, params string[] skills)
     {
         FakeAiTool tool = world.AiTool();
-        (int exit, string output) = tool.AddPack(PackId, "1.0.0", skills);
+        (int exit, string output) = tool.AddCatalog(CatalogId, skills);
         Assert.True(exit == 0, output);
-        await world.SettleUntilAsync(() => world.Registry.Current.Checked.StateOf($"pack:{PackId}") == ItemCheckState.Usable, "the Pack is usable");
+        await world.SettleUntilAsync(() => world.Registry.Current.Checked.StateOf($"catalog:{CatalogId}") == ItemCheckState.Usable, "the catalog is usable");
         return tool;
     }
 
-    /// <summary>What the Agent card does when the Pack chip is set and the card saved: copy every Skill, then write the
-    /// Agent's <c>skills</c>, <c>_packs</c> and <c>consult_when</c>.</summary>
-    private static async Task ChoosePackAsync(SkillPacksWorld world)
+    /// <summary>Copies the named Skills, waits for the Skill store to see them, then adds an Agent who holds them.</summary>
+    private static async Task CopyAndHoldAsync(SkillPacksWorld world, params string[] names)
     {
-        PackEntry pack = Pack(world) ?? throw new InvalidOperationException("the Pack is not resolved");
-        IReadOnlyList<SkillEntry> entries = [.. pack.SkillNames.Select(name => world.Registry.Current.Resolved.FindSkill(name) ?? throw new InvalidOperationException(name))];
-
-        CopyResult copied = await world.Copier.CopyAsync(entries, TestContext.Current.CancellationToken);
+        CopyResult copied = await world.Copier.CopyAsync([.. names.Select(name => Skill(world, name))], TestContext.Current.CancellationToken);
 
         Assert.True(copied.Ok);
-        await world.SettleUntilAsync(() => pack.SkillNames.All(name => world.Host.Skills.Get(name) is not null), "the copies in the Skill store");
-        Persona persona = world.Host.Personas.Get(Holder) ?? throw new InvalidOperationException($"{Holder} is missing");
-        _ = world.Host.Personas.Update(Holder, PackMembership.Add(persona.Text, PackContents.From(pack)), persona.Model, persona.Effort, persona.WorkMode);
+
+        // The copy started a rebuild that reads the source. This one waits behind it, so a test that changes the source next meets no reader.
+        await world.Registry.ReloadAsync(TestContext.Current.CancellationToken);
+        await world.SettleUntilAsync(() => names.All(name => world.Host.Skills.Get(name) is not null), "the copies in the Skill store");
+        world.Host.Agent(Holder, names);
     }
 
-    /// <summary>U1: the AI tool reads the install file, writes a Pack where it says and validates with no errors; without a
-    /// reload the Pack shows New and one "ready" snackbar names it.</summary>
+    /// <summary>U1: the AI tool reads the install file, writes a catalog where it says and validates with no errors; without a
+    /// reload the Skill shows New and one "ready" snackbar names it.</summary>
     [Fact]
-    public async Task U1_AiToolAddsPack_PackIsNewAndSnackbarShown()
+    public async Task U1_AiToolAddsCatalog_SkillIsNewAndSnackbarShown()
     {
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync();
         await using MudBunitContext ctx = world.Ui.NewContext();
@@ -77,56 +66,42 @@ public sealed class SkillPacksEndToEndTests
         _ = ctx.Render<SkillArrivalWatcher>();
         FakeAiTool tool = world.AiTool();
 
-        (int exit, string output) = tool.AddPack(PackId, "1.0.0", ["docx", "pdf"]);
+        (int exit, string output) = tool.AddCatalog(CatalogId, ["docx"]);
 
         Assert.True(exit == 0, output);
         Assert.Equal(world.Host.Dir, tool.SkillSourcesDir);
         await world.SettleUntilAsync(() => snackbar.ShownSnackbars.Any(), "the ready snackbar");
         Assert.Equal(ItemState.New, StateOf(world));
-        Assert.Equal("Documents is ready", Assert.Single(snackbar.ShownSnackbars).Message);
+        Assert.Equal("docx is ready", Assert.Single(snackbar.ShownSnackbars).Message);
     }
 
-    /// <summary>U2: choosing the Pack copies both Skills with their provenance before the Agent's file changes, then the
-    /// file lists the Skills, the Pack and its phrase, and the registry counts the Agent as a holder.</summary>
+    /// <summary>U2: copying a Skill records its provenance, and an Agent who lists it is counted as a holder.</summary>
     [Fact]
-    public async Task U2_ChoosePack_CopiesThenChangesAgent()
+    public async Task U2_CopySkill_RecordsProvenanceAndCountsHolder()
     {
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync();
-        _ = await AddPackAsync(world, "docx", "pdf");
-        world.Host.Agent(Holder, [], []);
-        PackEntry pack = Pack(world) ?? throw new InvalidOperationException("the Pack is not resolved");
-        IReadOnlyList<SkillEntry> entries = [.. pack.SkillNames.Select(name => world.Registry.Current.Resolved.FindSkill(name) ?? throw new InvalidOperationException(name))];
+        _ = await AddCatalogAsync(world, "docx", "pdf");
 
-        CopyResult copied = await world.Copier.CopyAsync(entries, TestContext.Current.CancellationToken);
-        PersonaIdentity before = IdentityOf(world);
-        Persona persona = world.Host.Personas.Get(Holder) ?? throw new InvalidOperationException($"{Holder} is missing");
-        _ = world.Host.Personas.Update(Holder, PackMembership.Add(persona.Text, PackContents.From(pack)), persona.Model, persona.Effort, persona.WorkMode);
+        await CopyAndHoldAsync(world, "docx", "pdf");
 
-        Assert.True(copied.Ok);
-        Assert.Empty(before.Skills ?? []);
         foreach (string name in new[] { "docx", "pdf" })
         {
             Assert.True(SkillProvenance.TryRead(Path.Combine(world.Host.Settings.SkillsDir, name), out SkillProvenance? provenance));
             Assert.Equal("local/test", provenance?.Source);
         }
 
-        PersonaIdentity after = IdentityOf(world);
-        Assert.Equal(["docx", "pdf"], after.Skills);
-        Assert.Equal([new VersionedRef(PackId, "1.0.0")], after.Packs);
-        Assert.Contains("consult_when: 'office documents'", File.ReadAllLines(world.Host.Personas.PathFor(Holder)));
-        await world.SettleUntilAsync(() => world.Registry.HolderNames(pack).Count == 1, "the holder count");
-        Assert.Equal([Holder], world.Registry.HolderNames(pack));
+        await world.SettleUntilAsync(() => world.Registry.HolderNames(Skill(world, "docx")).Count == 1, "the holder count");
+        Assert.Equal([Holder], world.Registry.HolderNames(Skill(world, "docx")));
     }
 
-    /// <summary>U3: a Skill file that changes in the clone marks the Pack Update available and changes nothing else: the copy
+    /// <summary>U3: a Skill file that changes in the clone marks the Skill Update available and changes nothing else: the copy
     /// and the Agent's file stay as they were.</summary>
     [Fact]
     public async Task U3_PointerChanges_ShowsUpdateAvailable_NothingElseChanges()
     {
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync();
-        FakeAiTool tool = await AddPackAsync(world, "docx");
-        world.Host.Agent(Holder, [], []);
-        await ChoosePackAsync(world);
+        FakeAiTool tool = await AddCatalogAsync(world, "docx");
+        await CopyAndHoldAsync(world, "docx");
         string copy = Path.Combine(world.Host.Settings.SkillsDir, "docx", "SKILL.md");
         string copyBefore = File.ReadAllText(copy);
         string agentBefore = File.ReadAllText(world.Host.Personas.PathFor(Holder));
@@ -138,38 +113,30 @@ public sealed class SkillPacksEndToEndTests
         Assert.Equal(agentBefore, File.ReadAllText(world.Host.Personas.PathFor(Holder)));
     }
 
-    /// <summary>U4: the AI tool updates the Pack (a changed Skill and a new one); Update copies the files first, then takes
-    /// the ticked Agent to the new list and version, and the Pack is back in use.</summary>
+    /// <summary>U4: Update copies the changed files, leaves the holder's file alone, and the Skill is back in use.</summary>
     [Fact]
-    public async Task U4_ApplyUpdate_CopiesFilesThenMembership()
+    public async Task U4_ApplyUpdate_CopiesFilesAndLeavesTheAgent()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync();
-        FakeAiTool tool = await AddPackAsync(world, "docx");
-        world.Host.Agent(Holder, [], []);
-        await ChoosePackAsync(world);
+        FakeAiTool tool = await AddCatalogAsync(world, "docx");
+        await CopyAndHoldAsync(world, "docx");
+        string agentBefore = File.ReadAllText(world.Host.Personas.PathFor(Holder));
         tool.ChangeSkill("docx", "A new paragraph.");
-        (int exit, string output) = tool.UpdatePack(PackId, "2.0.0", ["docx", "pdf"]);
-        Assert.True(exit == 0, output);
-        await world.SettleUntilAsync(() => StateOf(world) == ItemState.UpdateAvailable && Pack(world)?.Version == "2.0.0", "the 2.0.0 update");
-        Persona holder = world.Host.Personas.Get(Holder) ?? throw new InvalidOperationException($"{Holder} is missing");
-        PackUpdatePlan plan = PackUpdatePlanner.Plan(PackId, world.Registry, world.Host.Skills, [holder], PhysicalFileReader.Instance);
+        await world.SettleUntilAsync(() => StateOf(world) == ItemState.UpdateAvailable, "Update available");
+        SkillUpdatePlan plan = SkillUpdatePlanner.Plan("docx", world.Registry, world.Host.Skills, PhysicalFileReader.Instance);
 
-        RemovalOutcome outcome = await world.Updater.ApplyAsync(plan, [Holder], ct);
+        RemovalOutcome outcome = await world.Updater.ApplyAsync(plan, ct);
 
         Assert.True(outcome.Ok, outcome.Message);
         Assert.Equal(["docx"], plan.FileChanges.Select(static change => change.Name));
-        Assert.Equal(["pdf"], plan.Added.Select(static change => change.Name));
         Assert.Equal(File.ReadAllText(Path.Combine(world.Host.Clone, "skills", "docx", "SKILL.md")), File.ReadAllText(Path.Combine(world.Host.Settings.SkillsDir, "docx", "SKILL.md")));
-        Assert.True(File.Exists(Path.Combine(world.Host.Settings.SkillsDir, "pdf", "SKILL.md")));
-        PersonaIdentity after = IdentityOf(world);
-        Assert.Equal(["docx", "pdf"], after.Skills);
-        Assert.Equal([new VersionedRef(PackId, "2.0.0")], after.Packs);
+        Assert.Equal(agentBefore, File.ReadAllText(world.Host.Personas.PathFor(Holder)));
         await world.SettleUntilAsync(() => StateOf(world) == ItemState.InUse, "In use after the update");
     }
 
-    /// <summary>U5: on a first start the move writes six catalogs holding 263 Skills and the two Packs from the skills
-    /// repository, before the first read; nothing it wrote shows New.</summary>
+    /// <summary>U5: on a first start the move writes six catalogs holding 263 Skills before the first read; nothing it wrote
+    /// shows New.</summary>
     [Fact]
     public async Task U5_FirstStart_MoveWritesSixCatalogs263Skills_NothingNew()
     {
@@ -178,15 +145,14 @@ public sealed class SkillPacksEndToEndTests
         ResolvedRegistry resolved = world.Registry.Current.Resolved;
         Assert.Equal(6, resolved.Catalogs.Count);
         Assert.Equal(263, resolved.Catalogs.Sum(static catalog => catalog.SkillNames.Count));
-        Assert.Equal(["code-review-and-quality", "msbuild-authoring"], resolved.Packs.Select(static pack => pack.Id).Order(StringComparer.Ordinal));
         Assert.Empty(world.Registry.Current.NewKeys);
         Assert.True(File.Exists(Path.Combine(world.Host.Dir, "SKILLS.md")));
     }
 
-    /// <summary>U9: a pack file caught half-written is not reported Broken while it is inside its grace; once the AI tool
-    /// finishes it, the Pack is usable, and no published picture ever showed it Broken.</summary>
+    /// <summary>U9: a catalog file caught half-written is not reported Broken while it is inside its grace; once the AI tool
+    /// finishes it, the catalog is usable, and no published picture ever showed it Broken.</summary>
     [Fact]
-    public async Task U9_HalfWrittenPackFile_NoBrokenFlash()
+    public async Task U9_HalfWrittenCatalogFile_NoBrokenFlash()
     {
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync(quietFiles: false);
         FakeAiTool tool = world.AiTool();
@@ -194,38 +160,38 @@ public sealed class SkillPacksEndToEndTests
         System.Collections.Concurrent.ConcurrentQueue<RegistrySnapshot> published = [];
         world.Registry.Changed += change => published.Enqueue(change.Snapshot);
         _ = world.Host.CloneSkill("docx");
-        string packFile = RegistryHost.Write(tool.SkillSourcesDir, $"packs/{PackId}.skillpack.json", "{ \"schemaVersion\": 1, \"id\": \"documents\", \"vers");
-        File.WriteAllText(tool.RegistryPath, $"# Skills registry\n\n## Packs\n\n| Local path |\n| --- |\n| packs/{PackId}.skillpack.json |\n\n## Catalogs\n\n| Local path |\n| --- |\n");
+        string catalogFile = RegistryHost.Write(tool.SkillSourcesDir, $"catalogs/{CatalogId}.skillcatalog.json", "{ \"schemaVersion\": 1, \"id\": \"documents\", \"tit");
+        File.WriteAllText(tool.RegistryPath, FakeAiTool.SkillsMdText([$"catalogs/{CatalogId}.skillcatalog.json"]));
         long start = world.Registry.Current.Version;
         await world.SettleUntilAsync(() => world.Registry.Current.Version > start, "a read of the half-written file");
 
-        (int exit, string output) = tool.AddPack(PackId, "1.0.0", ["docx"]);
+        (int exit, string output) = tool.AddCatalog(CatalogId, ["docx"]);
 
         Assert.True(exit == 0, output);
-        await world.SettleUntilAsync(() => world.Registry.Current.Checked.StateOf($"pack:{PackId}") == ItemCheckState.Usable, "the finished Pack");
+        await world.SettleUntilAsync(() => world.Registry.Current.Checked.StateOf($"catalog:{CatalogId}") == ItemCheckState.Usable, "the finished catalog");
         Assert.DoesNotContain(published, snapshot => snapshot.Checked.States.Values.Contains(ItemCheckState.Broken));
-        Assert.DoesNotContain(published, snapshot => snapshot.Checked.Findings.Any(finding => finding.Severity == Severity.Error && string.Equals(finding.File, packFile, StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(published, snapshot => snapshot.Checked.Findings.Any(finding => finding.Severity == Severity.Error && string.Equals(finding.File, catalogFile, StringComparison.OrdinalIgnoreCase)));
     }
 
-    /// <summary>U13: a withdrawn Source makes the Pack Withdrawn, so a new hire needs setup and cannot take it, while the
-    /// Agent who holds it keeps the Skills, their copies and their file.</summary>
+    /// <summary>U13: a withdrawn Source makes a Skill not yet copied Withdrawn, so a new hire needs setup, while the Agent who
+    /// holds a copied Skill keeps the copy and their file.</summary>
     [Fact]
     public async Task U13_WithdrawnSource_BlocksNewHire_HoldersKeepWorking()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         await using SkillPacksWorld world = await SkillPacksWorld.StartAsync();
-        FakeAiTool tool = await AddPackAsync(world, "docx", "pdf");
-        world.Host.Agent(Holder, [], []);
-        await ChoosePackAsync(world);
+        FakeAiTool tool = await AddCatalogAsync(world, "docx", "pdf");
+        await CopyAndHoldAsync(world, "docx");
         string agentBefore = File.ReadAllText(world.Host.Personas.PathFor(Holder));
 
         tool.Withdraw("Licence changed.");
 
-        await world.SettleUntilAsync(() => StateOf(world) == ItemState.Withdrawn, "Withdrawn");
-        SkillSetupItem blocked = Assert.Single(SkillSetupCheck.For([], [new VersionedRef(PackId, "1.0.0")], world.Registry));
+        await world.SettleUntilAsync(() => StateOf(world, "pdf") == ItemState.Withdrawn, "Withdrawn");
+        SkillSetupItem blocked = Assert.Single(SkillSetupCheck.For(["docx", "pdf"], world.Registry));
+        Assert.Equal("pdf", blocked.Name);
         Assert.Equal(SkillAvailability.Withdrawn, blocked.Problem);
         Assert.Equal("Licence changed.", blocked.Detail);
-        Assert.Empty(await world.Copier.EnsureAvailableAsync(["docx", "pdf"], ct));
+        Assert.Empty(await world.Copier.EnsureAvailableAsync(["docx"], ct));
         Assert.True(File.Exists(Path.Combine(world.Host.Settings.SkillsDir, "docx", "SKILL.md")));
         Assert.Equal(agentBefore, File.ReadAllText(world.Host.Personas.PathFor(Holder)));
     }

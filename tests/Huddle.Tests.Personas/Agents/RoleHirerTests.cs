@@ -24,9 +24,9 @@ public sealed class RoleHirerTests
         FakeSkillCopier installer = new();
         HireLimitHarness harness = new(Microsoft.Extensions.Options.Options.Create(options));
         TeamTypeCatalog types = RoleFixtures.Types(dir);
-        FakeSkillAvailability packs = RoleFixtures.Packs(dir);
-        HireService hires = new(personas, types, packs, new AvatarStore(dir.Options(), NullLogger<AvatarStore>.Instance), harness.Guard, installer, new FakeStartGate(), NullLogger<HireService>.Instance);
-        RoleHirer hirer = new(hires, types, packs, new RoleFixtures.Context());
+        FakeSkillAvailability skills = RoleFixtures.Skills();
+        HireService hires = new(personas, types, new AvatarStore(dir.Options(), NullLogger<AvatarStore>.Instance), harness.Guard, installer, skills, new FakeStartGate(), NullLogger<HireService>.Instance);
+        RoleHirer hirer = new(hires, types, skills, new RoleFixtures.Context());
 
         HireResult unknown = await hirer.HireAsync(new Candidate("Jane", "jane", "Dev", "Body.", [RoleFixtures.TeamName], null, "web/ghost"), null, ct);
         HireResult noTeam = await hirer.HireAsync(new Candidate("Kai", "kai", "Dev", "Body.", [], null, "web/dev"), null, ct);

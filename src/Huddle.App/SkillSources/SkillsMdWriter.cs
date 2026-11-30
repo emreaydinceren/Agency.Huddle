@@ -14,11 +14,32 @@ internal sealed class SkillsMdWriter(SkillSourcesSettings settings)
     /// <summary>The full path of SKILLS.md.</summary>
     public string FilePath => Path.Combine(settings.Dir, RegistryReader.FileName);
 
-    /// <summary>Removes the first row of <paramref name="kind"/> whose Local path resolves, for this computer, to
-    /// <paramref name="resolvedFile"/>.</summary>
-    public RemoveRowResult RemoveRow(RowKind kind, string resolvedFile)
+    /// <summary>Removes every row that resolves to one of these files, all in one write: either all go or none does. A file
+    /// listed in two rows loses both.</summary>
+    public RemoveRowResult RemoveRows(IReadOnlyList<string> files)
     {
-        ArgumentNullException.ThrowIfNull(resolvedFile);
+        ArgumentNullException.ThrowIfNull(files);
+        return this.Rewrite(bytes => this.RemoveAll(bytes, files));
+    }
+
+    /// <summary>The file's bytes without any of these rows, or null when none matches.</summary>
+    private byte[]? RemoveAll(byte[] bytes, IReadOnlyList<string> files)
+    {
+        byte[]? edited = null;
+        foreach (string file in files)
+        {
+            while (Remove(edited ?? bytes, file, settings.Dir, settings.ComputerName, PathContainment.Comparison) is { } next)
+            {
+                edited = next;
+            }
+        }
+
+        return edited;
+    }
+
+    /// <summary>Writes what <paramref name="edit"/> makes of the file; null from it means there is nothing to remove.</summary>
+    private RemoveRowResult Rewrite(Func<byte[], byte[]?> edit)
+    {
         for (int attempt = 0; attempt < Attempts; attempt++)
         {
             if (!File.Exists(this.FilePath))
@@ -30,7 +51,7 @@ internal sealed class SkillsMdWriter(SkillSourcesSettings settings)
             long length = before.Length;
             DateTime written = before.LastWriteTimeUtc;
             byte[] bytes = File.ReadAllBytes(this.FilePath);
-            byte[]? edited = Remove(bytes, kind, resolvedFile, settings.Dir, settings.ComputerName);
+            byte[]? edited = edit(bytes);
             if (edited is null)
             {
                 return RemoveRowResult.NotFound;
@@ -49,15 +70,16 @@ internal sealed class SkillsMdWriter(SkillSourcesSettings settings)
         return RemoveRowResult.KeptChanging;
     }
 
-    /// <summary>The file's bytes without the matching row's lines, or null when no row matches. Pure, for tests.</summary>
-    public static byte[]? Remove(byte[] bytes, RowKind kind, string resolvedFile, string registryDir, string computer)
+    /// <summary>The file's bytes without the matching row's lines, or null when no row matches. Pure, for tests. Deleting
+    /// is something this allows, so a caller passes the file system's <see cref="PathContainment.Comparison"/> as
+    /// <paramref name="comparison"/>.</summary>
+    public static byte[]? Remove(byte[] bytes, string resolvedFile, string registryDir, string computer, StringComparison comparison)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         string text = Encoding.UTF8.GetString(bytes);
         Registry registry = RegistryReader.Read(text, registryDir, computer);
-        IReadOnlyList<RegistryRow> rows = kind == RowKind.Pack ? registry.Packs : registry.Catalogs;
-        RegistryRow? row = rows.FirstOrDefault(row => row.LocalPath.Entries.Any(entry =>
-            string.Equals(PathEntries.MakeFull(entry.Path, registryDir), Path.GetFullPath(resolvedFile), StringComparison.OrdinalIgnoreCase)));
+        RegistryRow? row = registry.Catalogs.FirstOrDefault(row => row.LocalPath.Entries.Any(entry =>
+            string.Equals(PathEntries.MakeFull(entry.Path, registryDir), Path.GetFullPath(resolvedFile), comparison)));
         if (row is null)
         {
             return null;

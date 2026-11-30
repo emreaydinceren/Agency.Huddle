@@ -13,15 +13,15 @@ namespace Agency.Huddle.Tests.SkillPacks.Copier;
 /// copied, and <c>EnsureAvailableAsync</c>.</summary>
 public sealed class SkillCopierTests
 {
-    /// <summary>A host whose one Pack points at a downloaded <c>docx</c>, read, with a clock far enough ahead that every file is quiet.</summary>
+    /// <summary>A host whose one catalog points at a downloaded <c>docx</c>, read, with a clock far enough ahead that every file is quiet.</summary>
     private static async Task<(RegistryHost Host, SkillCopier Copier, string Pointer)> Ready(IFileReader? sourceReader = null)
     {
         RegistryHost host = new();
         host.Clock.SetUtcNow(DateTimeOffset.UtcNow.AddHours(1));
         host.Source();
         string pointer = host.CloneSkill("docx");
-        host.Pack("documents", "docx", pointer);
-        host.SkillsMd(["packs/documents.skillpack.json"]);
+        string row = host.Catalog("documents", ["docx"], _ => pointer);
+        host.SkillsMd(row);
         await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
         SkillCopier copier = new(host.Registry, host.Settings, host.Log, NullLogger<SkillCopier>.Instance, host.Clock, sourceReader);
         return (host, copier, pointer);

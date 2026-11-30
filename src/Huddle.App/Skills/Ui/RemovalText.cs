@@ -1,72 +1,73 @@
+using Agency.Huddle.App.Components.Shared.Dialogs;
+using Agency.Huddle.App.Library;
+using Agency.Huddle.App.SkillSources;
+
 namespace Agency.Huddle.App.Skills.Ui;
 
-/// <summary>The words of the remove confirmations (Skill Packs spec §6.12.2, §6.12.3, §6.12.5). UI text.</summary>
+/// <summary>The words of the confirm that removes a Source (Skill Packs spec §6.12.3). UI text.</summary>
 internal static class RemovalText
 {
-    /// <summary>The title of the Remove Pack confirm and of <c>RemovePackDialog</c>.</summary>
-    public static string PackTitle(string title) => $"Remove \"{title}\"?";
+    /// <summary>The title of the Remove confirm on a Source's row under Get more.</summary>
+    public static string SourceTitle(string sourceId) => $"Remove \"{sourceId}\"?";
 
-    /// <summary>The message of the Remove Pack confirm when no Agent holds it.</summary>
-    /// <param name="fileInFolder">The file's path relative to the Skill Sources folder, Windows separators, when it is inside; else null.</param>
-    /// <param name="fileOutside">The file's full path when it is outside the folder; else null.</param>
-    public static string PackMessage(string? fileInFolder, string? fileOutside)
+    /// <summary>The sentence above the points of that confirm.</summary>
+    public const string SourceMessage = "This cannot be undone. Skills listed only by this Source stop being listed.";
+
+    /// <summary>The points of that confirm: what is deleted, what stays and what breaks. A point that does not apply is left
+    /// out.</summary>
+    /// <param name="plan">What the removal would do.</param>
+    /// <param name="skillSourcesDir">The Skill Sources folder, which paths inside it are shown relative to.</param>
+    /// <param name="clone">The clone's path from <c>source.json</c>, or null when it names none.</param>
+    public static IReadOnlyList<ConfirmPoint> SourcePoints(SourceRemovalPlan plan, string skillSourcesDir, string? clone)
     {
-        string where = fileInFolder is not null
-            ? $"This removes its row from SKILLS.md and deletes {fileInFolder} from the Skill Sources folder."
-            : $"This removes its row from SKILLS.md. {Outside(fileOutside)}";
-        return $"{where} No Agent has this Pack. Your AI tool's clone is not touched.";
-    }
-
-    /// <summary>The sentence for a file outside the folder.</summary>
-    public static string Outside(string? file) =>
-        file is null ? string.Empty : $"The file {file} is outside the Skill Sources folder, so Huddle leaves it where it is.";
-
-    /// <summary>The title of the Remove from Agents confirm.</summary>
-    public static string UnholdTitle(int count)
-    {
-        string agents = Agency.Huddle.App.Components.Shared.Plural.Of(count, "Agent", "Agents");
-        return $"Remove from {agents}?";
-    }
-
-    /// <summary>The message of the Remove from Agents confirm.</summary>
-    public static string UnholdMessage(IReadOnlyList<string> holders) =>
-        $"{SkillStateText.AndList(holders)} will lose the Skills no one else gave them, and the Pack's \"consult when\" phrase. They restart. The Pack's row and file stay.";
-
-    /// <summary>The title of the Remove catalog confirm.</summary>
-    public static string CatalogTitle(string id) => $"Remove catalog \"{id}\"?";
-
-    /// <summary>The message of the Remove catalog confirm.</summary>
-    /// <param name="fileInFolder">The file relative to the folder, when inside.</param>
-    /// <param name="fileOutside">The full path, when outside.</param>
-    /// <param name="skills">How many Skills it lists.</param>
-    /// <param name="packsUsingIt">The titles of the Packs that name its Skills.</param>
-    public static string CatalogMessage(string? fileInFolder, string? fileOutside, int skills, IReadOnlyList<string> packsUsingIt)
-    {
-        ArgumentNullException.ThrowIfNull(packsUsingIt);
-        string row = fileInFolder is not null
-            ? $"This removes its row from SKILLS.md and deletes {fileInFolder} from the Skill Sources folder."
-            : "This removes its row from SKILLS.md.";
-        string listed = $"Its {Agency.Huddle.App.Components.Shared.Plural.Of(skills, "Skill", "Skills")} stop being listed. Agents keep their copies in Skills/.";
-        string packs = packsUsingIt.Count == 0 ? string.Empty : $" These Packs name Skills in it and will show Broken until your AI tool fixes them: {SkillStateText.AndList(packsUsingIt)}.";
-        string outside = fileOutside is null ? string.Empty : $" {Outside(fileOutside)}";
-        return $"{row} {listed}{packs}{outside}";
-    }
-
-    /// <summary>The message of the Remove Source confirm.</summary>
-    /// <param name="sourceId">The Source id.</param>
-    /// <param name="rowTitles">The titles of the rows that name it.</param>
-    /// <param name="clone">The clone's path from <c>source.json</c>, or null when it is unreadable.</param>
-    public static string SourceMessage(string sourceId, IReadOnlyList<string> rowTitles, string? clone)
-    {
-        ArgumentNullException.ThrowIfNull(rowTitles);
-        List<string> parts = [$"This permanently deletes the notes kept for {sourceId}: NOTES.md, source.json and log.jsonl."];
-        if (rowTitles.Count > 0)
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(skillSourcesDir);
+        List<ConfirmPoint> points = [];
+        IReadOnlyList<string> deleted = [.. plan.Items.Where(static item => item.Inside).Select(item => $"{Name(item)} ({Path.GetRelativePath(skillSourcesDir, item.File)})")];
+        if (deleted.Count > 0)
         {
-            parts.Add($"It also removes {Agency.Huddle.App.Components.Shared.Plural.Of(rowTitles.Count, "row", "rows")} from SKILLS.md ({string.Join(", ", rowTitles)}) and deletes their files from the Skill Sources folder.");
+            points.Add(new ConfirmPoint("Rows and files deleted:", $" {SkillStateText.AndList(deleted)}."));
         }
 
-        parts.Add(clone is null ? "Agents keep their copies in Skills/." : $"Agents keep their copies in Skills/. Your AI tool's clone at {clone} is not touched.");
-        parts.Add("If you share this folder with another Huddle, it loses the notes too.");
-        return string.Join(' ', parts);
+        bool cloneGoes = clone is not null && plan.Folder is not null && SkillSourcesRemover.IsInside(clone, plan.Folder)
+            && !plan.SkillFolders.Any(kept => PathContainment.IsInside(clone, kept, includeRoot: true, StringComparison.OrdinalIgnoreCase));
+        if (plan.Folder is { } folder)
+        {
+            points.Add(FolderPoint(folder, plan.SkillFolders, skillSourcesDir, cloneGoes ? clone : null));
+        }
+
+        foreach (SourceRemovalItem item in plan.Items.Where(static item => !item.Inside))
+        {
+            points.Add(new ConfirmPoint("Only the row removed:", $" {Name(item)}. Its file {item.File} is outside the Skill Sources folder, so it stays."));
+        }
+
+        string untouched = clone is null || cloneGoes ? string.Empty : $" Your AI tool's clone at {clone} is not touched.";
+        points.Add(new ConfirmPoint("Stays:", $" downloaded Skills and Agents' copies.{untouched}"));
+        points.Add(new ConfirmPoint("Shared folder:", " another Huddle that uses it loses these too."));
+        return points;
     }
+
+    /// <summary>What happens to the Source folder: it goes, apart from the downloaded Skill folders in it, which are
+    /// named; or, when it is itself in a downloaded Skill folder, it stays.</summary>
+    /// <param name="folder">The Source folder.</param>
+    /// <param name="kept">The downloaded Skill folders that lie in it, or hold it.</param>
+    /// <param name="skillSourcesDir">The Skill Sources folder, which paths are shown relative to.</param>
+    /// <param name="goingClone">The clone's path when it goes with the folder, else null.</param>
+    private static ConfirmPoint FolderPoint(string folder, IReadOnlyList<string> kept, string skillSourcesDir, string? goingClone)
+    {
+        string shown = Path.GetRelativePath(skillSourcesDir, folder);
+        if (kept.Any(skill => PathContainment.IsInside(folder, skill, includeRoot: true, StringComparison.OrdinalIgnoreCase)))
+        {
+            return new ConfirmPoint("Folder kept:", $" {shown} is itself a downloaded Skill folder, so it stays with everything in it.");
+        }
+
+        string with = goingClone is null ? string.Empty : $" That includes its clone at {goingClone}.";
+        string except = kept.Count == 0
+            ? string.Empty
+            : $" Except the downloaded Skill folders in it, which stay: {SkillStateText.AndList([.. kept.Select(skill => Path.GetRelativePath(skillSourcesDir, skill))])}.";
+        return new ConfirmPoint("Folder deleted:", $" {shown}, with your AI tool's notes and everything else in it.{with}{except}");
+    }
+
+    /// <summary>"catalog "Extra"".</summary>
+    private static string Name(SourceRemovalItem item) => $"catalog \"{item.Title}\"";
 }

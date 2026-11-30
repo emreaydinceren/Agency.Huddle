@@ -77,7 +77,6 @@ public sealed class TeamTypeCatalogPoolTests
         Assert.Equal(ModelTier.Fast, maker.Model.Tier);
         Assert.Equal(["lead"], maker.Model.DifferentVendorFrom);
         Assert.Equal(["email:read"], maker.Requires);
-        Assert.Equal(["starter"], maker.Packs);
         Assert.Equal(3, maker.MaxPerTeam);
         Assert.False(lead.Pooled);
     }

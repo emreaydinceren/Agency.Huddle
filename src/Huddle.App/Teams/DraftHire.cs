@@ -14,7 +14,6 @@ namespace Agency.Huddle.App.Teams;
 /// <param name="Model">The model, or <see langword="null"/> for the adapter's default.</param>
 /// <param name="Effort">The effort, or <see langword="null"/> for the default.</param>
 /// <param name="Skills">The names of the Skills the Agent carries; they must be in <c>Skills/</c> (see <see cref="HireService.EnsureSkillsAsync"/>).</param>
-/// <param name="Packs">The skill packs the Agent was drawn from.</param>
 internal sealed record DraftHire(
     string Name,
     string Title,
@@ -26,12 +25,11 @@ internal sealed record DraftHire(
     string? Adapter = null,
     string? Model = null,
     string? Effort = null,
-    IReadOnlyList<string>? Skills = null,
-    IReadOnlyList<VersionedRef>? Packs = null)
+    IReadOnlyList<string>? Skills = null)
 {
     /// <summary>The names of the Skills the Agent carries; empty when omitted.</summary>
     public IReadOnlyList<string> Skills { get; init; } = Skills ?? [];
 
-    /// <summary>The skill packs the Agent was drawn from; empty when omitted.</summary>
-    public IReadOnlyList<VersionedRef> Packs { get; init; } = Packs ?? [];
+    /// <summary>Those of <see cref="Skills"/> that only the role mapping file added; one that cannot be given is left off.</summary>
+    public IReadOnlyList<string> MappedSkills { get; init; } = [];
 }

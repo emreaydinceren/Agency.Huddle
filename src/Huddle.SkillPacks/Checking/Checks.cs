@@ -7,9 +7,6 @@ namespace Agency.Huddle.SkillPacks.Checking;
 /// drift. Reads files and writes nothing.</summary>
 public static class Checks
 {
-    /// <summary>The longest <c>consultWhenAdds</c> (P007).</summary>
-    public const int MaxConsultWhen = 200;
-
     /// <summary>The largest NOTES.md (O004).</summary>
     public const int MaxNotesBytes = 16 * 1024;
 
@@ -71,7 +68,7 @@ public static class Checks
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(path);
-        string? file = row.Kind == RowKind.Pack ? registry.Packs[row.Index].FilePath : registry.Catalogs[row.Index].FilePath;
+        string? file = registry.Catalogs[row.Index].FilePath;
         if (file is not null && IsUnder(file, path))
         {
             return true;
@@ -79,7 +76,7 @@ public static class Checks
 
         return registry.Skills.Any(skill => skill.FolderPath is not null
             && IsUnder(skill.FolderPath, path)
-            && skill.Claims.Any(claim => claim.Kind == row.Kind && claim.RowIndex == row.Index));
+            && skill.Claims.Any(claim => claim.RowIndex == row.Index));
     }
 
     /// <summary>Whether <paramref name="path"/> is <paramref name="root"/> or lies under it, ignoring case.</summary>
