@@ -298,7 +298,7 @@ public sealed class InstallBodyDefaultTests
         Assert.DoesNotContain("wherever suits you", body, StringComparison.Ordinal);
         Assert.DoesNotContain("beside your clone", body, StringComparison.Ordinal);
         Assert.DoesNotContain("\"localPath\": ", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("folder you choose", Default("skillPrompt.fetchSkill"), StringComparison.Ordinal);
+        Assert.DoesNotContain("folder you choose", Default("skillPrompt.fix"), StringComparison.Ordinal);
     }
 
     /// <summary>Huddle records a Source's date itself, so nothing it ships asks the AI tool to write one: no prompt and

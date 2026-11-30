@@ -2773,30 +2773,10 @@ internal static class PromptCatalog
             Timing: PromptTiming.Live),
     ];
 
-    /// <summary>Builds one contiguous slice of the catalog, from <c>skillPrompt.fetchSkill</c> to <c>welcomePrompt.onboarding</c>.</summary>
+    /// <summary>Builds one contiguous slice of the catalog, from <c>welcomePrompt.onboarding</c> on.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
     private static PromptDefinition[] BuildPart37() =>
     [
-        new PromptDefinition(
-            Key: "skillPrompt.fetchSkill",
-            Label: "Fetch one Skill (prompt you paste)",
-            HelperText:
-                "The prompt Copy prompt copies beside a Not downloaded Skill. Must keep {{installFile}} and {{skillName}}.",
-            Default:
-                """
-                Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding Skills, with this Huddle's Skills in its appendix.
-
-                Task: fetch one Skill to this computer (section 9, "Fetch Skills").
-                Skill: {{skillName}}
-                Catalog: {{catalogId}}, at {{catalogPath}}
-                Origin: {{origin}}
-
-                Fetch exactly the commit in the origin as section 2 says, and set the Skill's "path" in the catalog file (this computer's entry if the catalog is shared). Do not change the SKILLS.md row or any other Skill. Run the validate command on the catalog file with --strict until it prints Errors=0, then tell me when it is ready.
-                """,
-            Placeholders: ["{{installFile}}", "{{skillName}}", "{{catalogId}}", "{{catalogPath}}", "{{origin}}"],
-            RequiredPlaceholders: ["{{installFile}}", "{{skillName}}"],
-            Timing: PromptTiming.Live),
-
         new PromptDefinition(
             Key: "welcomePrompt.onboarding",
             Label: "Guided onboarding (prompt you paste)",

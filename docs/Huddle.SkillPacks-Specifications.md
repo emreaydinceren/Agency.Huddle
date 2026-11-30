@@ -39,6 +39,12 @@ any code (Appendix A, task P0) · **Vocabulary:** [language.md](engineering/lang
 > Staff to add the new place**. The build record below (section 13 and the appendices) may still name them.
 
 > [!NOTE]
+> **Amended 2026-11-29: a Not downloaded row on Installed has no Copy prompt.** The prompt `skillPrompt.fetchSkill` and its
+> method `FetchSkill` are removed. The row's **⋯** menu offers **Go to Get more** (the same action as the tab's button), where
+> **Ask Chief of Staff to install** does the fetch. The Installed tab's own Install could not reuse Get more's request code
+> without moving it out of `RecommendedTab`, so it links there instead. The build record below may still name the prompt.
+
+> [!NOTE]
 > **Amended 2026-11-29: Settings › Skills is two tabs, Installed and Get more** ([§6.9.3](#693-the-tabs),
 > [§6.9.14](#6914-get-more)). The Installed list is grouped by source and has no Source column. Read **Your Skills** in the
 > build record below as **Installed**.
@@ -2097,9 +2103,8 @@ first. The defaults are in [Appendix C](#appendix-c--default-prompt-texts).
 | Key | Method | Placeholders (required in bold) | Called by |
 | --- | --- | --- | --- |
 | `skillPrompt.fix` | `Fix(table, localPath, state, findings)` | **`{{installFile}}`**, `{{table}}`, **`{{localPath}}`**, `{{state}}`, `{{problems}}` | **Copy fix prompt** on a **Broken** or **Not downloaded** Pack card (`G4c`) or catalog problem |
-| `skillPrompt.fetchSkill` | `FetchSkill(skillName, catalogId, catalogPath, origin)` | **`{{installFile}}`**, **`{{skillName}}`**, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | **Copy prompt** beside a **Not downloaded** Skill on the Skills tab. A draft card and the role form no longer have one (ADR-0114); their folded **Not downloaded** group links to **Get more** |
 
-All four have `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
+Each has `PromptTiming.Live`: the prompt is built when the Human clicks, so an edit reaches
 the next copy. A placeholder in the template that the method does not fill is left as written
 by the renderer; a test pins that every placeholder of every key is filled.
 
@@ -2113,7 +2118,6 @@ by the renderer; a test pins that every placeholder of every key is filled.
 internal sealed class SkillPromptBuilder(IPromptSource prompts, IInstallFileLocation installFile)
 {
     public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings);
-    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin);
 }
 ```
 
@@ -2312,7 +2316,7 @@ State filter and **Show hidden** is not shown.
 | Name | `SkillNames.Display(name)` at weight 600; the description below it in `Typo.caption`. A tooltip on the name holds *publisher · short commit · licence*, empty parts left out, from the copy's record or the `SkillEntry` origin; the name takes keyboard focus when there is such a tooltip. **Source removed** is a chip here |
 | State | `SkillStateChips`, plus the existing **modified locally** chip |
 | Used by | `SkillRegistry.HolderNames(skill)`, truncated with `.truncate`, the full list in a tooltip |
-| (menu) | **⋯**: *Copy prompt* (a copy whose source folder is Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
+| (menu) | **⋯**: *Go to Get more* (a copy whose source folder is Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
 
 Rows come from `SkillStore.All` joined by name with `Current.Resolved.Skills`, and only the Skills on this
 computer are listed: a built-in, a copy in `Skills/`, or a registry Skill whose folder is here (`Present` or
@@ -2420,8 +2424,7 @@ your AI tool**, **Check for updates** on the Pack bar and **Find more Packs for 
 `G5b` (**Copy path ▾**, with its Windows, WSL and forward-slash forms) was removed the same day: it sat only on the
 empty state (§6.9.6). Every prompt carries the install file's Windows path.
 
-Every **Copy prompt** and **Copy fix prompt** button (a Not downloaded Skill, a Broken card, a moved Source) copies at once, using the matching `skillPrompt.fetchSkill`, `skillPrompt.fix`
-or `skillPrompt.add` template.
+Every **Copy fix prompt** button (a Broken card) copies at once, using the `skillPrompt.fix` template.
 
 #### 6.9.8 The update card, `G7`
 
@@ -2634,7 +2637,6 @@ buttons in a dialog as a `Typo.caption` line under the row.
 | --- | --- | --- |
 | Go to Get more | Installed tab | *Opens the Get more tab and puts the cursor in Add another.* |
 | Reload | Installed tab | *Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.* |
-| Copy prompt | Not downloaded Skill, draft card | *Copies a prompt that asks your AI tool to fetch this one Skill. Paste it into your AI tool.* |
 | Copy fix prompt | Broken or Not downloaded card | *Copies a prompt that names the row and the checks it failed, for your AI tool to repair.* |
 | Details | Card menu | *Shows where this came from, its Skills, their licences and warnings, and the notes your AI tool kept.* |
 | Review update | Card, menu, Skill row | *Shows what changed and which Agents are affected, and lets you apply it.* |
@@ -2679,7 +2681,7 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 | `UpdateDialogTests` | The Skill files section has no checkbox; the membership section has one per listed Agent, all checked; A Modified locally Skill shows the warning and the button reads **Update and replace my edits**; The button reads **Update 2** with two checked, **Update files** with none checked, and is disabled for an empty plan; **Not now** writes nothing; **Update** copies before it rewrites any Agent, and a copy failure leaves every Agent file untouched |
 | `SkillArrivalWatcherTests` | A Pack becoming `Available` raises one snackbar with key `skill-ready-<id>` and a **Show** action; the first snapshot raises none; Four arrivals in one snapshot raise one "ready" snackbar |
 | `SkillsTabSeenTests` | A key in `Current.NewKeys` shows **New**; leaving the tab calls `MarkSeenAsync` with the keys the tab listed (and not before); a row that arrives while the tab is open stays **New** until then |
-| `SkillsTabTests` | Rows grouped by source in order with counts; a group with no match is left out; a collapsed group stays collapsed; no Source column; the source detail is on the name; A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
+| `SkillsTabTests` | Rows grouped by source in order with counts; a group with no match is left out; a collapsed group stays collapsed; no Source column; the source detail is on the name; A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Go to Get more** in its menu, with no **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
 | `RepositoryHeadingTests` | A row for every repository that has something to remove (all downloaded, hidden, broken, without a catalog); the **⋯** items; the removal; a `moved` Source shows the moved line and asks the Chief of Staff to add the new place; a `deprecated` Source shows its reason in text; a row with no catalog cannot be opened; **Change…** and **Use default** |
 | `RecommendedTabTests` | A closed row per repository with its counts and no button; the tick-all box's three states and the number on the button; what each request holds; Installed and Withdrawn lines; the New chip; the menu's check for updates |
 | `GuidanceTextTests` | Each intro is three to five sentences, defines its word first, contains "never", and is followed by **Learn more**; no intro contains a link or a `.md` path; Every control in the button table has a non-empty sentence; every `CheckCatalog.All` code composes with its fix hint and the code last; No intro, state sentence or button sentence contains "simply", "just" or "easy" |
@@ -2974,7 +2976,7 @@ already 2100 lines):
 | --- | --- |
 | `Available`, `InUse` | As today: a Filter `Chip` (`filter-chip`), `is-set` when active, `aria-pressed` |
 | `UpdateAvailable` | As today, with a leading `Filled.SystemUpdateAlt` and a link-styled **Update available** beside it that opens `UpdateDialog` |
-| `NotDownloaded` | Not offered as a chip. A line under the row instead: *Pack "MSBuild Authoring" is not downloaded.* with **Copy prompt** (`skillPrompt.fetchSkill`). The line is text, so a touch user can read it |
+| `NotDownloaded` | Not offered as a chip. A line under the row instead: *Pack "MSBuild Authoring" is not downloaded.* (no Copy prompt since 2026-11-29). The line is text, so a touch user can read it |
 | `Deprecated` | As today, with a **Deprecated** icon and its reason in the tooltip |
 | `Withdrawn` | Not offered to add. If the Agent holds it: a red chip and a `MudAlert Severity.Warning Dense` (`role="status"`, class `agent-profile-card-warning`): *"Pack "x" was withdrawn by its Source: {reason}. {Name} keeps working."* with **Remove from this Agent** |
 
@@ -5280,7 +5282,7 @@ reviewer sees one rename, not a deletion and an addition.
 | `src/Huddle.App/Library/LibraryRoot.cs`, `LibraryRootKind.cs` | A read-only flag and the Skill Sources root ([§6.11](#611-the-skill-sources-library-root)) |
 | `src/Huddle.App/Library/LibraryPathResolver.cs`, `LibraryFileService.cs` | Enforce the read-only flag on every write path |
 | `src/Huddle.App/Library/LibraryHiddenFolders.cs` | `.move-*`, `.staging` and `.trash` are hidden |
-| `src/Huddle.App/Prompts/PromptCatalog.cs`, `src/Huddle.App/prompts.default.json` | Seven `PromptDefinition`s: `installSkillPack.body`, `skillPrompt.add`, `findForRole`, `update`, `fix`, `fetchSkill`, `needsSetup` |
+| `src/Huddle.App/Prompts/PromptCatalog.cs`, `src/Huddle.App/prompts.default.json` | Seven `PromptDefinition`s: `installSkillPack.body`, `skillPrompt.add`, `findForRole`, `update`, `fix`, `needsSetup` (the original seven; `add`, `findForRole`, `update`, `needsSetup` and `fetchSkill` are since removed) |
 | `agents/scripts/Build-SkillsCatalog.ps1`, `agents/scripts/README.md` | Stay this release; deleted with the embedded catalog in the next ([§6.13](#613-the-move)) |
 | `CLAUDE.md` | The "Two projects, one build root" table gains the two new projects |
 
@@ -5372,7 +5374,6 @@ into a raw string literal in the key's `PromptDefinition.Default` in
 | `installSkillPack.body` | `{{computer}}`, `{{skillSourcesDir}}`, `{{registryPath}}`, `{{validateCommand}}`, `{{checkHints}}` | all five |
 | `skillPrompt.add` | `{{installFile}}`, `{{where}}`, `{{purposeLine}}` | `{{installFile}}`, `{{where}}` |
 | `skillPrompt.fix` | `{{installFile}}`, `{{table}}`, `{{localPath}}`, `{{state}}`, `{{problems}}` | `{{installFile}}`, `{{localPath}}` |
-| `skillPrompt.fetchSkill` | `{{installFile}}`, `{{skillName}}`, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | `{{installFile}}`, `{{skillName}}` |
 
 ### `installSkillPack.body`
 
@@ -5388,8 +5389,7 @@ of ADR-0110 were added). The generated table adds about 7.7 KB (46 codes, each w
 add about 0.4 KB with ordinary paths and 1.4 KB with 260-character ones. So the fixed part of
 `InstallSkillPack.md` (body plus table, appendices excluded) is about 18 KB rendered, and a
 second test pins **20,480 bytes (20 KB)** for it with 260-character paths and the full catalog. Section 9 adds a fifth
-task, **Fetch Skills**, which the vision's list of four does not name: `skillPrompt.fetchSkill`
-points at it.
+task, **Fetch Skills**, which the vision's list of four does not name; the Chief of Staff's install request points at it.
 
 ```text
 ## 1. What you are doing
@@ -5617,22 +5617,3 @@ validate command on the row's path with --strict until it prints Errors=0, then 
 you changed.
 ```
 
-### `skillPrompt.fetchSkill`
-
-**Copy prompt** beside a **Not downloaded** Skill. `{{catalogPath}}` is this computer's path to
-the catalog file, or `(no path on this computer)`.
-
-```text
-Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding
-Skills and Packs, with this Huddle's roles and Skills in its appendix.
-
-Task: fetch one Skill to this computer (section 9, "Fetch Skills").
-Skill: {{skillName}}
-Catalog: {{catalogId}}, at {{catalogPath}}
-Origin: {{origin}}
-
-Fetch exactly the commit in the origin as section 2 says, and set the Skill's
-"path" in the catalog file (this computer's entry if the catalog is shared). Do not change the
-SKILLS.md row or any other Skill. Run the validate command on the catalog file with --strict
-until it prints Errors=0, then tell me when it is ready.
-```

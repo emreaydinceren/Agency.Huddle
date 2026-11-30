@@ -745,8 +745,8 @@ available, Needs setup, Broken). **Settings > Skills** lists the Skills on this
 computer and, under **Get more**, catalog Skills by repository; the Human can ask the Chief of Staff to install one or to
 check a repository's downloaded Skills for updates. After an install, the Chief of Staff can add the Skill to roles in the
 hiring pool on the Human's yes, so later hires into them get it. Each Skill
-records its provenance in `.source.json`. **Copy prompt** hands an AI tool what it needs and
-asks for a byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
+records its provenance in `.source.json`. The install request asks for a
+byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the
 Skill's folder, so a fetched Skill that differs from the pinned commit is Broken with the
 reason. PRs: #215, then #407, #430.
 

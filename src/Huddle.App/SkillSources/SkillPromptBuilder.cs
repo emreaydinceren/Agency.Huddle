@@ -27,7 +27,7 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     /// <summary>The install file's path as every prompt gives it, unquoted.</summary>
     private string InstallPath => FullPaths.Windows(installFile.InstallFilePath);
 
-    /// <summary><b>Copy fix prompt</b> on a Broken or Not downloaded row.</summary>
+    /// <summary><b>Copy fix prompt</b> on a Broken row.</summary>
     public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -40,20 +40,6 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
             ["{{localPath}}"] = OneLine(localPath, MaxWhere),
             ["{{state}}"] = OneLine(state, MaxPurpose),
             ["{{problems}}"] = Problems(findings),
-        });
-    }
-
-    /// <summary><b>Copy prompt</b> beside a Not downloaded Skill.</summary>
-    public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin)
-    {
-        ArgumentNullException.ThrowIfNull(skillName);
-        ArgumentNullException.ThrowIfNull(catalogId);
-        return this.Render("skillPrompt.fetchSkill", new()
-        {
-            ["{{skillName}}"] = OneLine(skillName, MaxPurpose),
-            ["{{catalogId}}"] = OneLine(catalogId, MaxPurpose),
-            ["{{catalogPath}}"] = string.IsNullOrWhiteSpace(catalogPath) ? "(no path on this computer)" : OneLine(catalogPath, MaxWhere),
-            ["{{origin}}"] = string.IsNullOrWhiteSpace(origin) ? "(unknown)" : OneLine(origin, MaxWhere),
         });
     }
 

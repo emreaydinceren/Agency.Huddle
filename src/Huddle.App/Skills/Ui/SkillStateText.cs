@@ -35,7 +35,7 @@ internal static class SkillStateText
             ItemState.UpdateAvailable => new("Update available", Color.Warning, Icons.Material.Filled.SystemUpdateAlt,
                 "The files your AI tool has now differ from the copies Agents use. Nothing changes until you apply the update."),
             ItemState.NotDownloaded => new("Not downloaded", Color.Default, Icons.Material.Filled.CloudOff,
-                "Huddle knows this exists, but there is no folder for it on this computer. Copy a prompt and ask your AI tool to fetch it."),
+                "Huddle knows this exists, but there is no folder for it on this computer. Open Get more and select Ask Chief of Staff to install to have your Chief of Staff fetch it."),
             ItemState.Deprecated => new("Deprecated", Color.Default, Icons.Material.Filled.NotInterested,
                 "Its Source still lists it but advises against it: {reason}. You can still choose it."),
             ItemState.Withdrawn => new("Withdrawn", Color.Error, Icons.Material.Filled.Block,

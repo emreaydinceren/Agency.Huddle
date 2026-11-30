@@ -471,11 +471,10 @@ for the word, [ADR-0007](adr/0007-model-facing-text-is-configuration.md) for why
 defaults live in code, and [Rules](engineering/rules.md) for the two things an edit
 must never do.
 
-`PromptCatalog` holds **247** Prompts (`PromptCatalogTests` pins the count). Three belong to
+`PromptCatalog` holds **246** Prompts (`PromptCatalogTests` pins the count). Two belong to
 Skill Sources and are not sent to a model as such: `installSkillPack.body`, the fixed sections of
-`InstallSkillPack.md`, and the two prompts the Human copies into an AI tool —
-`skillPrompt.fix` and `skillPrompt.fetchSkill`
-(`SkillPromptBuilder`). They are Prompts so
+`InstallSkillPack.md`, and the prompt the Human copies into an AI tool,
+`skillPrompt.fix` (`SkillPromptBuilder`). They are Prompts so
 the Human can reword them on Settings › Prompts like any other. `skillPrompt.askChiefInstall` and
 `skillPrompt.askChiefUpdate` are sent to a model: **Get more** on Settings › Skills posts them as the Human to the
 Chief of Staff ([ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)). The same holds for

@@ -64,16 +64,6 @@ public sealed partial class SkillPromptBuilderTests
         Assert.Contains("    (none recorded)", none, StringComparison.Ordinal);
     }
 
-    /// <summary>Fetch one Skill fills the fall-backs for a missing catalog path and origin.</summary>
-    [Fact]
-    public void FetchSkill_Fallbacks()
-    {
-        string prompt = Builder().FetchSkill("docx", "anthropics-skills", null, null);
-
-        Assert.Contains("Catalog: anthropics-skills, at (no path on this computer)", prompt, StringComparison.Ordinal);
-        Assert.Contains("Origin: (unknown)", prompt, StringComparison.Ordinal);
-    }
-
     /// <summary>The request to the Chief of Staff lists each Skill with its catalog, catalog file and origin, gives both
     /// settings the install-skill Skill asks for once (the downloads folder under Skill Sources, and the registry file), and
     /// says to wait for a yes and then fetch only what the yes covers (ADR-0110), then to ask before mapping a Skill to a role (ADR-0113).</summary>
@@ -412,7 +402,6 @@ public sealed partial class SkillPromptBuilderTests
         string[] prompts =
         [
             builder.Fix("Skills", "p", "Broken", []),
-            builder.FetchSkill("docx", "c", "p", "o"),
         ];
 
         Assert.All(prompts, static prompt =>
@@ -427,7 +416,7 @@ public sealed partial class SkillPromptBuilderTests
     [Fact]
     public void Defaults_InDefaultsFileAndGrouped()
     {
-        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.fetchSkill","skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
+        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
         string file = Path.Combine(AppContext.BaseDirectory, "prompts.default.json");
         using JsonDocument defaults = JsonDocument.Parse(File.ReadAllText(file));
 

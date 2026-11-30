@@ -106,7 +106,7 @@ When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent us
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. A new hire goes without it. | Pick it under [Get more](#get-more). For a Skill you already have a copy of, select **Copy prompt** on its row. |
+| **Not downloaded** | A catalog lists the Skill, but it has no folder on this computer. A new hire goes without it. | Open [Get more](#get-more), or select **Go to Get more** in the row's **⋯** menu, and ask your Chief of Staff to install it. |
 | **Update available** | The files your AI tool has now differ from the copies Agents use. | Select **Review update** to see what changed and apply it. |
 | **Broken** | A check failed or a pointer leads nowhere. | Select **Copy fix prompt** and paste it into your AI tool. |
 

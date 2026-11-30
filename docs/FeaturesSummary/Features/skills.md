@@ -129,7 +129,7 @@ including any extra files you added.
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog lists the Skill, and it has no folder here | Select **Copy prompt** and paste it into your AI tool |
+| **Not downloaded** | A catalog lists the Skill, and it has no folder here | Open **Get more** and ask your Chief of Staff to install it |
 | **Update available** | Your AI tool's files differ from the copies Agents use | Select **Review update** to see what changed and apply it |
 | **Broken** | A check failed, or a pointer leads nowhere | Select **Copy fix prompt** and paste it into your AI tool |
 

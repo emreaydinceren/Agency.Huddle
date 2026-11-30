@@ -13,7 +13,7 @@ using Agency.Huddle.App.Components.Shared;
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
 /// <summary>Pins <see cref="SkillsTab"/>, the Installed tab (Skill Packs spec §6.9.3): a row per Skill on this computer,
-/// grouped by source, Copy prompt on a copy whose source folder is gone, Built in, Hide and Show hidden, the State filter, the keys it marks as
+/// grouped by source, Go to Get more on a copy whose source folder is gone, Built in, Hide and Show hidden, the State filter, the keys it marks as
 /// seen, and the virtualised grid for a very large registry.</summary>
 public sealed class SkillsTabTests : IDisposable
 {
@@ -79,24 +79,36 @@ public sealed class SkillsTabTests : IDisposable
         Assert.Contains("skill:beta", keys); // contains-ok: membership; the list holds other rows
     }
 
-    /// <summary>A copy whose source folder is not here keeps its row, shows Not downloaded, and its Copy prompt copies the
-    /// fetch prompt with the keyed snackbar.</summary>
+    /// <summary>A copy whose source folder is not here keeps its row and shows Not downloaded. Its menu offers Go to Get more,
+    /// which raises the host's switch to that tab, and no Copy prompt: nothing is copied and no snackbar is shown.</summary>
     [Fact]
-    public async Task CopyWithoutSourceFolder_ShowsNotDownloaded_AndCopyPromptCopies()
+    public async Task CopyWithoutSourceFolder_ShowsNotDownloaded_AndOffersGetMoreInPlaceOfCopyPrompt()
     {
         await this.WriteCopyAsync("alpha");
         await this.fixture.SeedAsync("alpha");
         await using MudBunitContext ctx = this.fixture.NewContext();
-        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        int jumps = 0;
+        IRenderedComponent<ContainerFragment> cut = Render(ctx, () => jumps++);
 
         Assert.Equal("Not downloaded", Row(cut, "alpha").QuerySelector(".skill-state-chip-notdownloaded .status-chip")?.TextContent.Trim());
         await OpenMenuAsync(cut, "alpha");
-        await cut.InvokeAsync(() => cut.Find(".skills-menu-copy-prompt").ClickAsync());
+        Assert.Empty(cut.FindAll(".skills-menu-copy-prompt"));
+        Assert.DoesNotContain(cut.FindAll(".mud-menu-item"), static item => item.TextContent.Contains("Copy prompt", StringComparison.Ordinal));
+        await cut.InvokeAsync(() => cut.Find(".skills-menu-go-to-get-more").ClickAsync());
 
-        JSRuntimeInvocation copy = Assert.Single(ctx.Module(JsModule.Clipboard).Invocations["copy"]);
-        Assert.Contains("alpha", Assert.IsType<string>(copy.Arguments[0]), StringComparison.Ordinal); // contains-ok: the prompt text itself is pinned by SkillPromptBuilderTests
-        Snackbar shown = Assert.Single(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
-        Assert.Equal(PromptClipboard.CopiedMessage, shown.Message);
+        Assert.Equal(1, jumps);
+        Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+    }
+
+    /// <summary>The Not downloaded state sentence sends the Human to the Chief of Staff through Get more, not to their AI tool.</summary>
+    [Fact]
+    public void NotDownloadedText_SendsTheHumanToGetMoreAndTheChiefOfStaff()
+    {
+        string sentence = SkillStateText.For(Agency.Huddle.SkillPacks.Resolving.ItemState.NotDownloaded).Sentence;
+
+        Assert.Equal(
+            "Huddle knows this exists, but there is no folder for it on this computer. Open Get more and select Ask Chief of Staff to install to have your Chief of Staff fetch it.",
+            sentence);
     }
 
     /// <summary>A Skill's description carries its full text as the cell's tooltip, because the grid clamps it to two lines (#474).</summary>
@@ -512,12 +524,17 @@ public sealed class SkillsTabTests : IDisposable
     }
 
     /// <summary>Renders the tab with its popovers.</summary>
-    private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx)
+    private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx, Action? onGetMore = null)
     {
-        return ctx.RenderWithPopovers(static builder =>
+        return ctx.RenderWithPopovers(builder =>
         {
             builder.OpenComponent<SkillsTab>(0);
             builder.AddAttribute(1, nameof(SkillsTab.Revision), 1L);
+            if (onGetMore is not null)
+            {
+                builder.AddAttribute(2, nameof(SkillsTab.OnGetMore), Microsoft.AspNetCore.Components.EventCallback.Factory.Create(onGetMore.Target ?? onGetMore, onGetMore));
+            }
+
             builder.CloseComponent();
         });
     }

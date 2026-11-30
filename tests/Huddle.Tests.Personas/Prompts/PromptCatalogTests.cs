@@ -57,11 +57,13 @@ public sealed partial class PromptCatalogTests
     /// Chief of Staff.
     /// Count now 247: minus <c>skillPrompt.needsSetup</c>, whose only control, Copy prompt on a Needs setup draft, went with the
     /// rule that a Skill never blocks a hire (ADR-0114).
+    /// Count now 246: minus <c>skillPrompt.fetchSkill</c>, whose only control, Copy prompt on a Not downloaded Skill, is now a
+    /// link to Get more, where the Chief of Staff is asked to install it.
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(247, PromptCatalog.All.Count);
+        Assert.Equal(246,PromptCatalog.All.Count);
     }
 
     /// <summary>
