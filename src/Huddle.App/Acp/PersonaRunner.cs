@@ -43,6 +43,7 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
     private readonly IAgentHostFactory factory;
     private readonly IPromptSource prompts;
     private readonly RoomFollows roomFollows;
+    private readonly RoomListeners listeners;
     private readonly ILogger<PersonaRunner> logger;
     private readonly MemoryPaths? memoryPaths;
 
@@ -177,7 +178,8 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         MemoryPaths? memoryPaths = null,
         IReadOnlyList<string>? startWarnings = null,
         SkillStore? skills = null,
-        IReadOnlyList<string>? missingSkills = null)
+        IReadOnlyList<string>? missingSkills = null,
+        RoomListeners? listeners = null)
     {
         ArgumentNullException.ThrowIfNull(persona);
         ArgumentNullException.ThrowIfNull(options);
@@ -191,6 +193,7 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         this.factory = factory;
         this.prompts = prompts;
         this.roomFollows = roomFollows;
+        this.listeners = listeners ?? new RoomListeners(roomFollows);
         this.logger = logger;
         this.memoryPaths = memoryPaths;
         this.timeProvider = timeProvider ?? TimeProvider.System;
@@ -1000,7 +1003,7 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
         {
             return;
         }
-        var following = this.agentId is not null && this.roomFollows.IsFollowing(this.agentId, posted.RoomId);
+        var following = this.agentId is not null && this.listeners.IsListening(this.agentId, posted.RoomId);
         switch (ReplyGate.Decide(
             posted.Mentioned, posted.Members.Count, posted.AgentMessagesSinceHuman, posted.Budget, following, string.Equals(posted.Message.SenderId, KnownIds.Huddle, StringComparison.Ordinal)))
         {
@@ -1191,13 +1194,23 @@ internal sealed class PersonaRunner : IAsyncDisposable, IRoomSessionOwner
             OwnPostLines: ownPostLines.Count > 0 ? ownPostLines : null,
             Team: posted.Team,
             Redelivery: posted.Redelivery,
-            Foldable: IsFoldable(posted, this.options.Acp.FoldOneToOne));
+            Foldable: IsFoldable(posted, this.options.Acp.FoldOneToOne),
+            JoinedIn: this.IsJoinedIn(posted));
         var sequence = Interlocked.Increment(ref this.sequenceCounter);
 
         // Never call the agent from the read loop: hand the item to the pool,
         // which routes it to the shared session or that Room's own one.
         this.pool?.Enqueue(new QueuedWork(sequence, item));
     }
+
+    /// <summary>
+    /// Whether this Turn exists although nobody Mentioned the Agent, in a group Room that lets Agents join in (ADR-0116), so
+    /// its prompt must say that passing is fine. A Room of two answers every Message anyway.
+    /// </summary>
+    /// <param name="posted">The delivery being queued.</param>
+    /// <returns><see langword="true"/> when the prompt carries the join-in line.</returns>
+    private bool IsJoinedIn(MessagePosted posted) =>
+        !posted.Mentioned && posted.Members.Count > 2 && this.listeners.IsJoinIn(posted.RoomId);
 
     /// <summary>Completes the matching pending Transcript read with the answer.</summary>
     /// <param name="tail">The Transcript answer.</param>

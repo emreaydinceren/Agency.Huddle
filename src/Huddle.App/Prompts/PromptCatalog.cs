@@ -100,7 +100,27 @@ internal static class PromptCatalog
         ..OverlayPromptFiles.Load(),
         ..BuildPart50(),
         ..BuildPart53(),
-        ..BuildAgentsMdNoticeParts(), ..BuildTurnQueueParts(), ..BuildGoldfishParts(), ..BuildGoldfishToolParts(), ..BuildGoldfishRefusalParts(), ..BuildGoldfishDoneParts(), ..BuildPlaybookParts(), ..BuildPlaybookTurnParts(),
+        ..BuildAgentsMdNoticeParts(), ..BuildJoinInParts(), ..BuildTurnQueueParts(), ..BuildGoldfishParts(), ..BuildGoldfishToolParts(), ..BuildGoldfishRefusalParts(), ..BuildGoldfishDoneParts(), ..BuildPlaybookParts(), ..BuildPlaybookTurnParts(),
+    ];
+
+    /// <summary>Builds <c>turn.joinIn</c>, the line a Turn carries when an Agent was woken only because its Room lets Agents join in (ADR-0116).</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildJoinInParts() =>
+    [
+        new PromptDefinition(
+            Key: "turn.joinIn",
+            Label: "Joining in",
+            HelperText:
+                "Added after a Message that did not @-mention the agent, in a Room that lets Agents join in. Must keep " +
+                "{{silentToken}}: it is how the agent passes without posting.",
+            Default:
+                """
+                This Room lets Agents join in, so you got this message although nobody @-mentioned you. Answer only if it concerns your job. Otherwise reply with exactly {{silentToken}} and nothing else. Never reply just to agree, thank or acknowledge.
+                """,
+            Placeholders: ["{{silentToken}}"],
+            RequiredPlaceholders: ["{{silentToken}}"],
+            Timing: PromptTiming.Live,
+            ReliedWarning: "Agents rely on this to stay quiet in a join-in Room when they have nothing to add."),
     ];
 
     /// <summary>Builds the Team Playbooks Turn notices: the header, a changed Playbook and one that no longer applies (Team Playbooks spec §6.4).</summary>
@@ -545,7 +565,7 @@ internal static class PromptCatalog
                 "mentions the asker back, and that the asker treats the reply as an answer and does not mention the answerer to thank or confirm. Takes no placeholders, so an override is plain prose.",
             Default:
                 """
-                A Room with two members is a private conversation with the human: answer every message. A Room with three or more members is a group: answer only when you are @-mentioned. Address another member by writing @ followed by their exact name.
+                A Room with two members is a private conversation with the human: answer every message. A Room with three or more members is a group: answer only when you are @-mentioned, or when the message says this Room lets Agents join in, which leaves it to you to judge whether to answer. Address another member by writing @ followed by their exact name.
                 When another agent @-mentions you with a question or a request, @-mention that agent in your answer so it is woken to use it. When you are the one who asked, its reply is an answer, not a new request, even when it asks you to change your work: make the change and fold it into your reply to the Human, without @-mentioning the other agent to thank, acknowledge or confirm. Mention it again only to ask something it has not answered, so the two of you do not answer each other back and forth.
                 A name may contain spaces, so "@Chief of Staff" is one mention of one member;
                 write the name exactly as it is given to you, with no quotes around it.
@@ -1371,7 +1391,7 @@ internal static class PromptCatalog
                 ROOMS
                 A Room is a conversation with a fixed set of members. There is only one kind of Room, and how you behave in it follows from how many members it has:
                   - two members  — a private conversation with the human. Answer every message.
-                  - three or more — a group. Answer only when you are @-mentioned, by name or by "@all".
+                  - three or more — a group. Answer only when you are @-mentioned, by name or by "@all". The Human can let Agents join in for a Room; a message you got only for that reason says so.
                 A Room listed under a Team belongs to that Team, and files shared in it are in that Team's folder.
                 A file the Human attaches is saved in the Library and its path is in the Message; open it with your file tools.
                 """,

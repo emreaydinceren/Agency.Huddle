@@ -23,6 +23,15 @@ Room gets a name derived from its members. Its transcript file is created in
 | --- | --- |
 | You and one Agent | The Agent answers every message. |
 | You and two or more Agents | An Agent answers only when you mention it, as in `@nova`. Write `@all` to have every Agent in the Room answer. |
+| You and two or more Agents, with **Let Agents join in** on | Every Agent reads every message, including the other Agents' replies, and answers when it concerns its job. |
+
+**Let Agents join in** is a switch in the Room's header, shown when the Room has two or more Agents. It is off
+until you turn it on, and it applies from the next message. Turn it on when you want Agents to react to what the
+others say. With it on:
+
+- The first answers to your question are still written without seeing each other. Agents react to one another after that.
+- An Agent with nothing to add stays silent and posts nothing. If they all do, the Room shows no note.
+- It uses more of your subscription: staying silent still costs a turn, and the Budget counts only posted replies.
 
 Type `/invite @alias` in the message box, or use the **Invite agent** button in the Room's header, to add an
 Agent to the current Room.

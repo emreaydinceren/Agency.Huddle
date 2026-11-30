@@ -488,7 +488,7 @@ so its owner must pass the question text as `AriaLabel` there. `AgentProfileCard
 
 | Component | Path | Sites | Key parameters |
 | --- | --- | --- | --- |
-| `SettingSwitch` | `Components/Shared/SettingSwitch.razor` | 7 tags in 7 files; no raw `MudSwitch` left | `Value`, `ValueChanged` (or `@bind-Value`), `Label` (required), `Helper`, `WhenOn`, `WhenOff`, `Disabled`, `DisabledReason`, `Class`, `LineHookClass`, any other attribute (`id`) |
+| `SettingSwitch` | `Components/Shared/SettingSwitch.razor` | 8 tags in 8 files; no raw `MudSwitch` left | `Value`, `ValueChanged` (or `@bind-Value`), `Label` (required), `Helper`, `WhenOn`, `WhenOff`, `Disabled`, `DisabledReason`, `Class`, `LineHookClass`, any other attribute (`id`) |
 | `MudCheckBox` (raw, by design) | wherever a checkbox is | 13 tags in 12 files | `Color="Color.Primary"` and `Dense="true"` on every one |
 
 **The rule (B6, ruled 2026-11-18).** A switch acts at once; a checkbox waits for Save, Create or
@@ -519,6 +519,7 @@ How the 20 controls were classified (by reading what each change does, not its l
 | `LibraryPanel` Hide (7 rows) | Switch, no colour | `SettingSwitch` | Hides the root at once; now Primary |
 | `SkillsTab` Show hidden | Switch, Small | `SettingSwitch` | A view filter, at once |
 | `ThemeLab` Inspect | Switch | `SettingSwitch` | Starts the inspector at once |
+| `Chat` Let Agents join in | New | `SettingSwitch` | Applies to the Room at once (ADR-0116) |
 | `HelperCard` "On" | Switch | Checkbox "Helper on" | Waits for the card's Save; the label named the state |
 | `RemoteAccessPanel` Strict local | Switch | Checkbox | Waits for Save |
 | `RemoteAccessPanel` Use Tailscale sign-in | Switch | Checkbox | Waits for Save |

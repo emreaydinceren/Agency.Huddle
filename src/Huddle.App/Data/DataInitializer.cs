@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Profile;
 
 namespace Agency.Huddle.App.Data;
@@ -15,13 +16,15 @@ internal sealed class DataInitializer : IHostedService
     private readonly TeamOptions options;
     private readonly IHumanIdentity human;
     private readonly HumanRenameCascade cascade;
+    private readonly RoomListeners? listeners;
 
     /// <summary>Wires the initializer.</summary>
     /// <param name="teamDirectory">The directory to create and seed.</param>
     /// <param name="options">Supplies <see cref="TeamOptions.DataDir"/>.</param>
     /// <param name="human">Supplies the Human's current Name.</param>
     /// <param name="cascade">Moves Tasks, Views and the Avatar after a rename made while stopped.</param>
-    public DataInitializer(ITeamDirectory teamDirectory, IOptions<TeamOptions> options, IHumanIdentity human, HumanRenameCascade cascade)
+    /// <param name="listeners">Told which Rooms let Agents join in, so the Reply Gate never reads the directory per delivery.</param>
+    public DataInitializer(ITeamDirectory teamDirectory, IOptions<TeamOptions> options, IHumanIdentity human, HumanRenameCascade cascade, RoomListeners? listeners = null)
     {
         ArgumentNullException.ThrowIfNull(teamDirectory);
         ArgumentNullException.ThrowIfNull(options);
@@ -32,6 +35,7 @@ internal sealed class DataInitializer : IHostedService
         this.options = options.Value;
         this.human = human;
         this.cascade = cascade;
+        this.listeners = listeners;
     }
 
     /// <inheritdoc />
@@ -42,6 +46,7 @@ internal sealed class DataInitializer : IHostedService
         var previous = await this.teamDirectory.ReadHumanNameAsync(cancellationToken).ConfigureAwait(false);
         var name = this.human.Name;
         await this.teamDirectory.InitializeAsync(name, cancellationToken).ConfigureAwait(false);
+        await this.LoadJoinInRoomsAsync(cancellationToken).ConfigureAwait(false);
 
         if (previous is not null && !string.Equals(previous, name, StringComparison.Ordinal))
         {
@@ -51,4 +56,22 @@ internal sealed class DataInitializer : IHostedService
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>Tells the Reply Gate which stored Rooms let Agents join in (ADR-0116), before any Agent can be delivered a Message.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    private async Task LoadJoinInRoomsAsync(CancellationToken cancellationToken)
+    {
+        if (this.listeners is null)
+        {
+            return;
+        }
+
+        foreach (Room room in await this.teamDirectory.GetRoomsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (room.JoinIn)
+            {
+                this.listeners.SetJoinIn(room.Id, true);
+            }
+        }
+    }
 }

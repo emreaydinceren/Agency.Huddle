@@ -87,6 +87,42 @@ public sealed class OwedTurnPolicyTests
         Assert.Empty(owed);
     }
 
+    /// <summary>In a Room that lets Agents join in, a plain Message owes every Agent Member, and never the Human (ADR-0116).</summary>
+    [Fact]
+    public void Owed_JoinInRoom_OwesEveryAgentWithoutAMention()
+    {
+        IReadOnlyList<string> owed = Owed([Human, Nova, Kai, Juno], mentions: [], joinInRoomId: RoomId);
+
+        Assert.Equal(["nova", "kai", "juno"], owed);
+    }
+
+    /// <summary>With join-in on, an Agent's own reply owes the other Agents: this is how they answer each other.</summary>
+    [Fact]
+    public void Owed_JoinInRoomAgentPost_OwesTheOtherAgents()
+    {
+        IReadOnlyList<string> owed = Owed([Human, Nova, Kai, Juno], mentions: [], senderId: "nova", budgetAfter: new RoomBudget(1, 3), joinInRoomId: RoomId);
+
+        Assert.Equal(["kai", "juno"], owed);
+    }
+
+    /// <summary>The Room Budget still stops a join-in Room.</summary>
+    [Fact]
+    public void Owed_JoinInRoomSpentBudget_OwesNobody()
+    {
+        IReadOnlyList<string> owed = Owed([Human, Nova, Kai], mentions: [], senderId: "nova", budgetAfter: new RoomBudget(3, 3), joinInRoomId: RoomId);
+
+        Assert.Empty(owed);
+    }
+
+    /// <summary>Join-in is per Room: another Room's switch changes nothing here.</summary>
+    [Fact]
+    public void Owed_JoinInOnAnotherRoom_OwesNobody()
+    {
+        IReadOnlyList<string> owed = Owed([Human, Nova, Kai, Juno], mentions: [], joinInRoomId: "room-2");
+
+        Assert.Empty(owed);
+    }
+
     /// <summary>The Agent a Message is withheld from owes nothing for it, though a one-to-one Room would otherwise owe.</summary>
     [Fact]
     public void Owed_WithheldAgent_OwesNothing()
@@ -202,9 +238,16 @@ public sealed class OwedTurnPolicyTests
         RoomBudget? budgetAfter = null,
         string? withheldFromAgentId = null,
         bool fromHuddle = false,
-        RoomFollows? follows = null)
+        RoomFollows? follows = null,
+        string? joinInRoomId = null)
     {
-        OwedTurnPolicy policy = new(follows ?? new RoomFollows());
+        RoomListeners listeners = new(follows ?? new RoomFollows());
+        if (joinInRoomId is not null)
+        {
+            listeners.SetJoinIn(joinInRoomId, true);
+        }
+
+        OwedTurnPolicy policy = new(listeners);
         return policy.Owed(TheRoom, members, mentions, senderId, budgetAfter ?? Fresh, withheldFromAgentId, fromHuddle);
     }
 }

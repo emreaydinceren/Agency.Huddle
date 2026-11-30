@@ -243,3 +243,8 @@ supported at the transport layer and needs nothing from this ADR. An Agent exist
 because some external process connected to the named pipe and said `hello`, so a
 client in any language joins as a peer, and `tools/echo-bot.ps1` is the existence
 proof. Preserve that property.
+
+## Amendment: the Human can switch it on for a Room
+
+[ADR-0116](0116-a-room-can-let-every-agent-join-in.md) adds **Let Agents join in**: while it is on, every Agent Member of that Room
+counts as following it. Following by an Agent works as described above.

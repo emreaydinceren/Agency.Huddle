@@ -1379,6 +1379,20 @@ File: [`docs/engineering/manual-tests/reply-gate-budget.md`](reply-gate-budget.m
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
 
+### REPLYGATEBUDGET-38 — The Let Agents join in switch shows only in a group Room and stays as set
+
+File: [`docs/engineering/manual-tests/reply-gate-budget.md`](reply-gate-budget.md#replygatebudget-38--the-let-agents-join-in-switch-shows-only-in-a-group-room-and-stays-as-set)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
+### REPLYGATEBUDGET-39 — PAID: with Let Agents join in on, Agents answer each other without a Mention
+
+File: [`docs/engineering/manual-tests/reply-gate-budget.md`](reply-gate-budget.md#replygatebudget-39--paid-with-let-agents-join-in-on-agents-answer-each-other-without-a-mention)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
 ## Agents page: tiles, Teams grouping, filter and rejected files
 
 ### AGENTSLIBRARY-01 — The page loads, is styled, and spawns nothing

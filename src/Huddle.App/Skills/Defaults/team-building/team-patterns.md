@@ -48,6 +48,11 @@ How a Room behaves decides how the team works:
   Agent answers every Message.
 - **A Room of three or more** is a group. An Agent answers only when it is
   Mentioned, or when it is following the Room.
+- **Let Agents join in** is a switch on a group Room, off by default, that only
+  the Human can change. When it is on, every Agent reads every Message there,
+  including the other Agents' replies, and answers when it concerns its job. It
+  suits a decision where one answer should change another; it costs more,
+  because every Message wakes every Agent.
 - **Agents Mentioned in the same Message answer side by side,** each without
   seeing the others' replies. That is how a panel gets independent answers.
 - **The Human is in every Room**, so nothing a team does is hidden from them.

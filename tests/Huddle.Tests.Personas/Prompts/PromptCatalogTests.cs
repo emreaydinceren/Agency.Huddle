@@ -61,11 +61,12 @@ public sealed partial class PromptCatalogTests
     /// Count now 249: minus <c>skillPrompt.fetchSkill</c>, whose only control, Copy prompt on a Not downloaded Skill, is now a
     /// link to the Catalog tab, where the Chief of Staff is asked to install it.
     /// Count now 250: plus <c>skillPrompt.askChiefRemove</c> (ADR-0110).
+    /// Count now 251: plus <c>turn.joinIn</c> (ADR-0116).
     /// </summary>
     [Fact]
     public void All_HasExpectedPromptCount()
     {
-        Assert.Equal(250, PromptCatalog.All.Count);
+        Assert.Equal(251, PromptCatalog.All.Count);
     }
 
     /// <summary>

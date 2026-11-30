@@ -41,6 +41,7 @@ Find what you did in the left column; the other two say which files Huddle write
 | Start a Room | `team.db` | None until you post |
 | Post a message | One line appended to `rooms/<roomId>.jsonl` | Addressed Agents take a turn |
 | Write `@name /compact` | One line in `rooms/<roomId>.jsonl`, then the Agent's outcome line | That Agent compacts its conversation; other Agents only read the outcome |
+| Turn **Let Agents join in** on or off | `team.db` | From the next message: on, every Agent in the Room reads each one; off, Agents answer as before |
 | Archive a Room | `team.db` | None; Room still works |
 | Delete a Room | `team.db`; deletes `rooms/<roomId>.jsonl` permanently | Resume entry pruned at next start |
 

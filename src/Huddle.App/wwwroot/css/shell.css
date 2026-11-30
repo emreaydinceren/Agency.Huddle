@@ -537,7 +537,11 @@ emoji-picker {
     row-gap: 8px;
 }
 
+/* The actions may shrink here, unlike on other pages, so that a narrow Workspace wraps the Let Agents join in switch and
+   Invite under the members instead of scrolling the whole Room sideways. */
 .room-header .page-header-actions {
+    flex: 0 1 auto;
+    min-width: 0;
     margin-inline-start: auto;
 }
 

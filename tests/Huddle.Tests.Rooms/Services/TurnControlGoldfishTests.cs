@@ -208,7 +208,7 @@ public sealed class TurnControlGoldfishTests
                 NullLogger<ChatService>.Instance,
                 timeProvider: this.Clock)
             {
-                OwedTurns = new OwedTurnPolicy(new RoomFollows()),
+                OwedTurns = new OwedTurnPolicy(new RoomListeners(new RoomFollows())),
             };
             this.Store = new GoldfishStore(options);
             GoldfishSupervisor supervisor = new(this.Store, team, chat, this.Link, options, NullLogger<GoldfishSupervisor>.Instance, this.Clock);

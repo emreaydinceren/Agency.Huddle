@@ -350,6 +350,20 @@ public sealed class SeedRoundTripTests
         }
     }
 
+    /// <summary>ADR-0116: the seeded database says which Room lets Agents join in, as the app's own directory reads it.</summary>
+    [Fact]
+    public async Task WeekendAway_IsSeededWithJoinInOn()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using SeededFolder seed = await SeededFolder.CreateAsync(ct);
+        SqliteTeamDirectory directory = new(seed.Options());
+
+        IReadOnlyList<Room> rooms = await directory.GetRoomsAsync(ct);
+
+        Room joinIn = Assert.Single(rooms, r => r.JoinIn);
+        Assert.Equal(seed.Summary.Ids.RoomIds[SoftwareCoHome.ChatWeekendAway], joinIn.Id);
+    }
+
     /// <summary>
     /// SEED-SC-16, SEED-SC-17: the app's own <see cref="ArchiveService"/>, built over the seeded folder, leaves the archive alone at
     /// start-up (<c>RecoverAsync</c>), lists Legacy Site and Spring Promo as the Archived page does, and restores both: Legacy Site's

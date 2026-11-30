@@ -34,4 +34,10 @@ public sealed record Room(string Id, string Name, DateTimeOffset Created)
     /// renamed, whatever its name looks like.
     /// </summary>
     public bool IsTeamRoom { get; init; }
+
+    /// <summary>
+    /// Whether the Room lets Agents join in (ADR-0116): every Agent Member then counts as following it, so each Message,
+    /// another Agent's reply included, is theirs to answer or pass. Off by default; only the Human changes it.
+    /// </summary>
+    public bool JoinIn { get; init; }
 }

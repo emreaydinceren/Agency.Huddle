@@ -88,6 +88,11 @@ internal static class DatabaseSeeder
             await directory.SetRoomArchivedAsync(created.Id, archived: true, ct).ConfigureAwait(false);
         }
 
+        if (room.JoinIn)
+        {
+            await directory.SetRoomJoinInAsync(created.Id, joinIn: true, ct).ConfigureAwait(false);
+        }
+
         return created.Id;
     }
 
