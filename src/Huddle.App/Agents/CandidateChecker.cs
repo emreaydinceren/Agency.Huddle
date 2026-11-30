@@ -213,7 +213,7 @@ internal sealed partial class CandidateChecker(
 
     /// <summary>
     /// Adds a problem if <paramref name="candidate"/>'s role is not <c>typeId/roleId</c>, names an
-    /// unknown type or role, needs a Skill that is not ready to hire, names no Team to join,
+    /// unknown type or role, names no Team to join,
     /// or is the manager role of a Team that already has a manager (HR-13). A Candidate without a role has nothing to check here.
     /// </summary>
     private void AddRoleProblems(Candidate candidate, List<string> problems)

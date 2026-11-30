@@ -133,21 +133,6 @@ public sealed class SkillRegistryTests
         Assert.Equal(SkillAvailability.Unknown, host.Registry.Of("no-such-skill"));
     }
 
-    /// <summary>CheckReady splits the Skills into the ready ones and the missing ones, each missing one naming its catalog.</summary>
-    [Fact]
-    public async Task CheckReady_NamesWhatIsMissing()
-    {
-        using RegistryHost host = WithCatalog();
-        host.SkillsMd("catalogs/documents.skillcatalog.json", host.Catalog("later", ["pdf"]));
-        await host.Registry.ReloadAsync(TestContext.Current.CancellationToken);
-
-        SkillReadiness ready = host.Registry.CheckReady(["docx", "pdf", "absent", "team-building"]);
-
-        Assert.Equal(["docx"], ready.Ready.Select(static skill => skill.Name));
-        Assert.Equal([("pdf", "later"), ("absent", null)], ready.Missing.Select(static item => (item.Name, item.CatalogId)));
-        Assert.False(ready.IsReady);
-    }
-
     /// <summary>
     /// A burst of rebuild requests while one runs merges into at most one follow-up. The first publish is held open until
     /// every request is in, so the burst arrives while a rebuild runs however fast the machine is; without that, a quick

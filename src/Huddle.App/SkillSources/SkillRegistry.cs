@@ -162,42 +162,6 @@ internal sealed class SkillRegistry : ISkillAvailability, IDisposable
         return this.Current.SkillHolders.TryGetValue(skill.Name, out IReadOnlyList<string>? holders) ? holders : [];
     }
 
-    /// <summary>Whether a set of Skills can be handed to Agents now: built-in and copied Skills present, the rest checked
-    /// against the registry.</summary>
-    public SkillReadiness CheckReady(IReadOnlyList<string> skillNames)
-    {
-        ArgumentNullException.ThrowIfNull(skillNames);
-        RegistrySnapshot snapshot = this.Current;
-        List<MissingItem> missing = [];
-        List<SkillEntry> ready = [];
-        foreach (string name in skillNames.Distinct(StringComparer.Ordinal))
-        {
-            if (this.skills.Get(name) is not null)
-            {
-                continue;
-            }
-
-            SkillEntry? entry = snapshot.Resolved.FindSkill(name);
-            if (entry is null)
-            {
-                missing.Add(new MissingItem(name, ItemState.Broken, $"Skill \"{name}\" is not in any catalog", null));
-                continue;
-            }
-
-            ItemState state = this.DisplayState(entry);
-            if (state is ItemState.Broken or ItemState.Withdrawn or ItemState.NotDownloaded)
-            {
-                string? catalog = entry.Claims.Select(static claim => claim.CatalogId).FirstOrDefault();
-                missing.Add(new MissingItem(name, state, SkillSetupText.SkillReason(name, state, this.FirstError(entry.StateKey), this.ReasonOf(entry.Source)), catalog));
-                continue;
-            }
-
-            ready.Add(entry);
-        }
-
-        return new SkillReadiness(ready, missing);
-    }
-
     /// <summary>Re-reads everything with the caches cleared, ignoring the two-second grace (the Reload button, start-up).</summary>
     public Task ReloadAsync(CancellationToken ct)
     {

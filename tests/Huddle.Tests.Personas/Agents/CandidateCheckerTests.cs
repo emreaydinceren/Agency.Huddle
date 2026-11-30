@@ -4,6 +4,7 @@ using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Pipes;
 using Agency.Huddle.App.Agents;
+using Agency.Huddle.App.TeamTypes;
 using Agency.Huddle.App.Teams;
 using Agency.Huddle.Tests.Teams;
 using Agency.Huddle.Tests.Acp;
@@ -412,14 +413,17 @@ public sealed partial class CandidateCheckerTests
         Assert.Equal(["Vera has a role but no Team; name the Team the role joins."], result.Problems);
     }
 
-    /// <summary>A role is accepted whatever the state of its Skills: a Skill that is not ready is left off at the hire, never a
-    /// reason to refuse the role (ADR-0114).</summary>
+    /// <summary>A role that carries a Skill is accepted: the checker takes no Skill availability at all, so a Skill that is not ready
+    /// is left off at the hire and never a reason to refuse the role (ADR-0114). The precondition pins that the role does carry one,
+    /// so a check that refuses a role for its Skills fails here.</summary>
     [Fact]
     public async Task Check_RoleWithAnUnreadySkill_Valid()
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         using Fixture fixture = await CreateFixtureAsync(ct);
         using TempDataDir typesDir = new();
+        RoleSpec dev = Assert.IsType<TeamTypeManifest>(RoleFixtures.Types(typesDir).Find("web")).Roles.Single(static role => role.Id == "dev");
+        Assert.NotEmpty(dev.Skills);
         CandidateChecker checker = RoleChecker(fixture, typesDir, []);
 
         CandidateCheck result = await checker.CheckAsync([MakeCandidate(teams: [RoleFixtures.TeamName]) with { Role = "web/dev" }], ct);

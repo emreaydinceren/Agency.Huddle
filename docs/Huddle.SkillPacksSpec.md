@@ -246,7 +246,7 @@ gives you a ready prompt, and the prompt carries the path.
 | The Pack bar | **Check for updates** | Opens `G5` on **Check for updates** |
 | An Agent's card, under its Pack chips | **Find more Packs for Developer** | Opens `G5` on **Find Packs for a role**, with the role filled in |
 | An Agent's card, the role form or a draft's Skills list | A Skill marked **Not downloaded**, with **Copy prompt** | Copies a prompt to fetch that one Skill |
-| A draft card in Build a team | **Needs setup: Pack "MSBuild Authoring" not downloaded** and **Copy prompt** | Copies a prompt to fetch what the role needs |
+| A draft card in Build a team | Nothing: a Skill that is not downloaded is left off the hire (ADR-0114), and the card's **Not downloaded** group links to **Get more** | Opens Settings › Skills › Get more |
 | A **Not downloaded** or **Broken** card | **Copy fix prompt** | Copies a prompt that names the row and the failed checks |
 | The Sources tab | **Copy path ▾** beside "Install file" | Copies the path of `InstallSkillPack.md` in the format you pick |
 | The Library, root **Skill Sources** | SKILLS.md, the pack and catalog files, every Source's notes | Read only |
@@ -563,9 +563,9 @@ written for.
 An Agent uses the copy in `Skills/`, never the clone, so your AI tool can pull a new version
 without changing any Agent until you apply it.
 
-**Build a team** works the same way. A role that needs a Pack or Skill that is not downloaded
-shows **Needs setup** on its draft card with **Copy prompt**, and **Approve & hire** waits
-until it is downloaded.
+**Build a team** works the same way. A Skill a role needs that is not
+downloaded is left off the hire: it is not **Needs setup**, the card has no **Copy prompt**, and **Approve & hire** does
+not wait for it (ADR-0114). The Human can fetch it from **Get more** and add it to the Agent later.
 
 ## Keeping Packs and Skills up to date
 
@@ -995,8 +995,8 @@ commit. The catalog already pins both Pack Skills: `target-authoring` at `a660de
    `<Name>.md` is rewritten and nobody restarts. An Agent whose `_packs` names a Pack the move
    could not bring over shows a warning on its card.
 8. **Keep the hiring pool working.** Roles keep suggesting Packs and Skills by name.
-   `CardResolver` now looks them up in SKILLS.md; one that is not downloaded makes the draft
-   card **Needs setup** with **Copy prompt**.
+   `CardResolver` now looks them up in SKILLS.md; one that is not downloaded is left off the hire
+   (ADR-0114), with no **Needs setup** and no **Copy prompt**.
 9. **Report.** Append each step to the Sources' `log.jsonl` files, and show one snackbar:
    **Packs and Skills moved to SKILLS.md · Show**, which opens the Packs tab. A new data folder,
    where nothing of the Human's moved, shows no snackbar.

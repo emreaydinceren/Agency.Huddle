@@ -156,6 +156,19 @@ public sealed class TeamTypesPanelTests
         Assert.Equal(message, UsableSkills.SkipReason("ledger", true, skills));
     }
 
+    /// <summary>A built-in Skill the role mapping adds is given even though it grants App Tools, whichever file named it, while a
+    /// third-party Skill that grants any is left off (ADR-0114).</summary>
+    [Fact]
+    public void SkipReason_MappedSkillGrantingTools_IsGivenOnlyWhenBuiltIn()
+    {
+        FakeSkillAvailability skills = new FakeSkillAvailability().WithSkill("team-management", SkillAvailability.Present).WithSkill("ledger", SkillAvailability.Present);
+        _ = skills.Granting.Add("team-management");
+        _ = skills.Granting.Add("ledger");
+
+        Assert.Null(UsableSkills.SkipReason("team-management", true, skills));
+        Assert.Equal("'ledger' would give an Agent extra abilities inside Huddle, which this file is not allowed to do. New hires don't get it.", UsableSkills.SkipReason("ledger", true, skills));
+    }
+
     /// <summary>One role's mapping problems are listed next to each other even when another role's entry comes between them in
     /// the file or is found only when the tab is drawn; each is titled as a role of rolemapping.json, and a problem with the
     /// file itself or from the pool keeps its own title.</summary>

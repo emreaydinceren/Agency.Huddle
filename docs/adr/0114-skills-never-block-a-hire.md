@@ -21,8 +21,9 @@ and the hire waited for the Human to paste a prompt into an AI tool. Two places 
 | Needs setup | Only a name conflict or no logged-in adapter for the role's tier. A Skill never causes it |
 | One place | Every role's Skills are in `HiringPool/rolemapping.json` (embedded, plus the user's file), built-in Skills included (`team-management`, `browser-check`, `retrospective`). The Development Team's roles are mapped there too |
 | Pool | A hiring pool names no Skills. `skillRefs` in any `hiringpool.json`, shipped or the user's, is reported in **Problems** ("Skills for a role belong in rolemapping.json") and ignored. The job's `skills` tag list is not a Skill reference and is unchanged |
-| Built-in source | A ref with the source `builtin` must name a built-in Skill, and the reverse. Only the embedded mapping may name one; the user's file still refuses a built-in name |
+| Built-in source | A ref with the source `builtin` must name a built-in Skill, and the reverse. Both files may name a built-in Skill (owner decision, 2026-11-29), and it gets its App Tools in either. The user's file only adds: it can never remove a Skill the shipped mapping gave a role |
 | App Tools | A mapped Skill that grants App Tools is left off unless it is built in. A built-in one is Huddle's own, so `team-management` is given to a manager. A third-party Skill granting tools is still left off ([ADR-0113](0113-a-role-mapping-file-adds-skills-to-pool-roles.md)) |
+| Custom roles | A role the Human writes in the Build a team page (`custom-roles.json`) keeps its own Skills; it is not in the hiring pool, so `rolemapping.json` does not apply to it. Its Skills are left off a hire by the same not-ready rule |
 | Where to get one | The profile card's folded **Not downloaded** group links to Settings › Skills › Get more, in place of a per-Skill Copy prompt. Save of an existing Agent still asks the Human to untick a Skill that is not ready, because that edit is not a hire |
 
 ## What is removed

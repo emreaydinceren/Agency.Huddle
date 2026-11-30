@@ -1276,6 +1276,45 @@ public sealed class BuildTeamTests
         Assert.Equal(["ext-skill"], identity.Skills);
     }
 
+    /// <summary>A Skill the Human hand-picked on a draft, which is not ready when the Team is hired, never stops the approval: the
+    /// draft asks for no setup, the copier is still asked for it, and the hired Agent's <c>skills:</c> lacks it (ADR-0114).</summary>
+    [Fact]
+    public async Task Approve_HandPickedSkillNotReady_HiresWithoutNeedsSetupAndWithoutIt()
+    {
+        using Fixture fixture = new(typeCount: 3);
+        fixture.Installer.Missing = [FakeSkillCopier.NotDownloaded("team-building")];
+        await using TeamWebApplicationFactory factory = new();
+        await using MudBunitContext ctx = fixture.NewContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        ctx.Services.CopyFrom(
+            factory.Services,
+            typeof(PersonaSpend),
+            typeof(PersonaCommands),
+            typeof(PersonaSupervisor),
+            typeof(BuiltinAgentReset),
+            typeof(Agency.Huddle.App.Gateway.HostActions),
+            typeof(Agency.Huddle.App.Gateway.IRemoteAccessState));
+        AddProfiles(ctx, new FakeModelCatalog { Models = [new AgentModelOption("sonnet", "Sonnet", null)] });
+        ctx.Services.GetRequiredService<NavigationManager>().NavigateTo("/teams/build?type=blank");
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await cut.InvokeAsync(() => cut.Find(".build-team-name input").InputAsync("Garden"));
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add Bookkeeper']").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find("button.roster-edit").ClickAsync());
+        cut.WaitForAssertion(() => Assert.False(AgentProfileCardTestSupport.IsSelectInert(cut, "Model")));
+        await AgentProfileCardTestSupport.SetSkillTickedAsync(cut, "team-building", ticked: true);
+        await AgentProfileCardTestSupport.ClickButtonAsync(cut, "Save draft");
+        cut.WaitForAssertion(() => Assert.Equal("2 skills", cut.Find(".roster-skills").TextContent.Trim()));
+        Assert.Empty(cut.FindAll(".roster-setup"));
+
+        await cut.InvokeAsync(() => cut.Find("button.build-team-approve-button").ClickAsync());
+
+        Assert.Empty(cut.FindAll(".build-team-approve-error"));
+        Assert.Equal(["ext-skill", "team-building"], Assert.Single(fixture.Installer.Calls).Order(StringComparer.Ordinal));
+        PersonaEntry hired = Assert.Single(fixture.Personas.Entries, entry => entry.Teams.Contains("Garden", StringComparer.Ordinal));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(hired.Text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["ext-skill"], identity.Skills);
+    }
+
     /// <summary>A mapped Skill that grants App Tools is not on the hired Agent, and the draft does not ask for setup (ADR-0113).</summary>
     [Fact]
     public async Task Approve_MappedSkillGrantingTools_IsLeftOff()

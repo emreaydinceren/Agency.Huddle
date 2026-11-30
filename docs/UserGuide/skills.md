@@ -89,8 +89,9 @@ After the Skills are installed, whoever fetched them can also add them to roles 
 is told to say which roles each Skill fits, or that none does, and to change nothing until you say yes, which is a
 separate yes from the one to download. Every Agent hired into that role from then on gets the Skill. Agents you already have do not change.
 The additions are kept in `HiringPool/rolemapping.json` in Huddle's data folder. The file only adds: it cannot take
-away a Skill a role ships with, add a role or add a built-in Skill. It also cannot give App Tools: a new hire goes
-without an added Skill that grants any, even one you wrote yourself. A new hire also goes without an added Skill that is
+away a Skill a role ships with or add a role. It can name one of Huddle's built-in Skills, which come with their App
+Tools. It cannot give App Tools from any other Skill: a new hire goes without an added Skill that grants any, even one
+you wrote yourself. A new hire also goes without an added Skill that is
 neither in `Skills/` nor downloaded, and the hire is not held up for it. A role's Skills are matched by name, so the
 Source written beside an addition does not choose between two Skills of one name. To undo an addition, ask the Chief of
 Staff, or edit the file. What Huddle refuses or skips is listed under **Problems** on **Settings › Team Types**.
