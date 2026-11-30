@@ -2,12 +2,14 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Globalization;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Helpers;
 using Agency.Huddle.App.Pipes;
 using Agency.Huddle.Tests.Helpers;
 using Agency.Huddle.Tests.Acp.Fakes;
+using Agency.Huddle.Tests.Pipes;
 using Agency.Huddle.Tests.Tasks;
 
 namespace Agency.Huddle.Tests.Ui;
@@ -129,6 +131,29 @@ public sealed class TeamWebApplicationFactory : WebApplicationFactory<Program>
     /// Gateway tests set it to <see langword="false"/> and use the real resolver. No configuration key reaches the seam, so production cannot opt in.
     /// </summary>
     public bool ConnectedAsAdmin { get; init; } = true;
+
+    /// <summary>
+    /// The test's timeout, whose clock does not run while this factory's host boots. A test that bounds its behaviour with a timed
+    /// token sets it here (<c>new() { Budget = cts }</c>): the boot happens on the first <c>Services</c>, <c>Server</c> or
+    /// <c>CreateClient</c>, and under load it alone has taken 15 s, which a plain <see cref="CancellationTokenSource"/> pays for.
+    /// </summary>
+    public BehaviourBudget? Budget { get; init; }
+
+    /// <inheritdoc/>
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        this.Budget?.Pause();
+        try
+        {
+            return base.CreateHost(builder);
+        }
+        finally
+        {
+            this.Budget?.Restart();
+        }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

@@ -9,6 +9,7 @@ using Agency.Huddle.App.Library;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Tests.Library;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -23,9 +24,9 @@ public sealed class ChatHeaderStartAfreshTests
     [Fact]
     public async Task ChatHeader_ClickingAnAgentAvatar_ShowsStartAfresh()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         factory.Services.GetRequiredService<PersonaStore>().Add(
             new PersonaIdentity("alpha", "Lead", "alpha", Teams: [], Adapter: null, Skills: ["lint"], Role: null),
             "You help.",

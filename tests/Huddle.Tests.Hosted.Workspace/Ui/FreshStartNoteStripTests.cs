@@ -15,6 +15,7 @@ using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.Contracts;
 using Agency.Huddle.Tests.Library;
+using Agency.Huddle.Tests.Pipes;
 
 namespace Agency.Huddle.Tests.Ui;
 
@@ -36,9 +37,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_WithAFreshStartNote_ShowsTheNoteInAStatusStrip()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
         FreshStartNote note = FreshStartNoteStripTests.Note(room.Id);
         factory.Services.GetRequiredService<FreshStartNotes>().Set(room.Id, AgentName, note);
@@ -54,9 +55,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_SeeWhatItReread_OpensTheDialogWithTheRereadText()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
         factory.Services.GetRequiredService<FreshStartNotes>().Set(room.Id, AgentName, FreshStartNoteStripTests.Note(room.Id));
         factory.Services.GetRequiredService<LastCatchUpStore>().Write(AgentName, room.Id, RereadText);
@@ -75,9 +76,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_WithNoRereadFile_HasNoSeeWhatItRereadButton()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
         factory.Services.GetRequiredService<FreshStartNotes>().Set(room.Id, AgentName, FreshStartNoteStripTests.Note(room.Id));
 
@@ -92,9 +93,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_DismissingTheStrip_RemovesItAndKeepsTheRereadText()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
         FreshStartNotes notes = factory.Services.GetRequiredService<FreshStartNotes>();
         LastCatchUpStore store = factory.Services.GetRequiredService<LastCatchUpStore>();
@@ -119,9 +120,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_WhenFreshStartNotesChange_ShowsTheStripWithoutAReload()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
 
         await using MudBunitContext ctx = FreshStartNoteStripTests.NewContext(factory);
@@ -140,9 +141,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_ANoteOfAnotherRoom_IsNotShown()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
         factory.Services.GetRequiredService<FreshStartNotes>().Set("some-other-room", AgentName, FreshStartNoteStripTests.Note("some-other-room"));
 
@@ -157,9 +158,9 @@ public sealed class FreshStartNoteStripTests
     [Fact]
     public async Task ChatPage_AfterARestart_StillShowsTheStripAndItsButton()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(60));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(60));
         CancellationToken ct = cts.Token;
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         Room room = await FreshStartNoteStripTests.CreateRoomAsync(factory, ct);
         FreshStartNote note = FreshStartNoteStripTests.Note(room.Id);
         factory.Services.GetRequiredService<FreshStartNotes>().Set(room.Id, AgentName, note);

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Agency.Huddle.App;
 using Agency.Huddle.App.Teams;
+using Agency.Huddle.Tests.Pipes;
 using Agency.Huddle.Tests.Ui;
 
 namespace Agency.Huddle.Tests.Library;
@@ -23,10 +24,10 @@ public sealed class LibraryFilesEndpointRenameTests
     [Fact]
     public async Task Get_OldTeamNameUnderRaw_ServedFromRenamedFolder()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(30));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         string rawFolder = Path.Combine(factory.Services.GetRequiredService<IOptions<TeamOptions>>().Value.DataDir, "Teams", "Growth", "raw");
         Directory.CreateDirectory(rawFolder);
         await File.WriteAllBytesAsync(Path.Combine(rawFolder, "x.png"), MinimalPng, ct);
@@ -44,10 +45,10 @@ public sealed class LibraryFilesEndpointRenameTests
     [Fact]
     public async Task Get_NeverJournalledTeam_NotFound()
     {
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        using BehaviourBudget cts = new(TimeSpan.FromSeconds(30));
         CancellationToken ct = cts.Token;
 
-        await using TeamWebApplicationFactory factory = new();
+        await using TeamWebApplicationFactory factory = new() { Budget = cts };
         string rawFolder = Path.Combine(factory.Services.GetRequiredService<IOptions<TeamOptions>>().Value.DataDir, "Teams", "Growth", "raw");
         Directory.CreateDirectory(rawFolder);
         await File.WriteAllBytesAsync(Path.Combine(rawFolder, "x.png"), MinimalPng, ct);
