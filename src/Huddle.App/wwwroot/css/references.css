@@ -406,16 +406,20 @@
 }
 
 .roster-signin,
+/* One Skill per row: short names wrapped two to a line read as one run ("standup Get more ingest Add"). */
 .roster-skillgap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     font-size: var(--mud-typography-caption-size);
     color: var(--mud-palette-warning-darken);
 }
 
-.roster-skillgap {
+.roster-skillgap-item {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: 8px;
 }
 
 .roster-connect {
