@@ -20,7 +20,7 @@ internal static class UsableSkills
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(skills);
 
-        if (mapped && !SkillCatalog.All.ContainsKey(name) && skills.GrantsTools(name))
+        if (UsableSkills.GrantsTools(name, mapped, skills))
         {
             return $"'{name}' would give an Agent extra abilities inside Huddle, which this file is not allowed to do. New hires don't get it.";
         }
@@ -35,6 +35,20 @@ internal static class UsableSkills
         };
 
         return what is null ? null : what + " New hires don't get it.";
+    }
+
+    /// <summary>Whether a Skill is never given, whatever its availability, because the role mapping file added it and it grants an
+    /// App Tool without being built in.</summary>
+    /// <param name="name">The Skill's name.</param>
+    /// <param name="mapped">Whether only the role mapping file added it to the role.</param>
+    /// <param name="skills">What this computer knows about each Skill.</param>
+    /// <returns><see langword="true"/> when the Skill is never given.</returns>
+    public static bool GrantsTools(string name, bool mapped, ISkillAvailability skills)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(skills);
+
+        return mapped && !SkillCatalog.All.ContainsKey(name) && skills.GrantsTools(name);
     }
 
     /// <summary>Whether a Skill on a role, card or draft is not given right now.</summary>

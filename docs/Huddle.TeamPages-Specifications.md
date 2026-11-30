@@ -767,7 +767,13 @@ stray URL.
 > `RolePickerDialog`, and Add there drafts the role. *From other teams* (`AgentPickerDialog`) lists the Agents not on
 > the Team by Team, *No team* last; the one picked joins on save (the Team is added to its `teams:` line) and keeps
 > its other Teams. *From scratch* opens a blank New agent card (`AgentProfileCard` as a draft, no Teams field) whose
-> draft is hired into the Team on save. The Agents page is gone, so these are how an existing Agent joins a Team. It shows the role
+> draft is hired into the Team on save. A member whose role recommends Skills it does not hold (the role's Skills in the hiring
+> catalog, all from `rolemapping.json`, ADR-0114; a mapped third-party Skill that grants App Tools is never counted) has a
+> warning line on its card, "Missing Skills for this role:", and the tab says "N Agents are missing recommended Skills." above the
+> roster. Each missing Skill shows **Add** when it is installed or copyable (`AgentSkillAdder`: the Agent card's write, which copies
+> the Skill into `Skills/` and restarts the Agent), **Get more** (`/settings/skills?view=get-more`) when it is not downloaded or in
+> no catalog, and "not available" when it is broken or withdrawn. The tab follows `SkillRegistry.Changed` and the Agent's own file.
+> The Agents page is gone, so these are how an existing Agent joins a Team. It shows the role
 > cards (220px wide, two scrolling rows in `.role-grid`; the whole description shows, unclamped; every card is as tall as the tallest; Add is a small
 > outlined button at the bottom left with *Suggested* to its right) and a roster of the members (a 40px
 > avatar carrying the presence badge, no status dot beside the name; the name at 14px/600, the role at 13px, *Member*,

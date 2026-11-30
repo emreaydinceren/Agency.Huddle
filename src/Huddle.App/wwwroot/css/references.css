@@ -405,9 +405,17 @@
     color: var(--mud-palette-warning-darken);
 }
 
-.roster-signin {
+.roster-signin,
+.roster-skillgap {
     font-size: var(--mud-typography-caption-size);
     color: var(--mud-palette-warning-darken);
+}
+
+.roster-skillgap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
 }
 
 .roster-connect {

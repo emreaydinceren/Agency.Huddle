@@ -2012,6 +2012,129 @@ public sealed class BuildTeamTests
         Assert.Equal(["Ada"], messaged);
     }
 
+    /// <summary>A member whose role recommends a Skill that is not on this computer shows the warning, with Get more linking to the Get more tab and no Add button, and the tab says one Agent is missing Skills.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillNotDownloaded_WarnsWithGetMore()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.Availability.WithSkill("ext-skill", SkillAvailability.NotDownloaded);
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("ext-skill", cut.Find(".roster-skillgap-name").TextContent.Trim());
+        Assert.Equal("/settings/skills?view=get-more", cut.Find(".roster-skillgap-get-more").GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Equal("1 Agent is missing recommended Skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+    }
+
+    /// <summary>A member whose role recommends an installed Skill it lacks shows Add and the restart words; pressing Add copies the Skill and saves the Agent with it through the Agent store, and the warning goes.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillInstalled_AddSavesTheAgentWithIt()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", []));
+        fixture.ExtraServices = services => services.AddSingleton<Agency.Huddle.App.SkillSources.ISkillCopier>(fixture.Installer);
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("Adding a Skill restarts this Agent, which clears what it remembers.", cut.Find(".roster-skillgap-note").TextContent.Trim());
+        await cut.InvokeAsync(() => cut.Find("[aria-label='Add ext-skill to Ada']").ClickAsync());
+
+        Assert.Equal(["ext-skill"], Assert.Single(fixture.Installer.Calls));
+        Assert.True(PersonaFrontmatter.TryReadIdentity(fixture.Personas.Get("Ada")?.Text ?? string.Empty, out PersonaIdentity? saved, out _));
+        Assert.Equal(["ext-skill"], saved.Skills);
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".roster-skillgap")));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>A member holding every recommended Skill, and one with no role, show no warning, and the tab shows no summary.</summary>
+    [Fact]
+    public async Task Members_HoldingEverySkillOrNoRole_ShowsNoWarning()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", ["ext-skill"]), ("Cy", null));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal(2, cut.FindAll(".roster-card").Count);
+        Assert.Empty(cut.FindAll(".roster-skillgap"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>The summary counts the Agents that lack a Skill, not the Skills, and leaves out one that holds them all.</summary>
+    [Fact]
+    public async Task Members_SeveralLackingSkills_SummaryCountsAgents()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", []), ("Bea", []), ("Cy", ["ext-skill"]));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("2 Agents are missing recommended Skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
+        Assert.Equal(2, cut.FindAll(".roster-skillgap").Count);
+    }
+
+    /// <summary>A mapped third-party Skill that grants App Tools is never listed as missing, since no hire is given it.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillGrantingAppTools_IsNeverListed()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.Availability.Granting.Add("ext-skill");
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Empty(cut.FindAll(".roster-skillgap"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>A recommended Skill that is broken is named as not available, with neither Add nor Get more.</summary>
+    [Fact]
+    public async Task Members_RecommendedSkillBroken_IsNotAvailable()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.Availability.WithSkill("ext-skill", SkillAvailability.Broken);
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Equal("not available", cut.Find(".roster-skillgap-unavailable").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".roster-skillgap-add"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-get-more"));
+    }
+
+    /// <summary>When the registry changes because the Skill arrives on this computer, the Get more link on a card becomes an Add button.</summary>
+    [Fact]
+    public async Task Members_SkillInstalledLater_GetMoreBecomesAdd()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        using Agency.Huddle.Tests.SkillPacks.RegistryService.RegistryHost host = new();
+        host.Source();
+        host.SkillsMd(host.Catalog("extra", ["ext-skill"]));
+        await host.ReadAsync();
+        fixture.ExtraServices = services =>
+        {
+            services.AddSingleton(host.Registry);
+            services.AddSingleton<ISkillAvailability>(host.Registry);
+        };
+        fixture.SeedOrchard(("Ada", []));
+        await using MudBunitContext ctx = fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+        Assert.Single(cut.FindAll(".roster-skillgap-get-more"));
+
+        host.SkillsMd(host.Catalog("extra", ["ext-skill"], _ => host.CloneSkill("ext-skill")));
+        await host.ReadAsync();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".roster-skillgap-add")));
+        Assert.Empty(cut.FindAll(".roster-skillgap-get-more"));
+    }
+
     /// <summary>On the Details tab a changed "What it's for" is written to the team file as one line, and the tab stays with nothing pending.</summary>
     [Fact]
     public async Task Details_ChangingWhatItsFor_UpdatesTheTeamFile()
@@ -2780,6 +2903,25 @@ public sealed class BuildTeamTests
             this.Catalog.Teams = [new TeamSummary("Garden", [], ["Ada", "Bo"], true) { TeamType = new VersionedRef("t01", "1.0.0"), Manager = "Ada", Owns = "Grows things." }];
             this.Folders.UpdateResult = true;
             this.Folders.ReadResult = new TeamFile(new VersionedRef("t01", "1.0.0"), "Ada", null, "Grows things.", string.Empty);
+        }
+
+        /// <summary>
+        /// Seeds Team Orchard of type Type 95 (the Bookkeeper's role maps <c>ext-skill</c>; the Tutor manages and is left out) with one
+        /// Agent per entry: a Bookkeeper holding the given Skills, or, for <see langword="null"/>, an Agent with no role.
+        /// </summary>
+        /// <param name="members">Each member's Name and the Skills it holds, or the Name and <see langword="null"/> for an Agent with no role.</param>
+        public void SeedOrchard(params (string Name, string[]? Skills)[] members)
+        {
+            foreach ((string name, string[]? skills) in members)
+            {
+                this.Personas.Add(
+                    new PersonaIdentity(name, "Bookkeeper", name.ToLowerInvariant(), Teams: ["Orchard"], Skills: skills ?? [], Role: skills is null ? null : new RoleRef("t95", "bookkeeper", "1.0.0")),
+                    "You keep books.");
+            }
+
+            this.Catalog.Teams = [new TeamSummary("Orchard", [], [.. members.Select(static member => member.Name)], true) { TeamType = new VersionedRef("t95", "1.0.0"), Owns = "Grows fruit." }];
+            this.Folders.UpdateResult = true;
+            this.Folders.ReadResult = new TeamFile(new VersionedRef("t95", "1.0.0"), null, null, "Grows fruit.", string.Empty);
         }
 
         public string DirPath => this.dir.Path;

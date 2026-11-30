@@ -97,7 +97,9 @@ Staff, or edit the file. What Huddle refuses or skips is listed under **Problems
 
 Many roles already name Skills from the Sources under **Get more**: a Meal Planner names the Cooklang recipe Skills, for
 example, and a Bookkeeper the month-end Skills from Anthropic's knowledge-work plugins. Huddle does not include those
-Skills. A new hire gets one only once it is installed, and goes without it until then.
+Skills. A new hire gets one only once it is installed, and goes without it until then. An Agent already
+hired is not given a Skill you install later: its card on the Team's **Agents** tab lists the recommended
+Skills it lacks, with **Add** for one that is installed and **Get more** for one that is not.
 
 When you give an Agent a Skill, Huddle copies it into `Skills/` and the Agent uses that copy. Later changes to the AI tool's files reach the Agent only when you apply an update.
 

@@ -120,6 +120,10 @@
             }
         </span>
     }
+    @if (this.Warnings is not null)
+    {
+        <div class="roster-skillgap">@this.Warnings</div>
+    }
     @if (this.Actions is not null)
     {
         <div class="roster-actions">@this.Actions</div>
@@ -166,6 +170,10 @@
     /// <summary>When true the root carries <c>role="listitem"</c>, for a card inside a <c>role="list"</c>.</summary>
     [Parameter]
     public bool ListItem { get; set; }
+
+    /// <summary>A warning line the caller draws above the actions, such as the Skills the Agent's role recommends and it lacks; when null the line is not drawn.</summary>
+    [Parameter]
+    public RenderFragment? Warnings { get; set; }
 
     /// <summary>The buttons inside the card's actions row; when null the row is not drawn.</summary>
     [Parameter]

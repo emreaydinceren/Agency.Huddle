@@ -1,0 +1,56 @@
+@using Agency.Huddle.App.Teams
+
+@* The warning line on an Agent's card on the Team page's Agents tab: the Skills its role recommends and it does not hold. A Skill
+   that is installed (or can be copied) has an Add button, which gives it to the Agent through the Agent card's own write and
+   restarts the Agent; one that is not on this computer links to Settings > Skills > Get more; one that is broken or withdrawn is
+   named as not available. It draws inside ProfileCard's Warnings line. *@
+<span class="roster-skillgap-text">Missing Skills for this role:</span>
+@foreach (MissingSkill skill in this.Missing)
+{
+    <span class="roster-skillgap-item" data-skill="@skill.Name">
+        <span class="roster-skillgap-name">@skill.Name</span>
+        @switch (skill.Kind)
+        {
+            case MissingSkillKind.Installed:
+                <ActionButton Busy="@(string.Equals(this.Adding, KeyOf(this.Member, skill.Name), StringComparison.Ordinal))" Disabled="@(this.Adding is not null)"
+                              OnClick="@(() => this.OnAdd.InvokeAsync(skill.Name))" aria-label="@($"Add {skill.Name} to {this.Member}")" Class="roster-skillgap-add">Add</ActionButton>
+                break;
+            case MissingSkillKind.NotInstalled:
+                <ActionButton Href="@GetMoreHref" aria-label="@($"Get {skill.Name}")" Class="roster-skillgap-get-more">Get more</ActionButton>
+                break;
+            default:
+                <span class="roster-skillgap-unavailable">not available</span>
+                break;
+        }
+    </span>
+}
+@if (this.Missing.Any(static skill => skill.Kind == MissingSkillKind.Installed))
+{
+    <span class="roster-skillgap-note">Adding a Skill restarts this Agent, which clears what it remembers.</span>
+}
+
+@code {
+    /// <summary>Where Get more is: Settings, Skills, the Get more tab.</summary>
+    internal const string GetMoreHref = "/settings/skills?view=get-more";
+
+    /// <summary>The Agent's Name.</summary>
+    [Parameter, EditorRequired]
+    public string Member { get; set; } = string.Empty;
+
+    /// <summary>The Skills the Agent's role recommends and it does not hold.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MissingSkill> Missing { get; set; } = [];
+
+    /// <summary>The <see cref="KeyOf"/> of the Skill being added to any Agent right now, or <see langword="null"/>; every Add is off while one runs.</summary>
+    [Parameter]
+    public string? Adding { get; set; }
+
+    /// <summary>Raised with a Skill's name when its Add button is pressed.</summary>
+    [Parameter]
+    public EventCallback<string> OnAdd { get; set; }
+
+    /// <summary>Tells one Agent's Skill from every other, for the Add that is running.</summary>
+    /// <param name="member">The Agent's Name.</param>
+    /// <param name="skill">The Skill's name.</param>
+    internal static string KeyOf(string member, string skill) => member + "\n" + skill;
+}

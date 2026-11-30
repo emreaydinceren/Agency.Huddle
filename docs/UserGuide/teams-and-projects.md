@@ -41,6 +41,13 @@ tile first, then the Team's Agents (each with the presence badge on its avatar a
 
   Close any of these windows to add nobody.
 - **Edit** on a member opens their Agent card, which saves at once.
+- **Missing Skills for this role** shows on a member's card when its role recommends a Skill the
+  Agent does not hold; a Skill never stops a hire, and one installed later is not given to Agents
+  already hired. A line above the roster says how many Agents are missing some. Beside each
+  Skill: **Add** gives it to that Agent (it shows when the Skill is on this computer, and
+  restarts the Agent, which clears what it remembers); **Get more** opens
+  [Skills › Get more](skills.md#get-more) when it is not installed yet; **not available** means it
+  is broken or withdrawn. The warning goes once the Agent holds the Skill.
 - **Message** opens this Team's own one-to-one Room with that member. It shows once the
   member has connected at least once.
 - **Remove** opens a menu: **Remove from team** takes the member off this Team and keeps

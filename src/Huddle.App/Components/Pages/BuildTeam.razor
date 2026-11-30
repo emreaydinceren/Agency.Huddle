@@ -185,6 +185,11 @@
                         <span class="chip-meta build-team-roster-summary">@this.RosterSummary</span>
                     }
                 </div>
+                @if (this.MembersOnly && this.AgentsMissingSkills is > 0 and int lacking)
+                {
+                    @* Skills never block a hire (ADR-0114), so an Agent can lack some of its role's Skills; each card below names them. *@
+                    <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent is missing recommended Skills." : $"{lacking} Agents are missing recommended Skills.")</Notice>
+                }
                 @if (this.drafts.Count > 0 || this.MembersOnly)
                 {
                     <div class="roster-grid" role="list" aria-label="@(this.EditMode ? "Roster" : "Draft roster")">
@@ -215,6 +220,7 @@
                             <ProfileCard @key="draft.Key" ListItem="true" Profile="@this.ProfileOf(draft)" Manager="@badged" Existing="@draft.Existing"
                                          OnCheckSignIn="@(() => this.CheckSignInAgainAsync(draft.Adapter))" CheckingSignIn="@this.signInChecking.Contains(draft.Adapter ?? string.Empty)"
                                          Membership="@this.MembershipOf(draft)" RemovingText="@RemovingTextOf(deleting, departing)"
+                                         Warnings="@(removing ? null : this.SkillGapOf(draft))"
                                          OnRename="@(!draft.Existing && !removing ? (name => this.RenameDraft(draft.Key, name)) : null)"
                                          OnAvatarEdit="@(!draft.Existing && !removing ? EventCallback.Factory.Create(this, () => this.EditDraftAvatarAsync(draft.Key)) : default)">
                                 <Actions>
@@ -602,6 +608,12 @@
 
     /// <summary>Cancelled when the page goes, so leaving it stops a copy (§6.10.6).</summary>
     private readonly CancellationTokenSource pageCancellation = new();
+
+    /// <summary>The registry, for the Skills an Agent lacks; <see langword="null"/> where the app has none.</summary>
+    private Agency.Huddle.App.SkillSources.SkillRegistry? registry;
+
+    /// <summary>The key (<see cref="SkillGapLine.KeyOf"/>) of the Skill being added to a member right now, or <see langword="null"/>.</summary>
+    private string? addingSkill;
     private bool approving;
 
     /// <summary>The Adapters (the empty string for the default) whose "Check again" is running, so the button is off meanwhile.</summary>
@@ -775,6 +787,11 @@
         this.Pool.Changed += this.OnCatalogChanged;
         this.CustomRoles.Changed += this.OnCatalogChanged;
         this.Personas.PersonasChanged += this.OnPersonasChanged;
+        this.registry = this.Services.GetService<Agency.Huddle.App.SkillSources.SkillRegistry>();
+        if (this.registry is not null)
+        {
+            this.registry.Changed += this.OnRegistryChanged;
+        }
     }
 
     /// <inheritdoc />
@@ -1381,6 +1398,82 @@
         return Task.CompletedTask;
     });
 
+    /// <summary>A Skill arriving, changing or going in the registry changes which recommended Skills can be added, so the roster is drawn again.</summary>
+    /// <param name="change">What changed; not read.</param>
+    private void OnRegistryChanged(Agency.Huddle.App.SkillSources.RegistryChange change) => _ = RendererDispatch.RunAsync(this.InvokeAsync, () =>
+    {
+        this.StateHasChanged();
+        return Task.CompletedTask;
+    });
+
+    /// <summary>The Skills a member's role recommends that it does not hold; none for a new draft, a member with no role in this Team's type, or in Build a team.</summary>
+    /// <param name="draft">The roster card's draft.</param>
+    private IReadOnlyList<MissingSkill> MissingOf(DraftMember draft)
+    {
+        if (!this.MembersOnly || !draft.Existing || draft.RoleId.Length == 0 || this.selected is not { } type)
+        {
+            return [];
+        }
+
+        RoleSpec? role = type.Roles.FirstOrDefault(candidate => string.Equals(candidate.Job ?? candidate.Id, draft.RoleId, StringComparison.Ordinal));
+        return role?.Skills is { } recommended
+            ? RecommendedSkills.Missing(recommended, [.. draft.Skills.Select(static skill => skill.Name)], this.Availability)
+            : [];
+    }
+
+    /// <summary>How many members, not marked to go, lack a Skill their role recommends.</summary>
+    private int AgentsMissingSkills => this.drafts.Count(draft => !this.IsGoing(draft.Key) && this.MissingOf(draft).Count > 0);
+
+    /// <summary>The warning line on a member's card: the Skills its role recommends and it lacks, each with an Add button when it is installed or a Get more link when it is not.</summary>
+    /// <param name="draft">The roster card's draft.</param>
+    /// <returns>The line, or <see langword="null"/> when nothing is missing.</returns>
+    private RenderFragment? SkillGapOf(DraftMember draft)
+    {
+        IReadOnlyList<MissingSkill> missing = this.MissingOf(draft);
+        if (missing.Count == 0)
+        {
+            return null;
+        }
+
+        return builder =>
+        {
+            builder.OpenComponent<SkillGapLine>(0);
+            builder.AddAttribute(1, nameof(SkillGapLine.Member), draft.Name);
+            builder.AddAttribute(2, nameof(SkillGapLine.Missing), missing);
+            builder.AddAttribute(3, nameof(SkillGapLine.Adding), this.addingSkill);
+            builder.AddAttribute(4, nameof(SkillGapLine.OnAdd), EventCallback.Factory.Create<string>(this, skill => this.AddSkillAsync(draft.Name, skill)));
+            builder.CloseComponent();
+        };
+    }
+
+    /// <summary>Gives the member the Skill through the write the Agent card's Save makes; the roster follows the Agent file, and a refusal is said in a snackbar.</summary>
+    /// <param name="member">The member's Name.</param>
+    /// <param name="skill">The Skill's name.</param>
+    private async Task AddSkillAsync(string member, string skill)
+    {
+        if (this.addingSkill is not null)
+        {
+            return;
+        }
+
+        this.addingSkill = SkillGapLine.KeyOf(member, skill);
+        try
+        {
+            AgentSkillAdder adder = new(this.Personas, this.Services.GetService<Agency.Huddle.App.SkillSources.ISkillCopier>());
+            string? problem = await adder.AddAsync(member, skill, this.pageCancellation.Token);
+            if (problem is not null)
+            {
+                this.Snackbar.Add(problem, Severity.Error, key: "team-roster-skill");
+            }
+        }
+        finally
+        {
+            this.addingSkill = null;
+        }
+
+        this.StateHasChanged();
+    }
+
     /// <summary>Opens the Agent card on the draft; Save puts the edited Name, title and text back on the roster, and nothing is written to the Agents.</summary>
     /// <param name="key">The draft's key.</param>
     private async Task EditDraftAsync(string key)
@@ -1788,6 +1881,10 @@
         this.Pool.Changed -= this.OnCatalogChanged;
         this.CustomRoles.Changed -= this.OnCatalogChanged;
         this.Personas.PersonasChanged -= this.OnPersonasChanged;
+        if (this.registry is not null)
+        {
+            this.registry.Changed -= this.OnRegistryChanged;
+        }
 
         this.pageCancellation.Cancel();
         this.pageCancellation.Dispose();
