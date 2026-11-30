@@ -4514,7 +4514,7 @@ File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-06--the-famil
 
 ### SKILLS-07 — Get more lists the catalogs by Source and draws a catalog's Skills only when opened
 
-File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-07--get-more-lists-the-catalogs-by-source-and-draws-a-catalogs-skills-only-when-opened)
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-07--catalog-lists-the-catalogs-by-source-and-draws-a-catalogs-skills-only-when-opened)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -4528,7 +4528,7 @@ File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-08--ask-chief
 
 ### SKILLS-09 — Ask Chief of Staff to check for updates: the Chief reports first, and a moved pin does not leave the Skill Broken
 
-File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-09--ask-chief-of-staff-to-check-for-updates-the-chief-reports-first-and-a-moved-pin-does-not-leave-the-skill-broken)
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-09--ask-chief-of-staff-to-update-the-chief-reports-first-and-a-moved-pin-does-not-leave-the-skill-broken)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -4536,7 +4536,7 @@ File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-09--ask-chief
 
 ### SKILLS-10 — Add another: the Chief turns a link into a catalog, installs nothing, and the tab shows it
 
-File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-10--add-another-the-chief-turns-a-link-into-a-catalog-installs-nothing-and-the-tab-shows-it)
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-10--add-a-repository-link-the-chief-turns-a-link-into-a-catalog-installs-nothing-and-the-tab-shows-it)
 
 | Date | Result | Commit | Issue | Notes |
 | --- | --- | --- | --- | --- |
@@ -4571,6 +4571,14 @@ File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-13--a-missing
 | --- | --- | --- | --- | --- |
 | 2026-11-29 | Not run | uncommitted `feat/recommended-multi-select` | | Written with the change; the app was not started. The health tests with a stand-in Agent session cover the texts. |
 | 2026-11-29 | Pass | uncommitted `feat/recommended-multi-select` | | All four steps, in a browser. `P-LAUNCH-UAT` with the seed under `C:\HuddleSkl13\uat` (the seeder refuses a root one level below the drive), port 5113 and pipe `huddle-skl13`; only `mock-acp` processes ran, nothing spent. Ada's file was edited while the app ran, and she showed the first warning without a click. 1: card **Degraded**, *Skill 'later-skill' does not exist.* 2: with the card open, *Skill 'later-skill' now exists. Click Restart on the Agent's card to use it.*, and the same three adapter process ids as before. 3: the first text returned. 4: after the Skill was made again and **Restart** clicked, the card read **Online** with no reason and Ada's adapter process was a new one. The Room banner (*Ada is Degraded:* and the same sentence) followed the card at steps 2 and 3 and was gone after step 4. |
+
+### SKILLS-14 — Ask Chief of Staff to remove: nothing goes before the yes, and the Agent's copy stays
+
+File: [`docs/engineering/manual-tests/skills.md`](skills.md#skills-14--ask-chief-of-staff-to-remove-nothing-goes-before-the-yes-and-the-agents-copy-stays)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-11-30 | Not run | uncommitted | | Written with the change. A paid run is needed; the automated tests cover the button and the posted message. |
 
 ## Skill Sources: SKILLS.md, the AI tool, updates, the move and shared folders
 

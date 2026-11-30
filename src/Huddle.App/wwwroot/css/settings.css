@@ -439,6 +439,14 @@
     grid-template-columns: auto;
 }
 
+/* Settings › Skills tabs: a tab hides whatever spills past it, so its count of what is new is laid out after the label,
+   and the tab widens to hold it, rather than floated over the corner. */
+.skills-tabs .mud-tab-badge,
+.skills-tabs .mud-tab-badge .mud-badge-wrapper,
+.skills-tabs .mud-tab-badge .mud-badge {
+    position: static;
+}
+
 /* The Skills grid: the name leads and the description under it is meta text, a caption in the name's cell. */
 .skills-grid .skills-name {
     font-weight: 500;
@@ -639,7 +647,7 @@
     padding: 16px 24px 24px;
 }
 
-/* Settings › Skills › Get more: one expansion panel a repository (Skill Packs spec 6.9.14). The row's title takes the whole
+/* Settings › Skills › Catalog: one expansion panel a repository (Skill Packs spec 6.9.14). The row's title takes the whole
    header, and a row that cannot be opened keeps its ordinary ink, as its menu still works. */
 .recommended-source > .mud-expand-panel-header .mud-expand-panel-text {
     min-width: 0;

@@ -150,7 +150,7 @@ public sealed class BuiltinDevelopmentTypeTests
         Assert.Equal(expected.Split(','), role.Skills.Where(static skill => skill.Mapped).Select(static skill => skill.Name).ToArray());
     }
 
-    /// <summary>The reviewer's Skill from the role mapping names its Source and path, as the Get more catalog does.</summary>
+    /// <summary>The reviewer's Skill from the role mapping names its Source and path, as the Catalog tab does.</summary>
     [Fact]
     public void Manifest_ReviewerSkill_NamesItsSourceAndPath()
     {

@@ -127,7 +127,7 @@ const SHOTS = [
     lane: 'team',
     url: '/settings/skills',
     step: async (page) => {
-      await page.getByRole('tab', { name: /^Get more/ }).first().click();
+      await page.getByRole('tab', { name: /^Catalog/ }).first().click();
       await page.waitForTimeout(1500);
     },
   },

@@ -2,7 +2,7 @@
     Installed, the first tab of Settings › Skills (Skill Packs spec §6.9.3, G4e): the Skills on this computer, from
     SkillStore (built in, Yours, copies) joined by name with the registry (downloaded), grouped by source: each
     repository in alphabetical order, then Yours, then Built in. A group can be collapsed.
-    A catalog Skill with no folder here has no row (RecommendedTab, Get more, offers it); Show hidden lists everything
+    A catalog Skill with no folder here has no row (RecommendedTab, Catalog, offers it); Show hidden lists everything
     hidden, downloaded or not, so it can be brought back. It draws what SkillRegistry resolved and never recomputes a state:
     the chips show SkillRegistry.DisplayState. The host passes Revision, a copy of SkillRegistry.Current.Version, so a new
     snapshot redraws this part; the markup reads the registry itself because its types are internal and cannot be parameters.
@@ -162,7 +162,7 @@
     /// <summary>The row count past which the grid is virtualised.</summary>
     internal const int VirtualizeAbove = 500;
 
-    private const string JumpLabel = "Go to Get more";
+    private const string JumpLabel = "Go to Catalog";
 
     private const string GetMoreItem = JumpLabel;
     private const string ReviewUpdateItem = "Review update";
@@ -184,7 +184,7 @@
     [Parameter]
     public long Revision { get; set; }
 
-    /// <summary>Raised by Go to Get more; the host switches tabs.</summary>
+    /// <summary>Raised by Go to Catalog; the host switches tabs.</summary>
     [Parameter]
     public EventCallback OnGetMore { get; set; }
 

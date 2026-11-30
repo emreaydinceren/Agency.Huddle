@@ -527,7 +527,7 @@ session in a new Room.
 
 3. The Developer and Reviewer drafts show no **Needs setup** line for their Skills, and **Approve & hire** is on: a Skill that is not on a blank system is left off the hire and never holds it up. If the Developer or Reviewer card's **Edit** shows a folded **Not downloaded** group in the **Skills** list, it links to **Get more** and is read-only.
 
-**To have the Skills too (optional).** On **Settings › Skills › Get more**, tick the Skills and select **Ask Chief of Staff to install**, then say yes to the Chief of Staff in its Room. The Chief of Staff downloads from public GitHub repositories with its own tools. Once installed, the Skills are on the Team page's **Agents** tab under **Recommended missing skills:** until they are given: use the Chief of Staff or each Agent's **Edit** card.
+**To have the Skills too (optional).** On **Settings › Skills › Catalog**, tick the Skills and select **Ask Chief of Staff to install**, then say yes to the Chief of Staff in its Room. The Chief of Staff downloads from public GitHub repositories with its own tools. Once installed, the Skills are on the Team page's **Agents** tab under **Recommended missing skills:** until they are given: use the Chief of Staff or each Agent's **Edit** card.
 
 **Then:**
 

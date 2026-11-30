@@ -57,14 +57,14 @@ Start with what the user can now do. One bullet per change.
 > Huddle never downloads Skills itself. Your Chief of Staff, or an AI tool such as Claude Code or Codex, fetches
 > them and adds a pointer to Huddle's `SKILLS.md` list.
 
-For a recommended Skill, ask your Chief of Staff. **Get more**, in
+For a recommended Skill, ask your Chief of Staff. **Catalog**, in
 **Settings > Skills**, lists the Skills in your catalogs by the repository they come from, and **Ask Chief of Staff to
 install** sends the request.
-**Ask Chief of Staff to check for updates** does the same for the Skills you already downloaded from a repository.
+**Ask Chief of Staff to update** and **Ask Chief of Staff to remove** do the same for the Skills you already downloaded from a repository.
 The Chief of Staff is told to say what it would change and to wait for your yes.
 
-To add a repository that no catalog lists yet, paste its link into **Add another**. The Chief of Staff lists its Skills
-under **Get more** and installs none of them.
+To add a repository that no catalog lists yet, paste its link into **Get more skills here or manage existing**. The Chief of Staff lists its Skills
+under **Catalog** and installs none of them.
 
 Once a Skill is installed, the Chief of Staff can add it to roles in the hiring pool, so Agents hired into them from
 then on get it. It is told to suggest the roles and wait for your yes.
@@ -79,7 +79,7 @@ downloaded**, **Update available** or **Broken**. Whatever passes the checks is 
 
 *The installed Skills, with the search box, State filter, Show hidden switch and the Built in group.*
 
-The **Installed** tab groups your Skills by where they come from. The **Get more** tab lists more Skills you can get.
+The **Installed** tab groups your Skills by where they come from. The **Catalog** tab lists more Skills you can get.
 
 ## Good to know
 
@@ -132,14 +132,14 @@ including any extra files you added.
 
 | You see | It means | What to do |
 | --- | --- | --- |
-| **Not downloaded** | A catalog lists the Skill, and it has no folder here | Open **Get more** and ask your Chief of Staff to install it |
+| **Not downloaded** | A catalog lists the Skill, and it has no folder here | Open **Catalog** and ask your Chief of Staff to install it |
 | **Update available** | Your AI tool's files differ from the copies Agents use | Select **Review update** to see what changed and apply it |
 | **Broken** | A check failed, or a pointer leads nowhere | Select **Copy fix prompt** and paste it into your AI tool |
 
 ### Adding Skills step by step
 
 1. Ask the Chief of Staff in its Room, and give the link or folder where the Skills are. For a Skill listed under
-   **Get more**, open its repository, tick it and select **Ask Chief of Staff to install** instead.
+   **Catalog**, open its repository, tick it and select **Ask Chief of Staff to install** instead.
 2. Answer yes when it says what it would fetch. It is told to download nothing before that.
 3. When it finishes, a message says what's ready, and **Show** takes you there.
 
@@ -156,7 +156,7 @@ repository and licence, and a **modified locally** chip if the folder changed si
 | Tab | What's there |
 | --- | --- |
 | **Installed** | The Skills on your computer, grouped by where they come from, with description, state and the Agents using them. Search by name, filter by **State**, or turn on **Show hidden**. **Reload** rereads everything, and **Problems** lists what failed |
-| **Get more** | Catalog Skills by repository, each with its description; **Ask Chief of Staff to install** for the Skills you pick from a repository; **Ask Chief of Staff to check for updates** for a repository; **Add another** to list a repository from a link |
+| **Catalog** | Catalog Skills by repository, each with its description; **Ask Chief of Staff to install** for the Skills you pick from a repository; **Ask Chief of Staff to update** or **to remove** a repository's downloads; a link box to list another repository |
 
 A Source can be a GitHub repository, another Git server or a local folder. You can pick another Skill Sources
 folder, which you can share with another Huddle.

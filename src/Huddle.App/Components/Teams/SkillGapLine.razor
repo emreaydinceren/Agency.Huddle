@@ -2,7 +2,7 @@
 
 @* The warning line on an Agent's card on the Team page's Agents tab: the Skills its role recommends and it does not hold, named on one
    flowing, comma-delimited line in the role's order, each as source:name (a broken or withdrawn one reads "source:name (not available)"), and one button under
-   them that only opens Settings > Skills > Get more. Nothing here gives a Skill: the Chief of Staff does that (give_skills, ADR-0114),
+   them that only opens Settings > Skills > Catalog. Nothing here gives a Skill: the Chief of Staff does that (give_skills, ADR-0114),
    or the Human ticks it on the Agent's Edit card. It draws inside ProfileCard's Warnings line. *@
 <span class="roster-skillgap-line">
     <span class="roster-skillgap-text">Recommended missing skills:</span>
@@ -11,7 +11,7 @@
 <ActionButton Href="@GetMoreHref" aria-label="@($"Get missing Skills for {this.Member}")" Class="roster-skillgap-get-more">Get missing…</ActionButton>
 
 @code {
-    /// <summary>Where Get more is: Settings, Skills, the Get more tab.</summary>
+    /// <summary>Where the Catalog is: Settings, Skills, the Catalog tab.</summary>
     internal const string GetMoreHref = "/settings/skills?view=get-more";
 
     /// <summary>The Agent's Name.</summary>

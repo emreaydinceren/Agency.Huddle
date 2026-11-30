@@ -700,7 +700,7 @@ public sealed class HiringPoolCatalogTests
     }
 
     /// <summary>The mapping Huddle ships loads against the real pool with no problem, and the real pool names no Skill itself. Each
-    /// Skill it adds is either one of Huddle's built-in Skills, with the source <c>builtin</c>, or one that Get more lists, and
+    /// Skill it adds is either one of Huddle's built-in Skills, with the source <c>builtin</c>, or one that Catalog lists, and
     /// the Source and path it gives are those of the first catalog row of that name, the row that keeps the name when two
     /// Sources list one (D003). So a name never resolves to a Source the mapping did not mean.</summary>
     [Fact]

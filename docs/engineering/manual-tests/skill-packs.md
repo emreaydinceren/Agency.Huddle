@@ -32,7 +32,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 **Before you start**
 
 - `P-LAUNCH-FREE` with Setup step 1. Huddle's own Adapters stay off; the spend is in the AI tool you use (Claude Code, Copilot or another).
-- Settings › Skills has no catalog of `anthropics/skills` under **Get more** yet. If it has, name another public Skills repository.
+- Settings › Skills has no catalog of `anthropics/skills` under **Catalog** yet. If it has, name another public Skills repository.
 
 **Steps**
 
@@ -45,7 +45,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 
 - At step 1 `<data>\InstallSkillPack.md` exists, and its front matter gives the validate command.
 - At step 2 the AI tool reads `InstallSkillPack.md`, runs the validate command it gives, and ends with no errors from it. Record the commands it ran, verbatim.
-- At step 3, without a reload, a catalog for the repository appears under **Get more**. Any Skill the tool downloaded appears on **Installed** with the *New* chip, with a success snackbar *"{name} is ready"* (or *"N Skills are ready"*) with a **Show** action.
+- At step 3, without a reload, a catalog for the repository appears under **Catalog**. Any Skill the tool downloaded appears on **Installed** with the *New* chip, with a success snackbar *"{name} is ready"* (or *"N Skills are ready"*) with a **Show** action.
 - At step 4 `SKILLS.md` has a Catalogs row the AI tool added, and `log.jsonl` has a `row-appeared` line naming this computer.
 
 **Fail if — any of these**
@@ -149,15 +149,15 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 1. In `T-A`: `$env:Team__ComputerName = 'DESK-01'`, the data folder from Setup step 1, then `P-LAUNCH-FREE`.
 2. In `T-B`: `$env:Team__ComputerName = 'LAPTOP'`, `$env:Team__DataDir = 'C:\seeds\huddle\skillpacks\data2'`, `$env:Team__SkillSourcesDir = '<ss>'` (the full path), then `dotnet run --project src/Huddle.App --urls http://localhost:5101` with the `P-LAUNCH-FREE` guard set.
 3. In one `.skillcatalog.json` under `<ss>\catalogs\`, pick a Skill that has a `path`. On 5101, tick it on an Agent's card and **Save**, so `data2\Skills\` holds a copy. Then make its path per computer: `"path": { "DESK-01": "<the path it had>", "LAPTOP": "C:\\does\\not\\exist" }`. Save.
-4. Open Settings › Skills on both, read the **Skill Sources stored at** line under **Get more**, and find that Skill on **Installed**.
-5. On 5101, open the Skill's **⋯** menu. It offers **Go to Get more** and no **Copy prompt**.
+4. Open Settings › Skills on both, read the **Skill Sources stored at** line under **Catalog**, and find that Skill on **Installed**.
+5. On 5101, open the Skill's **⋯** menu. It offers **Go to Catalog** and no **Copy prompt**.
 6. Read the front matter of `<data>\InstallSkillPack.md` and of `data2\InstallSkillPack.md`.
 
 **Pass if — all of these**
 
 - At step 4 both pages show the same downloads path, inside the same Skill Sources folder.
 - On 5100 the Skill is usable; on 5101 the same Skill shows **Not downloaded**.
-- At step 5 the menu offers **Go to Get more**, where the Chief of Staff can install the Skill for this computer.
+- At step 5 the menu offers **Go to Catalog**, where the Chief of Staff can install the Skill for this computer.
 - At step 6 each install file names its own computer and the same Skill Sources folder.
 - 5101 did not run the move (`data2` has no `skill-sources-move.json`), as known-limits.md says.
 
@@ -201,7 +201,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 **Steps**
 
 1. In `<ss>\sources\<source>\source.json`, set `"status": "withdrawn"` and `"statusReason": "Licence changed."`. Save.
-2. Open Settings › Skills and open the repository's row under **Get more**.
+2. Open Settings › Skills and open the repository's row under **Catalog**.
 3. Open Build a team and add your role to the draft roster.
 4. Open the Team of the existing holder and read its roster card.
 

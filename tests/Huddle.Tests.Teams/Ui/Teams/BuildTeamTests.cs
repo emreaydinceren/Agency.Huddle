@@ -2051,7 +2051,7 @@ public sealed class BuildTeamTests
         Assert.Equal(["Ada"], messaged);
     }
 
-    /// <summary>A member whose role recommends a Skill that is not on this computer shows the label, the Skill name and one "Get missing…" button to the Get more tab, and the tab says one Agent is missing recommended skills.</summary>
+    /// <summary>A member whose role recommends a Skill that is not on this computer shows the label, the Skill name and one "Get missing…" button to the Catalog tab, and the tab says one Agent is missing recommended skills.</summary>
     [Fact]
     public async Task Members_RecommendedSkillNotDownloaded_WarnsWithGetMissing()
     {

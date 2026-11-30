@@ -60,7 +60,7 @@ public sealed class SkillGapLineTests
         Assert.Equal("acme/skills:gone (not available)", cut.Find(".roster-skillgap-list").TextContent.Trim());
     }
 
-    /// <summary>The line has one button, "Get missing…", that links to Settings, Skills, Get more and names the Agent; nothing in it adds a Skill.</summary>
+    /// <summary>The line has one button, "Get missing…", that links to Settings, Skills, Catalog and names the Agent; nothing in it adds a Skill.</summary>
     [Fact]
     public async Task Render_Skills_HasOneGetMissingButtonAndNoAdd()
     {

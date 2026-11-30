@@ -13,7 +13,7 @@ using Agency.Huddle.App.Components.Shared;
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
 /// <summary>Pins <see cref="SkillsTab"/>, the Installed tab (Skill Packs spec §6.9.3): a row per Skill on this computer,
-/// grouped by source, Go to Get more on a copy whose source folder is gone, Built in, Hide and Show hidden, the State filter, the keys it marks as
+/// grouped by source, Go to Catalog on a copy whose source folder is gone, Built in, Hide and Show hidden, the State filter, the keys it marks as
 /// seen, and the virtualised grid for a very large registry.</summary>
 public sealed class SkillsTabTests : IDisposable
 {
@@ -79,7 +79,7 @@ public sealed class SkillsTabTests : IDisposable
         Assert.Contains("skill:beta", keys); // contains-ok: membership; the list holds other rows
     }
 
-    /// <summary>A copy whose source folder is not here keeps its row and shows Not downloaded. Its menu offers Go to Get more,
+    /// <summary>A copy whose source folder is not here keeps its row and shows Not downloaded. Its menu offers Go to Catalog,
     /// which raises the host's switch to that tab, and no Copy prompt: nothing is copied and no snackbar is shown.</summary>
     [Fact]
     public async Task CopyWithoutSourceFolder_ShowsNotDownloaded_AndOffersGetMoreInPlaceOfCopyPrompt()
@@ -94,20 +94,20 @@ public sealed class SkillsTabTests : IDisposable
         await OpenMenuAsync(cut, "alpha");
         Assert.Empty(cut.FindAll(".skills-menu-copy-prompt"));
         Assert.DoesNotContain(cut.FindAll(".mud-menu-item"), static item => item.TextContent.Contains("Copy prompt", StringComparison.Ordinal));
-        await cut.InvokeAsync(() => cut.Find(".skills-menu-go-to-get-more").ClickAsync());
+        await cut.InvokeAsync(() => cut.Find(".skills-menu-go-to-catalog").ClickAsync());
 
         Assert.Equal(1, jumps);
         Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
     }
 
-    /// <summary>The Not downloaded state sentence sends the Human to the Chief of Staff through Get more, not to their AI tool.</summary>
+    /// <summary>The Not downloaded state sentence sends the Human to the Chief of Staff through Catalog, not to their AI tool.</summary>
     [Fact]
     public void NotDownloadedText_SendsTheHumanToGetMoreAndTheChiefOfStaff()
     {
         string sentence = SkillStateText.For(Agency.Huddle.SkillPacks.Resolving.ItemState.NotDownloaded).Sentence;
 
         Assert.Equal(
-            "Huddle knows this exists, but there is no folder for it on this computer. Open Get more and select Ask Chief of Staff to install to have your Chief of Staff fetch it.",
+            "Huddle knows this exists, but there is no folder for it on this computer. Open Catalog and select Ask Chief of Staff to install to have your Chief of Staff fetch it.",
             sentence);
     }
 
@@ -311,6 +311,18 @@ public sealed class SkillsTabTests : IDisposable
         Assert.Equal("Jesse Vincent · 0123456", await NameTooltipAsync(cut, "brainstorming"));
     }
 
+    /// <summary>A tab hides whatever spills past it, so the count of what is new on a Skills tab is laid out inside the
+    /// tab. Floated over the corner, as MudBlazor draws it, a two-digit count was cut off.</summary>
+    [Fact]
+    public void TabCounts_AreLaidOutInsideTheirTab()
+    {
+        string css = SettingsCss();
+
+        Assert.Matches(
+            @"\.skills-tabs \.mud-tab-badge,\s*\.skills-tabs \.mud-tab-badge \.mud-badge-wrapper,\s*\.skills-tabs \.mud-tab-badge \.mud-badge\s*\{\s*position: static;\s*\}",
+            css);
+    }
+
     /// <summary>The Settings pages' stylesheet, read from the repository.</summary>
     private static string SettingsCss()
     {
@@ -365,7 +377,7 @@ public sealed class SkillsTabTests : IDisposable
         cut.WaitForAssertion(() => Assert.Equal(["alpha"], Names(cut)));
     }
 
-    /// <summary>The actions are Reload and the way to Get more: adding a Skill is the Chief of Staff's job (ADR-0111).</summary>
+    /// <summary>The actions are Reload and the way to Catalog: adding a Skill is the Chief of Staff's job (ADR-0111).</summary>
     [Fact]
     public async Task Actions_HoldReloadAndTheJumpOnly()
     {
@@ -374,7 +386,7 @@ public sealed class SkillsTabTests : IDisposable
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Equal(["Reload", "Go to Get more"], cut.FindAll(".skills-tab-actions button").Select(static button => button.TextContent.Trim()));
+        Assert.Equal(["Reload", "Go to Catalog"], cut.FindAll(".skills-tab-actions button").Select(static button => button.TextContent.Trim()));
     }
 
     /// <summary>Problems lists a catalog whose file is missing, once, and its Copy fix prompt copies a prompt naming the
