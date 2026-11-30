@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Runs Check-Eol, Check-Diff, Check-Visibility, Check-DocIndex, Check-FeatureDocs, Check-ManualTests and Check-TestDocs in sequence, plus
+    Runs Check-Eol, Check-Diff, Check-Visibility, Check-DocIndex, Check-FeatureDocs, Check-ManualTests, Check-TestDocs and
+    the browser-script type check (tools/typecheck/check.ps1) in sequence, plus
     Check-Analyzers (only when the branch changes analyzer configuration) and a protected-file hash guard,
     and reports each script's exit code.
 
@@ -18,9 +19,9 @@
     path); an agent must never edit protected.sha256 itself.
 
     The very last output line is always
-        CHECK-ALL Eol=<n> Diff=<n> Visibility=<n> DocIndex=<n> FeatureDocs=<n> ManualTests=<n> TestDocs=<n> Analyzers=<n> Protected=<n>
-    where 0 means ok. Exits 0 only if all nine are 0, otherwise with the first non-zero value, in the
-    order Eol, Diff, Visibility, DocIndex, FeatureDocs, ManualTests, TestDocs, Analyzers, Protected.
+        CHECK-ALL Eol=<n> Diff=<n> Visibility=<n> DocIndex=<n> FeatureDocs=<n> ManualTests=<n> TestDocs=<n> TypeCheck=<n> Analyzers=<n> Protected=<n>
+    where 0 means ok. Exits 0 only if all ten are 0, otherwise with the first non-zero value, in the
+    order Eol, Diff, Visibility, DocIndex, FeatureDocs, ManualTests, TestDocs, TypeCheck, Analyzers, Protected.
 
 .EXAMPLE
     pwsh agents/scripts/Check-All.ps1
@@ -82,6 +83,13 @@ if ($null -eq $exitCode) { $exitCode = 0 }
 Write-Host "== Check-TestDocs exit $exitCode =="
 $exitCodes['TestDocs'] = $exitCode
 
+# Type-check the browser scripts that opt in with // @ts-check (tools/typecheck/README.md). CI runs the same script.
+& (Join-Path $PSScriptRoot '..' '..' 'tools' 'typecheck' 'check.ps1') *>&1
+$exitCode = $LASTEXITCODE
+if ($null -eq $exitCode) { $exitCode = 0 }
+Write-Host "== TypeCheck exit $exitCode =="
+$exitCodes['TypeCheck'] = $exitCode
+
 # Run Check-Analyzers, but only when the branch touches the analyzer configuration: it builds two
 # probe projects and takes about a minute, so it is not worth running on every unrelated change.
 $analyzerFiles = @(
@@ -134,7 +142,7 @@ $exitCodes['Protected'] = $protected
 
 $firstNonZero = $exitCodes.Values | Where-Object { $_ -ne 0 } | Select-Object -First 1
 
-Write-Host "CHECK-ALL Eol=$($exitCodes['Eol']) Diff=$($exitCodes['Diff']) Visibility=$($exitCodes['Visibility']) DocIndex=$($exitCodes['DocIndex']) FeatureDocs=$($exitCodes['FeatureDocs']) ManualTests=$($exitCodes['ManualTests']) TestDocs=$($exitCodes['TestDocs']) Analyzers=$($exitCodes['Analyzers']) Protected=$($exitCodes['Protected'])"
+Write-Host "CHECK-ALL Eol=$($exitCodes['Eol']) Diff=$($exitCodes['Diff']) Visibility=$($exitCodes['Visibility']) DocIndex=$($exitCodes['DocIndex']) FeatureDocs=$($exitCodes['FeatureDocs']) ManualTests=$($exitCodes['ManualTests']) TestDocs=$($exitCodes['TestDocs']) TypeCheck=$($exitCodes['TypeCheck']) Analyzers=$($exitCodes['Analyzers']) Protected=$($exitCodes['Protected'])"
 
 if ($null -ne $firstNonZero) {
     exit $firstNonZero

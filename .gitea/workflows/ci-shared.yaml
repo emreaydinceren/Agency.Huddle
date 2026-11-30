@@ -218,7 +218,8 @@ jobs:
       # is a PowerShell script (*.ps1, *.psm1, *.psd1) outside src/ and tests/. Every project in
       # Huddle.slnx lives under src/ or tests/, and no build file or test reads a script outside
       # them, so run.ps1, installer/, tools/, perf-audit/ and agents/scripts/ change nothing this
-      # job checks. The exception is test-health.ps1: the smoke test below runs it. Anything
+      # job checks. The exceptions are test-health.ps1 (the smoke test below runs it) and
+      # tools/typecheck/ (the type-check step runs its check.ps1). Anything
       # unexpected (no diff base, an empty diff, a git error) runs the full job. When you add a test
       # that reads a file under docs/, add that file to DOCS_READ_BY_TESTS; when a build or test
       # starts running or reading a script outside src/ and tests/, add a case for it above `*.ps1`.
@@ -245,7 +246,7 @@ jobs:
             while IFS= read -r path; do
               case "$path" in
                 docs/*) ;;
-                src/*|tests/*|test-health.ps1) code=true; break ;;
+                src/*|tests/*|test-health.ps1|tools/typecheck/*) code=true; break ;;
                 *.ps1|*.psm1|*.psd1) ;;
                 *) code=true; break ;;
               esac
@@ -262,6 +263,13 @@ jobs:
           if [ "$code" = false ]; then
             echo "::notice::Docs- or script-only change: restore, build, test and smoke test are skipped."
           fi
+
+      # Type-checks the browser scripts that opt in with `// @ts-check` (TypeScript pinned in
+      # tools/typecheck/package-lock.json, tsc --noEmit; nothing is compiled). Before restore so a type
+      # error fails in seconds. The image's Node has no npm; check.ps1 gets it through corepack.
+      - name: 🔤 Type-check browser scripts
+        if: steps.changes.outputs.code == 'true'
+        run: pwsh -NoProfile -NonInteractive -File ./tools/typecheck/check.ps1
 
       # global.json pins SDK 11.0.100 with rollForward=latestPatch, so only an 11.0.1xx SDK
       # satisfies it. A stale huddle-ci image built from an older SDK fails here with "Requested

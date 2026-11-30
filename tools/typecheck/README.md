@@ -9,7 +9,11 @@ pwsh -NoProfile -File tools/typecheck/check.ps1
 ```
 
 `check.ps1` runs `npm ci` against the committed `package-lock.json` and then `tsc --noEmit -p .`. TypeScript is
-pinned to 7.0.2 in `package.json`.
+pinned to 7.0.2 in `package.json`. It needs only `node` on PATH: the CI image's Node has no npm, so the script gets npm
+through `corepack` when it's missing.
+
+It runs as the `TypeCheck=` step of `agents/scripts/Check-All.ps1`. In CI, it's the "Type-check browser scripts" step
+of the `validate` job in `.gitea/workflows/ci-shared.yaml`, before restore, so a type error fails in seconds.
 
 ## What is checked
 
