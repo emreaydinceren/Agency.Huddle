@@ -464,12 +464,19 @@ public sealed class RoomSessionTests
         session.EnqueueReplyThenHang("partial");
         FakeRoomSessionOwner owner = new();
         bool turnFinishedInsideTheStop = false;
-        session.OnPrompt = _ => session.LastPromptCancellationToken.Register(() =>
-            turnFinishedInsideTheStop = SpinWait.SpinUntil(() => owner.Written.OfType<MessageDelta>().Any(delta => delta.IsFinal), TestBudgets.Standard));
+        TaskCompletionSource registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.OnPrompt = _ =>
+        {
+            session.LastPromptCancellationToken.Register(() =>
+                turnFinishedInsideTheStop = SpinWait.SpinUntil(() => owner.Written.OfType<MessageDelta>().Any(delta => delta.IsFinal), TestBudgets.Standard));
+            registered.SetResult();
+        };
         await using RoomSessionHarness harness = RoomSessionHarness.Create(owner, RoomSessionHarness.FixedOpen(session), new() { RoomId = null });
         RoomSession room = harness.Room;
         room.Enqueue(new QueuedWork(1, RoomAItem));
-        await Eventually.UntilAsync(() => session.Prompts.Count == 1, ct, timeout: TestBudgets.Standard);
+        // Not Prompts.Count: the fake records the prompt before it runs OnPrompt, and a Stop landing between the two
+        // registers the callback on a cancelled token, which runs it on the prompt thread and holds the Turn it waits for.
+        await registered.Task.WaitAsync(TestBudgets.Standard, ct);
 
         await room.StopAsync("room-a", mark: 1, ct);
 

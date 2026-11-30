@@ -700,6 +700,58 @@ public sealed class DotAcpAgentSessionTests
     }
 
     /// <summary>
+    /// A prompt gets one <c>session/cancel</c> however the cancels are ordered: a <c>CancelAsync</c> that follows the
+    /// caller's token, or an earlier <c>CancelAsync</c>, sends nothing more. The close is the barrier: the Agent has
+    /// read everything written before it once it answers.
+    /// </summary>
+    [Theory(Timeout = 10000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CancelAsync_AfterACancelAlreadyDue_SendsNoSecondSessionCancel(bool callerTokenFirst)
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = await Harness.CreateAsync(cancellationToken);
+        TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            harness.Launcher.Agent.OnPrompt = async _ =>
+            {
+                started.SetResult();
+                await answer.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+                return "cancelled";
+            };
+            using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            Task<PromptResult> promptTask = harness.Session.PromptAsync("hello", caller.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+            if (callerTokenFirst)
+            {
+                await caller.CancelAsync();
+            }
+            else
+            {
+                await harness.Session.CancelAsync(cancellationToken);
+            }
+
+            await harness.Session.CancelAsync(cancellationToken);
+            Assert.True(((DotAcpAgentSession)harness.Session).PromptCancellation.IsCancellationRequested);
+            answer.SetResult();
+            _ = await promptTask.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            Assert.True(await harness.Session.TryCloseAsync());
+
+            Assert.Single(
+                harness.Launcher.Agent.Received,
+                message => string.Equals((string?)message["method"], "session/cancel", StringComparison.Ordinal));
+        }
+        finally
+        {
+            answer.TrySetResult();
+            await harness.DisposeAsync();
+        }
+    }
+
+    /// <summary>
     /// An Agent that ignores <c>session/cancel</c> cannot keep a cancelled prompt open: the call ends as cancelled, the
     /// session is abandoned and takes no second prompt, and the close it then sends is confirmed. Covers both ways of
     /// cancelling: <c>CancelAsync</c> and the caller's own token.

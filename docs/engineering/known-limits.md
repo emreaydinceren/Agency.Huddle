@@ -567,16 +567,20 @@ so, and names its [Roadmap](roadmap.md) item or its ADR. Back to the hub: [Huddl
   Turn is noise, three in a row escalates the reason to say so. The Agent stays
   Degraded rather than Offline, because the session and the pipe may both be fine
   while the provider refuses.
-- **A Degraded Agent is never restarted automatically.** The Human clicks Restart
+- **An Agent is never restarted automatically for being Degraded.** The Human clicks Restart
   on the Agent card. Automatic recovery would need a policy nobody has asked
-  for, and a restart clears what that Agent remembers.
+  for, and a restart clears what that Agent remembers. An unconfirmed close of an
+  abandoned session does restart the Adapter, whatever state the Agent shows.
 - **A Skill that appears after an Agent started does not reach it.** The Skill Index
   and tool grants are bound at session start, and `SkillsChanged` restarts nobody. The
-  Agent stays Degraded until the Human clicks Restart; only the words change. Once the
+  Agent stays Degraded until its runner is replaced; only the words change. Once the
   Skill exists, "Skill 'x' does not exist." reads "Skill 'x' now exists. Click Restart on
   the Agent's card to use it.", and reads the old way again if the Skill goes. A Skill that
   appears while the Agent is starting can be in its session already, and it is still told to
-  restart. A watched-folder warning does not change until a restart.
+  restart. A watched-folder warning does not change until a restart. The Human's Restart is
+  not the only replacement: the automatic Adapter restart after an unconfirmed close (above)
+  reads the Skills again too. It keeps the Room Sessions of an unchanged Persona, and whether
+  a resumed conversation takes the new Skill Index is unverified.
 - **What a Theme cannot do.** Roadmap item 6's four limits were retired on 2026-09-14
   when theming moved to MudBlazor — see
   [ADR-0010](../adr/0010-a-theme-is-a-mudblazor-theme.md) — and the list was rewritten
