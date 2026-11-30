@@ -204,6 +204,16 @@ public interface ITeamDirectory
     Task SetRoomArchivedAsync(string roomId, bool archived, CancellationToken ct = default);
 
     /// <summary>
+    /// Sets whether a Room lets Agents join in (<see cref="Room.JoinIn"/>, ADR-0116). The setting persists; an unknown id
+    /// changes nothing. The Reply Gate reads it through <c>RoomListeners</c>, so the app changes it through
+    /// <c>ChatService</c>, never by calling this directly.
+    /// </summary>
+    /// <param name="roomId">The Room.</param>
+    /// <param name="joinIn"><see langword="true"/> to let Agents join in.</param>
+    /// <param name="ct">Cancels the write.</param>
+    Task SetRoomJoinInAsync(string roomId, bool joinIn, CancellationToken ct = default);
+
+    /// <summary>
     /// Permanently deletes a Room and its Membership rows. This does not delete the Room's Transcript,
     /// which lives outside the Team Directory in <see cref="IChatStore"/> - a caller that wants a Room
     /// fully gone must also call <see cref="IChatStore.DeleteAsync"/>, or an orphan transcript file is

@@ -7,8 +7,8 @@ namespace Agency.Huddle.App.Acp;
 /// The Reply Gate, asked once at post time for every Agent that would receive the Message, so the answer is
 /// remembered instead of re-derived (Turn Queue spec §5.4).
 /// </summary>
-/// <param name="follows">Which Agents follow which Room.</param>
-internal sealed class OwedTurnPolicy(RoomFollows follows) : IOwedTurnPolicy
+/// <param name="listeners">Which Agents hear which Room without a Mention.</param>
+internal sealed class OwedTurnPolicy(RoomListeners listeners) : IOwedTurnPolicy
 {
     /// <inheritdoc />
     public IReadOnlyList<string> Owed(
@@ -20,7 +20,7 @@ internal sealed class OwedTurnPolicy(RoomFollows follows) : IOwedTurnPolicy
         string? withheldFromAgentId,
         bool fromHuddle)
     {
-        IReadOnlySet<string> followers = follows.FollowersOf(room.Id);
+        IReadOnlySet<string> followers = listeners.ListenersOf(room.Id, members);
         List<string> owed = [];
         foreach (User recipient in RoomRecipients.Find(members, senderId, null))
         {

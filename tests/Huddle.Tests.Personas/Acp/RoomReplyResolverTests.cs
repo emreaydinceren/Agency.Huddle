@@ -237,4 +237,20 @@ public sealed class RoomReplyResolverTests
 
         Assert.Equal(RoomReply.Expected, result);
     }
+
+    /// <summary>ADR-0116: the listeners of a Room that lets Agents join in are every Agent Member, so an un-mentioned Message expects a Reply.</summary>
+    [Fact]
+    public void Resolve_ARoomThatLetsAgentsJoinIn_ExpectsAReplyWithNobodyMentioned()
+    {
+        User human = NewHuman();
+        User first = NewAgent("agent-1");
+        User second = NewAgent("agent-2");
+        RoomListeners listeners = new(new RoomFollows());
+        listeners.SetJoinIn("room-1", true);
+
+        RoomReply result = RoomReplyResolver.Resolve(
+            [human, first, second], [], human.Id, ReachableIds(first.Id, second.Id), listeners.ListenersOf("room-1", [human, first, second]), Uncapped);
+
+        Assert.Equal(RoomReply.Expected, result);
+    }
 }

@@ -24,7 +24,7 @@ is done. Within an area, tests run top to bottom — free tests first, paid test
 | 2 | [Startup, configuration and first-run state](startup-config.md) | 27 | 4 | 3.1h |
 | 3 | [Room view, posting Messages and Transcript rendering](room-messaging.md) | 29 | 1 | 3.3h |
 | 4 | [Turn streaming, Drafts, Stop and failure surfacing](streaming-turn.md) | 30 | 10 | 4.5h |
-| 5 | [Reply Gate, Mentions and Room Budget](reply-gate-budget.md) | 36 | 6 | 5.9h |
+| 5 | [Reply Gate, Mentions and Room Budget](reply-gate-budget.md) | 38 | 7 | 6.4h |
 | 6 | [Agent files: loading, rejected files, watcher, status badge and the card](agents-library.md) | 42 | 1 | 3.4h |
 | 7 | [Agent card: view, edit, create, delete](agent-profile-card.md) | 53 | 1 | 6.1h |
 | 8 | [Model and Effort pickers, catalog probe and runner restart](model-effort.md) | 28 | 1 | 3.8h |
@@ -154,6 +154,7 @@ The tests that spend money, with an estimate for each. This register is not yet 
 | [REPLYGATEBUDGET-34](reply-gate-budget.md#replygatebudget-34--paid-a-message-declined-for-budget-is-held-for-re-delivery-not-kept-as-catch-up) | `reply-gate-budget` | PAID: a Message declined for Budget is held for re-delivery, not kept as Catch-up | 25 min |
 | [REPLYGATEBUDGET-35](reply-gate-budget.md#replygatebudget-35--paid-the-agent-facing-post-tool-returns-the-same-terminal-refusal-and-the-model-obeys-it) | `reply-gate-budget` | PAID: the Agent-facing post tool returns the same terminal refusal, and the model obeys it | 20 min |
 | [REPLYGATEBUDGET-36](reply-gate-budget.md#replygatebudget-36--paid-an-agent-can-mint-a-fresh-budget-by-creating-a-room-and-only-the-token-budget-catches-it) | `reply-gate-budget` | PAID: an Agent can mint a fresh Budget by creating a Room, and only the token Budget catches it | 25 min |
+| [REPLYGATEBUDGET-39](reply-gate-budget.md#replygatebudget-39--paid-with-let-agents-join-in-on-agents-answer-each-other-without-a-mention) | `reply-gate-budget` | PAID: with Let Agents join in on, Agents answer each other without a Mention | 20 min |
 | [AGENTSLIBRARY-40](agents-library.md#agentslibrary-40--degraded-with-the-reason--and-the-two-things-that-must-not-badge) | `agents-library` | Degraded, with the persistence reason — and the two things that must NOT badge | 20 min |
 | [AGENTPROFILECARD-50](agent-profile-card.md#agentprofilecard-50--editing-an-agent-really-does-lose-its-conversation-memory-costs-money) | `agent-profile-card` | Editing an agent really does lose its conversation memory (COSTS MONEY) | 12 min |
 | [MODELEFFORT-27](model-effort.md#modeleffort-27--money-the-chosen-model-and-effort-actually-reach-the-model---ask-it) | `model-effort` | MONEY: the chosen Model and Effort actually reach the model - ask it | 15 min |

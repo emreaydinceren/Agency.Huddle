@@ -1359,6 +1359,90 @@ public sealed class ChatPageTests
         Assert.Equal($"/rooms/{room.Id}", new Uri(navigation.Uri).AbsolutePath);
     }
 
+    /// <summary>ADR-0116: a Room of two has no join-in switch, because it answers every Message already.</summary>
+    [Fact]
+    public async Task Chat_RoomOfTwo_HasNoJoinInSwitch()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory();
+        var (directory, chat, _) = ChatPageTests.Services(factory);
+        var agent = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
+        Assert.NotNull(agent);
+        var room = await chat.EnsureRoomForAsync(agent, ct);
+
+        using var client = factory.CreateClient();
+        var html = await client.GetStringAsync($"/rooms/{room.Id}", ct);
+
+        Assert.DoesNotContain("Let Agents join in", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>ADR-0116: a group Room's switch starts off, and turning it on stores it and tells the Reply Gate.</summary>
+    [Fact]
+    public async Task Chat_GroupRoom_JoinInSwitchStartsOffAndStoresTheChoice()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory();
+        var (directory, _, _) = ChatPageTests.Services(factory);
+        var first = await directory.UpsertAgentUserAsync("echo", "test agent", ct);
+        var second = await directory.UpsertAgentUserAsync("kai", "test agent", ct);
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        var room = await directory.CreateRoomAsync("Plan", [KnownIds.Human, first.Id, second.Id], null, false, ct: ct);
+
+        await using MudBunitContext ctx = ChatPageTests.NewContext(factory);
+        var cut = ChatPageTests.RenderChatPage(ctx, room.Id);
+        cut.WaitForElement(".room-join-in input", TimeSpan.FromSeconds(10));
+        Assert.False(cut.Find(".room-join-in input").HasAttribute("checked"));
+
+        await cut.InvokeAsync(() => cut.Find(".room-join-in input").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = true }));
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".room-join-in input").HasAttribute("checked")), TimeSpan.FromSeconds(10));
+        Assert.True((await directory.GetRoomAsync(room.Id, ct))?.JoinIn);
+        Assert.True(factory.Services.GetRequiredService<RoomListeners>().IsJoinIn(room.Id));
+    }
+
+    /// <summary>ADR-0116: in a join-in Room every Agent hears an un-mentioned Message, so the Room must not say none was Mentioned.</summary>
+    [Fact]
+    public async Task Chat_JoinInRoom_UnmentionedMessageShowsNoQuietNote()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory();
+        var (directory, chat, _) = ChatPageTests.Services(factory);
+        var (room, first, second) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
+        factory.FakeAgentGateway.SetOnline(first.Id);
+        factory.FakeAgentGateway.SetOnline(second.Id);
+        await chat.SetRoomJoinInAsync(room.Id, on: true, ct);
+
+        await using MudBunitContext ctx = ChatPageTests.NewContext(factory);
+        var cut = ChatPageTests.RenderChatPage(ctx, room.Id);
+        await chat.PostAsync(room.Id, KnownIds.Human, "which flight home", ct: ct);
+        await ChatPageTests.WaitForMarkupAsync(cut, "which flight home", ct);
+
+        Assert.DoesNotContain("reply-note", cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <summary>Flipping the join-in switch reloads the Room, and must not bring back a Budget prompt the Human chose to leave paused.</summary>
+    [Fact]
+    public async Task Chat_PausedRoomLeftPaused_StaysDismissedWhenTheJoinInSwitchFlips()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await using var factory = new TeamWebApplicationFactory { AgentMessageBudget = 2 };
+        var (directory, chat, _) = ChatPageTests.Services(factory);
+        var (room, first, _) = await ChatPageTests.CreateGroupRoomAsync(directory, chat, ct);
+
+        await using MudBunitContext ctx = ChatPageTests.NewContext(factory);
+        var cut = ChatPageTests.RenderChatPage(ctx, room.Id);
+        await chat.PostAsync(room.Id, first.Id, "reply one", ct: ct);
+        await chat.PostAsync(room.Id, first.Id, "reply two", ct: ct);
+        await ChatPageTests.WaitForMarkupAsync(cut, "budget-prompt", ct);
+        await cut.InvokeAsync(() => cut.FindAll("button").Single(b => b.TextContent.Contains("Leave paused", StringComparison.Ordinal)).ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+
+        await chat.SetRoomJoinInAsync(room.Id, on: true, ct);
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".room-join-in input").HasAttribute("checked")), TimeSpan.FromSeconds(10));
+
+        Assert.DoesNotContain("budget-prompt", cut.Markup, StringComparison.Ordinal);
+    }
+
     private static (ITeamDirectory Directory, ChatService Chat, Drafts Drafts) Services(TeamWebApplicationFactory factory)
     {
         return (

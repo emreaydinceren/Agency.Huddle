@@ -26,6 +26,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
     private readonly PersonaHealth health;
     private readonly IPromptSource prompts;
     private readonly RoomFollows roomFollows;
+    private readonly RoomListeners? listeners;
     private readonly ILoggerFactory loggerFactory;
     private readonly ILogger<PersonaSupervisor> logger;
 
@@ -118,7 +119,8 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         ISessionSettings? sessionSettings = null,
         LastCatchUpStore? lastCatchUp = null,
         IEnumerable<ITurnHook>? turnHooks = null,
-        Agency.Huddle.App.Teams.BuiltinRoleSkills? roleSkills = null)
+        Agency.Huddle.App.Teams.BuiltinRoleSkills? roleSkills = null,
+        RoomListeners? listeners = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(personaStore);
@@ -131,6 +133,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(skills);
 
+        this.listeners = listeners;
         this.options = options.Value;
         this.personaStore = personaStore;
         this.factory = factory;
@@ -857,7 +860,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
         // Library reaches every runner as a null collector, the same "absent means off" shape
         // File Changes and every other optional collaborator here already use.
         return new PersonaRunner(
-            persona, Options.Create(this.options), this.factory, this.prompts, this.roomFollows, this.loggerFactory.CreateLogger<PersonaRunner>(), roomSessions: this.roomSessions, ownPosts: this.ownPosts, turnActivity: this.turnActivity, enrichers: plan.Enrichers, spend: this.spend, commands: this.commands, elicitationBridge: this.elicitationBridge, contextFill: this.contextFill, sessionSettings: this.sessionSettings, lastCatchUp: this.lastCatchUp, hooks: plan.Hooks, memoryPaths: plan.MemoryPaths, startWarnings: plan.Warnings, skills: this.skills, missingSkills: plan.MissingSkills);
+            persona, Options.Create(this.options), this.factory, this.prompts, this.roomFollows, this.loggerFactory.CreateLogger<PersonaRunner>(), roomSessions: this.roomSessions, ownPosts: this.ownPosts, turnActivity: this.turnActivity, enrichers: plan.Enrichers, spend: this.spend, commands: this.commands, elicitationBridge: this.elicitationBridge, contextFill: this.contextFill, sessionSettings: this.sessionSettings, lastCatchUp: this.lastCatchUp, hooks: plan.Hooks, memoryPaths: plan.MemoryPaths, startWarnings: plan.Warnings, skills: this.skills, missingSkills: plan.MissingSkills, listeners: this.listeners);
     }
 
     /// <summary>Reports Starting, then any Degraded warnings, then starts the runner; a start failure is reported Offline and the runner disposed.</summary>

@@ -65,6 +65,14 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
     private const string DdlCreateRoomTeamsTeamRoomIndex =
         "CREATE UNIQUE INDEX IF NOT EXISTS ux_room_teams_team_room ON room_teams(team) WHERE team_room = 1;";
 
+    // Same reasoning as room_teams above: a sibling table. A row means the Room lets Agents join in (ADR-0116); no row means off,
+    // which is the default, so an existing Room needs no migration.
+    private const string DdlCreateRoomJoinIn = """
+        CREATE TABLE IF NOT EXISTS room_join_in (
+            room_id TEXT PRIMARY KEY REFERENCES rooms(id)
+        );
+        """;
+
     // Same reasoning as room_teams above: a sibling table so an existing team.db gains Project by a plain
     // CREATE TABLE IF NOT EXISTS. No row means a Room with no Project; a row is only ever written for a Team Room.
     internal const string DdlCreateRoomProjects = """
@@ -113,16 +121,17 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
         """;
 
     /// <summary>
-    /// The Room projection and its two LEFT JOINs, ending in a newline so a <c>WHERE</c>, extra
+    /// The Room projection and its LEFT JOINs, ending in a newline so a <c>WHERE</c>, extra
     /// <c>JOIN</c> or <c>ORDER BY</c> can be appended directly. <see cref="ReadRoom"/> reads these
-    /// eight columns by ordinal, so the column order here and there must change together.
+    /// nine columns by ordinal, so the column order here and there must change together.
     /// </summary>
     private const string RoomSelect = """
-        SELECT r.id, r.name, r.created, a.room_id IS NOT NULL, t.team, COALESCE(t.team_room, 0), a.archived, p.project
+        SELECT r.id, r.name, r.created, a.room_id IS NOT NULL, t.team, COALESCE(t.team_room, 0), a.archived, p.project, j.room_id IS NOT NULL
         FROM rooms r
         LEFT JOIN archived_rooms a ON a.room_id = r.id
         LEFT JOIN room_teams t ON t.room_id = r.id
         LEFT JOIN room_projects p ON p.room_id = r.id
+        LEFT JOIN room_join_in j ON j.room_id = r.id
 
         """;
 
@@ -165,6 +174,7 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
         await ExecuteNonQueryAsync(connection, DdlCreateRoomTeamsIndex, ct).ConfigureAwait(false);
         await ExecuteNonQueryAsync(connection, DdlCreateRoomTeamsTeamRoomIndex, ct).ConfigureAwait(false);
         await ExecuteNonQueryAsync(connection, DdlCreateRoomProjects, ct).ConfigureAwait(false);
+        await ExecuteNonQueryAsync(connection, DdlCreateRoomJoinIn, ct).ConfigureAwait(false);
         await ExecuteNonQueryAsync(connection, DdlCreateRoomJobs, ct).ConfigureAwait(false);
         await ExecuteNonQueryAsync(connection, TurnQueueStore.DdlCreate, ct).ConfigureAwait(false);
         await ExecuteNonQueryAsync(connection, GoldfishStore.DdlCreate, ct).ConfigureAwait(false);
@@ -728,6 +738,21 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
     }
 
     /// <summary>
+    /// Sets whether a Room lets Agents join in (ADR-0116) by adding or removing its row in <c>room_join_in</c>. An unknown
+    /// id changes nothing.
+    /// </summary>
+    /// <param name="roomId">The Room.</param>
+    /// <param name="joinIn"><see langword="true"/> to let Agents join in.</param>
+    /// <param name="ct">Cancels the write.</param>
+    public async Task SetRoomJoinInAsync(string roomId, bool joinIn, CancellationToken ct = default)
+    {
+        var sql = joinIn
+            ? "INSERT OR IGNORE INTO room_join_in(room_id) SELECT id FROM rooms WHERE id = $id;"
+            : "DELETE FROM room_join_in WHERE room_id = $id;";
+        _ = await this.ExecuteAsync(sql, command => command.Parameters.AddWithValue("$id", roomId), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Permanently deletes a Room: its <c>room_members</c> rows, its <c>archived_rooms</c> row (if any)
     /// and finally the <c>rooms</c> row itself, in one transaction. Deletes in that order because
     /// <c>room_members.room_id</c> and <c>archived_rooms.room_id</c> both reference <c>rooms(id)</c>
@@ -760,6 +785,7 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
 
         await RetainedProjectSpend.RetainAndDeleteRoomAsync(connection, transaction, roomId, ct).ConfigureAwait(false);
         await DeleteRoomProjectAsync(connection, transaction, roomId, ct).ConfigureAwait(false);
+        await DeleteRoomJoinInAsync(connection, transaction, roomId, ct).ConfigureAwait(false);
 
         var deleteScope = connection.CreateCommand();
         await using (deleteScope.ConfigureAwait(false))
@@ -813,6 +839,21 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
         await deleteProject.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
+    /// <summary>Removes the Room's <c>room_join_in</c> row, if it has one, as part of deleting the Room.</summary>
+    /// <param name="connection">The open connection.</param>
+    /// <param name="transaction">The Room deletion's transaction.</param>
+    /// <param name="roomId">The Room.</param>
+    /// <param name="ct">Cancels the write.</param>
+    private static async Task DeleteRoomJoinInAsync(SqliteConnection connection, SqliteTransaction transaction, string roomId, CancellationToken ct)
+    {
+        var deleteJoinIn = connection.CreateCommand();
+        await using var deleteJoinInScope = deleteJoinIn.ConfigureAwait(false);
+        deleteJoinIn.Transaction = transaction;
+        deleteJoinIn.CommandText = "DELETE FROM room_join_in WHERE room_id = $id;";
+        deleteJoinIn.Parameters.AddWithValue("$id", roomId);
+        await deleteJoinIn.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
     private static User ReadUser(SqliteDataReader reader)
     {
         var id = reader.GetString(0);
@@ -848,7 +889,9 @@ public sealed class SqliteTeamDirectory : ITeamDirectory
 
         var project = reader.IsDBNull(7) ? null : reader.GetString(7);
 
-        return new Room(id, name, created) { Archived = archived, ArchivedAt = archivedAt, Team = team, Project = project, IsTeamRoom = isTeamRoom };
+        var joinIn = reader.GetBoolean(8);
+
+        return new Room(id, name, created) { Archived = archived, ArchivedAt = archivedAt, Team = team, Project = project, IsTeamRoom = isTeamRoom, JoinIn = joinIn };
     }
 
     private static async Task ExecuteNonQueryAsync(SqliteConnection connection, string sql, CancellationToken ct)

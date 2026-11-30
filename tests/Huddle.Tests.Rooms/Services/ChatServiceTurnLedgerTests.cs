@@ -254,7 +254,7 @@ public sealed class ChatServiceTurnLedgerTests
                 NullLogger<ChatService>.Instance,
                 timeProvider: clock)
             {
-                OwedTurns = new OwedTurnPolicy(new RoomFollows()),
+                OwedTurns = new OwedTurnPolicy(new RoomListeners(new RoomFollows())),
                 Ledger = ledger ?? new TurnQueue(this.Queue, options, NullLogger<TurnQueue>.Instance, new Agency.Huddle.Tests.Desktop.FakeLifetime(), new FakeTimeProvider(clock.GetUtcNow().AddHours(1))),
             };
         }

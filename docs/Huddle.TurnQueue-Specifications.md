@@ -266,8 +266,8 @@ public enum QueueOutcome { Silent, Failed, Stopped, Declined, Dropped }
 
 ### 5.4 Who owes a Turn: the policy, at post time
 
-`ChatService.PostCoreAsync` (`ChatService.cs:250-309`) already holds the Room's post lock across the Budget
-decision, the append (`:293`) and the publish (`:302`). Inside it, before the append:
+`ChatService.PostCoreAsync` (`ChatService.cs:315-376`) already holds the Room's post lock across the Budget
+decision, the append and the publish. Inside it, before the append:
 
 1. `RoomBudgets.After(budget, sender, allowance)` gives the Budget this Message leaves, the value `SpendBudget`
    then stores: one more for an Agent, `(0, allowance)` for the Human, unchanged for Huddle. One function, so the two
@@ -275,8 +275,9 @@ decision, the append (`:293`) and the publish (`:302`). Inside it, before the ap
 2. `IOwedTurnPolicy.Owed(room, members, mentions, senderId, budgetAfter, withheldFromAgentId, fromHuddle)` returns
    the Agent ids that owe a Turn: each recipient `AgentGateway` would send to (`MessagePostedEvent.IsRecipient`,
    minus the withheld Agent, `AgentGateway.cs:132-142`) for which `ReplyGate.Decide` answers `Reply`, with
-   following from `RoomFollows`. It lives in `Acp` beside `RoomReplyResolver` and shares its recipient loop. That
-   keeps `RoomFollows`, an `Acp` type, out of `ChatService`, which avoids it on purpose (`ChatService.cs:987-990`).
+   following from `RoomListeners`: `RoomFollows`, or every Agent when the Room lets Agents join in
+   ([ADR-0116](adr/0116-a-room-can-let-every-agent-join-in.md)). It lives in `Acp` beside `RoomReplyResolver` and shares
+   its recipient loop, so `ChatService` records the policy's answer and decides no following itself.
 3. `ITurnLedger.Record(message, owed ∩ turn_queue_agents)` inserts one `waiting` row per Agent.
 4. Append. If the append throws, `ITurnLedger.Forget(message.Id)` removes the rows, in the same `catch`.
 
@@ -290,11 +291,11 @@ server now remembers what the Reply Gate said at post time, and that is the only
 **Why before the append:** a crash between the two leaves a row for a Message that is not in the Transcript, which
 start-up removes (§5.7). The other order leaves a Message in the Transcript that nobody owes: today's loss.
 
-**A re-delivery after Continue** (`ExtendBudgetAsync`, `ChatService.cs:387-432`) records the same way, as an upsert
+**A re-delivery after Continue** (`ExtendBudgetAsync`, `ChatService.cs:676-723`) records the same way, as an upsert
 on `(agent_id, message_id)` that only ever turns a missing row into `waiting`.
 
 **One trigger for "the Budget is no longer spent".** A pause ends two ways: the Human presses Continue
-(`ExtendBudgetAsync`) or the Human posts, which resets the Budget (`ChatService.cs:323-326`). `ChatService` raises one
+(`ExtendBudgetAsync`) or the Human posts, which resets the Budget (`RoomBudgets.After`). `ChatService` raises one
 event, `BudgetUnpaused(roomId)`, from both: after `ExtendBudgetAsync` grants, and in `PostCoreAsync` when a Human
 post found the Budget exhausted. `TurnRedelivery.SendHeldAsync(roomId)` re-sends that Room's held rows (§5.8), and
 `JobScheduler` runs a held Follow-up on its next tick (§7.4). One place, so neither way is forgotten.

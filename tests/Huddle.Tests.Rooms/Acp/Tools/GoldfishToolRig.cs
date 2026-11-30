@@ -24,7 +24,7 @@ internal sealed class GoldfishToolRig : IDisposable
         this.NovaId = novaId;
         this.KaiId = kaiId;
         this.Queue = new TurnQueueStore(harness.Options);
-        harness.Chat.OwedTurns = new OwedTurnPolicy(new RoomFollows());
+        harness.Chat.OwedTurns = new OwedTurnPolicy(new RoomListeners(new RoomFollows()));
         harness.Chat.Ledger = new TurnQueue(this.Queue, harness.Options, NullLogger<TurnQueue>.Instance, new Agency.Huddle.Tests.Desktop.FakeLifetime(), harness.Clock);
         this.Store = new GoldfishStore(harness.Options);
         this.Supervisor = new GoldfishSupervisor(this.Store, harness.Directory, harness.Chat, this.Link, harness.Options, NullLogger<GoldfishSupervisor>.Instance, harness.Clock);

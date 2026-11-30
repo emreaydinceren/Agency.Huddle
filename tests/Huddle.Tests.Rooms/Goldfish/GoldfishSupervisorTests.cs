@@ -481,7 +481,7 @@ public sealed class GoldfishSupervisorTests
                 NullLogger<ChatService>.Instance,
                 timeProvider: this.Clock)
             {
-                OwedTurns = new OwedTurnPolicy(new RoomFollows()),
+                OwedTurns = new OwedTurnPolicy(new RoomListeners(new RoomFollows())),
                 Ledger = new TurnQueue(this.Queue, this.Options, NullLogger<TurnQueue>.Instance, new Agency.Huddle.Tests.Desktop.FakeLifetime(), this.Clock),
             };
             this.Store = new GoldfishStore(this.Options);

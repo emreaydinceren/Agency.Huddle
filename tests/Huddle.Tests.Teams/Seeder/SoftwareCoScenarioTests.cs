@@ -515,6 +515,15 @@ public sealed partial class SoftwareCoScenarioTests
         Assert.All(plan.Agents.Where(a => a.Teams.Contains(SoftwareCoHome.Team)), a => Assert.Equal([SoftwareCoHome.Team], a.Teams));
     }
 
+    /// <summary>ADR-0116: Weekend away is the one Room seeded with Let Agents join in on, because its Agents answer each other.</summary>
+    [Fact]
+    public void Plan_WeekendAway_LetsAgentsJoinIn()
+    {
+        SeedRoom joinIn = Assert.Single(Plan().Rooms, r => r.JoinIn);
+
+        Assert.Equal(SoftwareCoHome.ChatWeekendAway, joinIn.Key);
+    }
+
     /// <summary>SEED-HOME-3: family members are never users: no Task is assigned to them, no Room holds them, and Sam's card is tagged instead.</summary>
     [Fact]
     public void Plan_HomeAndFamily_FamilyAreCharactersNotUsers()

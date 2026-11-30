@@ -78,6 +78,24 @@ internal static class TurnPromptFramer
         }
 
         string framed = TurnPromptFramer.BuildFramedPromptBody(item, prompts);
+        string withLater = TurnPromptFramer.WithLaterMessages(framed, item, prompts);
+        if (!item.JoinedIn)
+        {
+            return withLater;
+        }
+
+        // ADR-0116: last, so it is the final thing read before the Agent decides whether to speak. Sent with the Turn, not in
+        // the system prompt, because a resumed Room Session keeps the system prompt it started with.
+        return withLater + "\n\n" + prompts.Render("turn.joinIn", new Dictionary<string, string> { ["{{silentToken}}"] = SilentReply.Token });
+    }
+
+    /// <summary>Turn Queue spec 5.8: appends what was posted after the trigger while the Turn waited; otherwise returns the body as it is.</summary>
+    /// <param name="framed">The prompt body.</param>
+    /// <param name="item">The item being prompted.</param>
+    /// <param name="prompts">Where the prompt templates come from.</param>
+    /// <returns>The body, with the later Messages after it.</returns>
+    private static string WithLaterMessages(string framed, WorkItem item, IPromptSource prompts)
+    {
         if (item.LaterMessages is not { Count: > 0 } later)
         {
             return framed;

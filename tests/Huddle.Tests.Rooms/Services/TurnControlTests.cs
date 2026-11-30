@@ -213,7 +213,7 @@ public sealed class TurnControlTests
                 new App.Questions.QuestionStore(this.Events),
                 NullLogger<ChatService>.Instance)
             {
-                OwedTurns = new OwedTurnPolicy(new RoomFollows()),
+                OwedTurns = new OwedTurnPolicy(new RoomListeners(new RoomFollows())),
             };
             this.View = new TurnQueueView(this.Store, this.Chat, team, options);
             this.Gateway = new FakeAgentGateway();

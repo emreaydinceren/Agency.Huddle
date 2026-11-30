@@ -43,7 +43,7 @@ internal static class ServicePresets
         typeof(Drafts),
         typeof(IAgentGateway),
         typeof(PersonaHealth),
-        typeof(RoomFollows),
+        typeof(RoomListeners),
 
         // Chat.razor renders InviteAgent as a child, which injects PersonaStore for its Team
         // filter - needed even though these tests never open that panel.

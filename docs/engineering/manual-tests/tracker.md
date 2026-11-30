@@ -406,6 +406,8 @@ Reply Gate, Mentions and Room Budget — [area file](reply-gate-budget.md)
 | [REPLYGATEBUDGET-35](reply-gate-budget.md#replygatebudget-35--paid-the-agent-facing-post-tool-returns-the-same-terminal-refusal-and-the-model-obeys-it) | 💰 | Active |  |  |
 | [REPLYGATEBUDGET-36](reply-gate-budget.md#replygatebudget-36--paid-an-agent-can-mint-a-fresh-budget-by-creating-a-room-and-only-the-token-budget-catches-it) | 💰 | Active |  |  |
 | [REPLYGATEBUDGET-37](reply-gate-budget.md#replygatebudget-37--continue-on-a-paused-room-whose-transcript-is-empty-says-there-is-nothing-to-re-deliver) |  | Active |  |  |
+| [REPLYGATEBUDGET-38](reply-gate-budget.md#replygatebudget-38--the-let-agents-join-in-switch-shows-only-in-a-group-room-and-stays-as-set) |  | Active |  |  |
+| [REPLYGATEBUDGET-39](reply-gate-budget.md#replygatebudget-39--paid-with-let-agents-join-in-on-agents-answer-each-other-without-a-mention) |  | Active |  |  |
 
 ## agents-library
 

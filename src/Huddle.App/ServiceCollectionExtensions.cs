@@ -105,6 +105,7 @@ public static class ServiceCollectionExtensions
         service.FeedPublisher = sp.GetService<Feed.IFeedPublisher>();
         service.FeedScopes = sp.GetRequiredService<Feed.FeedScopes>();
         service.OwedTurns = sp.GetRequiredService<IOwedTurnPolicy>();
+        service.Listeners = sp.GetRequiredService<RoomListeners>();
         service.Ledger = sp.GetRequiredService<ITurnLedger>();
         return service;
     }
@@ -407,6 +408,7 @@ public static class ServiceCollectionExtensions
         // and it never crosses the wire, so it costs no ProtocolVersion bump. See RoomFollows' own
         // doc comment for why this could not instead be a field on PersonaRunner.
         services.AddSingleton<RoomFollows>();
+        services.AddSingleton<RoomListeners>();
 
         // D27, RS §6.7, finding P-7: a singleton for the same reason RoomFollows just above is one -
         // PostMessageTool takes it from DI, and it outlives any one PersonaRunner or RoomSession, so
