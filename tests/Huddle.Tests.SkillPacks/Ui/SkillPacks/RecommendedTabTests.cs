@@ -56,6 +56,25 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.Empty(cut.FindAll(".mud-panel-expanded"));
     }
 
+    /// <summary>A repository's row says what it holds, with the whole text as its title because the line is cut; a
+    /// repository nothing describes has no such text.</summary>
+    [Fact]
+    public async Task Repositories_Description_ShowsBesideTheNameOfTheDescribedOne()
+    {
+        await this.SeedAsync();
+        RegistryHost.Write(this.fixture.Host.Dir, "sources/local/test/source.json", """{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Test", "signIn": "none", "status": "active", "description": "Skills for the school run." }""");
+        await this.fixture.Host.ReadAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        IElement about = Assert.Single(cut.FindAll(".recommended-source-about"));
+        Assert.Equal("Skills for the school run.", about.TextContent.Trim());
+        Assert.Equal("Skills for the school run.", about.GetAttribute("title"));
+        Assert.Equal("local/test", about.Closest(".recommended-source")?.GetAttribute("data-source"));
+    }
+
     /// <summary>An open repository lists each Skill with a checkbox named by the Skill and described by its description, with
     /// no button of its own and, for its one catalog, no subheading.</summary>
     [Fact]

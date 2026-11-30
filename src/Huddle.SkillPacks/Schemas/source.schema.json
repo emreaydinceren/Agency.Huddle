@@ -8,6 +8,7 @@
   "properties": {
     "schemaVersion": { "const": 1, "description": "Always 1 (O001)." },
     "kind": { "enum": ["github", "git", "local"] },
+    "description": { "type": "string", "description": "One sentence on what the Source holds, shown beside its name. Optional." },
     "url": { "type": "string", "description": "Required for github and git; no credentials in it." },
     "ref": { "type": "string", "description": "The branch or tag followed. Optional." },
     "commit": { "type": "string", "description": "The full commit fetched. Optional (O002)." },

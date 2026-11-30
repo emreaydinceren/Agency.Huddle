@@ -89,6 +89,7 @@
     <EmbeddedResource Include="..\..\docs\Huddle.UserGuide.md" LogicalName="Skills/Defaults/huddle-guide/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\docs\UserGuide\*.md" LogicalName="Skills/Defaults/huddle-guide/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Skills\SkillsCatalog.json" LogicalName="Skills/SkillsCatalog.json" />
+    <EmbeddedResource Include="Skills\SkillRepositories.json" LogicalName="Skills/SkillRepositories.json" />
     <EmbeddedResource Include="Agents\AgentNames.json" LogicalName="Agents/AgentNames.json" />
     <EmbeddedResource Include="Agents\NameGenders.json" LogicalName="Agents/NameGenders.json" />
     <EmbeddedResource Include="Themes\Skins\*.json" LogicalName="Themes/Skins/%(Filename)%(Extension)" />

@@ -2792,7 +2792,7 @@ internal static class PromptCatalog
 
                 Then, in the Skill Sources folder, with OWNER and REPO in lower case:
 
-                1. Write sources/github.com/OWNER/REPO/source.json and NOTES.md (section 6), with "commit" the full head commit of the default branch. For another host, use its name in place of github.com.
+                1. Write sources/github.com/OWNER/REPO/source.json and NOTES.md (section 6), with "commit" the full head commit of the default branch and "description" one sentence on what the repository holds. For another host, use its name in place of github.com.
                 2. Write catalogs/OWNER-REPO.skillcatalog.json (section 4): "id" the file name before .skillcatalog.json, only a to z, 0 to 9 and single hyphens, at most 64 characters; "title" OWNER/REPO; "source" the folder names of step 1, github.com/OWNER/REPO. In "source" and the folder names, write any character but a to z, 0 to 9, . and - as a hyphen.
                    - Two repositories can give the same names (a-b/c and a/b-c, or my_repo and my-repo), and the "url" in a source.json says which one it is. Never write over another repository's catalog or into its folder: if the catalog file is there for another repository, end the catalog name in -2 (then -3, and so on); if the source.json in the folder names another repository, end the last folder name the same way, in the folder names and "source". Cut an OWNER-REPO that is too long so that the id, ending included, has at most 64 characters and no hyphen at either end or twice running.
                    - One entry for each folder with a SKILL.md. "name" and "description" are copied from its frontmatter, the description on one line, cut at a sentence end only if over 500 characters. A name is lower-case words joined by hyphens, at most 64 characters, and the same as its folder's name.
@@ -3772,9 +3772,11 @@ internal static class PromptCatalog
 
                     { "schemaVersion": 1, "kind": "github", "url": "https://github.com/anthropics/skills",
                       "ref": "main", "commit": "dbd4588f...",
-                      "fetchedBy": "Claude Code", "signIn": "none", "status": "active" }
+                      "fetchedBy": "Claude Code", "signIn": "none", "status": "active",
+                      "description": "Anthropic's public Agent Skills, including documents and slides." }
 
-                ref, commit, localPath are optional; localPath names a folder that stays, never your temporary clone. kind: github, git or local. signIn: none or required, never a credential. status: active, deprecated, withdrawn or moved; the last three need "statusReason", and moved needs "movedTo". Record a move or deprecation you read about, with the reason.
+                description is one plain sentence saying what the repository holds, in your own words and under 120 characters: the Human reads it beside the repository's name.
+                ref, commit, localPath, description are optional;localPath names a folder that stays, never your temporary clone. kind: github, git or local. signIn: none or required, never a credential. status: active, deprecated, withdrawn or moved; the last three need "statusReason", and moved needs "movedTo". Record a move or deprecation you read about, with the reason.
                 NOTES.md starts with front matter naming its layout (layout: claude-marketplace, say), then how you found the Source, its quirks and how to update it. Read it before you touch the Source again. Keep it under 16 KB.
 
                 ## 7. Reading a repository

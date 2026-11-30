@@ -4,7 +4,6 @@
     {
       "id": "meal-planner",
       "skillRefs": [
-        { "name": "meal-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/meal-plan-builder" },
         { "name": "meal-planning", "source": "cooklang/cooklang-skills", "path": "skills/meal-planning" },
         { "name": "recipe-search", "source": "cooklang/cooklang-skills", "path": "skills/recipe-search" },
         { "name": "recipe-import", "source": "cooklang/cooklang-skills", "path": "skills/recipe-import" },
@@ -26,24 +25,6 @@
       "skillRefs": [
         { "name": "informed-patient", "source": "DrCatHicks/informed-patient", "path": "informed-patient/skills/informed-patient" },
         { "name": "health-skill", "source": "googlarz/health-skill" }
-      ]
-    },
-    {
-      "id": "school-liaison",
-      "skillRefs": [
-        { "name": "study-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/study-plan-builder" }
-      ]
-    },
-    {
-      "id": "tutor-lead",
-      "skillRefs": [
-        { "name": "study-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/study-plan-builder" }
-      ]
-    },
-    {
-      "id": "curriculum-planner",
-      "skillRefs": [
-        { "name": "study-plan-builder", "source": "jaskirat1616/grok-skills", "path": "skills/study-plan-builder" }
       ]
     },
     {
@@ -139,7 +120,8 @@
     {
       "id": "pitch-writer",
       "skillRefs": [
-        { "name": "board-deck-builder", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/board-deck-builder" }
+        { "name": "board-deck-builder", "source": "alirezarezvani/claude-skills", "path": "c-level-advisor/skills/board-deck-builder" },
+        { "name": "slides", "source": "nextlevelbuilder/ui-ux-pro-max-skill", "path": ".claude/skills/slides" }
       ]
     },
     {
@@ -158,7 +140,9 @@
         { "name": "social", "source": "coreyhaines31/marketingskills", "path": "skills/social" },
         { "name": "emails", "source": "coreyhaines31/marketingskills", "path": "skills/emails" },
         { "name": "marketing-plan", "source": "coreyhaines31/marketingskills", "path": "skills/marketing-plan" },
-        { "name": "launch", "source": "coreyhaines31/marketingskills", "path": "skills/launch" }
+        { "name": "launch", "source": "coreyhaines31/marketingskills", "path": "skills/launch" },
+        { "name": "brand", "source": "nextlevelbuilder/ui-ux-pro-max-skill", "path": ".claude/skills/brand" },
+        { "name": "banner-design", "source": "nextlevelbuilder/ui-ux-pro-max-skill", "path": ".claude/skills/banner-design" }
       ]
     },
     {
@@ -282,7 +266,13 @@
       "skillRefs": [
         { "name": "design-critique", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/design-critique" },
         { "name": "design-system", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/design-system" },
-        { "name": "accessibility-review", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/accessibility-review" }
+        { "name": "accessibility-review", "source": "anthropics/knowledge-work-plugins", "path": "design/skills/accessibility-review" },
+        { "name": "ui-ux-pro-max", "source": "nextlevelbuilder/ui-ux-pro-max-skill", "path": ".claude/skills/ui-ux-pro-max" },
+        { "name": "impeccable", "source": "pbakaus/impeccable", "path": "plugin/skills/impeccable" },
+        { "name": "improve-ui", "source": "ibelick/skills", "path": "skills/improve-ui" },
+        { "name": "baseline-ui", "source": "ibelick/skills", "path": "skills/baseline-ui" },
+        { "name": "fixing-accessibility", "source": "ibelick/skills", "path": "skills/fixing-accessibility" },
+        { "name": "create-design-md", "source": "ibelick/skills", "path": "skills/create-design-md" }
       ]
     },
     {
