@@ -414,7 +414,7 @@ public sealed partial class CandidateCheckerTests
     }
 
     /// <summary>A role that carries a Skill is accepted: the checker takes no Skill availability at all, so a Skill that is not ready
-    /// is left off at the hire and never a reason to refuse the role (ADR-0114). The precondition pins that the role does carry one,
+    /// is left off at the hire and never a reason to refuse the role (ADR-0115). The precondition pins that the role does carry one,
     /// so a check that refuses a role for its Skills fails here.</summary>
     [Fact]
     public async Task Check_RoleWithAnUnreadySkill_Valid()

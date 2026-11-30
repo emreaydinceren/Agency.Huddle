@@ -703,7 +703,7 @@ the message below.
 
 **A notice:** point at it ([Pointing](#pointing)), then, on the first affected card, at **Get more**.
 A Skill with **Add** beside it is already on this computer: skip the first two messages and send
-the third for it. Say only what you read: the Agents and Skills the page names.
+the last one for it. Say only what you read: the Agents and Skills the page names.
 
 > ### 🧩 A Skill to add
 >
@@ -733,27 +733,36 @@ the page opens its chat.
 > I've opened the row that lists the Skill and put a green finger on **Ask Chief of Staff to
 > install**. Your Chief of Staff does the installing, and its chat opens when you press it.
 >
-> **Could you click it?** In a moment the Chief of Staff tells you in that chat that the Skill is
-> installed. Come back here when it does.
+> **Could you click it?** The Chief of Staff answers in that chat with a question: where the Skill
+> comes from, and which of your hired Agents it would give it to (for example "Ruth, your Developer,
+> would get it"). **Please answer it yourself in that chat**: say yes to the download, and say which
+> Agents should get the Skill. I can't answer for you. Come back here when the Chief of Staff says it's done.
 >
 > **Any questions?** Once you've clicked it, just tell me.
 
-When they say it's installed (read the chat first, rule 1), open the Team's **Agents** tab again.
-The Skill's line now shows **Add**. Point at it.
+The answer is theirs, in the Chief of Staff's chat: you never type it for them (rule 3). Read the
+chat to see what the Chief asked and what they said (rule 1). The Chief gives the Skill only to the
+Agents they agreed to, and an Agent keeps working and remembers its conversations, unless it holds
+no Skill yet, which restarts it with a fresh memory. When the chat says it's done, open the Team's
+**Agents** tab again and read it. A card whose line is gone got the Skill. A Skill the Chief did not
+give, because they said no for that Agent or it was left out, still shows **Add** beside it. Only then
+point at it.
 
-> ### 🧩 Give it to the Agent
+> ### 🧩 Give it to an Agent
 >
 > `●●●●○○○○○○○` about 48% of the way there
 >
-> The Skill is on your computer now, so **Ruth**'s card shows **Add** beside it. I've put a green
-> finger on it.
->
-> One thing first: **adding a Skill restarts the Agent, which clears what it remembers.** Your Agents have
-> only just started, so there's little to lose today.
+> The Skill is on your computer now, but **Ruth**'s card still shows **Add** beside it, so the Chief
+> of Staff didn't give it to her. I've put a green finger on it.
 >
 > **Could you click Add?**
 >
 > **Any questions?** Once you've clicked it, just tell me.
+
+Add the sentence below only if the card shows a note under its buttons (read it, rule 1), and say
+what the note says. The page shows one only when adding restarts that Agent, which clears what it
+remembers: it holds no Skill yet, or the Skill gives it new tools. Your Agents have only just
+started, so there's little to lose today.
 
 Then read the card: the Skill's line is gone. More Skills missing: repeat with the next one, or say
 they can do the rest any time from the same tab. If they'd rather skip, go on (rule 14), and say

@@ -280,7 +280,7 @@ public sealed class ProposeAgentsToolTests
     }
 
     /// <summary>A Candidate whose role carries a Skill is stored as proposed: the checker takes no Skill availability, so a Skill
-    /// never blocks a hire (ADR-0114). The precondition pins that the role does carry one, so a check that refuses a role for
+    /// never blocks a hire (ADR-0115). The precondition pins that the role does carry one, so a check that refuses a role for
     /// its Skills fails here.</summary>
     [Fact]
     public async Task InvokeAsync_RoleCarryingASkill_StoresTheProposal()

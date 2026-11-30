@@ -7,7 +7,7 @@ namespace Agency.Huddle.App.HiringPool;
 
 /// <summary>
 /// Reads <c>{DataDir}/HiringPool/rolemapping.json</c>, which gives roles the hiring pool already has their Skills: the pool itself
-/// names none (ADR-0114). It never replaces, removes or creates a role. The user's file is written on the word of a repository's
+/// names none (ADR-0115). It never replaces, removes or creates a role. The user's file is written on the word of a repository's
 /// content, so a third-party Skill it adds never gets App Tools; either file may name a built-in Skill, which is Huddle's own. Every Skill added is marked
 /// <see cref="SkillRef.Mapped"/> for <see cref="Teams.UsableSkills"/> to judge at each hire.
 /// </summary>

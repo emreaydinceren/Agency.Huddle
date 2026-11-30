@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App.Prompts;
+using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
 using Agency.Huddle.App.TeamTypes;
 using Agency.Huddle.App.Teams;
@@ -29,9 +30,6 @@ internal sealed class GiveSkillsTool(
 {
     /// <summary>The most Skills one call may give.</summary>
     private const int MaxSkills = 20;
-
-    /// <summary>The frontmatter key the Skills are written under.</summary>
-    private const string SkillsKey = "skills";
 
     /// <summary>What every refusal ends with, so the model never reads a partial change into it.</summary>
     private const string NothingChanged = "Nothing was changed.";
@@ -234,9 +232,8 @@ internal sealed class GiveSkillsTool(
         }
 
         IReadOnlyList<string> held = entry.Skills ?? [];
-        bool restarts = held.Count == 0 || fresh.Any(availability.GrantsTools);
-        string text = PersonaFrontmatter.WriteListField(entry.Text, SkillsKey, [.. held, .. fresh]);
-        if (!personas.TryReplaceText(entry.Name, entry.Text, text))
+        bool restarts = SkillsGiven.RestartOf(held, fresh, availability) != SkillRestart.None;
+        if (!SkillsGiven.TryWrite(personas, entry.Name, entry.Text, held, fresh))
         {
             return $"{entry.Name}'s file changed while this ran. {NothingChanged} Read it again and retry.";
         }

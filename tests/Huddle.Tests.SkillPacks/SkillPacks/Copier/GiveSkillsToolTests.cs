@@ -299,11 +299,14 @@ public sealed class GiveSkillsToolTests
             ["hiringpool.json"] = """
                 { "schemaVersion": 1, "teamTypes": [ { "id": "web", "name": "Web", "description": "Builds the web." } ],
                   "jobs": [ { "id": "lead", "title": "Lead" },
-                            { "id": "tutor", "title": "Tutor", "suggestedNames": [ "Tess" ], "skillRefs": [ { "name": "huddle-guide", "source": "builtin" } ] } ] }
+                            { "id": "tutor", "title": "Tutor", "suggestedNames": [ "Tess" ] } ] }
                 """,
             ["personas/lead.md"] = "---\ntitle: 'Lead'\n---\nYou lead.",
             ["personas/tutor.md"] = "---\ntitle: 'Tutor'\n---\nYou teach.",
         };
+        RegistryHost.Write(host.DataDir, "HiringPool/rolemapping.json", """
+            { "schemaVersion": 1, "roles": [ { "id": "tutor", "skillRefs": [ { "name": "huddle-guide", "source": "builtin" } ] } ] }
+            """);
         HiringPoolCatalog pool = new(host.Options, NullLogger<HiringPoolCatalog>.Instance, poolFiles);
         Dictionary<string, string> typeFiles = new(StringComparer.Ordinal)
         {
@@ -329,7 +332,7 @@ public sealed class GiveSkillsToolTests
         }));
         await host.ReadAsync();
         RegistryHost.Write(host.DataDir, "HiringPool/rolemapping.json", $$"""
-            { "schemaVersion": 1, "roles": [ { "id": "tutor", "skillRefs": [ { "name": "{{mapped}}", "source": "local/test" } ] } ] }
+            { "schemaVersion": 1, "roles": [ { "id": "tutor", "skillRefs": [ { "name": "huddle-guide", "source": "builtin" }, { "name": "{{mapped}}", "source": "local/test" } ] } ] }
             """);
         pool.Reload();
 

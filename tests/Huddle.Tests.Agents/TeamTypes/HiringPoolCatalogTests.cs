@@ -379,7 +379,7 @@ public sealed class HiringPoolCatalogTests
         Assert.DoesNotContain(catalog.Problems, static problem => problem.Id != "ghost");
     }
 
-    /// <summary>A hiring pool file names no Skills (ADR-0114): whatever <c>skillRefs</c> a job carries, built-in or not, is reported once
+    /// <summary>A hiring pool file names no Skills (ADR-0115): whatever <c>skillRefs</c> a job carries, built-in or not, is reported once
     /// for the job and ignored, in the shipped pool and in the user's alike, while the job itself is still offered.</summary>
     /// <param name="skills">The <c>skillRefs</c> value the job carries.</param>
     [Theory]
@@ -406,7 +406,7 @@ public sealed class HiringPoolCatalogTests
     }
 
     /// <summary>A role mapping's source must fit its Skill: the source <c>builtin</c> on a Skill Huddle does not ship, and another
-    /// source on one it does, are both refused (ADR-0114).</summary>
+    /// source on one it does, are both refused (ADR-0115).</summary>
     /// <param name="name">The Skill's name.</param>
     /// <param name="source">The source the entry gives.</param>
     [Theory]
@@ -442,7 +442,7 @@ public sealed class HiringPoolCatalogTests
     }
 
     /// <summary>The user's file may name one of Huddle's built-in Skills, with the source <c>builtin</c>, as the shipped file does
-    /// (ADR-0114); it is added as a mapped Skill and not as a shipped one, and nothing is reported.</summary>
+    /// (ADR-0115); it is added as a mapped Skill and not as a shipped one, and nothing is reported.</summary>
     /// <param name="name">A Skill Huddle ships.</param>
     [Theory]
     [InlineData("install-skill")]

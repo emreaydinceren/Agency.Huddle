@@ -1233,7 +1233,7 @@ public sealed class BuildTeamTests
     }
 
     /// <summary>A Skill that is not downloaded never stops the approval: the draft is Ready, and when the copy fails the Team is
-    /// hired without it (ADR-0114).</summary>
+    /// hired without it (ADR-0115).</summary>
     [Fact]
     public async Task Approve_SkillNotReady_DoesNotBlockAndHiresWithoutIt()
     {
@@ -1277,7 +1277,7 @@ public sealed class BuildTeamTests
     }
 
     /// <summary>A Skill the Human hand-picked on a draft, which is not ready when the Team is hired, never stops the approval: the
-    /// draft asks for no setup, the copier is still asked for it, and the hired Agent's <c>skills:</c> lacks it (ADR-0114).</summary>
+    /// draft asks for no setup, the copier is still asked for it, and the hired Agent's <c>skills:</c> lacks it (ADR-0115).</summary>
     [Fact]
     public async Task Approve_HandPickedSkillNotReady_HiresWithoutNeedsSetupAndWithoutIt()
     {
@@ -2068,7 +2068,7 @@ public sealed class BuildTeamTests
         Assert.Equal("1 Agent is missing recommended Skills.", cut.Find(".roster-skillgap-summary").TextContent.Trim());
     }
 
-    /// <summary>A member whose role recommends an installed Skill it lacks shows Add and the restart words; pressing Add copies the Skill and saves the Agent with it through the Agent store, and the warning goes.</summary>
+    /// <summary>A member holding no Skill sees the restart note, because ADR-0114 restarts an Agent that held none; pressing Add copies the Skill and writes it to the Agent file, and the warning goes.</summary>
     [Fact]
     public async Task Members_RecommendedSkillInstalled_AddSavesTheAgentWithIt()
     {
@@ -2078,7 +2078,7 @@ public sealed class BuildTeamTests
         await using MudBunitContext ctx = fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
 
-        Assert.Equal("Adding a Skill restarts this Agent, which clears what it remembers.", cut.Find(".roster-skillgap-note").TextContent.Trim());
+        Assert.Equal("This Agent holds no Skill yet, so adding one restarts it, which clears what it remembers.", cut.Find(".roster-skillgap-note").TextContent.Trim());
         await cut.InvokeAsync(() => cut.Find("[aria-label='Add ext-skill to Ada']").ClickAsync());
 
         Assert.Equal(["ext-skill"], Assert.Single(fixture.Installer.Calls));
@@ -2086,6 +2086,20 @@ public sealed class BuildTeamTests
         Assert.Equal(["ext-skill"], saved.Skills);
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".roster-skillgap")));
         Assert.Empty(cut.FindAll(".roster-skillgap-summary"));
+    }
+
+    /// <summary>A member that already holds a Skill gets an installed one without a restart (ADR-0114), so its warning offers Add with no restart note.</summary>
+    [Fact]
+    public async Task Members_AgentHoldsASkill_AddHasNoRestartNote()
+    {
+        using Fixture fixture = new(typeCount: 3, twoSuggested: true);
+        fixture.SeedOrchard(("Ada", ["other-skill"]));
+        await using MudBunitContext ctx = fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = RenderMembers(ctx, "Orchard");
+
+        Assert.Single(cut.FindAll(".roster-skillgap-add"));
+        Assert.Empty(cut.FindAll(".roster-skillgap-note"));
     }
 
     /// <summary>A member holding every recommended Skill, and one with no role, show no warning, and the tab shows no summary.</summary>
@@ -2450,7 +2464,7 @@ public sealed class BuildTeamTests
     }
 
     /// <summary>A draft whose role's Skill is not downloaded, as the real registry sees it, is Ready: no setup line, no Copy
-    /// prompt, and Approve stays on (ADR-0114).</summary>
+    /// prompt, and Approve stays on (ADR-0115).</summary>
     [Fact]
     public async Task BuildTeamSetup_NotDownloaded_DraftIsReadyAndApproveIsOn()
     {

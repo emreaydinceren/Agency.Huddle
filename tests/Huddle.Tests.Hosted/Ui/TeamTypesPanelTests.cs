@@ -157,7 +157,7 @@ public sealed class TeamTypesPanelTests
     }
 
     /// <summary>A built-in Skill the role mapping adds is given even though it grants App Tools, whichever file named it, while a
-    /// third-party Skill that grants any is left off (ADR-0114).</summary>
+    /// third-party Skill that grants any is left off (ADR-0115).</summary>
     [Fact]
     public void SkipReason_MappedSkillGrantingTools_IsGivenOnlyWhenBuiltIn()
     {

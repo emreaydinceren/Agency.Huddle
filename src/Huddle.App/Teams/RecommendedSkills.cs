@@ -1,9 +1,10 @@
+using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.TeamTypes;
 
 namespace Agency.Huddle.App.Teams;
 
 /// <summary>
-/// The Skills a role recommends that an Agent does not hold. Skills never block a hire (ADR-0114), so an Agent can lack some of its
+/// The Skills a role recommends that an Agent does not hold. Skills never block a hire (ADR-0115), so an Agent can lack some of its
 /// role's Skills, and a Skill installed later is not given to Agents already hired; the Team page's Agents tab shows the gap.
 /// </summary>
 internal static class RecommendedSkills
@@ -29,7 +30,7 @@ internal static class RecommendedSkills
                 continue;
             }
 
-            missing.Add(new MissingSkill(skill.Name, RecommendedSkills.KindOf(skills.Of(skill.Name))));
+            missing.Add(new MissingSkill(skill.Name, RecommendedSkills.KindOf(skills.Of(skill.Name)), SkillsGiven.RestartOf(held, [skill.Name], skills)));
         }
 
         return missing;

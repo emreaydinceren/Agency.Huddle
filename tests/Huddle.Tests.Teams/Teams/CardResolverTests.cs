@@ -118,7 +118,7 @@ public sealed class CardResolverTests
     }
 
     /// <summary>A Skill that is not there is left off the card, mapped or not, and a mapped third-party one that grants App Tools
-    /// is too; neither holds the card back. One that can be given stays on it, a mapped one still marked as mapped (ADR-0114).</summary>
+    /// is too; neither holds the card back. One that can be given stays on it, a mapped one still marked as mapped (ADR-0115).</summary>
     [Fact]
     public void Resolve_MappedSkillThatCannotBeGiven_IsLeftOffAndTheCardIsReady()
     {
@@ -141,7 +141,7 @@ public sealed class CardResolverTests
     }
 
     /// <summary>A mapped built-in Skill that grants App Tools (team-management on the Development Manager) is given, while a mapped
-    /// Skill of a Source that grants App Tools is left off: only the second is outside what the mapping may do (ADR-0114).</summary>
+    /// Skill of a Source that grants App Tools is left off: only the second is outside what the mapping may do (ADR-0115).</summary>
     [Fact]
     public void Resolve_MappedSkillGrantingTools_IsGivenOnlyWhenBuiltIn()
     {
@@ -160,7 +160,7 @@ public sealed class CardResolverTests
         Assert.Equal(["team-management"], state.Skills.Select(static s => s.Name).ToArray());
     }
 
-    /// <summary>Each Skill a card leaves off is logged once, naming the role and the Skill; one that is given is not (ADR-0114).</summary>
+    /// <summary>Each Skill a card leaves off is logged once, naming the role and the Skill; one that is given is not (ADR-0115).</summary>
     [Fact]
     public void Resolve_MappedSkillLeftOff_IsLoggedOnceWithTheRoleAndSkill()
     {
@@ -184,7 +184,7 @@ public sealed class CardResolverTests
     }
 
     /// <summary>A role Skill in each state is left off the card unless it is Present or Copyable, and the card is Ready in every
-    /// state: a Skill never blocks a hire (ADR-0114).</summary>
+    /// state: a Skill never blocks a hire (ADR-0115).</summary>
     [Theory]
     [InlineData("Present", true)]
     [InlineData("Copyable", true)]

@@ -44,7 +44,7 @@ public sealed class RoleFormDialogTests : IDisposable
     }
 
     /// <summary>Each Skill listed as not on this computer has a Get more link to Settings › Skills › Get more, in place of a Copy
-    /// prompt (ADR-0114).</summary>
+    /// prompt (ADR-0115).</summary>
     [Fact]
     public async Task NotDownloadedSkill_HasAGetMoreLinkAndNoCopyPrompt()
     {

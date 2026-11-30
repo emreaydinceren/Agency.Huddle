@@ -129,7 +129,7 @@ public sealed class BuiltinDevelopmentTypeTests
     }
 
     /// <summary>Every Development Team role the role mapping covers carries the Skills it names, each marked as mapped, so a hire
-    /// gets the ones installed and leaves off the rest (HR-9, ADR-0114).</summary>
+    /// gets the ones installed and leaves off the rest (HR-9, ADR-0115).</summary>
     /// <param name="roleId">The role's id.</param>
     /// <param name="expected">The Skill names the shipped role mapping gives it, in order.</param>
     [Theory]

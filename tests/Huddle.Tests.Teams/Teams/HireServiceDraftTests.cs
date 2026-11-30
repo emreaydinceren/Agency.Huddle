@@ -76,7 +76,7 @@ public sealed class HireServiceDraftTests : IDisposable
     }
 
     /// <summary>A mapped built-in Skill that grants App Tools is written to the drafted Agent, as team-management is for a
-    /// manager; a mapped third-party Skill that grants them is left off (ADR-0114).</summary>
+    /// manager; a mapped third-party Skill that grants them is left off (ADR-0115).</summary>
     [Fact]
     public void HireDrafts_MappedBuiltInGrantingTools_IsGivenAndThirdPartyIsNot()
     {
@@ -96,7 +96,7 @@ public sealed class HireServiceDraftTests : IDisposable
     }
 
     /// <summary>A Skill that is not ready on this computer is left off a drafted Agent, whether the role mapping added it or the
-    /// Human picked it, and a copyable one is kept (ADR-0114).</summary>
+    /// Human picked it, and a copyable one is kept (ADR-0115).</summary>
     [Fact]
     public void HireDrafts_SkillThatCannotBeGiven_IsLeftOff()
     {

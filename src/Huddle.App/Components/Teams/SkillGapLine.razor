@@ -1,8 +1,9 @@
+@using Agency.Huddle.App.Skills
 @using Agency.Huddle.App.Teams
 
 @* The warning line on an Agent's card on the Team page's Agents tab: the Skills its role recommends and it does not hold. A Skill
-   that is installed (or can be copied) has an Add button, which gives it to the Agent through the Agent card's own write and
-   restarts the Agent; one that is not on this computer links to Settings > Skills > Get more; one that is broken or withdrawn is
+   that is installed (or can be copied) has an Add button, which gives it to the Agent the way give_skills does (ADR-0114): the
+   Agent keeps running, except when it holds no Skill yet or the Skill grants App Tools, and the note under the buttons says so; one that is not on this computer links to Settings > Skills > Get more; one that is broken or withdrawn is
    named as not available. It draws inside ProfileCard's Warnings line. *@
 <span class="roster-skillgap-text">Missing Skills for this role:</span>
 @foreach (MissingSkill skill in this.Missing)
@@ -24,9 +25,9 @@
         }
     </span>
 }
-@if (this.Missing.Any(static skill => skill.Kind == MissingSkillKind.Installed))
+@if (this.RestartNote is { } note)
 {
-    <span class="roster-skillgap-note">Adding a Skill restarts this Agent, which clears what it remembers.</span>
+    <span class="roster-skillgap-note">@note</span>
 }
 
 @code {
@@ -48,6 +49,23 @@
     /// <summary>Raised with a Skill's name when its Add button is pressed.</summary>
     [Parameter]
     public EventCallback<string> OnAdd { get; set; }
+
+    /// <summary>The note under the Add buttons when adding one of them would restart the Agent (the rule of ADR-0114), otherwise <see langword="null"/>.</summary>
+    private string? RestartNote
+    {
+        get
+        {
+            IReadOnlyList<MissingSkill> addable = [.. this.Missing.Where(static skill => skill.Kind == MissingSkillKind.Installed && skill.Restart != SkillRestart.None)];
+            if (addable.Count == 0)
+            {
+                return null;
+            }
+
+            return addable.Any(static skill => skill.Restart == SkillRestart.NoSkillYet)
+                ? "This Agent holds no Skill yet, so adding one restarts it, which clears what it remembers."
+                : $"Adding {string.Join(", ", addable.Select(static skill => skill.Name))} restarts this Agent, because it gives it new tools, which clears what it remembers.";
+        }
+    }
 
     /// <summary>Tells one Agent's Skill from every other, for the Add that is running.</summary>
     /// <param name="member">The Agent's Name.</param>

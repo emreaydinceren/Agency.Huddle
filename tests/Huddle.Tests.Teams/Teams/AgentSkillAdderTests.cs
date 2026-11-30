@@ -35,6 +35,31 @@ public sealed class AgentSkillAdderTests
         Assert.Equal("Nobody could not be found.", problem);
     }
 
+    /// <summary>A change the Human makes to the Agent's file while the Skill is being copied is not overwritten: nothing is written and the Human is told to try again (the rule <c>give_skills</c> follows).</summary>
+    [Fact]
+    public async Task AddAsync_FileChangesDuringTheCopy_IsNotOverwritten()
+    {
+        using TempDataDir dir = new();
+        using PersonaStore personas = dir.CreatePersonaStore();
+        _ = personas.Add(new PersonaIdentity("Ada", "Bookkeeper", "ada", Teams: [], Skills: ["first"]), "You keep books.");
+        FakeSkillCopier copier = new();
+        string edited = string.Empty;
+        copier.OnEnsure = names =>
+        {
+            Assert.Equal(["ext-skill"], names);
+            edited = (personas.Get("Ada")?.Text ?? string.Empty) + "\nA late edit by the Human.\n";
+            _ = personas.Update("Ada", edited, null, null, null);
+        };
+
+        string? problem = await new AgentSkillAdder(personas, copier).AddAsync("Ada", "ext-skill", TestContext.Current.CancellationToken);
+
+        Assert.Equal("Ada's file changed while this ran, so ext-skill was not added. Try again.", problem);
+        string text = personas.Get("Ada")?.Text ?? string.Empty;
+        Assert.Equal(edited, text);
+        Assert.True(PersonaFrontmatter.TryReadIdentity(text, out PersonaIdentity? identity, out _));
+        Assert.Equal(["first"], identity.Skills);
+    }
+
     /// <summary>A ready Skill is copied first and then written after the Skills the Agent already holds.</summary>
     [Fact]
     public async Task AddAsync_ReadySkill_IsCopiedAndAppended()

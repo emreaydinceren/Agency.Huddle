@@ -4,7 +4,7 @@ using Agency.Huddle.App.TeamTypes;
 namespace Agency.Huddle.App.Teams;
 
 /// <summary>
-/// The rule that Skills never block a hire (ADR-0114): a Skill is given when it is in <c>Skills/</c> or can be copied there, and is
+/// The rule that Skills never block a hire (ADR-0115): a Skill is given when it is in <c>Skills/</c> or can be copied there, and is
 /// otherwise left off without holding the hire back. A Skill the role mapping file added is also left off when it grants an App
 /// Tool, which that file is not allowed to do for a Skill of a Source; a built-in Skill is Huddle's own and may. A Skill can change after it is named, so every place that hands out Skills asks here again.
 /// </summary>

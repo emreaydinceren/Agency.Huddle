@@ -187,7 +187,7 @@
                 </div>
                 @if (this.MembersOnly && this.AgentsMissingSkills is > 0 and int lacking)
                 {
-                    @* Skills never block a hire (ADR-0114), so an Agent can lack some of its role's Skills; each card below names them. *@
+                    @* Skills never block a hire (ADR-0115), so an Agent can lack some of its role's Skills; each card below names them. *@
                     <Notice Severity="NoticeLevel.Warning" Class="roster-skillgap-summary">@(lacking == 1 ? "1 Agent is missing recommended Skills." : $"{lacking} Agents are missing recommended Skills.")</Notice>
                 }
                 @if (this.drafts.Count > 0 || this.MembersOnly)
@@ -1446,7 +1446,7 @@
         };
     }
 
-    /// <summary>Gives the member the Skill through the write the Agent card's Save makes; the roster follows the Agent file, and a refusal is said in a snackbar.</summary>
+    /// <summary>Gives the member the Skill the way <c>give_skills</c> does (<see cref="AgentSkillAdder"/>); the roster follows the Agent file, and a refusal is said in a snackbar.</summary>
     /// <param name="member">The member's Name.</param>
     /// <param name="skill">The Skill's name.</param>
     private async Task AddSkillAsync(string member, string skill)
@@ -1629,7 +1629,7 @@
         IReadOnlyList<SkillRef> needed = [.. this.drafts.Where(static draft => !draft.Existing).SelectMany(static draft => draft.Skills)];
         IReadOnlyList<SkillSetupItem> notReady = await this.Hiring.EnsureSkillsAsync(needed, this.pageCancellation.Token);
 
-        // A Skill that is not ready never stops a hire: it is left off (ADR-0114).
+        // A Skill that is not ready never stops a hire: it is left off (ADR-0115).
         LeaveOff(hires, new HashSet<string>(notReady.Select(static item => item.Name), StringComparer.Ordinal));
         return null;
     }

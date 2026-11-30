@@ -24,6 +24,7 @@ and the hire waited for the Human to paste a prompt into an AI tool. Two places 
 | Built-in source | A ref with the source `builtin` must name a built-in Skill, and the reverse. Both files may name a built-in Skill (owner decision, 2026-11-29), and it gets its App Tools in either. The user's file only adds: it can never remove a Skill the shipped mapping gave a role |
 | App Tools | A mapped Skill that grants App Tools is left off unless it is built in. A built-in one is Huddle's own, so `team-management` is given to a manager. A third-party Skill granting tools is still left off ([ADR-0113](0113-a-role-mapping-file-adds-skills-to-pool-roles.md)) |
 | Custom roles | A role the Human writes in the Build a team page (`custom-roles.json`) keeps its own Skills; it is not in the hiring pool, so `rolemapping.json` does not apply to it. Its Skills are left off a hire by the same not-ready rule |
+| A missing Skill later | The Team page's Agents tab shows, on each Agent's card, the Skills its role recommends and it lacks (`rolemapping.json` only), with **Add** for an installed one, **Get more** for one not on the computer and "not available" for a broken or withdrawn one. **Add** gives the Skill the way `give_skills` does ([ADR-0114](0114-a-hired-agent-gets-new-skills-of-its-role-without-a-restart.md)), through the same shared code: it copies the Skill into `Skills/` and replaces the file only if it is unchanged. The Agent restarts only when it held no Skill or the Skill grants App Tools, and a note under the buttons says so only then |
 | Where to get one | The profile card's folded **Not downloaded** group links to Settings › Skills › Get more, in place of a per-Skill Copy prompt. Save of an existing Agent still asks the Human to untick a Skill that is not ready, because that edit is not a hire |
 
 ## What is removed
@@ -35,6 +36,6 @@ checker. A proposed Agent whose role names an unknown Skill is stored like any o
 ## Consequences
 
 - A hire can go ahead with fewer Skills than its role lists. The Human sees which Skills an Agent holds on its profile
-  card, and installs a missing one from Get more; Agents already hired do not change.
+  card, and installs a missing one from Get more. An Agent already hired gets it from the Chief of Staff's install question or from **Add** on the Agents tab ([ADR-0114](0114-a-hired-agent-gets-new-skills-of-its-role-without-a-restart.md)).
 - A pool job loses its Skills when a pool file still names them. The Problems list says so.
 - The existing rule that Skills the mapping adds are matched by name alone is unchanged.
