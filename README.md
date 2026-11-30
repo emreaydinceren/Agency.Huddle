@@ -1,13 +1,33 @@
 # Agency.Huddle
 
-**A team of AI specialists that works for you, and a second brain that remembers
-everything they learn, kept as plain files on your own machine.**
+**A team that remembers. A memory that does the work.**
+
+A team of AI specialists that works for you, and a second brain that remembers
+everything they learn, kept as plain files on your own machine.
 
 ![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)
 ![Built on .NET 11](https://img.shields.io/badge/.NET-11-512BD4)
 ![Runs on Windows and Apple Silicon macOS](https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS-555)
 
 👀 [See it](#see-it) · 🧭 [Take the tour](#take-the-tour) · 🚀 [Try it](#try-it) · 🛠️ [Build it from source](#build-it-from-source) · 🌐 [Product page](https://emreaydinceren.github.io/Agency.Huddle/)
+
+One question. Three specialists. Three different answers.
+
+<p align="center">
+  <img src="docs/images/readme/margin-room.svg" width="600"
+       alt="Example Room, Margins, at a restaurant. You ask Omar the CFO, Maya the CMO and Lex from Legal: Why did our margin drop last quarter? Each answers before seeing the others. Omar, CFO: Food costs are up 9% and ad spend is up 40%. We should raise prices now. Maya, CMO: The extra ad spend was three trials that didn't pay off. They've ended. Don't touch prices: our diners are price-sensitive. Even 5% loses tables. Lex, Legal: Our ads quote menu prices for four more weeks. No price rise before then. You ask Omar for options. Omar asks Maya which dishes diners would notice going up. Maya: The burger, and fish and chips. Half our orders, and on every ad. Omar offers three options: raise everything 5% in four weeks; hold prices and change suppliers; or in four weeks raise everything but the burger and fish and chips, getting most of the margin back while the prices people know stay put. You: Option 3.">
+</p>
+
+*An example, at a restaurant.* Omar reads the books, Maya remembers what the ads
+did, and Lex knows what the ads promised. Each first answer was right about its
+own part, and none of them was the plan. Option 3 needed all three.
+
+That's what Huddle is for. You chat with a team of Agents, and each one has its
+own job, its own Skills and its own memory, so they see the same question
+differently. Ask them together and each answers before it sees the others; then
+they work it out where you can read it. Behind the chat is a **second brain**:
+what matters is filed as a Task, a fact or a document, in plain Markdown in your
+own folders. Your Agents read it, so nobody asks you twice.
 
 > [!NOTE]
 > **Why Huddle**
@@ -30,44 +50,6 @@ everything they learn, kept as plain files on your own machine.**
 > The longer argument, and what isn't solved yet, is in
 > [the why essay](docs/why-agency-huddle.md).
 
-One assistant that remembers everything about you. Sounds ideal, right? Here is
-one week of what it remembers:
-
-```diff
-  Mia is allergic to tree nuts
-  Q3 board deck to finish
-- Museum trip Thursday, collect Mia at 15:30
-  Boiler service overdue
-  Leo's swimming kit is on Sam's list
-- Flying to the offsite, Thursday to Friday
-```
-
-The two red lines are on the same day. It remembered both. It never put them
-together. You're on a plane when Mia needs collecting, and you find out on
-Wednesday night. It might have told you, if you'd thought to ask. And the longer
-the list gets, the less any one line matters.
-
-Huddle splits the work instead. You chat with a team of Agents, and each one has
-one job: school, meals, the house, your work. Behind the chat is a **second
-brain**: what matters is filed as a Task, a fact or a document, in the same
-folders for every part of your life. Your Agents read it, so nobody asks you
-twice, and you can read, search and edit it like any notes.
-
-So who notices that the museum trip is on the day you fly? Say three school emails
-arrive one evening. Here's how that would go:
-
-<p align="center">
-  <img src="docs/images/readme/who-notices-room.svg" width="560"
-       alt="Example Room, Kids and school. Hattie: Three school emails tonight. Filed: the museum trip is Thursday, collect Mia at 15:30, and Ms Patel is Mia's new teacher. One needs you: HOME-0001, sign the consent form, due tomorrow. Iris: The trip is the day you fly to the offsite. I've put the pick-up on Sam's list instead. Your call. You: Good. Sam does pick-up. Hattie: Noted. This week's school feed is in outputs/School-Feed.md.">
-</p>
-
-Nobody asked Iris to check. Hattie filed the trip, your flight was already on
-record, and Iris put two and two together. That's the whole trick.
-
-Here's a real Team Room, from Huddle's demo data:
-
-![The Home and Family Team Room: Iris spots that the museum trip is on your travel day, and Sam takes the pick-up, with Task chips in the messages](tour/screens/team-room--nordic-light.png)
-
 > [!TIP]
 > Want to look around before installing anything? [Take the tour](#take-the-tour):
 > read it yourself, or let your own AI assistant walk you through it and answer
@@ -86,6 +68,12 @@ Here's a real Team Room, from Huddle's demo data:
 Alone with you, an Agent answers everything. In a bigger Room, it answers when you
 mention it, like `@hattie`. You're in every Room, so you see all the work, even
 the bits nobody asked you about.
+
+Here's the family's Team Room. Hattie files tonight's school emails, and Iris,
+who keeps the family calendar, sees that the museum trip is the day you fly and
+asks who does pick-up. Nobody asked Iris to check.
+
+![The Home and Family Team Room: Iris spots that the museum trip is on your travel day, and Sam takes the pick-up, with Task chips in the messages](tour/screens/team-room--nordic-light.png)
 
 ### Chat is talk. Tasks are the work
 

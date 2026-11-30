@@ -114,6 +114,7 @@ html:not(.js) .ag [data-for=dev]{display:none}
 .msg{display:flex;gap:14px;padding:14px 24px;border-radius:10px}
 .msg p{margin:2px 0 0;font-size:1rem;line-height:1.5}
 .msg small{color:var(--mut)}.msg.hot{color:inherit}
+.msg ol.opts{margin:4px 0 0;padding-left:1.3em;font-size:.95rem;line-height:1.45}.msg ol.opts li{margin:2px 0}.msg ol.opts b{color:var(--green)}
 .av{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--ui)}
 .ha{background:#f4b6a6;color:#7a2e1e}.ir{background:#cdb4db;color:#4a2b5e}.me{background:#f2c6a0;color:#6b3a12}
 .th{background:#f3cfb3;color:#6b3a12}
@@ -269,6 +270,11 @@ html:not(.js) .why [data-for]:before,html:not(.js) .faq [data-for]:before{conten
 .onward{text-align:center;margin:8vh 0 0}.onward .other{text-decoration:none;display:inline-block}
 .explore{text-align:center;padding:14vh clamp(20px,6vw,100px)}.explore .lede{margin:0 auto 1.6em}.explore .other{text-decoration:none;display:inline-block}
 .js .fx:not(.on){opacity:0;transform:translateY(14px)}
+/* The "ask three" Rooms show only the current step's messages, so a long talk fits the stage */
+.js .minds .msg:not(.on),.js .minds .knows:not(.on){display:none}
+@starting-style{.js .minds .msg.on{opacity:0;transform:translateY(16px)}}
+@media(min-width:861px){.minds .msg{padding:7px 22px}.minds .msg p{font-size:.95rem;line-height:1.45}}
+@media(max-width:860px){.js .minds:is([data-step="3"],[data-step="4"]) :is(.room-h,.msg[data-from="0"]){display:none}.msg ol.opts{font-size:.76rem;line-height:1.35}}
 .panel{max-width:600px;padding-bottom:18px}
 .sel{background:var(--green)!important;color:var(--on)!important;border-color:var(--green)!important}
 .stamp{margin:14px 24px 0;font-size:.92rem;color:var(--green);font-weight:600}

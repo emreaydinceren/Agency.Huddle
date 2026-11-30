@@ -37,6 +37,9 @@ internal static class SoftwareCoStorefront
     /// <summary>The Team chat where the gift cards are asked for, questioned and finished.</summary>
     internal const string GiftCardChat = "chat-storefront-gift-cards";
 
+    /// <summary>The Team chat where a slow product page is weighed: speed, correctness and a number QA can test (SEED-DEV-11).</summary>
+    internal const string ProductPageChat = "chat-storefront-product-page";
+
     /// <summary>The branch the Needs You Task's Action merges; named after the Task id, as the <c>accept-before-merge</c> gate asks.</summary>
     internal const string MergeBranch = "feat/STOR-0001-coupon-field";
 
@@ -403,7 +406,7 @@ internal static class SoftwareCoStorefront
         },
     ];
 
-    /// <summary>The Team Room: the request, the breakdown, the branch, the review, the QA run and the merge that waits for the Human (SEED-DEV-4).</summary>
+    /// <summary>The Team Room: the request, the breakdown, the branch, the review, the QA run and the merge that waits for the Human (SEED-DEV-4), the gift-card chat (SEED-DEV-9) and the product page speed chat (SEED-DEV-11).</summary>
     internal static IReadOnlyList<SeedRoom> Rooms { get; } =
     [
         new(TeamRoom, Team, [Priya, Jonas, Kenji, Amara, Rhys, Noor], false,
@@ -434,6 +437,18 @@ internal static class SoftwareCoStorefront
             new(Noor, 1, "09:40", "`dotnet test`, exit 0. Recorded on STOR-0007."),
             new(Priya, 1, "09:45", "Every line of the Definition of Done is ticked. STOR-0005 is in Needs you, for the merge."),
             new(Human, 1, "09:50", "Thanks, I'll look tonight."),
+        ], Team: Team),
+        new(ProductPageChat, "Product page speed", [Kenji, Rhys, Noor], false,
+        [
+            new(Human, 0, "11:00", "@Kenji @Rhys @Noor The product page is slow on phones. What do we do?"),
+            new(Kenji, 0, "11:01", "Cache the whole page. In my tests that takes it from 4.8 seconds to 1.2. The biggest gain for a day's work."),
+            new(Rhys, 0, "11:01", "Careful: a cached page can show old prices and stock. Saying \"in stock\" when it isn't is worse than being slow."),
+            new(Noor, 0, "11:01", "\"Faster\" isn't something I can test. Give me a number, or the Task can't be marked Done. I'd say 2.5 seconds on a mid-range phone."),
+            new(Human, 0, "11:04", "@Kenji So what are my options?"),
+            new(Kenji, 0, "11:05", "@Rhys Which parts of the page are safe to cache?"),
+            new(Rhys, 0, "11:06", "@Kenji Everything except price and stock. And shrink the photos: my notes from the last review have them at 2MB each."),
+            new(Kenji, 0, "11:08", "1. Cache everything. Fastest, but prices can go stale.\n2. Shrink the photos only. Safe, but may not reach 2.5 seconds.\n3. Shrink the photos and cache everything but price and stock. Done when Noor's test passes at 2.5 seconds or better."),
+            new(Human, 0, "11:10", "Option 3."),
         ], Team: Team),
     ];
 
