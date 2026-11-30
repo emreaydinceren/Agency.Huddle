@@ -123,6 +123,21 @@ public sealed class ConductSplitTests
         Assert.Contains("\"@all\" counts as a mention of every agent in the Room", rules, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// ADR-0116: the "answer only when mentioned" rule makes an exception for a Room that lets Agents join in, and names it in
+    /// the words <c>turn.joinIn</c> announces it with, so a standing rule never tells an Agent to ignore the line on its Turn.
+    /// </summary>
+    [Fact]
+    public void ChatRules_MakesAnExceptionForARoomThatLetsAgentsJoinIn()
+    {
+        const string Condition = "Room lets Agents join in";
+
+        // contains-ok: prompt-text pin; the two prompts must name the same condition in the same words.
+        Assert.Contains("answer only when you are @-mentioned, or when the message says this " + Condition, DefaultOf("systemPrompt.chatRules"), StringComparison.Ordinal);
+        // contains-ok: prompt-text pin; the line a join-in Turn carries.
+        Assert.Contains(Condition, DefaultOf("turn.joinIn"), StringComparison.Ordinal);
+    }
+
     /// <summary>The chat rules tell every Agent that the chat shows a Markdown image given by its full absolute path (live finding: an Agent otherwise replies with bare file names).</summary>
     [Fact]
     public void ChatRules_TellsAgentsToWriteAbsolutePathMarkdownImages()

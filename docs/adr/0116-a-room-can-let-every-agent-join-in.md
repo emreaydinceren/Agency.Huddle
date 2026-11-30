@@ -18,7 +18,7 @@ Following is the Agent's own choice. The Human had no way to say "in this Room, 
 | --- | --- |
 | The switch | A Room has a **Let Agents join in** setting, off by default. The Room header shows it for a Room of three or more Members; a Room of two answers every Message already |
 | What on means | Every Agent Member counts as following the Room. The Reply Gate is unchanged: the three places that ask it (post time, delivery, the quiet note) get their `following` input from `RoomListeners` |
-| Passing | A Turn that exists only because of the switch ends with the `turn.joinIn` Prompt: answer only if it concerns your job, otherwise reply with the silent token. It is sent with the Turn, because a resumed Room Session keeps the system prompt it started with |
+| Passing | A Turn that exists only because of the switch ends with the `turn.joinIn` Prompt: answer only if it concerns your job, otherwise reply with the silent token. It is sent with the Turn, because a resumed Room Session keeps the system prompt it started with. The standing chat rules name this as the exception to "answer only when you are @-mentioned" |
 | Who changes it | The Human, in the UI. There is no App Tool for it, because it decides what the Room costs |
 | Cost | No new cap. The Room Budget counts posted Messages as before, and a pass posts nothing |
 | Storage | `room_join_in` in `team.db`, a row per switched-on Room, removed with the Room |
@@ -31,9 +31,12 @@ Following is the Agent's own choice. The Human had no way to say "in this Room, 
 - **At most one join-in wake per Agent per Human Message.** It breaks the case the switch is for: an Agent woken by the
   first reply would pass, and then miss the second one, which is the one that changes its mind.
 
-The cost of the silent Turns has not been measured yet
-([REPLYGATEBUDGET-39](../engineering/manual-tests/reply-gate-budget.md#replygatebudget-39--paid-with-let-agents-join-in-on-agents-answer-each-other-without-a-mention)).
-If it is more than is acceptable, the rejected cap is the decision to reopen.
+The cost has been sampled, not settled (2026-11-30, three Sonnet Agents, one Room per run,
+[REPLYGATEBUDGET-39](../engineering/manual-tests/reply-gate-budget.md#replygatebudget-39--paid-with-let-agents-join-in-on-agents-answer-each-other-without-a-mention)):
+a Room with the switch on from the start spent $0.42 and $0.66 on one question. Most Turns that existed only because of
+the switch passed (all 6 in one run, 14 of 17 in the other). The three that posted answered a Message that addressed the
+Agent by name or carried a new fact, and one Agent changed its advice. If the cost is more than is acceptable, the
+rejected cap is the decision to reopen.
 
 ## Consequences
 
