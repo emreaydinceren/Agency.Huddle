@@ -72,7 +72,8 @@ Related: the Welcome page's item and its prompt
 | **The Draft roster message is never skipped:** it says each Agent's name and picture can change before hiring | In a run the reminder didn't come before the Team was hired | 2026-11-26 |
 | **Renaming the Team isn't suggested** on the Details tab | Owner's decision | 2026-11-26 |
 | First Team: one question with two suggestions, **Household** or **Development Team**, and any other card will do | No reason recorded | 2026-11-20 |
-| The **Team's avatar** comes right after hiring, before anything with the manager | Any conversation with the manager belongs at the end | 2026-11-21 |
+| **After hiring, it shows the missing Skills and walks them through adding one:** the Agents tab's notice, **Get more**, the **Ask Chief of Staff to install** button (the Human presses it; the Chief of Staff does the installing), then **Add** on the Agent's card, after a warning that adding restarts the Agent and clears its memory. Skipped when no notice shows | Owner's decision. Skills never block a hire ([ADR-0114](adr/0114-skills-never-block-a-hire.md)): a missing one is left off, so the Human meets Skills where the gap shows. Nothing is pasted into another tool | 2026-11-29 |
+| The **Team's avatar** comes right after hiring and the missing Skills, before anything with the manager | Any conversation with the manager belongs at the end | 2026-11-21 |
 | The Team's page is shown **tab by tab**, and the **Library** folder by folder | Asked for after the second run | 2026-11-23 |
 | A **Project** is work towards one goal, archived once the goal is reached | That is what sets it apart from a Team, and says when it ends | 2026-11-25 |
 | The examples are one Project and two Tasks, both the Human's and in **To Do** | A new Team lets each person have one Task In Progress | 2026-11-23 |
