@@ -34,6 +34,12 @@
     color: var(--mud-palette-action-default);
 }
 
+/* The path row is a .field-action-row whose button comes first, so the field takes the second column. */
+.folder-picker-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 4px;
+}
+
 .folder-picker-trail {
     display: flex;
     flex-wrap: wrap;

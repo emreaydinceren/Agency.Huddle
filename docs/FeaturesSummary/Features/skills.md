@@ -58,9 +58,9 @@ Start with what the user can now do. One bullet per change.
 > them and adds a pointer to Huddle's `SKILLS.md` list.
 
 For a recommended Skill, ask your Chief of Staff. **Get more**, in
-**Settings > Skills**, lists the Skills in your catalogs by where they come from, and **Ask Chief of Staff to Install**
-sends the request.
-**Ask Chief of Staff to check for updates** does the same for the Skills you already downloaded from a Source.
+**Settings > Skills**, lists the Skills in your catalogs by the repository they come from, and **Ask Chief of Staff to
+install** sends the request.
+**Ask Chief of Staff to check for updates** does the same for the Skills you already downloaded from a repository.
 The Chief of Staff is told to say what it would change and to wait for your yes.
 
 To add a repository that no catalog lists yet, paste its link into **Add another**. The Chief of Staff lists its Skills
@@ -75,11 +75,11 @@ by following `InstallSkillPack.md` in your data folder.
 Huddle then checks every file and shows each Skill's state in **Settings > Skills**, such as **Not
 downloaded**, **Update available** or **Broken**. Whatever passes the checks is ready to use at once.
 
-![Your Skills with a Search Skills box, a State filter, a Show hidden switch and three built-in Skills, each with its source, its state and the Agents using it.](../../images/components/skills-table-toolbar.png)
+![The installed Skills with a Search Skills box, a State filter, a Show hidden switch and, under a Built in group heading, three Skills, each with its description, its state and the Agents using it.](../../images/components/skills-table-toolbar.png)
 
-*Your Skills, with its search box, State filter, Show hidden switch and a Not downloaded state.*
+*The installed Skills, with the search box, State filter, Show hidden switch and the Built in group.*
 
-The same page lists more Skills you can get, under **Get more**.
+The **Installed** tab groups your Skills by where they come from. The **Get more** tab lists more Skills you can get.
 
 ## Good to know
 
@@ -137,7 +137,7 @@ including any extra files you added.
 ### Adding Skills step by step
 
 1. Ask the Chief of Staff in its Room, and give the link or folder where the Skills are. For a Skill listed under
-   **Get more**, tick it and select **Ask Chief of Staff to Install** instead.
+   **Get more**, open its repository, tick it and select **Ask Chief of Staff to install** instead.
 2. Answer yes when it says what it would fetch. It is told to download nothing before that.
 3. When it finishes, a message says what's ready, and **Show** takes you there.
 
@@ -151,10 +151,10 @@ repository and licence, and a **modified locally** chip if the folder changed si
 
 ### The Skills page
 
-| Section | What's there |
+| Tab | What's there |
 | --- | --- |
-| **Your Skills** | Those on your computer, with description, origin, state and the Agents using them. Search by name, filter by **State**, or turn on **Show hidden**. **Reload** rereads everything, and **Problems** lists what failed |
-| **Get more** | Catalog Skills by Source, each with its description; **Ask Chief of Staff to Install** for the Skills you pick from a Source; a Source's **Ask Chief of Staff to check for updates**; **Add another** to list a repository from a link |
+| **Installed** | The Skills on your computer, grouped by where they come from, with description, state and the Agents using them. Search by name, filter by **State**, or turn on **Show hidden**. **Reload** rereads everything, and **Problems** lists what failed |
+| **Get more** | Catalog Skills by repository, each with its description; **Ask Chief of Staff to install** for the Skills you pick from a repository; **Ask Chief of Staff to check for updates** for a repository; **Add another** to list a repository from a link |
 
 A Source can be a GitHub repository, another Git server or a local folder. You can pick another Skill Sources
 folder, which you can share with another Huddle.
@@ -171,6 +171,6 @@ nothing. See [Agents](agents.md#agents-hired-from-a-role).
 
 | Symptom | Cause and fix |
 | --- | --- |
-| A new Skill doesn't show | Check **Problems** under **Your Skills**. The `name` must match the folder name |
+| A new Skill doesn't show | Check **Problems** on the **Installed** tab. The `name` must match the folder name |
 | An import says the Skill already exists | The name belongs to a built-in Skill or another source. Nothing was changed |
 | **Approve & hire** says "Skills not ready" | A Skill can't be copied. Use **Copy prompt** on the card, or untick the Skill on the draft |

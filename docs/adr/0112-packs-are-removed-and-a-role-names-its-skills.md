@@ -21,7 +21,7 @@ This amends [ADR-0059](0059-skills-and-packs-are-fetched-by-the-humans-ai-tool.m
 | Removed | The Packs tab, its cards and dialogs, the Pack chips on an Agent card, the `_packs` front matter key, the Pack file format and its schema, the Packs table of `SKILLS.md`, `Team:SkillsRepositoryDir`, and the checks `R008` and `P001` to `P009` |
 | Not carried over | The Pack's Skill, `target-authoring`, is in no role. It stays in the shipped catalog, so **Get more** still offers it, and the Chief of Staff can map it back to a role, asking first ([ADR-0113](0113-a-role-mapping-file-adds-skills-to-pool-roles.md)). Neither Pack's `consult_when` phrase went into a role's |
 | Kept | Catalogs, Sources, `InstallSkillPack.md`, the `huddle-packs` command, and the project names `Huddle.SkillPacks` and `Huddle.Packs`. Renaming them changes nothing a Human sees |
-| Settings › Skills | One page with **Your Skills** and **Get more**, with no tab strip |
+| Settings › Skills | One page with **Your Skills** and **Get more**, with no tab strip. Amended 2026-11-29, see below |
 | Existing data | No migration and no notice. Installed Teams are throwaway test data |
 
 ## What an existing data folder keeps
@@ -62,3 +62,8 @@ This amends [ADR-0059](0059-skills-and-packs-are-fetched-by-the-humans-ai-tool.m
 
 Letting the Chief of Staff add a role-to-Skill mapping when it adds a new Skill was left for a later change:
 [ADR-0113](0113-a-role-mapping-file-adds-skills-to-pool-roles.md).
+
+## Amendment, 2026-11-29
+
+The owner asked for the two parts of Settings › Skills to be tabs. The page is now **Installed** (the list this record
+calls **Your Skills**, grouped by source) and **Get more**, with the selected tab in the address. Nothing else here changes.

@@ -3,7 +3,7 @@ using Agency.Huddle.SkillPacks.Resolving;
 
 namespace Agency.Huddle.App.Skills.Ui;
 
-/// <summary>One row of Your Skills (Skill Packs spec §6.9.3): a <see cref="SkillStore"/> Skill and/or a registry
+/// <summary>One row of the Installed tab (Skill Packs spec §6.9.3): a <see cref="SkillStore"/> Skill and/or a registry
 /// <see cref="SkillEntry"/>, joined by name.</summary>
 /// <param name="Name">The Skill name.</param>
 /// <param name="Copy">The copy in <c>Skills/</c> (or the built-in), when there is one.</param>
@@ -33,7 +33,7 @@ internal sealed record SkillRow(
     /// <summary>The description: the copy's, else the registry's.</summary>
     public string Description => this.Copy?.Description is { Length: > 0 } own ? own : this.Entry?.Description ?? string.Empty;
 
-    /// <summary>Every row the store and the registry's current snapshot give: what Your Skills filters, and what the page's
+    /// <summary>Every row the store and the registry's current snapshot give: what Installed filters, and what its tab's
     /// New count reads.</summary>
     /// <param name="registry">The registry.</param>
     /// <param name="store">The Skill store.</param>

@@ -13,7 +13,7 @@ using AngleSharp.Html.Parser;
 namespace Agency.Huddle.Tests.SkillPacks.Prompts;
 
 /// <summary>Pins <see cref="SkillPromptBuilder"/> (§6.8): every placeholder filled, typed text one capped line and never
-/// expanded, the purpose, sources, problems and missing rules, and a quoted install path with spaces.</summary>
+/// expanded, the sources, problems and missing rules, and a quoted install path with spaces.</summary>
 public sealed partial class SkillPromptBuilderTests
 {
     private const string InstallFile = @"E:\Huddle\App_Data\InstallSkillPack.md";
@@ -24,36 +24,13 @@ public sealed partial class SkillPromptBuilderTests
         return new SkillPromptBuilder(new RecordingPromptSource(), new FixedInstallFile(path));
     }
 
-    /// <summary>Add fills where and the purpose line, and starts by telling the tool to read the install file.</summary>
-    [Fact]
-    public void Add_FillsWhereAndPurpose()
-    {
-        string prompt = Builder().Add("https://github.com/anthropics/skills", "Word and Excel files.");
-
-        Assert.StartsWith($"Read the file at {InstallFile} first", prompt, StringComparison.Ordinal);
-        Assert.Contains("Task: add Skills from https://github.com/anthropics/skills (section 9, \"Add\").", prompt, StringComparison.Ordinal); // contains-ok: the prompt holds much more than this
-        Assert.Contains("What they are for: Word and Excel files.\n", prompt, StringComparison.Ordinal);
-        Assert.DoesNotContain("{{", prompt, StringComparison.Ordinal);
-    }
-
-    /// <summary>A blank purpose leaves no gap of three line breaks; a blank where throws.</summary>
-    [Fact]
-    public void Add_BlankPurpose_NoGap_BlankWhereThrows()
-    {
-        string prompt = Builder().Add("E:\\Clones\\x", " ");
-
-        Assert.DoesNotContain("\n\n\n", prompt, StringComparison.Ordinal);
-        Assert.DoesNotContain("What they are for", prompt, StringComparison.Ordinal);
-        Assert.Throws<ArgumentException>(() => Builder().Add("  ", null));
-    }
-
     /// <summary>Typed text is one line, capped at 500 characters, and a <c>{{token}}</c> inside it is never expanded.</summary>
     [Fact]
     public void TypedText_OneLineCappedNeverExpanded()
     {
-        string where = "line one\nline two {{installFile}} " + new string('x', 600);
+        string path = "line one\nline two {{installFile}} " + new string('x', 600);
 
-        string prompt = Builder().Add(where, null);
+        string prompt = Builder().Fix("Catalogs", path, "Broken", []);
 
         string line = prompt.Split('\n').Single(static line => line.StartsWith("Task:", StringComparison.Ordinal));
         Assert.Contains("line one line two {{installFile}} ", line, StringComparison.Ordinal);
@@ -66,7 +43,9 @@ public sealed partial class SkillPromptBuilderTests
     {
         SkillPromptBuilder builder = Builder(@"E:\My Files\InstallSkillPack.md");
 
-        Assert.StartsWith("Read the file at \"E:\\My Files\\InstallSkillPack.md\" first", builder.Add("x", null), StringComparison.Ordinal);
+        string first = builder.Fix("Skills", "p", "Broken", []).Split('\n')[0].TrimEnd('\r');
+
+        Assert.Equal("Read the file at \"E:\\My Files\\InstallSkillPack.md\" first, and follow it. It is Huddle's instructions for adding Skills, with this Huddle's Skills in its appendix.", first);
     }
 
     /// <summary>Problems are errors first, indented, at most 20 with a count of the rest; none says so.</summary>
@@ -448,7 +427,6 @@ public sealed partial class SkillPromptBuilderTests
         SkillPromptBuilder builder = Builder();
         string[] prompts =
         [
-            builder.Add("x", "y"),
             builder.Fix("Skills", "p", "Broken", []),
             builder.FetchSkill("docx", "c", "p", "o"),
             builder.NeedsSetup("dev", "Developer", [new MissingItem("a", ItemState.NotDownloaded, "r", null)]),
@@ -466,7 +444,7 @@ public sealed partial class SkillPromptBuilderTests
     [Fact]
     public void Defaults_InDefaultsFileAndGrouped()
     {
-        string[] keys = ["installSkillPack.body", "skillPrompt.add", "skillPrompt.fix", "skillPrompt.fetchSkill", "skillPrompt.needsSetup", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
+        string[] keys = ["installSkillPack.body", "skillPrompt.fix", "skillPrompt.fetchSkill", "skillPrompt.needsSetup", "skillPrompt.askChiefInstall", "skillPrompt.askChiefUpdate", "skillPrompt.askChiefAddCatalog"];
         string file = Path.Combine(AppContext.BaseDirectory, "prompts.default.json");
         using JsonDocument defaults = JsonDocument.Parse(File.ReadAllText(file));
 

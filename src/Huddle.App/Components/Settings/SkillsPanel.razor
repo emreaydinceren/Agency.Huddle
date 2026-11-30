@@ -1,56 +1,120 @@
 @*
-    Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): two sections over one SkillRegistry snapshot, Your Skills
-    (SkillsTab) and Get more (RecommendedTab). It draws what the registry resolved and writes almost nothing itself.
+    Settings › Skills (Skill Packs spec §6.9.1, G4 and G4a): the intro, then two tabs over one SkillRegistry snapshot,
+    Installed (SkillsTab) and Get more (RecommendedTab). It draws what the registry resolved and writes almost nothing
+    itself.
 
     The parts take only plain values, because Razor components are public types and the registry's are internal: each reads
     SkillRegistry itself, and this host passes Revision, which it bumps on every SkillRegistry.Changed,
     SkillStore.SkillsChanged and SkillSourcesSettings.Changed, so a part redraws when its picture changed. The three events
     arrive on a thread-pool thread and are marshalled through RendererDispatch, as the old panel's SkillsChanged was.
 
-    "N new" at the top counts the rows Your Skills marks New. Disposal marks the page's Skill and catalog keys as seen only
-    when this instance was on screen for at least three seconds, counted from its first OnAfterRender, so a row that
-    arrives while the page is open stays New until then. A copy that is gone sooner was never looked at: the first
-    interactive one when the stored Tabs are restored and give the Tab a new id. The prerendered copy has no OnAfterRender,
-    so it never marks.
+    The tab is the address (/settings/skills is Installed, ?view=get-more is Get more), read from the Tab's own URL as
+    ArchivedPage does, so the remount that follows the restore of stored Tabs shows the same one. Both panels are kept
+    alive: ticks, a typed link, the search and collapsed groups survive a visit to the other tab.
+
+    Each tab label counts what is New on it. A tab's keys count as seen only when it was on screen for at least three
+    seconds in one visit, counted from the render that showed it, and they are written when the page is disposed, so New
+    stays while the Human is here. A copy that is gone sooner was never looked at: the first interactive one when the
+    stored Tabs are restored and give the Tab a new id. The prerendered copy has no OnAfterRender, so it never marks.
 *@
 @using Agency.Huddle.App.Components.Settings.Skills
 @using Agency.Huddle.App.Skills
 @using Agency.Huddle.App.Skills.Ui
 @using Agency.Huddle.App.SkillSources
+@using Agency.Huddle.App.Tabs
+@using Microsoft.AspNetCore.WebUtilities
 @implements IDisposable
 
 @inject SkillRegistry Registry
 @inject SkillStore Store
 @inject SkillSourcesSettings SourcesSettings
 @inject TimeProvider Clock
+@inject TabService Tabs
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-@if (this.NewSkillCount > 0)
-{
-    <StatusChip Color="Color.Info" Icon="@Icons.Material.Filled.FiberNew" Class="skills-panel-new mb-2">@this.NewSkillCount new</StatusChip>
-}
+<SettingsIntro>@SkillGuide.SkillsIntro <SkillsLearnMore /></SettingsIntro>
 
-<SkillsTab @ref="this.skillsTab" Revision="@this.revision" />
-<RecommendedTab Revision="@this.revision" />
+<MudTabs Class="skills-tabs" KeepPanelsAlive="true" Elevation="0" MinimumTabWidth="96px" AlwaysShowScrollButtons="false" TabPanelsClass="pt-4"
+         ActivePanelIndex="@((int)this.ActiveView)" OnPreviewInteraction="this.OnTabInteraction">
+    <MudTabPanel Text="Installed" BadgeData="@Count(this.NewSkillCount)" BadgeColor="Color.Info">
+        <div class="skills-installed-panel">
+            <SkillsTab @ref="this.skillsTab" Revision="@this.revision" OnGetMore="this.GoToGetMore" />
+        </div>
+    </MudTabPanel>
+    <MudTabPanel Text="Get more" BadgeData="@Count(this.NewRepositoryCount)" BadgeColor="Color.Info">
+        <div class="skills-get-more-panel">
+            <RecommendedTab Revision="@this.revision" />
+        </div>
+    </MudTabPanel>
+</MudTabs>
 
 @code {
-    /// <summary>How long the page is on screen before the Human counts as having seen it.</summary>
+    /// <summary>How long a tab is on screen before the Human counts as having seen it.</summary>
     private static readonly TimeSpan SeenAfter = TimeSpan.FromSeconds(3);
+
+    private const string ViewKey = "view";
+    private const string GetMoreView = "get-more";
 
     private long revision;
     private SkillsTab? skillsTab;
 
-    /// <summary>When this instance first reached the screen; <see langword="null"/> before that, and in prerender.</summary>
-    private long? shownAt;
+    /// <summary>The tab on screen; <see langword="null"/> before the first render reaches it, and in prerender.</summary>
+    private View? onScreen;
 
-    /// <summary>The rows Your Skills marks New: not a held or updatable one, which says that instead, nor a hidden one.</summary>
+    /// <summary>When <see cref="onScreen"/> came up.</summary>
+    private long onScreenSince;
+
+    /// <summary>The keys of every tab looked at long enough, written on leaving the page.</summary>
+    private readonly HashSet<string> looked = new(StringComparer.Ordinal);
+
+    /// <summary>Set by Go to Get more until Add another has been given the focus.</summary>
+    private bool focusAddAnother;
+
+    /// <summary>The two tabs, in the order drawn.</summary>
+    private enum View
+    {
+        Installed,
+        GetMore,
+    }
+
+    /// <summary>The Tab showing this page, which knows its own address; the browser URL names only the focused group's Tab.</summary>
+    [CascadingParameter]
+    public TabPageContext? Page { get; set; }
+
+    /// <summary>The tab the address names; anything but <c>view=get-more</c> is Installed.</summary>
+    private View ActiveView
+    {
+        get
+        {
+            string query = this.Navigation.ToAbsoluteUri(this.Page?.Url ?? this.Navigation.Uri).Query;
+            return QueryHelpers.ParseQuery(query).TryGetValue(ViewKey, out var view) && string.Equals(view, GetMoreView, StringComparison.Ordinal)
+                ? View.GetMore
+                : View.Installed;
+        }
+    }
+
+    /// <summary>The rows Installed marks New: not a held or updatable one, which says that instead, nor a hidden one.</summary>
     private int NewSkillCount => SkillRow.Of(this.Registry, this.Store).Count(static row => row.IsNew && !row.Hidden);
 
-    /// <summary>Marks the page's keys as seen, when it was on screen long enough, and unsubscribes from all three events.</summary>
+    /// <summary>The repositories Get more marks New: those with a catalog the Human has not seen.</summary>
+    private int NewRepositoryCount
+    {
+        get
+        {
+            RegistrySnapshot snapshot = this.Registry.Current;
+            return snapshot.Resolved.Sources.Count(source =>
+                snapshot.Resolved.CatalogsOfSource(source.Id).Any(catalog => snapshot.NewKeys.Contains(snapshot.Resolved.RowKey(catalog))));
+        }
+    }
+
+    /// <summary>Marks what was looked at as seen, and unsubscribes from all three events.</summary>
     public void Dispose()
     {
-        if (this.shownAt is long since && this.Clock.GetElapsedTime(since) >= SeenAfter)
+        this.EndVisit();
+        if (this.looked.Count > 0)
         {
-            this.MarkSeen();
+            _ = this.Registry.MarkSeenAsync([.. this.looked], CancellationToken.None);
         }
 
         this.Registry.Changed -= this.OnRegistryChanged;
@@ -67,24 +131,77 @@
         this.SourcesSettings.Changed += this.OnChanged;
     }
 
-    /// <summary>Starts the count of time on screen.</summary>
-    protected override void OnAfterRender(bool firstRender)
+    /// <summary>Starts the count of time on a tab that has just come up, and finishes Go to Get more.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        View shown = this.ActiveView;
+        if (this.onScreen != shown)
         {
-            this.shownAt = this.Clock.GetTimestamp();
+            this.EndVisit();
+            this.onScreen = shown;
+            this.onScreenSince = this.Clock.GetTimestamp();
+        }
+
+        if (this.focusAddAnother && shown == View.GetMore)
+        {
+            this.focusAddAnother = false;
+            _ = await BrowserCall.InvokeAsync<bool>(this.JS, JsModule.Scroll, "intoView", RecommendedTab.SectionId, new { block = "start", focus = RecommendedTab.AddFieldSelector });
         }
     }
 
-    /// <summary>Marks the Skill rows and the catalog rows as seen.</summary>
-    private void MarkSeen()
+    /// <summary>A tab label's count, or null for none.</summary>
+    private static object? Count(int count) => count > 0 ? count : null;
+
+    /// <summary>The address of a tab.</summary>
+    private static string Href(View view) => view == View.GetMore ? $"/settings/skills?{ViewKey}={GetMoreView}" : "/settings/skills";
+
+    /// <summary>Remembers the keys of the tab on screen when it was there long enough.</summary>
+    private void EndVisit()
     {
-        RegistrySnapshot snapshot = this.Registry.Current;
-        IReadOnlyList<string> keys = [.. this.skillsTab?.ListedKeys ?? [], .. snapshot.Resolved.Catalogs.Select(snapshot.Resolved.RowKey)];
-        if (keys.Count > 0)
+        if (this.onScreen is not { } view || this.Clock.GetElapsedTime(this.onScreenSince) < SeenAfter)
         {
-            _ = this.Registry.MarkSeenAsync(keys, CancellationToken.None);
+            return;
         }
+
+        RegistrySnapshot snapshot = this.Registry.Current;
+        this.looked.UnionWith(view == View.Installed
+            ? this.skillsTab?.ListedKeys ?? []
+            : snapshot.Resolved.Catalogs.Select(snapshot.Resolved.RowKey));
+    }
+
+    /// <summary>Navigates to the tab the Human picked and keeps MudTabs from moving itself: the address moves it, as on
+    /// ArchivedPage.</summary>
+    private Task OnTabInteraction(TabInteractionEventArgs args)
+    {
+        View picked = (View)args.PanelIndex;
+        if (!Enum.IsDefined(picked) || picked == this.ActiveView)
+        {
+            return Task.CompletedTask;
+        }
+
+        args.Cancel = true;
+        this.Show(picked);
+        this.StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Opens the Get more tab and asks for the focus to go to Add another once it is drawn.</summary>
+    private void GoToGetMore()
+    {
+        this.focusAddAnother = true;
+        this.Show(View.GetMore);
+    }
+
+    /// <summary>Points this page's Tab and the browser at a tab's address.</summary>
+    private void Show(View view)
+    {
+        string url = Href(view);
+        if (this.Page is { } page)
+        {
+            _ = this.Tabs.Navigate(page.TabId, url);
+        }
+
+        this.Navigation.NavigateTo(url);
     }
 
     /// <summary>Repaints on a new registry snapshot.</summary>

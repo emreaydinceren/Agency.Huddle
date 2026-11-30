@@ -1,6 +1,7 @@
 @*
-    Your Skills, the first section of Settings › Skills (Skill Packs spec §6.9.3, G4e), with the page's intro above
-    it: the Skills on this computer, from SkillStore (built in, Yours, copies) joined by name with the registry (downloaded).
+    Installed, the first tab of Settings › Skills (Skill Packs spec §6.9.3, G4e): the Skills on this computer, from
+    SkillStore (built in, Yours, copies) joined by name with the registry (downloaded), grouped by source: each
+    repository in alphabetical order, then Yours, then Built in. A group can be collapsed.
     A catalog Skill with no folder here has no row (RecommendedTab, Get more, offers it); Show hidden lists everything
     hidden, downloaded or not, so it can be brought back. It draws what SkillRegistry resolved and never recomputes a state:
     the chips show SkillRegistry.DisplayState. The host passes Revision, a copy of SkillRegistry.Current.Version, so a new
@@ -10,9 +11,10 @@
     view. Below it (the usual few hundred) every row renders, which keeps the prerendered page and a reader's find-in-page
     complete: Virtualize draws no row until the browser has measured the viewport.
 
-    Leaving the page marks the registry's Skill keys as seen, those of the catalog Skills with no row too (SkillsPanel calls
-    MarkSeenAsync with ListedKeys), so New stays on a row that arrives while the page is open until the Human leaves.
+    Looking at this tab marks the registry's Skill keys as seen on leaving the page, those of the catalog Skills with no row
+    too (SkillsPanel calls MarkSeenAsync with ListedKeys), so New stays on a row that arrives while the page is open.
 *@
+@using System.Globalization
 @using Agency.Huddle.App.Components.Shared.Dialogs
 @using Agency.Huddle.App.Library
 @using Agency.Huddle.App.Skills
@@ -33,23 +35,15 @@
 @inject IDialogService DialogService
 @inject NavigationManager Navigation
 
-@* Above the intro, so it shows without scrolling even on a phone, where the section menu takes most of the first screen. *@
-<div class="mb-1">
-    <MudTooltip Text="@SkillGuide.For(JumpLabel)" ShowOnFocus="true">
-        <ActionButton Class="skills-jump-get-more" EndIcon="@Icons.Material.Filled.ArrowDownward" OnClick="this.JumpToGetMoreAsync">@JumpLabel</ActionButton>
-    </MudTooltip>
-</div>
-
-<SettingsIntro>@SkillGuide.SkillsIntro <SkillsLearnMore /></SettingsIntro>
-
-<MudText Typo="Typo.subtitle1" HtmlTag="h3" Class="card-title mb-2">Your Skills</MudText>
-
 <StoredAt Label="Copies stored at" Path="@this.Store.SkillsDirectory" />
 
 <div class="skills-tab-actions d-flex flex-wrap gap-2 mb-2">
     <MudTooltip Text="@SkillGuide.For("Reload")" ShowOnFocus="true">
         <ActionButton Role="ButtonRole.Secondary" Class="skills-reload-button" StartIcon="@Icons.Material.Filled.Refresh"
                       Busy="@this.reloading" OnClick="this.ReloadAsync">@(this.reloading ? "Reloading…" : "Reload")</ActionButton>
+    </MudTooltip>
+    <MudTooltip Text="@SkillGuide.For(JumpLabel)" ShowOnFocus="true">
+        <ActionButton Class="skills-jump-get-more" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="@(() => this.OnGetMore.InvokeAsync())">@JumpLabel</ActionButton>
     </MudTooltip>
 </div>
 
@@ -72,29 +66,38 @@
     bool virtualize = rows.Count > VirtualizeAbove;
 }
 <MudDataGrid T="SkillRow" Items="@rows" ReadOnly="true" Dense="true" Hover="true" Virtualize="@virtualize" FixedHeader="@virtualize" Height="@(virtualize ? "60vh" : null)"
-             ColumnResizeMode="ResizeMode.None" ShowColumnOptions="false" Class="skills-grid" RowClass="row-actions-host skills-grid-row">
+             Groupable="true" GroupExpanded="true" Filterable="false" ColumnResizeMode="ResizeMode.None" ShowColumnOptions="false" Class="skills-grid" RowClass="row-actions-host skills-grid-row">
     <Columns>
-        <TemplateColumn T="SkillRow" Title="Name" Sortable="false">
-            <CellTemplate>
-                <div class="skills-name" data-skill="@context.Item.Name">@SkillNames.Display(context.Item.Name)</div>
-                <MudText Typo="Typo.caption" Class="skills-description mud-text-secondary" title="@context.Item.Description">@context.Item.Description</MudText>
-            </CellTemplate>
+        <TemplateColumn T="SkillRow" Title="Source" Hidden="true" Sortable="false" Grouping="true" GroupBy="@(static row => GroupKey(row))">
+            <GroupTemplate>
+                @{
+                    string source = SourceOf(context.Grouping.First()).Name;
+                }
+                <span class="skills-group" data-source="@source">
+                    <span class="skills-group-name">@source</span>
+                    <span class="skills-group-count">@context.Grouping.Count()</span>
+                </span>
+            </GroupTemplate>
         </TemplateColumn>
-        <TemplateColumn T="SkillRow" Title="Source" Sortable="false">
+        <TemplateColumn T="SkillRow" Title="Name" Sortable="false" HeaderClass="skills-name-cell" CellClass="skills-name-cell">
             <CellTemplate>
                 @{
-                    (string sourceName, string sourceDetail) = SourceCell(context.Item);
+                    string detail = SourceOf(context.Item).Detail;
                 }
-                <MudTooltip Text="@sourceDetail" Disabled="@(sourceDetail.Length == 0)">
-                    <span class="skills-origin">@sourceName</span>
-                </MudTooltip>
-                @if (context.Item.Copy is { Provenance: not null } copy && this.SourceRemoved(copy))
-                {
-                    <StatusChip Color="Color.Default" Icon="@Icons.Material.Filled.LinkOff" Class="skill-provenance-source-removed ml-1">Source removed</StatusChip>
-                }
+                @* One block: a card cell (under 600px) lays its children side by side. *@
+                <div class="skills-name-block">
+                    <MudTooltip Text="@detail" Disabled="@(detail.Length == 0)" ShowOnFocus="true" RootClass="skills-name-tip">
+                        <div class="skills-name" data-skill="@context.Item.Name" tabindex="@(detail.Length == 0 ? null : "0")">@SkillNames.Display(context.Item.Name)</div>
+                    </MudTooltip>
+                    <MudText Typo="Typo.caption" Class="skills-description mud-text-secondary" title="@context.Item.Description">@context.Item.Description</MudText>
+                    @if (context.Item.Copy is { Provenance: not null } copy && this.SourceRemoved(copy))
+                    {
+                        <StatusChip Color="Color.Default" Icon="@Icons.Material.Filled.LinkOff" Class="skill-provenance-source-removed">Source removed</StatusChip>
+                    }
+                </div>
             </CellTemplate>
         </TemplateColumn>
-        <TemplateColumn T="SkillRow" Title="State" Sortable="false">
+        <TemplateColumn T="SkillRow" Title="State" Sortable="false" HeaderClass="skills-state-cell" CellClass="skills-state-cell">
             <CellTemplate>
                 <SkillStateChips State="@context.Item.State" UsedBy="@context.Item.Holders.Count" HolderNames="@string.Join(", ", context.Item.Holders)"
                                  Reason="@this.ReasonOf(context.Item)" Hidden="@context.Item.Hidden" ModifiedLocally="@(context.Item.Copy?.ModifiedLocally == true)" />
@@ -108,7 +111,7 @@
                 }
             </CellTemplate>
         </TemplateColumn>
-        <TemplateColumn T="SkillRow" Title="Used by" Sortable="false">
+        <TemplateColumn T="SkillRow" Title="Used by" Sortable="false" HeaderClass="skills-used-by-cell" CellClass="skills-used-by-cell">
             <CellTemplate>
                 @if (context.Item.Holders.Count > 0)
                 {
@@ -122,7 +125,7 @@
                 }
             </CellTemplate>
         </TemplateColumn>
-        <TemplateColumn T="SkillRow" Title="" Sortable="false" CellClass="skills-menu-cell">
+        <TemplateColumn T="SkillRow" Title="" Sortable="false" HeaderClass="skills-menu-cell" CellClass="skills-menu-cell">
             <CellTemplate>
                 @if (this.MenuItemsFor(context.Item).Count > 0)
                 {
@@ -181,6 +184,10 @@
     [Parameter]
     public long Revision { get; set; }
 
+    /// <summary>Raised by Go to Get more; the host switches tabs.</summary>
+    [Parameter]
+    public EventCallback OnGetMore { get; set; }
+
     /// <summary>The <c>skill:&lt;name&gt;</c> keys of every registry Skill this tab covers, for <c>MarkSeenAsync</c> on leaving.</summary>
     public IReadOnlyList<string> ListedKeys => [.. this.AllRows.Where(static row => row.Entry is not null).Select(static row => row.SeenKey)];
 
@@ -188,9 +195,9 @@
     private IReadOnlyList<SkillRow> AllRows => SkillRow.Of(this.Registry, this.Store);
 
     /// <summary>The rows the grid shows: those on this computer, hidden ones only with Show hidden, then the State filter and
-    /// the search.</summary>
+    /// the search, ordered by source: the grid lists its groups in the order their first row comes.</summary>
     private IReadOnlyList<SkillRow> Rows =>
-        [.. this.AllRows.Where(this.Passes)];
+        [.. this.AllRows.Where(this.Passes).OrderBy(GroupKey, StringComparer.Ordinal)];
 
     /// <summary>The filter chip's value.</summary>
     private string FilterText => this.filter is { } state ? FilterLabel(state) : "All";
@@ -255,28 +262,37 @@
     /// <summary>The filter's word for a state.</summary>
     private static string FilterLabel(ItemState state) => state == ItemState.InUse ? "In use" : SkillStateText.For(state).Text;
 
-    /// <summary>The Source column: the short Source name, and for the tooltip the repository, commit and licence that name leaves out.</summary>
-    private static (string Name, string Detail) SourceCell(SkillRow row)
+    /// <summary>Where a row's Skill comes from: the repository as <c>owner/repo</c> (any other value as recorded), Yours or
+    /// Built in, with that order as its rank, and what the name's tooltip adds: publisher, short commit and licence.</summary>
+    private static (int Rank, string Name, string Detail) SourceOf(SkillRow row)
     {
         if (row.Copy?.Provenance is { } provenance)
         {
             string commit = provenance.Commit.Length > 7 ? provenance.Commit[..7] : provenance.Commit;
             string? license = string.Equals(provenance.License?.Trim(), "none", StringComparison.OrdinalIgnoreCase) ? null : provenance.License;
-            return (SkillOriginText.Short(provenance.Publisher, provenance.Repo), SkillOriginText.Detail(SkillOriginText.Parts(provenance.Repo).Repository, commit, license));
+            return (0, SkillOriginText.Parts(provenance.Repo).Repository, SkillOriginText.Detail(provenance.Publisher, commit, license));
         }
 
         if (row.Origin == SkillRowOrigin.BuiltIn)
         {
-            return ("Built in", string.Empty);
+            return (2, "Built in", string.Empty);
         }
 
         if (row.Origin == SkillRowOrigin.Yours || row.Entry is null)
         {
-            return ("Yours", string.Empty);
+            return (1, "Yours", string.Empty);
         }
 
         (string repository, string entryCommit) = SkillOriginText.Parts(row.Entry.Origin);
-        return (SkillOriginText.Short(row.Entry.Publisher, row.Entry.Origin), SkillOriginText.Detail(repository, entryCommit, row.Entry.License));
+        return (0, repository, SkillOriginText.Detail(row.Entry.Publisher, entryCommit, row.Entry.License));
+    }
+
+    /// <summary>What a row is grouped under. The grid and <see cref="Rows"/> order groups by this, so the rank leads and the
+    /// name compares ignoring case, as a repository's name does.</summary>
+    private static string GroupKey(SkillRow row)
+    {
+        (int rank, string name, _) = SourceOf(row);
+        return string.Create(CultureInfo.InvariantCulture, $"{rank}\u0000{name.ToUpperInvariant()}");
     }
 
     /// <summary>Whether a row passes Show hidden, being on this computer, the State filter and the search. A hidden row is
@@ -420,13 +436,6 @@
         }
 
         this.Snackbar.Add(SkillsReload.Message(problems), Severity.Success, configure: null, key: SkillsReload.SnackbarKey);
-    }
-
-    /// <summary>Brings Get more to the top of the view and puts the cursor in Add another, which otherwise sits far below the
-    /// grid. A scroll, not a <c>#fragment</c> link: under <c>base href</c> that would leave the page.</summary>
-    private async Task JumpToGetMoreAsync()
-    {
-        _ = await BrowserCall.InvokeAsync<bool>(this.JS, JsModule.Scroll, "intoView", RecommendedTab.SectionId, new { block = "start", focus = RecommendedTab.AddFieldSelector });
     }
 
     /// <summary>Sets the search text.</summary>

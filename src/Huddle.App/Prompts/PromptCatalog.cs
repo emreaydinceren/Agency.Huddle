@@ -369,7 +369,7 @@ internal static class PromptCatalog
     /// <summary>Builds slices 33 to 39 in catalog order, which keeps <see cref="BuildAll"/> within the method length limit.</summary>
     /// <returns>The prompt definitions of those slices, in catalog order.</returns>
     private static PromptDefinition[] BuildParts33To39() =>
-        [.. BuildPart33(), .. BuildPart33Help(), .. BuildPart34(), .. BuildPart35(), .. BuildPart36(), .. BuildPart37Chief(), .. BuildPart37ChiefUpdate(), .. BuildPart37ChiefAddCatalog(), .. BuildPart37(), .. BuildPart38(), .. BuildPart39()];
+        [.. BuildPart33(), .. BuildPart33Help(), .. BuildPart34(), .. BuildPart36(), .. BuildPart37Chief(), .. BuildPart37ChiefUpdate(), .. BuildPart37ChiefAddCatalog(), .. BuildPart37(), .. BuildPart38(), .. BuildPart39()];
 
     /// <summary>Builds the <c>turn.huddleMemory*</c> prompts: the block that tells a running Agent a Huddle-wide fact changed.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
@@ -2638,31 +2638,6 @@ internal static class PromptCatalog
             Timing: PromptTiming.Live),
     ];
 
-    /// <summary>Builds the slice of the catalog that holds <c>skillPrompt.add</c>.</summary>
-    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
-    private static PromptDefinition[] BuildPart35() =>
-    [
-        new PromptDefinition(
-            Key: "skillPrompt.add",
-            Label: "Add Skills (prompt you paste)",
-            HelperText:
-                "The prompt Copy prompt copies on a Source that moved, for your AI tool to add its Skills from the new address. Must keep {{installFile}} and {{where}}: without the first the tool does not know what to read, and without the second it does not know where to look.",
-            Default:
-                """
-                Read the file at {{installFile}} first, and follow it. It is Huddle's instructions for adding Skills, with this Huddle's Skills in its appendix.
-
-                Task: add Skills from {{where}} (section 9, "Add").
-                {{purposeLine}}
-
-                Fetch them to this computer with my sign-ins, write the catalog file, source.json and NOTES.md, and add the SKILLS.md row. Run the validate command from the file with --strict until it prints Errors=0. Ask me before fetching more than 20 Skills or 50 MB.
-
-                When you are done, tell me what is ready in Huddle and what Huddle warns about.
-                """,
-            Placeholders: ["{{installFile}}", "{{where}}", "{{purposeLine}}"],
-            RequiredPlaceholders: ["{{installFile}}", "{{where}}"],
-            Timing: PromptTiming.Live),
-    ];
-
     /// <summary>Builds the slice of the catalog that holds <c>skillPrompt.fix</c>.</summary>
     /// <returns>The prompt definitions of this slice, in catalog order.</returns>
     private static PromptDefinition[] BuildPart36() =>
@@ -2694,9 +2669,9 @@ internal static class PromptCatalog
     [
         new PromptDefinition(
             Key: "skillPrompt.askChiefInstall",
-            Label: "Ask Chief of Staff to Install (message)",
+            Label: "Ask Chief of Staff to install (message)",
             HelperText:
-                "The Message Ask Chief of Staff to Install posts for the Skills you ticked, as you, in your Room with the Chief of Staff. Must keep {{requestedSkills}}, {{skillFolder}} and {{registryPath}}.",
+                "The Message Ask Chief of Staff to install posts for the Skills you ticked, as you, in your Room with the Chief of Staff. Must keep {{requestedSkills}}, {{skillFolder}} and {{registryPath}}.",
             Default:
                 """
                 Check these Skills with your install-skill Skill. Don't download anything yet.

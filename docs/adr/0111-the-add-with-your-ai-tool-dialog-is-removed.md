@@ -7,6 +7,8 @@ date: 2026-11-28
 
 > **Amended by [ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md):** Packs are removed too, so the **Add a Pack** and **Find Packs** rows below no longer apply, and
 > there is no **Packs** tab.
+> A moved Source's **Copy prompt** was later replaced by **Ask Chief of Staff to add the new place**
+> ([ADR-0110](0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)).
 
 Settings › Skills no longer has the **Add with your AI tool** dialog or any way into it: **Import skill** on the
 **Skills** tab, **Add with your AI tool** on the Pack bar and the Packs empty state, **Check for updates** on the Pack

@@ -107,7 +107,6 @@ internal static class PlaceholderCatalog
         ["{{projectMemoryPattern}}"] = "The path pattern for a single Project's memory.",
         ["{{proposeTool}}"] = "The exact name of the proposal tool, for this session.",
         ["{{proposer}}"] = "Who proposed the change.",
-        ["{{purposeLine}}"] = "A line saying what the Team is for, when it has one.",
         ["{{quote}}"] = "The file's own words.",
         ["{{radarTool}}"] = "The exact name of the radar tool, for this session.",
         ["{{readSkillTool}}"] = "The exact name of the tool that reads a Skill, for this session.",
@@ -163,7 +162,6 @@ internal static class PlaceholderCatalog
         ["{{running}}"] = "The sentence saying where Huddle is running, ending with the words \"Its data folder is\"; shortened when the address is not known.",
         ["{{data}}"] = "The full path of Huddle's data folder.",
         ["{{installLine}}"] = "A line naming the install folder, when Huddle was installed from a release; empty otherwise.",
-        ["{{where}}"] = "Where to get the Skills from: a link or a folder.",
         ["{{why}}"] = "The reason given for the proposal.",
     };
 

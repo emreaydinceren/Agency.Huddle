@@ -149,22 +149,39 @@ public sealed class SkillProvenanceLineTests
         await using MudBunitContext ctx = new();
         SkillsTestServices.AddFromHost(ctx.Services, host);
         ctx.Services.AddSingleton(store);
-        ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/settings/skills?view=skills");
+        ctx.Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/settings/skills");
 
         IRenderedComponent<SkillsPanel> cut = ctx.Render<SkillsPanel>();
 
-        AngleSharp.Dom.IElement row = cut.FindAll(".skills-grid-row").First(static candidate => candidate.QuerySelector("[data-skill='imported-skill']") is not null);
-        Assert.Equal("Acme", row.QuerySelector(".skills-origin")?.TextContent.Trim());
+        AngleSharp.Dom.IElement? row = cut.FindAll(".skills-grid-row").First(static candidate => candidate.QuerySelector("[data-skill='imported-skill']") is not null);
+        while (row is not null && row.QuerySelector(".skills-group") is null)
+        {
+            row = row.PreviousElementSibling;
+        }
+
+        Assert.Equal("acme/skills", row?.QuerySelector(".skills-group")?.GetAttribute("data-source"));
         Assert.Empty(cut.FindAll(".skill-provenance-commit"));
     }
 
-    /// <summary>The grid's Source cell names the publisher only; the repository, short commit and licence go to the tooltip, and a missing publisher falls back to the repository (#739).</summary>
+    /// <summary>The tooltip on a grid row's Skill name says what its group heading leaves out: publisher, short commit and
+    /// licence, the empty parts left out.</summary>
     [Fact]
-    public void SkillOriginText_ShortNameAndTooltipDetail()
+    public void SkillOriginText_TooltipDetail()
     {
-        Assert.Equal("Anthropic", SkillOriginText.Short("Anthropic", "https://github.com/anthropics/skills/tree/683bc88aaaa/skills/x"));
-        Assert.Equal("anthropics/skills", SkillOriginText.Short(null, "https://github.com/anthropics/skills/tree/683bc88aaaa/skills/x"));
-        Assert.Equal("anthropics/skills · 683bc88 · Apache-2.0", SkillOriginText.Detail("anthropics/skills", "683bc88", "Apache-2.0"));
-        Assert.Equal("anthropics/skills", SkillOriginText.Detail("anthropics/skills", string.Empty, null));
+        Assert.Equal("Anthropic · 683bc88 · Apache-2.0", SkillOriginText.Detail("Anthropic", "683bc88", "Apache-2.0"));
+        Assert.Equal("Anthropic", SkillOriginText.Detail("Anthropic", string.Empty, null));
+        Assert.Equal(string.Empty, SkillOriginText.Detail(null, string.Empty, " "));
+    }
+
+    /// <summary>A Source id reads as <c>owner/repo</c> without its host; a local or unreadable id stays as it is.</summary>
+    /// <param name="sourceId">The Source id.</param>
+    /// <param name="shown">What the page shows.</param>
+    [Theory]
+    [InlineData("github.com/obra/superpowers", "obra/superpowers")]
+    [InlineData("local/test", "local/test")]
+    [InlineData("Not A Source", "Not A Source")]
+    public void SkillOriginText_RepositoryName_DropsTheHost(string sourceId, string shown)
+    {
+        Assert.Equal(shown, SkillOriginText.RepositoryName(sourceId));
     }
 }

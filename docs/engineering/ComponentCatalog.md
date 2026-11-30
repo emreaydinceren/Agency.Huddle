@@ -959,7 +959,7 @@ case in `markdown-commands.js`.
 
 ### Skills table and Remote access
 
-![A Skills search and table: a search box, a State filter chip, a Show hidden switch, then rows with name and description, source, state chips and who uses each](../images/components/skills-table-toolbar.png)
+![A Skills search and table: a search box, a State filter chip, a Show hidden switch, the Name, State and Used by columns, a Built in group heading with its count, then rows with name and description, state chips and who uses each](../images/components/skills-table-toolbar.png)
 
 ![The Gateway card: a Running chip, a Strict local switch with a helper line, and a masked token with Show and Rotate](../images/components/remote-access-gateway-card.png)
 

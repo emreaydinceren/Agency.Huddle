@@ -5,10 +5,12 @@ using Agency.Huddle.App.Questions;
 using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.SkillSources;
+using Agency.Huddle.App.Tabs;
 using Agency.Huddle.Tests.Factories;
 using Agency.Huddle.Tests.SkillPacks.RegistryService;
 using Agency.Huddle.Tests.Teams;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Agency.Huddle.Tests.Ui;
@@ -32,6 +34,7 @@ internal static class SkillsTestServices
         services.AddSingleton(factory.Services.GetRequiredService<PersonaStore>());
         services.AddSingleton(factory.Services.GetRequiredService<ChatService>());
         services.AddSingleton(factory.Services.GetRequiredService<ITeamDirectory>());
+        services.TryAddSingleton<TabService>();
     }
 
     /// <summary>The same services over a <see cref="RegistryHost"/>'s temporary folders, plus its Skill store.</summary>
@@ -49,6 +52,7 @@ internal static class SkillsTestServices
         services.AddSingleton<SkillStore>(host.Skills);
         services.AddSingleton(new SkillPromptBuilder(new Agency.Huddle.Tests.SkillPacks.Prompts.RecordingPromptSource(), installFile ?? new FixedInstallFile(Path.Combine(host.Settings.DataDir, "InstallSkillPack.md"))));
         AddChat(services, host);
+        services.TryAddSingleton<TabService>();
     }
 
     /// <summary>The real chat stores over the host's data folder, built only when something resolves them: what the

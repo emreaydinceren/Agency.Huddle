@@ -742,8 +742,8 @@ overridden file by file and restored. PRs: #71, then #136, #335, #553, #589.
 Staff, or the user's own AI tool (Claude Code, Codex), fetches them and adds pointers to `SKILLS.md` in the Skill Sources
 folder; Huddle checks every file and shows the state (Ready, Not downloaded, Update
 available, Needs setup, Broken). **Settings > Skills** lists the Skills on this
-computer and, under **Get more**, catalog Skills by Source; the Human can ask the Chief of Staff to install one or to
-check a Source's downloaded Skills for updates. After an install, the Chief of Staff can add the Skill to roles in the
+computer and, under **Get more**, catalog Skills by repository; the Human can ask the Chief of Staff to install one or to
+check a repository's downloaded Skills for updates. After an install, the Chief of Staff can add the Skill to roles in the
 hiring pool on the Human's yes, so later hires into them get it. Each Skill
 records its provenance in `.source.json`. **Copy prompt** hands an AI tool what it needs and
 asks for a byte-for-byte fetch. Every shipped catalog entry but one holds a `sha256` of the

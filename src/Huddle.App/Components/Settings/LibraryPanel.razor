@@ -85,11 +85,11 @@
     <Notice Severity="NoticeLevel.Error" Class="library-panel-add-error">@this.addError</Notice>
 }
 
-<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mt-2 library-panel-add-row">
+<div class="field-action-row mt-2 library-panel-add-row">
     <TextField Label="Name" @bind-Value="this.name" Class="library-panel-name-field" />
     <TextField Label="Path" @bind-Value="this.path" Class="library-panel-path-field" />
     <ActionButton Role="ButtonRole.Primary" Class="library-panel-add-button" OnClick="this.AddAsync">Add</ActionButton>
-</MudStack>
+</div>
 
 @code {
     private string name = string.Empty;

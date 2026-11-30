@@ -25,6 +25,16 @@ any code (Appendix A, task P0) · **Vocabulary:** [language.md](engineering/lang
 > `InstallSkillPack.md` below are now A to C, and its appendix D is **Role mapping**
 > ([ADR-0113](adr/0113-a-role-mapping-file-adds-skills-to-pool-roles.md)).
 
+> [!NOTE]
+> **Amended 2026-11-29: Get more is one row per repository** ([§6.9.14](#6914-get-more)). The prompt `skillPrompt.add`
+> and its method `Add` are removed, because their only control, **Copy prompt** on a moved Source, is now **Ask Chief of
+> Staff to add the new place**. The build record below (section 13 and the appendices) may still name them.
+
+> [!NOTE]
+> **Amended 2026-11-29: Settings › Skills is two tabs, Installed and Get more** ([§6.9.3](#693-the-tabs),
+> [§6.9.14](#6914-get-more)). The Installed list is grouped by source and has no Source column. Read **Your Skills** in the
+> build record below as **Installed**.
+
 This is the design for replacing how Huddle gets Skills and Skill Packs from outside. Today
 Huddle downloads them from public GitHub and ships two Packs and a catalog of 265 entries (263 distinct Skill names) inside the
 app. After this change **Huddle makes no network calls for Skills**: the Human's own AI tool
@@ -2078,7 +2088,6 @@ first. The defaults are in [Appendix C](#appendix-c--default-prompt-texts).
 
 | Key | Method | Placeholders (required in bold) | Called by |
 | --- | --- | --- | --- |
-| `skillPrompt.add` | `Add(where, purpose)` | **`{{installFile}}`**, **`{{where}}`**, `{{purposeLine}}` | **Copy prompt** on a moved Source's heading |
 | `skillPrompt.fix` | `Fix(table, localPath, state, findings)` | **`{{installFile}}`**, `{{table}}`, **`{{localPath}}`**, `{{state}}`, `{{problems}}` | **Copy fix prompt** on a **Broken** or **Not downloaded** Pack card (`G4c`) or catalog problem |
 | `skillPrompt.fetchSkill` | `FetchSkill(skillName, catalogId, catalogPath, origin)` | **`{{installFile}}`**, **`{{skillName}}`**, `{{catalogId}}`, `{{catalogPath}}`, `{{origin}}` | **Copy prompt** beside a **Not downloaded** Skill, on an Agent card, the role form, a draft's Skills list and the Skills tab |
 | `skillPrompt.needsSetup` | `NeedsSetup(roleId, roleTitle, missing)` | **`{{installFile}}`**, `{{roleTitle}}`, **`{{roleId}}`**, **`{{missing}}`** | **Copy prompt** on a **Needs setup** draft card in Build a team (`BuildTeam.razor`, beside `skillsBlocked`) |
@@ -2087,8 +2096,7 @@ All four have `PromptTiming.Live`: the prompt is built when the Human clicks, so
 the next copy. A placeholder in the template that the method does not fill is left as written
 by the renderer; a test pins that every placeholder of every key is filled.
 
-**Copy fix prompt** calls `Fix` directly with the row's state and findings. `Add` is called only by **Copy prompt** on
-a moved Source.
+**Copy fix prompt** calls `Fix` directly with the row's state and findings.
 
 #### The builder
 
@@ -2097,7 +2105,6 @@ a moved Source.
 /// <summary>Builds every prompt the Human pastes. Takes the install file's location through an interface, not the writer itself, so a test passes a fixed path.</summary>
 internal sealed class SkillPromptBuilder(IPromptSource prompts, IInstallFileLocation installFile)
 {
-    public string Add(string where, string? purpose);
     public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings);
     public string FetchSkill(string skillName, string catalogId, string? catalogPath, string? origin);
     public string NeedsSetup(string roleId, string roleTitle, IReadOnlyList<MissingItem> missing);
@@ -2113,8 +2120,7 @@ result.
 | Value | Rule |
 | --- | --- |
 | `{{installFile}}` | The path in the Windows form. If it contains white space it is wrapped in double quotes, so `Read "E:\My Files\InstallSkillPack.md"` stays one argument |
-| Any text the Human typed (`where`, `purpose`, `roleTitle`) | One line: control characters dropped, runs of white space (including line breaks) one space, trimmed. `where` is cut at 500 characters, `purpose` at 300, `…` marking a cut. An empty `where` throws `ArgumentException` |
-| `{{purposeLine}}` | `What they are for: <purpose>.` for `Add`; a final `.` of the text is not doubled; empty when `purpose` is blank |
+| Any text from outside the builder (`localPath`, `roleTitle`) | One line: control characters dropped, runs of white space (including line breaks) one space, trimmed. A path is cut at 500 characters, any other value at 300, `…` marking a cut |
 | `{{table}}`, `{{state}}`, `{{localPath}}` | As given, one line each |
 | `{{problems}}` | Errors first, then warnings, at most 20, each `<ERROR\|WARN> <code> <file>: <message>` on one line of at most 300 characters, indented four spaces so a reader treats it as quoted data; past 20: `    … and N more; run validate on the row's path.` No findings: `    (none recorded)` |
 | `{{catalogPath}}` | The catalog file's path for this computer, or `(no path on this computer)` |
@@ -2123,7 +2129,7 @@ result.
 
 The renderer runs one pass, so a value that contains `{{…}}` is copied as text and never
 expanded again. **Tidy** then trims trailing spaces from each line, replaces three or more
-line breaks by two, and trims the end: a line holding only an empty `{{purposeLine}}` leaves a
+line breaks by two, and trims the end: a line holding only an empty value leaves a
 single blank line, not a gap.
 
 #### Full paths in a prompt
@@ -2151,18 +2157,17 @@ shape of one; the text in `Default` is the one in Appendix C.
 
 ```csharp
 new PromptDefinition(
-    Key: "skillPrompt.add",
-    Label: "Add Skills or Packs (prompt you paste)",
+    Key: "skillPrompt.fix",
+    Label: "Fix a problem (prompt you paste)",
     HelperText:
-        "The prompt Settings › Skills copies for your AI tool when you ask it to add Packs or Skills " +
-        "from a link or folder. Must keep {{installFile}} and {{where}}: without the first the tool " +
-        "does not know what to read, and without the second it does not know where to look.",
+        "The prompt Copy fix prompt copies for a Broken or Not downloaded row. " +
+        "Must keep {{installFile}} and {{localPath}}; {{problems}} carries what Huddle found.",
     Default:
         """
-        (the skillPrompt.add text of Appendix C, verbatim)
+        (the skillPrompt.fix text of Appendix C, verbatim)
         """,
-    Placeholders: ["{{installFile}}", "{{where}}", "{{purposeLine}}"],
-    RequiredPlaceholders: ["{{installFile}}", "{{where}}"],
+    Placeholders: ["{{installFile}}", "{{table}}", "{{localPath}}", "{{state}}", "{{problems}}"],
+    RequiredPlaceholders: ["{{installFile}}", "{{localPath}}"],
     Timing: PromptTiming.Live),
 ```
 
@@ -2200,12 +2205,12 @@ the catalog defaults and records the values it was given):
 
 #### 6.9.1 What it is
 
-Settings › Skills (`G3` today, a single `SkillsPanel` table) becomes two tabs, **Skills** and
-**Packs** (`G4a`), over one `SkillRegistry` snapshot ([§6.5](#65-skillregistry-and-registrywatcher)).
-The **Skills** tab holds two sections, **Your Skills** and **Get more** ([§6.9.14](#6914-get-more)). The
-**Packs** tab shows only while there is a Pack, and with none the page draws no tab strip. A third tab,
-**Sources**, was removed on 2026-11-28; what was needed from it is now on **Get more** and in
-**Problems** ([ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)).
+Settings › Skills (`G3` today, a single `SkillsPanel` table) is two tabs over one `SkillRegistry` snapshot
+([§6.5](#65-skillregistry-and-registrywatcher)): **Installed**, the default, and **Get more** ([§6.9.14](#6914-get-more)).
+The first design had **Skills**, **Packs** and **Sources** tabs; **Sources** was removed on 2026-11-28
+([ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md)) and **Packs** on 2026-11-29
+([ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)). What was needed from **Sources** is on
+**Get more** and in **Problems**.
 It draws what the registry resolved and writes almost nothing itself:
 
 | It reads | It writes |
@@ -2251,12 +2256,12 @@ control follows the house defaults: `Size.Small` buttons and chips, `Variant.Out
 
 | Component | Draws | MudBlazor / house parts | Parameters | Subscribes to |
 | --- | --- | --- | --- | --- |
-| `SkillsPanel` (rewritten, `Components/Settings/`) | `G4`, `G4a` | `MudTabs` (two `MudTabPanel`s, `KeepPanelsAlive="false"`; the Packs panel is not `Visible` with no Pack, and the class `skills-panel-single` then hides the tab bar; the Skills panel holds `SkillsTab` then `RecommendedTab`; each header carries a `MudBadge` with the count of **New** items; the Skills count is the Your Skills rows marked **New**, shown as an "N new" chip at the top of the page while there is no tab bar) | none. Reads `?view=skills\|packs` (default `skills`, also for `packs` with no Pack and for the old `sources`) | `SkillRegistry.Changed`, `SkillStore.SkillsChanged`, `SkillSourcesSettings.Changed`; each through `RendererDispatch.RunAsync(this.InvokeAsync, …)`; unsubscribes in `Dispose` |
-| `SkillsTab` | The Skills list | `SettingsIntro`, `SearchField` (`Compact`), a `TaskFilterChip` "State: All ⌄", a `MudSwitch` "Show hidden", `MudDataGrid<SkillRow>` (read-only, `Hover`, `Dense`, no column options, no paging: about 300 rows), `ProblemList` | `Revision` | none; the host passes `Revision` |
+| `SkillsPanel` (rewritten, `Components/Settings/`) | `G4`, `G4a` | `SettingsIntro` with **Learn more**, then `MudTabs` (two `MudTabPanel`s, **Installed** holding `SkillsTab` and **Get more** holding `RecommendedTab`, `KeepPanelsAlive="true"` so ticks, a typed link, the search and collapsed groups survive a visit to the other tab; each label has the `MudTabPanel` badge with the count of what is **New** on it) | none. The tab is the address, read from the Tab's own URL: `/settings/skills` is Installed, `?view=get-more` is Get more, any other value is Installed. A tab click and **Go to Get more** write it with `TabService.Navigate` and `NavigationManager`, as `ArchivedPage` does, so the remount after the restore of stored Tabs shows the same tab | `SkillRegistry.Changed`, `SkillStore.SkillsChanged`, `SkillSourcesSettings.Changed`; each through `RendererDispatch.RunAsync(this.InvokeAsync, …)`; unsubscribes in `Dispose` |
+| `SkillsTab` | The Installed list | `SearchField` (`Compact`), a `TaskFilterChip` "State: All ⌄", a `MudSwitch` "Show hidden", `MudDataGrid<SkillRow>` (read-only, `Hover`, `Dense`, `Groupable` on a hidden source column, no column options, no paging: about 300 rows), `ProblemList` | `Revision`, `OnGetMore` | none; the host passes `Revision` |
 | `PacksTab` | `G4b`, `G4c` | `SettingsIntro`, `PackBar`, a `MudStack` of `PackCard`s | `Revision`, `Highlight` (string, a pack id to flash) | none |
 | `PackBar` | `G4b` | `MudToolBar Dense Gutters="false"` with `.toolbar-hairline`; **Reload** and the **Show hidden** switch; a status `MudText Typo.caption` | `Revision` | none |
 | `PackCard` | `G4c` | `MudPaper Outlined`, `SkillStateChips`, a `MudMenu` (`Filled.MoreVert`, `.hover-reveal-menu-button`) | `PackId`, `Revision`, `Flash` (bool) | none |
-| `SourceRow` | The heading of one repository under Get more (`G4f`) | `StatusChip` for a status other than `active`, `RowActionsMenu` | `SourceId`, `Revision`, `ChildContent` (the host's buttons) | none |
+| `SourceRow` | One repository's row under Get more (`G4f`), [§6.9.14](#6914-get-more) | `MudExpansionPanel`, `StatusChip`, `RowActionsMenu` | `SourceId`, `Revision`, `Expanded`, `Summary`, `IsNew`, what its Asks may do and report, `ChildContent` (the open row's list) | none |
 | `SkillStateChips` | The chips of one item | `StatusChip` per chip, each in a `MudTooltip` (`ShowOnFocus`; verify the parameter against 9.10.0, [MudBlazorImplementation.md](../agents/MudBlazorImplementation.md#checking-an-api-against-9100)) | `State` (`ItemState`, a public library enum: the value of `SkillRegistry.DisplayState`), `UsedBy` (int), `Reason` (string?), `HolderNames` (string, "Jane, Omar") | none |
 | `SkillsHelpDialog` | `G8` | `MudDialog` (`SmallForm`), Close only; the help text of one tab rendered as Markdown | `View` (string: `skills`, `packs`) | none |
 | `PackDetailsDialog` | `G6` | `MudDialog` (`SmallForm`), `MudSimpleTable` for the Skills, `MudCollapse` for the notes | `PackId` | none |
@@ -2271,7 +2276,7 @@ New plain types (all `sealed`, `internal` unless the table says `public`; in `Ag
 | `SkillStateText` | Static: `For(ItemState)` returns chip text, `Color`, icon and the one-sentence explanation. The sibling of `TaskColors` and `StatusColors`; the only place that maps a state to a look |
 | `SkillProblemText` | Static: `Compose(Finding)` returns *"{message} {fix hint} ({code})"*, the hint taken from `CheckCatalog.Find(code).FixHint` ([§6.3](#63-the-checks); [§6.9.12](#6912-guidance-text)) |
 | `SkillGuide` | Static: the two intros, the button sentences and `HelpFor(view)`, the Markdown of `SkillsHelpDialog` ([§6.9.12](#6912-guidance-text)) |
-| `SkillRow` | A Your Skills row: a `SkillStore` Skill and/or a `SkillEntry`, joined by name; `IsOnThisComputer` decides whether it is listed |
+| `SkillRow` | An Installed row: a `SkillStore` Skill and/or a `SkillEntry`, joined by name; `IsOnThisComputer` decides whether it is listed |
 | `SkillSourcesSettings` (`Agency.Huddle.App.Skills`, singleton, [§8.7](#87-configuration-huddle-reads)) | `string Dir` (`skill-sources.json` `dir`, else `Team:SkillSourcesDir`, else `{DataDir}/SkillSources`); `Task<bool> SetDirAsync(string? dir, CancellationToken ct)` (writes only `dir`, `null` drops the override, returns `false` and writes nothing when the folder does not exist); `event Action? Changed`. It does not own `seen`: that is `SkillRegistry`'s ([§6.5](#65-skillregistry-and-registrywatcher)), and the two share the file through one writer that merges keys |
 | `PackUpdatePlan`, `PackUpdatePlanner` | The pure computation behind `G7` ([§6.9.8](#698-the-update-card-g7)) |
 | `FullPaths` | Defined in [§6.8](#68-prompts-the-human-pastes) (`Windows`); the prompt builder uses it |
@@ -2285,14 +2290,20 @@ count of **New** items on that tab ([§6.9.9](#699-the-new-chip-and-the-snackbar
 
 #### 6.9.3 The tabs
 
-**Skills tab, Your Skills** (`G4e`; **Get more** below it is [§6.9.14](#6914-get-more)). Intro, the heading
-**Your Skills**, `StoredAt` ("Copies stored at" and `SkillStore.SkillsDirectory`), then
-the action row (**Reload**), the filter row, the grid, **Problems**.
+**Installed tab** (`G4e`; the **Get more** tab is [§6.9.14](#6914-get-more)). `StoredAt` ("Copies stored at" and
+`SkillStore.SkillsDirectory`), then the action row (**Reload**, and **Go to Get more**, which opens that tab with the
+cursor in **Add another**), the filter row, the grid, **Problems**. The intro is above the tab strip.
+
+The grid is grouped by source: one group per repository (*owner/repo*, `SkillOriginText.RepositoryName`: the host is
+left out, and a value that is not a repository address shows as recorded; compared ignoring case) in name order, then
+**Yours**, then **Built in**. A folder put straight into `Skills/` with no `.source.json` is **Yours**, and its `tools:`
+is honoured (a known limit, §12). A group heading holds the source and its row count. Groups start open and can be
+collapsed, and stay as the Human left them when the grid refreshes. A group with no row that passes the search, the
+State filter and **Show hidden** is not shown.
 
 | Column | Holds |
 | --- | --- |
-| Name | `SkillNames.Display(name)` at weight 600; the description below it in `Typo.caption` |
-| Source | For a Skill with a copy: the existing `SkillProvenanceLine`. Otherwise the `SkillEntry` origin as *publisher · repo · short commit · licence*, or **Built in** / **Yours** for a Skill with no `.source.json`. A folder put straight into `Skills/` with no `.source.json` is **Yours**, as today, and its `tools:` is honoured (a known limit, §12) |
+| Name | `SkillNames.Display(name)` at weight 600; the description below it in `Typo.caption`. A tooltip on the name holds *publisher · short commit · licence*, empty parts left out, from the copy's record or the `SkillEntry` origin; the name takes keyboard focus when there is such a tooltip. **Source removed** is a chip here |
 | State | `SkillStateChips`, plus the existing **modified locally** chip |
 | Used by | `SkillRegistry.HolderNames(skill)`, truncated with `.truncate`, the full list in a tooltip |
 | (menu) | **⋯**: *Copy prompt* (a copy whose source folder is Not downloaded), *Review update* (Update available), *Hide* or *Unhide*, *Show catalog in Library*, *Restore default* (the existing Overridden action, with its existing confirm) |
@@ -2305,14 +2316,14 @@ every hidden Skill, downloaded or not, so it can be unhidden. The keys marked as
 registry state: they show only **Built in** or **Yours** and **In use by N**. Hidden Skills are
 omitted unless **Show hidden** is on, and then carry a `Filled.VisibilityOff` **Hidden** chip. The
 **State** filter offers *All*, *Available*, *In use*, *Update available*, *Not downloaded*,
-*Deprecated*, *Withdrawn*, *Broken*. Rows sort by name.
+*Deprecated*, *Withdrawn*, *Broken*. Within a group, rows sort by name.
 
 **Packs tab** (`G4b`, `G4c`; shown only while there is a Pack, so it has no empty state). Intro, `PackBar`, a card per Pack in SKILLS.md order, then
 nothing else; Packs with a problem are cards, not a list below. **Show hidden** is a `MudSwitch`
 in the bar's overflow.
 
-**There is no Sources tab.** The repository headings of **Get more** ([§6.9.14](#6914-get-more)) hold
-removing, the status warning and the notes. **Problems** on the Skills tab lists, after the Skill
+**There is no Sources tab.** The repository rows of **Get more** ([§6.9.14](#6914-get-more)) hold
+removing, the status warning and the notes. **Problems** on the Installed tab lists, after the Skill
 problems, each **Broken** catalog (with **Copy fix prompt**) and then the `R` and `O` errors of
 SKILLS.md and the Sources that no catalog line carries. The removed tab also showed these, which are
 now nowhere: the computer name, the Skills repository line, the catalog rows (counts, **Last updated**, state chips,
@@ -2500,18 +2511,17 @@ Keys are lowercase-prefixed: `packs:<id>`, `catalogs:<id>` (`Current.Resolved.Ro
 
 1. The move needs nothing here: the first complete read writes the baseline, so the move's own output
    and an upgrade never show **New**.
-2. **New** stays while the Human is on the Skills section. When the page is disposed after at least
-   three seconds on screen (`TimeProvider`, from its first interactive render), it calls
-   `SkillRegistry.MarkSeenAsync` with the keys it listed. A row that arrives while the Human watches
-   stays **New** until then. A shorter life marks nothing, so the copy replaced by the restore of
-   stored Tabs does not; the prerendered copy is never on screen and never marks. How the page was
-   left does not matter: another Settings section, another page or Tab, and also a reload or a closed
-   browser tab, whenever the server then disposes the page.
-3. The status line counts `NewKeys` on the Packs tab. A tab label's badge is the count of **New**
-   items on that tab: `packs:`/`catalogs:` keys on Packs; on Skills, the **Your Skills** rows marked **New** that
-   are not hidden, so the count never includes something the page does not mark. Leaving Skills marks the `skill:`
-   keys seen, and the `catalogs:` keys too while there is no Packs tab. This is
-   the only meaning of a tab badge; the section-menu badge (`G2a`) counts problems instead
+2. **New** stays while the Human is on the Skills page, a switch of tab included. A tab counts as seen when it was on
+   screen for at least three seconds in one visit (`TimeProvider`, from the render that showed it). When the page is
+   disposed it calls `SkillRegistry.MarkSeenAsync` once with the keys of every tab seen: the listed rows' keys for
+   **Installed**, the catalog keys for **Get more**. So looking at Installed never marks a new repository seen. A row
+   that arrives while the Human watches stays **New** until the page is left. A shorter life marks nothing, so the copy
+   replaced by the restore of stored Tabs does not; the prerendered copy is never on screen and never marks. How the
+   page was left does not matter: another Settings section, another page or Tab, and also a reload or a closed browser
+   tab, whenever the server then disposes the page.
+3. A tab label's badge is the count of what is **New** on it: on **Installed** the rows marked **New** that are not
+   hidden, so the count never includes something the page does not mark; on **Get more** the repositories marked
+   **New**. This is the only meaning of a tab badge; the section-menu badge (`G2a`) counts problems instead
    ([§6.9.2](#692-component-breakdown)).
 
 **Snackbar.** `SkillArrivalWatcher` reads each `RegistryChange` (`AppearedKeys`, `ChangedSkills`) and the new
@@ -2559,13 +2569,13 @@ the Settings figure, and update the notes of `G2a`, `G3`, `B9b`, `B9c`, `B9e` an
 
 | Code | Name | Component | Notes |
 | --- | --- | --- | --- |
-| `G4` | Skills section | `SkillsPanel` | Replaces the single table of `G3`. Two tabs over one registry snapshot, and no tab strip with no Pack. The Skills row in the section menu (`G2a`) shows a badge: the count of Broken rows plus Skill issues |
-| `G4a` | Skills tab rail | `MudTabs` | **Skills** and **Packs**, drawn only while there is a Pack; each carries a count badge; the selected tab is `?view=` in the URL |
+| `G4` | Skills section | `SkillsPanel` | Replaces the single table of `G3`. Two tabs, **Installed** and **Get more**, over one registry snapshot. The Skills row in the section menu (`G2a`) shows a badge: the count of Broken rows plus Skill issues |
+| `G4a` | Skills page head | `SkillsPanel` | The intro with **Learn more** above the tab strip; a tab label carries the count of what is **New** on it; the selected tab is `?view=` in the URL |
 | `G4b` | Pack bar | `PackBar` | **Reload**, then "3 Sources · 1 new · 1 problem · SKILLS.md read 1 minute ago" |
 | `G4c` | Pack card | `PackCard` | Title, version, chips, Source · Skill count · updated date, roles, cause line, **Review update** or **Copy fix prompt**, and **⋯** (Details, Hide, Show in Library, Remove) |
 | `G4d` | Packs empty state | | Retired 2026-11-28 ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)) |
-| `G4e` | Skills list | `SkillsTab` (`MudDataGrid`) | Every Skill: built in, yours, fetched, and catalog Skills not downloaded. Search, State filter, **Show hidden**, **Reload** |
-| `G4f` | Repository heading | `SourceRow` on `RecommendedTab` | The Source id, a warning in words when deprecated, withdrawn or moved, the Ask buttons and **⋯** (fetched line, **Show notes**, **Remove**) |
+| `G4e` | Installed list | `SkillsTab` (`MudDataGrid`) | Every Skill on this computer, grouped by source. Search, State filter, **Show hidden**, **Reload**, **Go to Get more** |
+| `G4f` | Repository row | `SourceRow` on `RecommendedTab` | [§6.9.14](#6914-get-more); [wireframes.md](engineering/wireframes.md) holds `G4f` to `G4j` as built |
 | `G5` | Prompt dialog | | Retired 2026-11-28 ([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)) |
 | `G5a` | Task choice | | Retired 2026-11-28 with `G5` |
 | `G5b` | Copy path menu | | Retired 2026-11-28 with `G4d` |
@@ -2609,7 +2619,7 @@ paragraph, uses the same words as the intro, and never exceeds 250 words.
 
 | Tab | Intro |
 | --- | --- |
-| **Skills** | A Skill is a folder of instructions that an Agent reads when its work calls for it. Your Skills lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. Huddle itself never downloads Skills. **Learn more** |
+| **Skills** | A Skill is a folder of instructions that an Agent reads when its work calls for it. Installed lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. Huddle itself never downloads Skills. **Learn more** |
 | **Packs** | A Pack is a named set of Skills for some roles, such as MSBuild Authoring. Choosing a Pack on an Agent gives it all the Pack's Skills at once and tells its manager when to use them. Packs come from SKILLS.md, a list your AI tool keeps; Huddle never fetches one itself. To add one, ask an AI tool such as Claude Code or Codex to follow the install instructions in Huddle's data folder. Whatever passes Huddle's checks is ready to use at once; there is no approval step. **Learn more** |
 
 **Every button and menu item has one sentence.** Shown as the tooltip (hover and focus), and for
@@ -2617,7 +2627,8 @@ buttons in a dialog as a `Typo.caption` line under the row.
 
 | Control | Where | Sentence |
 | --- | --- | --- |
-| Reload | Bar, Skills tab | *Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.* |
+| Go to Get more | Installed tab | *Opens the Get more tab and puts the cursor in Add another.* |
+| Reload | Installed tab | *Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.* |
 | Copy prompt | Not downloaded Skill, draft card | *Copies a prompt that asks your AI tool to fetch this one Skill. Paste it into your AI tool.* |
 | Copy fix prompt | Broken or Not downloaded card | *Copies a prompt that names the row and the checks it failed, for your AI tool to repair.* |
 | Details | Card menu | *Shows where this came from, its Skills, their licences and warnings, and the notes your AI tool kept.* |
@@ -2625,10 +2636,12 @@ buttons in a dialog as a `Typo.caption` line under the row.
 | Hide, Unhide | Card, Skill row | *Leaves it out of lists on this Huddle and any that shares the folder. Nothing is deleted and Agents who have it keep it.* |
 | Show hidden | Switch | *Includes what you hid, so you can unhide it.* |
 | Show in Library | Card menu | *Opens the pack or catalog file, read only, in the Library.* |
-| Show notes | Repository heading menu, `G6` | *Opens the notes your AI tool kept for this Source, in the Library.* |
+| Ask Chief of Staff to install | Open repository row | *Sends one request for the ticked Skills of this repository to your Chief of Staff and opens that Room.* |
+| Ask Chief of Staff to add the new place | Moved repository | *Asks your Chief of Staff to list the Skills of the place this repository moved to, installing none, and opens that Room.* |
+| Show notes | Repository row menu, `G6` | *Opens the notes your AI tool kept for this Source, in the Library.* |
 | Remove (Pack) | Card menu, `G6` | *Removes its row from SKILLS.md and its file if Huddle's folder holds it. Your AI tool's clone stays.* |
 | Remove from Agents | Withdrawn card | *Takes this Pack off every Agent that has it. Their copies of the Skills stay.* |
-| Remove (Source) | Source heading menu | *Deletes this Source's rows, and its files and notes in Huddle's folder. Downloaded Skills and Agents' copies stay.* |
+| Remove (Source) | Repository row menu | *Deletes this Source's rows, and its files and notes in Huddle's folder. Downloaded Skills and Agents' copies stay.* |
 | Change… | Beside Skill Sources stored at | *Chooses another Skill Sources folder, for example a synced one shared with another Huddle. It does not move files.* |
 | Use default | Beside Skill Sources stored at | *Goes back to the folder from configuration.* |
 | Learn more | Each intro, `G4d` | *Opens a help page in Huddle about this tab; it takes you nowhere else.* |
@@ -2650,7 +2663,7 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 
 | Test class | Pins |
 | --- | --- |
-| `SkillsPanelTests` | Tabs render in order Skills, Packs; with no Pack there is no tab strip and the New count shows as a chip; `?view=sources` lands on Skills; `?view=packs` selects Packs; an unknown `view`, a gone tab or a hidden one selects Skills; the Skills tab holds both sections under one intro; with no Pack, a catalog that is only listed adds nothing to the New count, and leaving the page marks its row seen; A `SkillRegistry.Changed` raised off the UI thread repaints the open tab; `Dispose` unsubscribes all three events; A tab header badge counts that tab's **New** items; the section-menu badge (`G2a`) counts Broken rows plus `SkillStore.Issues`; zero shows no badge |
+| `SkillsPanelTests` | Two tabs, Installed then Get more, under one intro; the address picks the tab and any other `view` is Installed; a tab click writes the address and keeps the other tab's state; **Go to Get more** switches tab and focuses Add another; the tab survives the remount of the Tab restore; each label counts what is New on it and keeps it across switches; seen is counted per tab; A `SkillRegistry.Changed` raised off the UI thread repaints the open tab; `Dispose` unsubscribes all three events; the section-menu badge (`G2a`) counts broken catalogs and Skills plus `SkillStore.Issues`; zero shows no badge |
 | `SkillStateChipsTests` | Every `ItemState` (including `New` and `InUse`) renders its text, `status-chip-{colour}` class and icon from `SkillStateText`, and none is colour-only; `InUse` shows "In use by 2" and a state of `UpdateAvailable` with holders shows both chips; A state's sentence is in the tooltip and the chip is keyboard focusable |
 | `SkillStateTextTests` | Every `ItemState` value has chip text and a one-sentence explanation ending in a full stop |
 | `PackCardTests` | Title, version, Source, Skill count, roles, updated date via `HumanDate`, and chips render; roles past three show "+N"; A `Broken` card shows the composed cause line and **Copy fix prompt**, not **Review update**; An `UpdateAvailable` card shows **Review update**; `NotDownloaded` names the missing Skills in text; The **⋯** menu order is Details, Review update, Copy fix prompt, Hide, Show in Library, divider, Remove; Remove from Agents appears only for `Withdrawn` with holders |
@@ -2661,8 +2674,9 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 | `UpdateDialogTests` | The Skill files section has no checkbox; the membership section has one per listed Agent, all checked; A Modified locally Skill shows the warning and the button reads **Update and replace my edits**; The button reads **Update 2** with two checked, **Update files** with none checked, and is disabled for an empty plan; **Not now** writes nothing; **Update** copies before it rewrites any Agent, and a copy failure leaves every Agent file untouched |
 | `SkillArrivalWatcherTests` | A Pack becoming `Available` raises one snackbar with key `skill-ready-<id>` and a **Show** action; the first snapshot raises none; Four arrivals in one snapshot raise one "ready" snackbar |
 | `SkillsTabSeenTests` | A key in `Current.NewKeys` shows **New**; leaving the tab calls `MarkSeenAsync` with the keys the tab listed (and not before); a row that arrives while the tab is open stays **New** until then |
-| `SkillsTabTests` | A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
-| `RepositoryHeadingTests` | A heading for every repository that has something to remove (all downloaded, hidden, broken, without a catalog); the **⋯** items; both removals; a `moved` Source shows the moved line and **Copy prompt**; a `deprecated` Source shows its reason in text; **Change…** and **Use default** |
+| `SkillsTabTests` | Rows grouped by source in order with counts; a group with no match is left out; a collapsed group stays collapsed; no Source column; the source detail is on the name; A row per Skill; a catalog Skill with no copy shows **Not downloaded** and **Copy prompt**; built-in shows **Built in**; **Hide** removes the row; **Show hidden** brings it back with the **Hidden** chip; the State filter narrows rows |
+| `RepositoryHeadingTests` | A row for every repository that has something to remove (all downloaded, hidden, broken, without a catalog); the **⋯** items; the removal; a `moved` Source shows the moved line and asks the Chief of Staff to add the new place; a `deprecated` Source shows its reason in text; a row with no catalog cannot be opened; **Change…** and **Use default** |
+| `RecommendedTabTests` | A closed row per repository with its counts and no button; the tick-all box's three states and the number on the button; what each request holds; Installed and Withdrawn lines; the New chip; the menu's check for updates |
 | `GuidanceTextTests` | Each intro is three to five sentences, defines its word first, contains "never", and is followed by **Learn more**; no intro contains a link or a `.md` path; Every control in the button table has a non-empty sentence; every `CheckCatalog.All` code composes with its fix hint and the code last; No intro, state sentence or button sentence contains "simply", "just" or "easy" |
 | `SkillsHelpDialogTests` | **Learn more** on each tab and on the empty state opens `SkillsHelpDialog` with that tab's text and a Close button, and navigates nowhere |
 | `SkillsHelpTextTests` | Every paragraph of `SkillGuide.HelpFor(view)` occurs word for word in the matching subsection of `docs/Huddle.UserGuide.md`; no help text exceeds 250 words |
@@ -2670,40 +2684,48 @@ In `tests/Huddle.Tests/Ui/SkillPacks/`. Each has a `///` summary; the first colu
 #### 6.9.14 Get more
 
 Added by [ADR-0110](adr/0110-the-chief-of-staff-can-fetch-a-skill-when-the-human-asks.md). It is the second
-section of the **Skills** tab, below **Your Skills** ([§6.9.3](#693-the-tabs)), drawn by
-`RecommendedTab`. It has no intro of its own: the tab's one intro covers it.
+tab of the page ([§6.9.3](#693-the-tabs)), drawn by `RecommendedTab`. It has no intro of its own: the page's one
+intro covers it.
 
 | Block | Holds |
 | --- | --- |
-| Heading | **Get more** |
-| Folder | `StoredAt` "Skill Sources stored at": the Skill Sources folder, then **Change…** (`SkillSourcesFolderDialog`: refuses a folder that does not exist; writes `skill-sources.json`; moves no file) and, while a folder is set that way, **Use default** |
-| No Chief of Staff | A warning `Notice`, also with no catalogs; every Ask button and **Add** are disabled |
+| No Chief of Staff | A warning `Notice`, also with no catalogs; every Ask control and **Add** are disabled |
 | Add another | A text field **Add another** and an **Add** button, also with no catalogs; Enter does the same |
-| Source heading | `SourceRow`: the Source id; a status chip and the reason in words when deprecated or withdrawn; "This Source moved to …" and **Copy prompt** when moved; **Ask Chief of Staff to Install**, one button a Source, none a Skill; when at least one Skill of its catalogs is downloaded, **Ask Chief of Staff to check for updates**, also one a Source; and **⋯** (below). The Ask buttons show only for a Source with a readable catalog |
-| Sources | Every Source of `Current.Resolved.Sources` (each one a Pack or catalog names) has a heading, in ordinal order. Under it, its readable catalogs of `Current.Resolved.Catalogs` (a duplicate id is left out) by title, or *No catalog to show for this repository.* |
-| Catalog | A collapsed `MudExpansionPanel`, "{title} (N Skills)". Its Skills are rendered only while it is open |
-| Skill | A pill; the pills flow side by side and wrap. It holds a `MudCheckBox`, ticked at first, labelled with the display name, so clicking the name unticks or ticks it and the name is the checkbox's accessible name. The description is the tooltip and the checkbox's `aria-describedby`. A Skill with a folder on disk has no checkbox: a check mark, the name and **Downloaded** for a screen reader. A Skill of a withdrawn Source has none either: a mark, the name and the word **Withdrawn**. A hidden Skill is left out. There is no "select all" |
+| Repositories | One `MudExpansionPanel` (`SourceRow`) for every Source of `Current.Resolved.Sources` (each one a catalog names), in ordinal order of the id, closed at first. A row draws its Skills only while open |
+| Row | The repository as *owner/repo* (as in the Installed group headings; the full id is its title); a **New** chip when the registry counts a catalog row of it as new, which stays until the page is left; a status chip when not active; "N Skills" (hidden ones not counted), with "· M installed" or "· all installed" when true; and **⋯**, which does not open or close the row. No other button |
+| Open row | First the deprecated or withdrawn reason, or the moved line; then the action bar; then the Skills |
+| Action bar | Only when something can be installed. A three-state `MudCheckBox` (all, none or some ticked; a click on "some" ticks all), "X of Y ticked" and **Ask Chief of Staff to install X** (primary; no number when 0). It sticks to the top of the Tab's scroll area (CSS only) |
+| Skills | A dense list, one line a Skill: a `MudCheckBox`, ticked at first, labelled with the display name; the description cut to one line (two below 600px), whole in the tooltip and the checkbox's `aria-describedby`. An installed Skill (its folder is on disk) has no checkbox: a check mark, the name and **Installed**. A Skill of a withdrawn Source has none either: a mark, the name and **Withdrawn**. A hidden Skill is left out |
+| Several catalogs | Each readable catalog (a duplicate id left out) under its title, in title order; still one action bar and one button |
+| No catalog to show | The row cannot be opened: it holds *No catalog to show for this repository.*, its status words and **⋯** |
 | Empty | `EmptyState` "No catalogs yet", while no Source is named |
+| Folder | The last line: `StoredAt` "Skill Sources stored at": the Skill Sources folder, then **Change…** (`SkillSourcesFolderDialog`: refuses a folder that does not exist; writes `skill-sources.json`; moves no file) and, while a folder is set that way, **Use default** |
 
-**The heading's ⋯.** First, as a caption, the commit, when `source.json` was last written (shown as the day it was
-fetched) and by what the Source was fetched. Then
-**Show notes** (the Library at `skill-sources`, `sources/<id>/NOTES.md`; only with notes), **Remove
-catalog: {title}** for each readable catalog of the Source, a duplicate id included, and **Remove
-Source** (only with a `sources/<id>/` folder). Both removals are the flows and confirm texts of
-[§6.12](#612-removing-and-hiding). A catalog file that cannot be read names no Source: it has no remove
-item and is listed under **Problems**.
+**The row's ⋯.** First, as a caption, the commit, when `source.json` was last written (shown as the day it was
+fetched) and by what the Source was fetched. Then **Ask Chief of Staff to check for updates** (only
+when a Skill of the repository is installed), **Show notes** (the Library at `skill-sources`,
+`sources/<id>/NOTES.md`; only with notes) and **Remove**, the flow and confirm text of
+[§6.12.3](#6123-remove-a-source). A catalog file that cannot be read names no Source: it has no row
+and is listed under **Problems**.
+
+**Moved.** The open row says "This Source moved to …" and offers **Ask Chief of Staff to add the new
+place**, which sends the request of **Add another** (below) with the new place's link. The link is
+`movedTo` when that is a web address `SkillLink` accepts, or `https://` plus `movedTo` when it is a
+Source id of the `host/owner/repo` form. Otherwise there is no button, as Huddle does not guess a
+host. On a row that cannot be opened, the action is in its **⋯**.
 
 **Ticks.** Every Skill that can be installed is ticked, one that a catalog lists later or that
 becomes installable again included. The tab keeps only what the Human unticked, by Source, catalog
-and Skill, so a closed panel keeps it, and an unticked Skill stays unticked for as long as the tab
+and Skill, so a closed row keeps it, and an unticked Skill stays unticked for as long as the tab
 is on screen. Posting a request changes no tick. A Skill that has since been downloaded, withdrawn
 or hidden, or that its catalog no longer lists, is neither counted nor sent. The click reads the
-registry again, so a change the tab has not drawn yet is honoured too. There is no "select all".
+registry again, so a change the tab has not drawn yet is honoured too. The action bar's box ticks or
+unticks every Skill of its repository that can be installed.
 
-**Ask Chief of Staff to Install.** The button sends the ticks of its own Source, from every catalog
-of it, panels never opened included, and never another's. It is disabled while nothing is ticked
-(all unticked, or nothing installable), while there is no Chief of Staff and while any request is
-being sent. With ticks it shows their number, "Ask Chief of Staff to Install (2)". The Chief of Staff is the Persona whose `Builtin` marker is `BuiltinAgent.ChiefOfStaffMarker`.
+**Ask Chief of Staff to install.** The button sends the ticks of its own Source, from every catalog
+of it, and never another's. It is disabled while nothing is ticked, while there is no Chief of Staff
+and while any request is being sent. With ticks it shows their number, "Ask Chief of Staff to install
+2". The Chief of Staff is the Persona whose `Builtin` marker is `BuiltinAgent.ChiefOfStaffMarker`.
 The click builds the Prompt `skillPrompt.askChiefInstall` through `SkillPromptBuilder.AskChiefInstall`,
 finds or creates the direct Room with the Chief (`ChatService.EnsureRoomForAsync`), posts **one**
 Message as the Human (`HumanPost`) and opens the Room. A click while one
@@ -2749,7 +2771,8 @@ without the quotes and code span a chat Message adds, read on each call, so a mo
 followed with no restart. A placeholder is filled only while a table cell of the file still holds it, so an
 override that typed its own value is served as written. A value the Human gives in a message still wins.
 
-**Ask Chief of Staff to check for updates.** It takes the same click path with the Prompt
+**Ask Chief of Staff to check for updates.** The menu item closes the menu and the row shows a
+spinner while the request is sent. It takes the same click path with the Prompt
 `skillPrompt.askChiefUpdate` (`SkillPromptBuilder.AskChiefUpdate`). A Skill is downloaded here when
 the folder its catalog entry's origin resolves to exists, also when it differs from the pinned
 `sha256`; a hidden Skill counts. The Prompt gives the Source id, the registry file,
@@ -2766,9 +2789,8 @@ replace those folders byte for byte from git, set the origins, set each `sha256`
 commit in `source.json`. It is asked for no date: Huddle takes that from the file's last write
 ([§6.2](#62-registry-model-and-file-readers)).
 
-A Source with Packs and no catalog has no update check in the app: the button shows only for a Source with a
-downloaded catalog Skill, and the Pack bar's **Check for updates** was removed
-([ADR-0111](adr/0111-the-add-with-your-ai-tool-dialog-is-removed.md)).
+A Source with no catalog has no update check in the app: the menu item shows only for a Source with a
+downloaded catalog Skill.
 
 **Moving a pin.** A catalog entry's `origin`, its folder's content and its `sha256` move together:
 new files under an old `sha256` make the Skill Broken (`S010`). The new value needs no extra tool:
@@ -2813,10 +2835,10 @@ to `SKILLS.md`, the registry raises `Changed`, and the tab redraws. It is shown 
 points at it. As with a fetch, these rules are instructions, not a guard; the checks decide what is
 usable.
 
-Tests: `RepositoryHeadingTests`, `RecommendedTabTests` (grouping, collapsed panels, pills and checkboxes, Downloaded,
-Withdrawn, hidden, empty state, no Chief, the button and its count, one request for the ticked Skills
-of a Source, ticks that no longer count, double click, Chief not connected, the update button and its
-request, Add another), `SkillLinkTests`, `AddedCatalogTests` (a catalog written as the Prompt says
+Tests: `RepositoryHeadingTests`, `RecommendedTabTests` (one closed row a repository with its counts, the
+tick-all box, the list lines, Installed, Withdrawn, hidden, the New chip, empty state, no Chief, the button
+and its count, one request for the ticked Skills of a Source, ticks that no longer count, double click,
+Chief not connected, the update menu item and its request, Add another), `SkillLinkTests`, `AddedCatalogTests` (a catalog written as the Prompt says
 passes `--strict` and appears while running), `SkillPromptBuilderTests`, `SkillsPanelTests`, `CatalogSkillUpdateTests`,
 `Validate_StalePin_PrintsTheHashThatMakesItPass` and `Resolve_FilesAndOriginUpdatedButPinNot_IsBroken`.
 
@@ -3288,9 +3310,9 @@ It runs step 1 of **Remove too** only, and logs event `unheld` (`subject` `pack:
 
 #### 6.12.3 Remove a Source
 
-Entry: Get more › Source heading › **⋯** › **Remove**. One action takes the whole Source: its catalogs,
-its Packs and its notes together (decided 2026-11-28; the former **Remove catalog** and **Remove
-Source** are gone, because removing a Source's only catalog took the heading away and left its
+Entry: Get more › repository row › **⋯** › **Remove**. One action takes the whole Source: its catalogs,
+its Packs and its notes together (decided 2026-11-28; there is no separate action for one catalog or
+for the notes, because removing a Source's only catalog took the row away and left its
 `sources/` folder with nothing to remove it from).
 
 `SkillSourcesRemover.Plan(sourceId)` says first what the removal would do:
@@ -4820,7 +4842,7 @@ reads the copy in `Skills/`, never the pointer ([§4](#4-design-principles) prin
 | **A file is locked** (the AI tool or an editor holds it open) | An `IOException` from the reader is treated as the file being absent: the item gets an error finding *"cannot read: {reason}"* with the code of the check that needed it, and the next watcher event or poll retries. `huddle-packs` is unaffected by locks it can read around | `Resolve_FileCannotBeRead_FindingNotThrow` † (P5); `Validate_WorksWhileFilesAreLocked` |
 | **A `source` id is malformed** (`..` in it, a leading `/`, a drive such as `C:`, upper case, an empty segment; a malformed or hostile file) | A `source` id is `host/owner/repo` or `local/name`: lowercase letters, digits, `.` and `-` in each segment, and `/` between segments; no `..`, no leading `/`, no drive. Anything else is `O001` (error) with *"source id is not valid"*, and the resolver reads no file for it, so a Source folder can never lie outside `sources/`. Removing a Source applies the same rule: such an id deletes no folder | `SourceId_DotDot_O001AndNothingRead` †, `SourceId_InvalidShapes_AreO001` † (both P5); `RemoveSource_IdResolvesOutside_Refused` |
 | **A `source.json` marks the Source Withdrawn** (U13) | Its Packs and Skills show a red chip and are not offered to new hires; `CardResolver` makes a `SkillSetupItem` with no prompt, so a draft stays **Needs setup**. Agents that hold it keep working and are flagged on the card, with **Remove from this Agent** | `CardResolver_WithdrawnSkill_NeedsSetup`; `AgentProfileCardPackTests` (Withdrawn held); `MemberWarningsTests` (`ForSources`) |
-| **The Source is deprecated or has moved** | **Deprecated** is still choosable and shows its reason. `moved` shows the new Source and **Copy prompt** to add it | `RepositoryHeadingTests` (deprecated, moved) |
+| **The Source is deprecated or has moved** | **Deprecated** is still choosable and shows its reason. `moved` shows the new Source and **Ask Chief of Staff to add the new place** ([§6.9.14](#6914-get-more)) | `RepositoryHeadingTests` (deprecated, moved) |
 
 ### 12.3 What an Agent holds
 

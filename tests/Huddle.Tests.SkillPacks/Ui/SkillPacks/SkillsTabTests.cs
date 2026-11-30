@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Agency.Huddle.App.Components.Settings.Skills;
 using Agency.Huddle.App.Skills.Ui;
 using Agency.Huddle.App.SkillSources;
@@ -11,8 +12,8 @@ using Agency.Huddle.App.Components.Shared;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins <see cref="SkillsTab"/>, the Your Skills section (Skill Packs spec §6.9.3): a row per Skill on this computer,
-/// Copy prompt on a copy whose source folder is gone, Built in, Hide and Show hidden, the State filter, the keys it marks as
+/// <summary>Pins <see cref="SkillsTab"/>, the Installed tab (Skill Packs spec §6.9.3): a row per Skill on this computer,
+/// grouped by source, Copy prompt on a copy whose source folder is gone, Built in, Hide and Show hidden, the State filter, the keys it marks as
 /// seen, and the virtualised grid for a very large registry.</summary>
 public sealed class SkillsTabTests : IDisposable
 {
@@ -126,38 +127,197 @@ public sealed class SkillsTabTests : IDisposable
         Assert.Null(row.QuerySelector(".skill-state-chip-available"));
     }
 
-    /// <summary>The Source cell is one short name, never the joined repository, commit and licence line, and a Skill nobody holds reads "None" in Used by (#739).</summary>
+    /// <summary>The grid is grouped by source: the repositories in alphabetical order, then Yours, then Built in. Each
+    /// group starts open and its heading says how many rows it holds.</summary>
     [Fact]
-    public async Task SourceCell_IsAShortName_AndAnEmptyUsedByReadsNone()
+    public async Task Rows_AreGroupedBySource_RepositoriesThenYoursThenBuiltIn()
+    {
+        await this.SeedGroupsAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Equal(["acme/zeta", "o/r", "Zed/alpha", "Yours", "Built in"], Groups(cut));
+        Assert.Equal("1", GroupCount(cut, "acme/zeta"));
+        Assert.Equal("2", GroupCount(cut, "o/r"));
+        Assert.Equal("1", GroupCount(cut, "Yours"));
+        Assert.Equal(cut.FindAll(".skills-builtin-chip").Count.ToString(System.Globalization.CultureInfo.InvariantCulture), GroupCount(cut, "Built in"));
+        Assert.Equal("acme/zeta", GroupOf(cut, "from-acme"));
+        Assert.Equal("o/r", GroupOf(cut, "docx"));
+        Assert.Equal("Yours", GroupOf(cut, "mine"));
+        Assert.Equal("Built in", GroupOf(cut, "team-building"));
+    }
+
+    /// <summary>A group with no row that passes the search is not shown, and its heading counts the rows that do.</summary>
+    [Fact]
+    public async Task Search_HidesEmptyGroups_AndCountsWhatPasses()
+    {
+        await this.SeedGroupsAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await SearchAsync(cut, "docx");
+
+        cut.WaitForAssertion(() => Assert.Equal(["o/r"], Groups(cut)));
+        Assert.Equal("1", GroupCount(cut, "o/r"));
+    }
+
+    /// <summary>A collapsed group stays collapsed while the search narrows and widens and when a new registry snapshot
+    /// redraws the grid.</summary>
+    [Fact]
+    public async Task CollapsedGroup_StaysCollapsed_AcrossSearchAndRefresh()
+    {
+        await this.SeedGroupsAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.NotNull(cut.Find("[data-skill='docx']"));
+
+        await cut.InvokeAsync(() => cut.Find("tr:has(.skills-group[data-source='o/r']) button").ClickAsync());
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-skill='docx']")));
+
+        await SearchAsync(cut, "from-acme");
+        cut.WaitForAssertion(() => Assert.Equal(["acme/zeta"], Groups(cut)));
+        await SearchAsync(cut, string.Empty);
+        cut.WaitForAssertion(() => Assert.Equal(["acme/zeta", "o/r", "Zed/alpha", "Yours", "Built in"], Groups(cut)));
+        Assert.Empty(cut.FindAll("[data-skill='docx']"));
+        Assert.NotNull(cut.Find("[data-skill='from-acme']"));
+
+        await this.WriteCopyAsync("later");
+        cut.FindComponent<SkillsTab>().Render(static parameters => parameters.Add(tab => tab.Revision, 2L));
+
+        cut.WaitForAssertion(() => Assert.Equal("2", GroupCount(cut, "Yours")));
+        Assert.Empty(cut.FindAll("[data-skill='docx']"));
+        Assert.Equal("2", GroupCount(cut, "o/r"));
+    }
+
+    /// <summary>Grouping makes a Source column redundant, so there is none.</summary>
+    [Fact]
+    public async Task Grid_HasNoSourceColumn()
     {
         await this.fixture.SeedDownloadedAsync("alpha");
         await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        IElement row = Row(cut, "alpha");
-        string source = Assert.IsAssignableFrom<IElement>(row.QuerySelector(".skills-origin")).TextContent.Trim();
-        Assert.DoesNotContain(" · ", source, StringComparison.Ordinal);
-        Assert.Equal("None", Assert.IsAssignableFrom<IElement>(row.QuerySelector(".skills-used-by-none")).TextContent.Trim());
+        Assert.Equal(["Name", "State", "Used by", string.Empty], cut.FindAll("thead th").Select(static heading => heading.TextContent.Trim()));
     }
 
-    /// <summary>The page's one intro covers both sections and names who downloads: the Chief of Staff, never
-    /// Huddle (#739).</summary>
+    /// <summary>Every column of the grouped grid has a width of its own. A group heading spans <c>colspan="1000"</c>, so under
+    /// the grid's fixed layout a column with no width shares the leftover with hundreds of empty ones and collapses.</summary>
     [Fact]
-    public async Task Intro_CoversBothSections()
+    public async Task Grid_EveryColumnHasAWidth()
+    {
+        await this.fixture.SeedDownloadedAsync("alpha");
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        string css = SettingsCss();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Equal(
+            [true, true, true, true],
+            cut.FindAll("thead th").Select(heading => heading.ClassList.Any(name =>
+                Regex.IsMatch(css, $@"\.skills-grid \.{Regex.Escape(name)}\s*\{{\s*width:", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)))));
+    }
+
+    /// <summary>The column widths apply to the table layout only. Under 600px the grid is one card per row, where a
+    /// percentage width squeezes each line of the card and its chips spill out of it.</summary>
+    [Fact]
+    public void Grid_ColumnWidths_StopAtTheCardLayout()
+    {
+        string css = SettingsCss();
+        Match table = Regex.Match(css, @"@media \(min-width: 600px\)\s*\{(?<rules>(?:[^{}]*\{[^{}]*\})*)\s*\}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
+        const string WidthRule = @"\.skills-grid \.skills-[a-z-]+-cell\s*\{\s*width:";
+
+        int inTableLayout = Regex.Count(table.Groups["rules"].Value, WidthRule, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
+
+        Assert.Equal(4, inTableLayout);
+        Assert.Equal(4, Regex.Count(css, WidthRule, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2)));
+    }
+
+    /// <summary>The name cell holds one block. A card cell lays its children side by side, so a bare name and description
+    /// would sit in two columns instead of one under the other.</summary>
+    [Fact]
+    public async Task NameCell_HoldsOneBlock()
+    {
+        await this.fixture.SeedDownloadedAsync("alpha");
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        IElement block = Assert.Single(Row(cut, "alpha").QuerySelector(".skills-name-cell")?.Children ?? Enumerable.Empty<IElement>());
+        Assert.NotNull(block.QuerySelector(".skills-name"));
+        Assert.NotNull(block.QuerySelector(".skills-description"));
+    }
+
+    /// <summary>The publisher, short commit and licence of a registry Skill are a tooltip on its name, which the keyboard
+    /// reaches; the heading above names the repository, and a Skill nobody holds reads "None" in Used by (#739).</summary>
+    [Fact]
+    public async Task Name_CarriesTheSourceDetail_ReachableByKeyboard()
+    {
+        await this.fixture.SeedDownloadedAsync("alpha");
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Equal("o/r", GroupOf(cut, "alpha"));
+        Assert.Equal("None", Assert.IsAssignableFrom<IElement>(Row(cut, "alpha").QuerySelector(".skills-used-by-none")).TextContent.Trim());
+        Assert.Equal("0", Row(cut, "alpha").QuerySelector("[data-skill]")?.GetAttribute("tabindex"));
+        Assert.Equal("Pub · 0123456 · MIT", await NameTooltipAsync(cut, "alpha"));
+    }
+
+    /// <summary>A Skill with nothing more to say about its source is no extra stop for the keyboard.</summary>
+    [Fact]
+    public async Task Name_WithNoSourceDetail_IsNotFocusable()
     {
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        string intro = cut.Find(".settings-intro").TextContent.Trim();
-        Assert.Equal(
-            "A Skill is a folder of instructions that an Agent reads when its work calls for it. "
-            + "Your Skills lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. "
-            + "Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. "
-            + "Huddle itself never downloads Skills.",
-            intro);
+        IElement name = Assert.IsAssignableFrom<IElement>(Row(cut, "team-building").QuerySelector("[data-skill]"));
+        Assert.Null(name.GetAttribute("tabindex"));
+    }
+
+    /// <summary>A copy is grouped under its repository as <c>owner/repo</c>, and a value that is not a web address is
+    /// shown as recorded rather than left blank; the publisher is in the name's tooltip and a licence of "none" is
+    /// not.</summary>
+    /// <param name="repo">The repository the copy's provenance records.</param>
+    /// <param name="shown">What the heading shows.</param>
+    [Theory]
+    [InlineData("https://github.com/obra/superpowers", "obra/superpowers")]
+    [InlineData("obra/superpowers", "obra/superpowers")]
+    [InlineData("local:superpowers", "local:superpowers")]
+    public async Task Copy_IsGroupedUnderItsRepository(string repo, string shown)
+    {
+        await this.WriteProvenanceCopyAsync("brainstorming", repo, "Jesse Vincent", "none");
+        await this.fixture.SeedAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        Assert.Equal(shown, GroupOf(cut, "brainstorming"));
+        Assert.Equal("Jesse Vincent · 0123456", await NameTooltipAsync(cut, "brainstorming"));
+    }
+
+    /// <summary>The Settings pages' stylesheet, read from the repository.</summary>
+    private static string SettingsCss()
+    {
+        DirectoryInfo? root = new(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Huddle.slnx")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        return File.ReadAllText(Path.Combine(root.FullName, "src", "Huddle.App", "wwwroot", "css", "settings.css"));
+    }
+
+    /// <summary>Hovers a row's name and returns the tooltip's words.</summary>
+    private static async Task<string> NameTooltipAsync(IRenderedComponent<ContainerFragment> cut, string name)
+    {
+        IElement root = Assert.IsAssignableFrom<IElement>(Row(cut, name).QuerySelector("[data-skill]")?.Closest(".mud-tooltip-root"));
+        await cut.InvokeAsync(() => root.PointerEnterAsync(new Microsoft.AspNetCore.Components.Web.PointerEventArgs()));
+        return Assert.Single(cut.FindAll(".mud-tooltip").Select(static tooltip => tooltip.TextContent.Trim()), static text => text.Length > 0);
     }
 
     /// <summary>Hide removes the row; Show hidden brings it back with the Hidden chip.</summary>
@@ -193,16 +353,16 @@ public sealed class SkillsTabTests : IDisposable
         cut.WaitForAssertion(() => Assert.Equal(["alpha"], Names(cut)));
     }
 
-    /// <summary>Reload is the one button beside Your Skills: adding a Skill is the Chief of Staff's job (ADR-0111).</summary>
+    /// <summary>The actions are Reload and the way to Get more: adding a Skill is the Chief of Staff's job (ADR-0111).</summary>
     [Fact]
-    public async Task Actions_HoldReloadOnly()
+    public async Task Actions_HoldReloadAndTheJumpOnly()
     {
         await this.fixture.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Equal("Reload", Assert.Single(cut.FindAll(".skills-tab-actions button")).TextContent.Trim());
+        Assert.Equal(["Reload", "Go to Get more"], cut.FindAll(".skills-tab-actions button").Select(static button => button.TextContent.Trim()));
     }
 
     /// <summary>Problems lists a catalog whose file is missing, once, and its Copy fix prompt copies a prompt naming the
@@ -267,6 +427,59 @@ public sealed class SkillsTabTests : IDisposable
         Assert.True(this.fixture.Host.Registry.Current.Resolved.Skills.Count >= 5000);
         Assert.True(cut.FindComponent<MudDataGrid<SkillRow>>().Instance.Virtualize);
         Assert.InRange(Names(cut).Count, 0, SkillsTab.VirtualizeAbove);
+    }
+
+    /// <summary>The source names of the group headings, in order.</summary>
+    private static IReadOnlyList<string> Groups(IRenderedComponent<ContainerFragment> cut) =>
+        [.. cut.FindAll(".skills-group").Select(static group => group.GetAttribute("data-source") ?? string.Empty)];
+
+    /// <summary>The row count a group heading shows.</summary>
+    private static string GroupCount(IRenderedComponent<ContainerFragment> cut, string source) =>
+        cut.Find($".skills-group[data-source='{source}'] .skills-group-count").TextContent.Trim();
+
+    /// <summary>The source of the heading above a Skill's row.</summary>
+    private static string? GroupOf(IRenderedComponent<ContainerFragment> cut, string name)
+    {
+        for (IElement? row = Row(cut, name); row is not null; row = row.PreviousElementSibling)
+        {
+            if (row.QuerySelector(".skills-group") is { } group)
+            {
+                return group.GetAttribute("data-source");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Types into Search Skills.</summary>
+    private static async Task SearchAsync(IRenderedComponent<ContainerFragment> cut, string text)
+    {
+        await cut.InvokeAsync(() => cut.Find(".skills-tab-search input").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = text }));
+    }
+
+    /// <summary>Two copies from other repositories, one Skill the Human wrote, and two downloaded from <c>o/r</c>.</summary>
+    private async Task SeedGroupsAsync()
+    {
+        await this.WriteProvenanceCopyAsync("from-zed", "https://github.com/Zed/alpha", "Zed", "MIT");
+        await this.WriteProvenanceCopyAsync("from-acme", "https://github.com/acme/zeta", "Acme", "MIT");
+        await this.WriteCopyAsync("mine");
+        await this.fixture.SeedDownloadedAsync("alpha");
+    }
+
+    /// <summary>Writes a copy with a provenance record naming its repository.</summary>
+    private async Task WriteProvenanceCopyAsync(string name, string repo, string publisher, string license)
+    {
+        string folder = Path.Combine(this.fixture.Host.Settings.SkillsDir, name);
+        Directory.CreateDirectory(folder);
+        new Agency.Huddle.App.Skills.SkillProvenance(
+            repo,
+            $"skills/{name}",
+            "0123456789abcdef0123456789abcdef01234567",
+            "hash",
+            publisher,
+            license,
+            new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)).Write(folder);
+        await this.WriteCopyAsync(name);
     }
 
     /// <summary>The Skill names of the grid's rows, in order.</summary>

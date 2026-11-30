@@ -10,12 +10,13 @@ using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
+using MudBlazor.Extensions;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins <see cref="RecommendedTab"/> (Skill Packs spec §6.9.14, ADR-0110): the catalogs grouped by Source, Skills
-/// drawn only for an expanded catalog as pills with a checkbox, the Downloaded and Withdrawn states, and a Source's one Ask
-/// Chief of Staff to Install posting a request for the ticked Skills to the Chief's Room.</summary>
+/// <summary>Pins <see cref="RecommendedTab"/> (Skill Packs spec §6.9.14, ADR-0110): one collapsed row per repository with its
+/// counts, Skills drawn only for an open row as a list with a checkbox each, the Installed and Withdrawn states, the action
+/// bar with its tick-all box, and the requests it and the ⋮ menu post to the Chief's Room.</summary>
 public sealed class RecommendedTabTests : IDisposable
 {
     private const string Chief = "Margot";
@@ -34,61 +35,191 @@ public sealed class RecommendedTabTests : IDisposable
         this.fixture.Dispose();
     }
 
-    /// <summary>Catalogs are listed under their Source, Sources in order, and a collapsed catalog draws none of its Skills.</summary>
+    /// <summary>Each repository is one collapsed row, in Source id order, named <c>owner/repo</c> with its count of Skills; a
+    /// collapsed row has no button but its ⋮ and draws no Skill.</summary>
     [Fact]
-    public async Task Catalogs_GroupedBySource_SkillsNotDrawnWhileCollapsed()
+    public async Task Repositories_OneCollapsedRowEach_WithNameAndCountAndNoButtons()
     {
         await this.SeedAsync();
+        this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Equal(["github.com/acme/skills", "local/test"], cut.FindAll(".recommended-source-name").Select(static name => name.TextContent.Trim()));
-        Assert.Equal(["acme", "extra"], cut.FindAll(".recommended-catalog").Select(static panel => panel.GetAttribute("data-catalog")));
+        Assert.Equal(["github.com/acme/skills", "local/test"], cut.FindAll(".recommended-source").Select(static row => row.GetAttribute("data-source")));
+        Assert.Equal(["acme/skills", "local/test"], cut.FindAll(".recommended-source-name").Select(static name => name.TextContent.Trim()));
+        Assert.Equal(["1 Skill", "2 Skills"], cut.FindAll(".recommended-source-summary").Select(static summary => summary.TextContent.Trim()));
+        Assert.All(cut.FindAll(".recommended-source button"), static button => Assert.NotNull(button.Closest(".source-row-menu")));
+        Assert.Empty(cut.FindAll(".recommended-actions"));
+        Assert.Empty(cut.FindAll(".recommended-source input"));
         Assert.Empty(cut.FindAll("[data-recommended-skill]"));
+        Assert.Empty(cut.FindAll(".mud-panel-expanded"));
     }
 
-    /// <summary>An expanded catalog shows each Skill as a pill holding a checkbox named by the Skill and described by its
-    /// description, with no button of its own.</summary>
+    /// <summary>An open repository lists each Skill with a checkbox named by the Skill and described by its description, with
+    /// no button of its own and, for its one catalog, no subheading.</summary>
     [Fact]
-    public async Task ExpandedCatalog_ShowsPillsWithACheckboxNamedByTheSkill()
+    public async Task OpenRepository_ListsEachSkillWithACheckboxNamedByTheSkill()
     {
         await this.SeedAsync();
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
 
-        Assert.Equal(["alpha", "beta"], cut.FindAll("[data-recommended-skill]").Select(static row => row.GetAttribute("data-recommended-skill")));
+        Assert.Equal(["alpha", "beta"], cut.FindAll("li[data-recommended-skill]").Select(static row => row.GetAttribute("data-recommended-skill")));
         IElement box = Box(cut, "alpha");
         IElement? label = box.Closest("label");
         Assert.Equal("Alpha", label?.TextContent.Trim());
-        string? described = box.GetAttribute("aria-describedby");
-        Assert.Equal("Does alpha things.", Row(cut, "alpha").QuerySelector($"[id='{described}']")?.TextContent.Trim());
+        IElement about = Assert.Single(Row(cut, "alpha").QuerySelectorAll(".recommended-skill-about"));
+        Assert.Equal("Does alpha things.", about.TextContent.Trim());
+        Assert.Equal(about.Id, box.GetAttribute("aria-describedby"));
         Assert.False(box.HasAttribute("disabled"));
         Assert.True(box.HasAttribute("checked"));
         Assert.Empty(cut.FindAll("[data-recommended-skill] button"));
+        Assert.Empty(cut.FindAll(".recommended-catalog-title"));
         Assert.Empty(cut.FindAll(".recommended-no-chief"));
     }
 
-    /// <summary>Each Source has one Install button on its heading, counting every installable Skill of its catalogs from the
-    /// start, panels that were never opened included.</summary>
+    /// <summary>Each open repository has one action bar, counting every installable Skill of its catalogs from the
+    /// start.</summary>
     [Fact]
-    public async Task InstallButton_OnePerSource_CountsEveryInstallableSkillFromTheStart()
+    public async Task ActionBar_OnePerOpenRepository_CountsEveryInstallableSkillFromTheStart()
     {
         await this.SeedAsync();
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await ExpandAsync(cut, "github.com/acme/skills");
+        await ExpandAsync(cut, "local/test");
+
+        IReadOnlyList<IElement> buttons = cut.FindAll("button.recommended-ask");
+        Assert.Equal(["Ask Chief of Staff to install 1", "Ask Chief of Staff to install 2"], buttons.Select(static button => button.TextContent.Trim()));
+        Assert.Equal(
+            ["Ask Chief of Staff to install 1: github.com/acme/skills", "Ask Chief of Staff to install 2: local/test"],
+            buttons.Select(static button => button.GetAttribute("aria-label")));
+        Assert.All(buttons, static button => Assert.False(button.HasAttribute("disabled")));
+        Assert.Equal(["1 of 1 ticked", "2 of 2 ticked"], cut.FindAll(".recommended-ticked").Select(static text => text.TextContent.Trim()));
+        Assert.Empty(cut.FindAll("button.recommended-check-updates"));
+    }
+
+    /// <summary>The tick-all box is ticked when every installable Skill is, mixed when some are and clear when none is;
+    /// ticking it ticks them all and unticking it unticks them all, and the count and button follow.</summary>
+    [Fact]
+    public async Task TickAll_ShowsAllSomeOrNone_AndTicksOrUnticksEveryInstallableSkill()
+    {
+        await this.SeedAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
+        Assert.True(TickAllValue(cut));
+        Assert.Equal("Tick all Skills of local/test", cut.Find(".recommended-tick-all input").GetAttribute("aria-label"));
+
+        await TickAsync(cut, "beta", ticked: false);
+
+        Assert.Null(TickAllValue(cut));
+        Assert.Equal("1 of 2 ticked", Ticked(cut, "local/test"));
+        Assert.Equal("Ask Chief of Staff to install 1", Install(cut, "local/test").TextContent.Trim());
+
+        await TickAllAsync(cut, ticked: true);
+
+        Assert.True(TickAllValue(cut));
+        Assert.True(Box(cut, "alpha").HasAttribute("checked"));
+        Assert.True(Box(cut, "beta").HasAttribute("checked"));
+        Assert.Equal("2 of 2 ticked", Ticked(cut, "local/test"));
+
+        await TickAllAsync(cut, ticked: false);
+
+        Assert.False(TickAllValue(cut));
+        Assert.False(Box(cut, "alpha").HasAttribute("checked"));
+        Assert.False(Box(cut, "beta").HasAttribute("checked"));
+        Assert.Equal("0 of 2 ticked", Ticked(cut, "local/test"));
+        Assert.Equal("Ask Chief of Staff to install", Install(cut, "local/test").TextContent.Trim());
+        Assert.True(Install(cut, "local/test").HasAttribute("disabled"));
+    }
+
+    /// <summary>With every Skill of a repository installed the row says so and its panel has no action bar.</summary>
+    [Fact]
+    public async Task AllInstalled_SaysSo_AndHasNoActionBar()
+    {
+        this.fixture.Host.Source();
+        string folder = this.fixture.Host.CloneSkill("alpha");
+        this.fixture.Host.SkillsMd(this.fixture.Host.Catalog("extra", ["alpha"], _ => folder));
+        await this.fixture.Host.ReadAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await ExpandAsync(cut, "local/test");
+
+        Assert.Equal("1 Skill · all installed", cut.Find(".recommended-source-summary").TextContent.Trim());
+        Assert.NotEmpty(cut.FindAll("[data-recommended-skill='alpha']"));
+        Assert.Empty(cut.FindAll(".recommended-actions"));
+    }
+
+    /// <summary>A repository the Human has not seen shows a New chip, which stays while the page is open even after its rows
+    /// are marked seen elsewhere.</summary>
+    [Fact]
+    public async Task UnseenRepository_ShowsANewChip_ThatStaysOnceMarkedSeen()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        this.fixture.Host.Settings.SetSeen([]);
+        await this.SeedAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.Equal(["New", "New"], cut.FindAll(".source-row-new").Select(static chip => chip.TextContent.Trim()));
+
+        await this.fixture.Host.Registry.MarkSeenAsync([.. this.fixture.Host.Registry.Current.NewKeys], ct);
+        Assert.Empty(this.fixture.Host.Registry.Current.NewKeys);
+        await ExpandAsync(cut, "local/test");
+
+        Assert.Equal(["New", "New"], cut.FindAll(".source-row-new").Select(static chip => chip.TextContent.Trim()));
+    }
+
+    /// <summary>A repository whose rows were all seen before has no New chip.</summary>
+    [Fact]
+    public async Task SeenRepository_HasNoNewChip()
+    {
+        await this.SeedAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        IReadOnlyList<IElement> buttons = cut.FindAll("button.recommended-ask");
-        Assert.Equal(["Ask Chief of Staff to Install (1)", "Ask Chief of Staff to Install (2)"], buttons.Select(static button => button.TextContent.Trim()));
-        Assert.Equal(
-            ["Ask Chief of Staff to Install (1): github.com/acme/skills", "Ask Chief of Staff to Install (2): local/test"],
-            buttons.Select(static button => button.GetAttribute("aria-label")));
-        Assert.All(buttons, static button => Assert.False(button.HasAttribute("disabled")));
+        Assert.NotEmpty(cut.FindAll(".recommended-source"));
+        Assert.Empty(cut.FindAll(".source-row-new"));
+    }
+
+    /// <summary>Using the ⋮ menu neither opens nor closes the repository's panel.</summary>
+    [Fact]
+    public async Task Menu_DoesNotTogglePanel()
+    {
+        await this.SeedAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        _ = await OpenMenuAsync(cut, "local/test");
+
+        Assert.Empty(cut.FindAll(".mud-panel-expanded"));
+        Assert.Empty(cut.FindAll("[data-recommended-skill]"));
+    }
+
+    /// <summary>The Skill Sources folder line is one line at the bottom of the section, after the repositories.</summary>
+    [Fact]
+    public async Task FolderLine_FollowsTheRepositories()
+    {
+        await this.SeedAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        IReadOnlyList<IElement> parts = cut.FindAll(".recommended-add-link, .recommended-repositories, .recommended-folder");
+        Assert.Equal(3, parts.Count);
+        Assert.True(parts[0].ClassList.Contains("recommended-add-link"));
+        Assert.True(parts[1].ClassList.Contains("recommended-repositories"));
+        Assert.True(parts[2].ClassList.Contains("recommended-folder"));
     }
 
     /// <summary>Unticking counts the Source's button down, and no other; with all unticked it has no count, is off and a click
@@ -102,26 +233,27 @@ public sealed class RecommendedTabTests : IDisposable
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
         string address = navigation.Uri;
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
+        await ExpandAsync(cut, "github.com/acme/skills");
 
         await TickAsync(cut, "alpha", ticked: false);
 
-        Assert.Equal("Ask Chief of Staff to Install (1)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 1", Install(cut, "local/test").TextContent.Trim());
         Assert.False(Box(cut, "alpha").HasAttribute("checked"));
         Assert.True(Box(cut, "beta").HasAttribute("checked"));
-        Assert.Equal("Ask Chief of Staff to Install (1)", Install(cut, "github.com/acme/skills").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 1", Install(cut, "github.com/acme/skills").TextContent.Trim());
 
         await TickAsync(cut, "beta", ticked: false);
         await AskAsync(cut, "local/test");
 
-        Assert.Equal("Ask Chief of Staff to Install", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install", Install(cut, "local/test").TextContent.Trim());
         Assert.True(Install(cut, "local/test").HasAttribute("disabled"));
         Assert.Equal(address, navigation.Uri);
         Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
 
         await TickAsync(cut, "beta", ticked: true);
 
-        Assert.Equal("Ask Chief of Staff to Install (1)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 1", Install(cut, "local/test").TextContent.Trim());
         Assert.False(Install(cut, "local/test").HasAttribute("disabled"));
     }
 
@@ -135,24 +267,24 @@ public sealed class RecommendedTabTests : IDisposable
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
         await TickAsync(cut, "alpha", ticked: false);
         this.fixture.Host.Hidden.Unhide("beta");
         _ = this.fixture.Host.Catalog("extra", ["alpha", "beta", "delta"]);
         await this.fixture.Host.ReadAsync();
 
-        await ExpandAsync(cut, "acme");
+        await ExpandAsync(cut, "github.com/acme/skills");
 
         Assert.False(Box(cut, "alpha").HasAttribute("checked"));
         Assert.True(Box(cut, "beta").HasAttribute("checked"));
         Assert.True(Box(cut, "delta").HasAttribute("checked"));
-        Assert.Equal("Ask Chief of Staff to Install (2)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 2", Install(cut, "local/test").TextContent.Trim());
     }
 
-    /// <summary>A Skill whose folder is on this computer shows a check mark, says Downloaded to a screen reader and has no
-    /// checkbox.</summary>
+    /// <summary>A Skill whose folder is on this computer shows a check mark and the word Installed, has no checkbox and is
+    /// not counted among what can be ticked; the row counts it.</summary>
     [Fact]
-    public async Task DownloadedSkill_ShowsACheckMarkAndNoCheckbox()
+    public async Task InstalledSkill_ShowsACheckMarkAndTheWord_AndNoCheckbox()
     {
         this.fixture.Host.Source();
         string folder = this.fixture.Host.CloneSkill("alpha");
@@ -163,16 +295,19 @@ public sealed class RecommendedTabTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
 
-        IElement? pill = Row(cut, "alpha").QuerySelector(".recommended-downloaded");
-        Assert.NotNull(pill);
-        Assert.NotNull(pill.QuerySelector("svg.recommended-check"));
-        Assert.Equal("Downloaded", pill.QuerySelector(".visually-hidden.recommended-state")?.TextContent.Trim());
-        Assert.Equal("Alpha", pill.QuerySelector(".recommended-skill-name")?.TextContent.Trim());
-        Assert.Null(Row(cut, "alpha").QuerySelector("input"));
+        IElement row = Row(cut, "alpha");
+        Assert.NotNull(row.QuerySelector("svg.recommended-check"));
+        Assert.Equal("Installed", row.QuerySelector(".recommended-state")?.TextContent.Trim());
+        Assert.Equal("Alpha", row.QuerySelector(".recommended-skill-name")?.TextContent.Trim());
+        Assert.Equal("Does alpha things.", row.QuerySelector(".recommended-skill-about")?.TextContent.Trim());
+        Assert.Null(row.QuerySelector("input"));
         Assert.NotNull(Row(cut, "beta").QuerySelector("input[type=checkbox]"));
-        Assert.Equal("Ask Chief of Staff to Install (1)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Null(Row(cut, "beta").QuerySelector(".recommended-state"));
+        Assert.Equal("2 Skills · 1 installed", cut.Find(".recommended-source-summary").TextContent.Trim());
+        Assert.Equal("1 of 1 ticked", Ticked(cut, "local/test"));
+        Assert.Equal("Ask Chief of Staff to install 1", Install(cut, "local/test").TextContent.Trim());
     }
 
     /// <summary>A Skill from a withdrawn Source says Withdrawn in words and has no checkbox.</summary>
@@ -186,13 +321,13 @@ public sealed class RecommendedTabTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
 
-        Assert.Equal("Withdrawn", Row(cut, "alpha").QuerySelector(".recommended-withdrawn .recommended-state")?.TextContent.Trim());
-        Assert.Null(Row(cut, "alpha").QuerySelector(".recommended-withdrawn .visually-hidden.recommended-state"));
+        IElement state = Assert.Single(Row(cut, "alpha").QuerySelectorAll(".recommended-state"));
+        Assert.Equal("Withdrawn", state.TextContent.Trim());
+        Assert.False(state.ClassList.Contains("visually-hidden"));
         Assert.Null(Row(cut, "alpha").QuerySelector("input"));
-        Assert.Equal("Ask Chief of Staff to Install", Install(cut, "local/test").TextContent.Trim());
-        Assert.True(Install(cut, "local/test").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll(".recommended-actions"));
     }
 
     /// <summary>A hidden Skill is not recommended.</summary>
@@ -204,9 +339,10 @@ public sealed class RecommendedTabTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
 
         Assert.Equal(["beta"], cut.FindAll("[data-recommended-skill]").Select(static row => row.GetAttribute("data-recommended-skill")));
+        Assert.Equal("1 Skill", cut.Find(".recommended-source[data-source='local/test'] .recommended-source-summary").TextContent.Trim());
     }
 
     /// <summary>With no catalog at all the tab says so.</summary>
@@ -229,8 +365,9 @@ public sealed class RecommendedTabTests : IDisposable
         await this.SeedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
 
-        Assert.Equal("Ask Chief of Staff to Install (2)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 2", Install(cut, "local/test").TextContent.Trim());
         Assert.True(Install(cut, "local/test").HasAttribute("disabled"));
         Assert.Equal("There is no Chief of Staff to ask, so installing from here is off.", cut.Find(".recommended-no-chief").TextContent.Trim());
     }
@@ -247,7 +384,7 @@ public sealed class RecommendedTabTests : IDisposable
         await ConnectChiefAsync(ctx, ct);
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
 
         await AskAsync(cut, "local/test");
 
@@ -272,7 +409,7 @@ public sealed class RecommendedTabTests : IDisposable
             lines.SkipWhile(static line => line != "- alpha").TakeWhile(static line => line.Length > 0));
         Assert.Contains($"- Skill folder: `\"{Path.Combine(this.fixture.Host.Dir, "downloads")}\"`", lines);
         Assert.Contains($"- Registry file: `\"{Path.Combine(this.fixture.Host.Dir, "SKILLS.md")}\"`", lines);
-        Assert.Equal("Ask Chief of Staff to Install (2)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 2", Install(cut, "local/test").TextContent.Trim());
         Assert.True(Box(cut, "alpha").HasAttribute("checked"));
         Assert.True(Box(cut, "beta").HasAttribute("checked"));
 
@@ -286,8 +423,8 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.False(Box(cut, "alpha").HasAttribute("checked"));
     }
 
-    /// <summary>The ticked Skills of every catalog of a Source go in its one request, those of a panel never opened or closed
-    /// again too; an unticked Skill and another Source's stay out of it.</summary>
+    /// <summary>The ticked Skills of every catalog of a Source go in its one request, each catalog under its own subheading,
+    /// and a tick survives closing the panel; an unticked Skill and another Source's stay out of it.</summary>
     [Fact]
     public async Task Ask_TakesEveryCatalogOfTheSource_AndNoOtherSources()
     {
@@ -302,19 +439,22 @@ public sealed class RecommendedTabTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
         await ConnectChiefAsync(ctx, ct);
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
+        Assert.Equal(["extra title", "second title"], cut.FindAll(".recommended-catalog-title").Select(static title => title.TextContent.Trim()));
+        Assert.Single(cut.FindAll("button.recommended-ask"));
         await TickAsync(cut, "delta", ticked: false);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
         Assert.Empty(cut.FindAll("[data-recommended-skill]"));
-        Assert.Equal("Ask Chief of Staff to Install (2)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Empty(cut.FindAll("button.recommended-ask"));
+        await ExpandAsync(cut, "local/test");
+        Assert.Equal("Ask Chief of Staff to install 2", Install(cut, "local/test").TextContent.Trim());
+        Assert.False(Box(cut, "delta").HasAttribute("checked"));
 
         await AskAsync(cut, "local/test");
 
         string[] lines = (await PostedAsync(ctx, ct)).Split('\n');
         Assert.Equal(["- alpha", "- beta"], lines.Where(static line => line is "- alpha" or "- beta" or "- gamma" or "- delta"));
         Assert.Contains("  - Catalog: second", lines); // contains-ok: the prompt holds much more than this
-        await ExpandAsync(cut, "extra");
-        Assert.False(Box(cut, "delta").HasAttribute("checked"));
     }
 
     /// <summary>A ticked Skill that is downloaded, hidden or gone from its catalog by the time of the click is not sent, even
@@ -331,7 +471,7 @@ public sealed class RecommendedTabTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
         await ConnectChiefAsync(ctx, ct);
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
         await this.ChangeAlphaAsync(change);
 
         await AskAsync(cut, "local/test");
@@ -340,7 +480,7 @@ public sealed class RecommendedTabTests : IDisposable
         Assert.Equal(["- beta"], lines.Where(static line => line is "- alpha" or "- beta"));
     }
 
-    /// <summary>When no ticked Skill can still be installed, the redrawn button has no count and a click sends nothing.</summary>
+    /// <summary>When no ticked Skill can still be installed, a click sends nothing and the action bar goes.</summary>
     [Fact]
     public async Task Ask_SourceWithdrawnAfterTicking_CountsAndSendsNothing()
     {
@@ -352,7 +492,7 @@ public sealed class RecommendedTabTests : IDisposable
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
         string address = navigation.Uri;
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
         this.fixture.Host.Source("withdrawn");
         await this.fixture.Host.ReadAsync();
 
@@ -360,8 +500,7 @@ public sealed class RecommendedTabTests : IDisposable
 
         Assert.Equal(address, navigation.Uri);
         Assert.Empty(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
-        Assert.Equal("Ask Chief of Staff to Install", Install(cut, "local/test").TextContent.Trim());
-        Assert.True(Install(cut, "local/test").HasAttribute("disabled"));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".recommended-actions")));
     }
 
     /// <summary>A second click while the first is still being sent posts nothing more, and every Install button is off while
@@ -380,10 +519,17 @@ public sealed class RecommendedTabTests : IDisposable
         await ConnectChiefAsync(ctx, ct);
         gated.Gate = gate.Task;
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
+        await ExpandAsync(cut, "github.com/acme/skills");
 
         Task first = AskAsync(cut, "local/test");
         Task second = AskAsync(cut, "local/test");
-        await cut.WaitForAssertionAsync(() => Assert.All(cut.FindAll("button.recommended-ask"), static button => Assert.True(button.HasAttribute("disabled"))));
+        await cut.WaitForAssertionAsync(() =>
+        {
+            IReadOnlyList<IElement> buttons = cut.FindAll("button.recommended-ask");
+            Assert.Equal(2, buttons.Count);
+            Assert.All(buttons, static button => Assert.True(button.HasAttribute("disabled")));
+        });
         gate.SetResult();
         await Task.WhenAll(first, second);
 
@@ -404,7 +550,7 @@ public sealed class RecommendedTabTests : IDisposable
         NavigationManager navigation = ctx.Services.GetRequiredService<NavigationManager>();
         string address = navigation.Uri;
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
-        await ExpandAsync(cut, "extra");
+        await ExpandAsync(cut, "local/test");
         await TickAsync(cut, "beta", ticked: false);
 
         await AskAsync(cut, "local/test");
@@ -412,50 +558,51 @@ public sealed class RecommendedTabTests : IDisposable
         Snackbar shown = Assert.Single(ctx.Services.GetRequiredService<ISnackbar>().ShownSnackbars);
         Assert.Equal($"{Chief} is not connected yet. Try again in a moment.", shown.Message);
         Assert.Equal(address, navigation.Uri);
-        Assert.Equal("Ask Chief of Staff to Install (1)", Install(cut, "local/test").TextContent.Trim());
+        Assert.Equal("Ask Chief of Staff to install 1", Install(cut, "local/test").TextContent.Trim());
         Assert.True(Box(cut, "alpha").HasAttribute("checked"));
         Assert.False(Box(cut, "beta").HasAttribute("checked"));
     }
 
-    /// <summary>The check-for-updates button is one per Source, only on a Source with a downloaded Skill.</summary>
+    /// <summary>Check for updates is an item of the ⋮ menu of a repository with an installed Skill.</summary>
     [Fact]
-    public async Task CheckUpdates_OnlyOnASourceWithADownloadedSkill()
+    public async Task CheckUpdates_InTheMenuOfARepositoryWithAnInstalledSkill()
     {
         await this.SeedDownloadedAsync();
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
-
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        IElement button = Assert.Single(cut.FindAll("button.recommended-check-updates"));
-        Assert.Equal("Ask Chief of Staff to check for updates", button.TextContent.Trim());
-        Assert.Equal("Ask Chief of Staff to check for updates: local/test", button.GetAttribute("aria-label"));
-        Assert.False(button.HasAttribute("disabled"));
+        IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
+
+        Assert.Equal(["Ask Chief of Staff to check for updates", "Show notes", "Remove"], items);
+        Assert.False(cut.Find(".source-row-menu-check-updates").ClassList.Contains("mud-disabled"));
     }
 
-    /// <summary>With no downloaded Skill anywhere there is no check-for-updates button.</summary>
+    /// <summary>With nothing of the repository installed its menu has no check for updates.</summary>
     [Fact]
-    public async Task CheckUpdates_NothingDownloaded_NoButton()
+    public async Task CheckUpdates_NothingInstalled_NoMenuItem()
     {
-        await this.SeedAsync();
+        await this.SeedDownloadedAsync();
         this.AddChief();
         await using MudBunitContext ctx = this.fixture.NewContext();
-
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Empty(cut.FindAll("button.recommended-check-updates"));
+        IReadOnlyList<string> items = await OpenMenuAsync(cut, "github.com/acme/skills");
+
+        Assert.Equal(["Remove"], items);
     }
 
-    /// <summary>With no Chief of Staff the check-for-updates button is disabled.</summary>
+    /// <summary>With no Chief of Staff the check for updates item is off.</summary>
     [Fact]
     public async Task CheckUpdates_NoChief_Disabled()
     {
         await this.SeedDownloadedAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
-
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.True(cut.Find("button.recommended-check-updates").HasAttribute("disabled"));
+        _ = await OpenMenuAsync(cut, "local/test");
+
+        Assert.True(cut.Find(".source-row-menu-check-updates").ClassList.Contains("mud-disabled"));
     }
 
     /// <summary>The click posts the Source and each downloaded Skill, and no other, into the Chief's Room and goes there.</summary>
@@ -524,9 +671,10 @@ public sealed class RecommendedTabTests : IDisposable
             posted.Text.Split('\n').Where(static line => line is "- alpha" or "- beta" || line.StartsWith("  - sha256:", StringComparison.Ordinal)));
     }
 
-    /// <summary>A second click while the first request is still being sent posts nothing more.</summary>
+    /// <summary>While the check is being sent the row says it is busy and the menu item is off, so one request is
+    /// posted.</summary>
     [Fact]
-    public async Task CheckUpdates_ClickedTwice_PostsOnce()
+    public async Task CheckUpdates_WhileSending_RowIsBusy_AndTheItemIsOff()
     {
         CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
         await this.SeedDownloadedAsync();
@@ -541,9 +689,12 @@ public sealed class RecommendedTabTests : IDisposable
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
         Task first = CheckUpdatesAsync(cut);
-        Task second = CheckUpdatesAsync(cut);
+        await cut.WaitForAssertionAsync(() => Assert.NotEmpty(cut.FindAll(".recommended-source[data-source='local/test'] .source-row-checking")));
+        await cut.WaitForAssertionAsync(() => Assert.Empty(cut.FindAll(".mud-menu-item")));
+        _ = await OpenMenuAsync(cut, "local/test");
+        Assert.True(cut.Find(".source-row-menu-check-updates").ClassList.Contains("mud-disabled"));
         gate.SetResult();
-        await Task.WhenAll(first, second);
+        await first;
 
         string room = new Uri(ctx.Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath["/rooms/".Length..];
         Assert.Single(await RequestsAsync(ctx, room, ct));
@@ -707,11 +858,17 @@ public sealed class RecommendedTabTests : IDisposable
         await ConnectChiefAsync(ctx, ct);
         gated.Gate = gate.Task;
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
         await TypeLinkAsync(cut, "https://github.com/o/r");
 
         Task first = PressEnterAsync(cut);
         Task second = PressEnterAsync(cut);
-        await cut.WaitForAssertionAsync(() => Assert.All(cut.FindAll("button.recommended-ask, button.recommended-add"), static button => Assert.True(button.HasAttribute("disabled"))));
+        await cut.WaitForAssertionAsync(() =>
+        {
+            IReadOnlyList<IElement> buttons = cut.FindAll("button.recommended-ask, button.recommended-add");
+            Assert.Equal(2, buttons.Count);
+            Assert.All(buttons, static button => Assert.True(button.HasAttribute("disabled")));
+        });
         gate.SetResult();
         await Task.WhenAll(first, second);
 
@@ -744,9 +901,32 @@ public sealed class RecommendedTabTests : IDisposable
             """);
     }
 
-    /// <summary>Clicks the one check-for-updates button.</summary>
-    private static Task CheckUpdatesAsync(IRenderedComponent<ContainerFragment> cut) =>
-        cut.InvokeAsync(() => cut.Find("button.recommended-check-updates").ClickAsync());
+    /// <summary>Opens <c>local/test</c>'s ⋮ menu and clicks its check for updates.</summary>
+    private static async Task CheckUpdatesAsync(IRenderedComponent<ContainerFragment> cut)
+    {
+        _ = await OpenMenuAsync(cut, "local/test");
+        await cut.InvokeAsync(() => cut.Find(".source-row-menu-check-updates").ClickAsync());
+    }
+
+    /// <summary>Opens a repository's ⋮ menu and returns its items' words.</summary>
+    private static async Task<IReadOnlyList<string>> OpenMenuAsync(IRenderedComponent<ContainerFragment> cut, string source)
+    {
+        await cut.InvokeAsync(() => cut.Find($".recommended-source[data-source='{source}'] .source-row-menu button").ClickAsync());
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".mud-menu-item")));
+        return [.. cut.FindAll(".mud-menu-item").Select(static item => item.TextContent.Trim())];
+    }
+
+    /// <summary>What the one open action bar's tick-all box shows: true all, false none, null some.</summary>
+    private static bool? TickAllValue(IRenderedComponent<ContainerFragment> cut) =>
+        cut.FindComponent<MudCheckBox<bool?>>().Instance.GetState(static box => box.Value);
+
+    /// <summary>Ticks or unticks the one open action bar's tick-all box.</summary>
+    private static Task TickAllAsync(IRenderedComponent<ContainerFragment> cut, bool ticked) =>
+        cut.InvokeAsync(() => cut.Find(".recommended-tick-all input").ChangeAsync(new ChangeEventArgs { Value = ticked }));
+
+    /// <summary>The "X of Y ticked" text of a repository's action bar.</summary>
+    private static string Ticked(IRenderedComponent<ContainerFragment> cut, string source) =>
+        cut.Find($".recommended-source[data-source='{source}'] .recommended-ticked").TextContent.Trim();
 
     /// <summary><see cref="SeedAsync"/> with <c>alpha</c> downloaded; returns its folder.</summary>
     private async Task<string> SeedDownloadedAsync()
@@ -766,9 +946,9 @@ public sealed class RecommendedTabTests : IDisposable
             builder.CloseComponent();
         });
 
-    /// <summary>Opens one catalog's panel.</summary>
-    private static Task ExpandAsync(IRenderedComponent<ContainerFragment> cut, string catalog) =>
-        cut.InvokeAsync(() => cut.Find($".recommended-catalog[data-catalog='{catalog}'] .mud-expand-panel-header").ClickAsync());
+    /// <summary>Opens one repository's panel, or closes an open one.</summary>
+    private static Task ExpandAsync(IRenderedComponent<ContainerFragment> cut, string source) =>
+        cut.InvokeAsync(() => cut.Find($".recommended-source[data-source='{source}'] .mud-expand-panel-header").ClickAsync());
 
     /// <summary>Clicks a Source's Install button.</summary>
     private static Task AskAsync(IRenderedComponent<ContainerFragment> cut, string source) =>
@@ -786,7 +966,7 @@ public sealed class RecommendedTabTests : IDisposable
     private static IElement Box(IRenderedComponent<ContainerFragment> cut, string skill) =>
         cut.Find($"[data-recommended-skill='{skill}'] input[type=checkbox]");
 
-    /// <summary>One Skill's pill.</summary>
+    /// <summary>One Skill's row.</summary>
     private static IElement Row(IRenderedComponent<ContainerFragment> cut, string skill) =>
         cut.Find($"[data-recommended-skill='{skill}']");
 

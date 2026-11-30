@@ -15,11 +15,11 @@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="2">
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+            <div class="field-action-row folder-picker-bar">
                 <ActionIconButton Icon="@Icons.Material.Filled.ArrowUpward" Label="Up one folder" Disabled="@(this.listing.Current is null)" OnClick="this.Up" Class="folder-picker-up" />
                 <TextField Label="Folder" Value="@this.typed"
-                           ValueChanged="this.OnTyped" OnKeyDown="this.OnKeyDown" Immediate="true" Class="folder-picker-path flex-grow-1" />
-            </MudStack>
+                           ValueChanged="this.OnTyped" OnKeyDown="this.OnKeyDown" Immediate="true" Class="folder-picker-path" />
+            </div>
             @if (this.trail.Count > 0)
             {
                 <nav class="folder-picker-trail" aria-label="Current folder">

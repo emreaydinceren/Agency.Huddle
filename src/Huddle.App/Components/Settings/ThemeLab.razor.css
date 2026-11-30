@@ -5,7 +5,7 @@
     gap: 12px;
 }
 
-.theme-lab-controls ::deep .mud-select {
+.theme-lab-theme ::deep .mud-select {
     max-width: 240px;
 }
 

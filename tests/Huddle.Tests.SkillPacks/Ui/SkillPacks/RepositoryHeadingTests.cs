@@ -1,5 +1,8 @@
+using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Components.Settings.Skills;
+using Agency.Huddle.App.Data;
 using Agency.Huddle.App.Library;
+using Agency.Huddle.Contracts;
 using Agency.Huddle.Tests.SkillPacks.RegistryService;
 using AngleSharp.Dom;
 using Bunit;
@@ -7,15 +10,16 @@ using Bunit.Rendering;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
-using Agency.Huddle.App.Components.Shared;
 
 namespace Agency.Huddle.Tests.Ui.SkillPacks;
 
-/// <summary>Pins what the removed Sources tab left on Get more (Skill Packs spec §6.9.14): a heading for every repository
+/// <summary>Pins what the removed Sources tab left on Get more (Skill Packs spec §6.9.14): a row for every repository
 /// with its ⋯ menu (notes, fetched line, Remove), the deprecated, withdrawn and moved warnings, and
 /// Change… and Use default beside Skill Sources stored at.</summary>
 public sealed class RepositoryHeadingTests : IDisposable
 {
+    private const string Chief = "Margot";
+
     private readonly SkillsUiFixture fixture = new();
 
     /// <summary>Disposes the fixture.</summary>
@@ -37,7 +41,7 @@ public sealed class RepositoryHeadingTests : IDisposable
 
         IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
 
-        Assert.Equal(["Show notes", "Remove"], items);
+        Assert.Equal(["Ask Chief of Staff to check for updates", "Show notes", "Remove"], items);
         Assert.Equal("fetched Mon, Oct 5, 2026 by Test", cut.Find(".source-row-fetched").TextContent.Trim());
         Assert.Equal("Actions for local/test", cut.Find(".source-row-menu button").GetAttribute("aria-label"));
     }
@@ -125,7 +129,7 @@ public sealed class RepositoryHeadingTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(this.fixture.Host.Dir, "sources", "local", "test")));
     }
 
-    /// <summary>A catalog with no Skills and a second catalog with the same id draw one panel or none, and the one Remove
+    /// <summary>A catalog with no Skills and a second catalog with the same id draw one catalog or none, and the one Remove
     /// takes both.</summary>
     [Fact]
     public async Task EmptyAndDuplicateCatalogs_OneRemoveTakesBoth()
@@ -138,9 +142,11 @@ public sealed class RepositoryHeadingTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
+        await ExpandAsync(cut, "local/test");
         IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
 
         Assert.Single(cut.FindAll(".recommended-catalog"));
+        Assert.Equal("0 Skills", cut.Find(".recommended-source-summary").TextContent.Trim());
         Assert.Equal(["Show notes", "Remove"], items);
         IReadOnlyList<string> removed = [.. this.fixture.Host.Registry.Current.Resolved.CatalogsOfSource("local/test").Select(static catalog => catalog.Title)];
         Assert.Equal(["extra title", "second title"], removed);
@@ -182,46 +188,132 @@ public sealed class RepositoryHeadingTests : IDisposable
         await using MudBunitContext ctx = this.fixture.NewContext();
 
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        await ExpandAsync(cut, "local/test");
 
+        Assert.NotEmpty(cut.FindAll("[data-recommended-skill]"));
         Assert.Empty(cut.FindAll(".source-row-status"));
         Assert.Empty(cut.FindAll(".source-row-reason"));
         Assert.Empty(cut.FindAll(".source-row-moved"));
     }
 
-    /// <summary>A deprecated or withdrawn repository shows a chip and its reason, in words, on the heading.</summary>
+    /// <summary>A deprecated or withdrawn repository shows a chip on its row and its reason, in words, at the top of the open
+    /// panel.</summary>
     [Theory]
     [InlineData("deprecated", "Deprecated")]
     [InlineData("withdrawn", "Withdrawn")]
-    public async Task DeprecatedOrWithdrawn_ChipAndReasonOnTheHeading(string status, string word)
+    public async Task DeprecatedOrWithdrawn_ChipOnTheRow_ReasonAtTheTopOfThePanel(string status, string word)
     {
         this.fixture.Host.Source(status);
         this.fixture.Host.SkillsMd(this.fixture.Host.Catalog("extra", ["alpha"]));
         await this.fixture.Host.ReadAsync();
         await using MudBunitContext ctx = this.fixture.NewContext();
-
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.Equal(word, cut.Find(".recommended-source .mud-expand-panel-header .source-row-status").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".source-row-reason"));
 
-        Assert.Equal(word, cut.Find(".recommended-source .source-row-status").TextContent.Trim());
+        await ExpandAsync(cut, "local/test");
+
         Assert.Equal($"{word}: Because.", cut.Find(".recommended-source .source-row-reason").TextContent.Trim());
+        IReadOnlyList<IElement> parts = cut.FindAll(".source-row-reason, [data-recommended-skill]");
+        Assert.True(parts[0].ClassList.Contains("source-row-reason"));
     }
 
-    /// <summary>A moved repository says where it went and offers Copy prompt, which copies a prompt naming the new
-    /// place.</summary>
-    [Fact]
-    public async Task MovedRepository_ShowsTheLineAndCopyPrompt()
+    /// <summary>A moved repository says where it went and offers to ask the Chief to add the new place, which posts the Add
+    /// another request with a link to it.</summary>
+    /// <param name="movedTo">What <c>source.json</c> says.</param>
+    [Theory]
+    [InlineData("https://github.com/openai/plugins")]
+    [InlineData("github.com/openai/plugins")]
+    public async Task MovedRepository_AsksTheChiefToAddTheNewPlace(string movedTo)
     {
-        await this.fixture.SeedAsync();
-        RegistryHost.Write(this.fixture.Host.Dir, "sources/local/test/source.json", """{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Test","signIn": "none", "status": "moved", "movedTo": "openai/plugins" }""");
-        await this.fixture.Host.ReadAsync();
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        await this.SeedMovedAsync(movedTo);
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        ITeamDirectory directory = ctx.Services.GetRequiredService<ITeamDirectory>();
+        await directory.InitializeAsync("You", ct);
+        _ = await directory.UpsertAgentUserAsync(Chief, null, ct);
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        Assert.Equal("Moved", cut.Find(".source-row-status").TextContent.Trim());
+        await ExpandAsync(cut, "local/test");
+        Assert.Equal($"This Source moved to {movedTo}.", cut.Find(".source-row-moved").TextContent.Trim());
+        IElement button = cut.Find("button.source-row-add-moved");
+        Assert.Equal("Ask Chief of Staff to add the new place", button.TextContent.Trim());
+
+        await cut.InvokeAsync(() => cut.Find("button.source-row-add-moved").ClickAsync());
+
+        string path = new Uri(ctx.Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath;
+        Assert.Matches("^/rooms/[^/]+$", path);
+        ChatMessage posted = Assert.Single(await ctx.Services.GetRequiredService<IChatStore>().ReadAllAsync(path["/rooms/".Length..], ct));
+        string[] lines = posted.Text.Split('\n');
+        Assert.Contains("- Link: https://github.com/openai/plugins", lines); // contains-ok: the prompt holds much more than this
+        Assert.Contains($"- Registry file: `\"{Path.Combine(this.fixture.Host.Dir, "SKILLS.md")}\"`", lines); // contains-ok: the prompt holds much more than this
+    }
+
+    /// <summary>With no Chief of Staff the add the new place button is off.</summary>
+    [Fact]
+    public async Task MovedRepository_NoChief_ButtonDisabled()
+    {
+        await this.SeedMovedAsync("https://github.com/openai/plugins");
         await using MudBunitContext ctx = this.fixture.NewContext();
         IRenderedComponent<ContainerFragment> cut = Render(ctx);
 
-        Assert.Equal("Moved", cut.Find(".source-row-status").TextContent.Trim());
-        Assert.Equal("This Source moved to openai/plugins.", cut.Find(".source-row-moved").TextContent.Trim());
-        await cut.InvokeAsync(() => cut.Find(".source-row-copy-prompt").ClickAsync());
+        await ExpandAsync(cut, "local/test");
 
-        string copied = Assert.IsType<string>(Assert.Single(ctx.Module(JsModule.Clipboard).Invocations["copy"]).Arguments[0]);
-        Assert.Contains("openai/plugins", copied, StringComparison.Ordinal); // contains-ok: the prompt text is pinned by SkillPromptBuilderTests
+        Assert.True(cut.Find("button.source-row-add-moved").HasAttribute("disabled"));
+    }
+
+    /// <summary>A new place Huddle cannot turn into a link is shown, with nothing to ask for.</summary>
+    [Fact]
+    public async Task MovedRepository_NoUsableLink_SaysWhereAndOffersNothing()
+    {
+        await this.SeedMovedAsync("openai/plugins");
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        await ExpandAsync(cut, "local/test");
+
+        Assert.Equal("This Source moved to openai/plugins.", cut.Find(".source-row-moved").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".source-row-add-moved"));
+    }
+
+    /// <summary>A repository with no catalog to show cannot be opened: its row says so and its menu still offers
+    /// Remove.</summary>
+    [Fact]
+    public async Task NoCatalogToShow_CannotBeOpened_MenuStillRemoves()
+    {
+        await this.SeedDuplicateAsync();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+        IElement header = cut.Find(".recommended-source[data-source='local/test'] .mud-expand-panel-header");
+        Assert.True(header.ClassList.Contains("mud-disabled"));
+        Assert.Equal("No catalog to show for this repository.", header.QuerySelector(".recommended-no-catalog")?.TextContent.Trim());
+        Assert.Null(header.QuerySelector(".recommended-source-summary"));
+
+        await ExpandAsync(cut, "local/test");
+        IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
+
+        Assert.Empty(cut.FindAll(".mud-panel-expanded"));
+        Assert.Equal(["Show notes", "Remove"], items);
+    }
+
+    /// <summary>A moved repository with no catalog says where it went on its row and offers the new place in its
+    /// menu.</summary>
+    [Fact]
+    public async Task NoCatalogToShow_Moved_SaysWhereOnTheRow_AndOffersTheNewPlaceInTheMenu()
+    {
+        await this.SeedDuplicateAsync();
+        RegistryHost.Write(this.fixture.Host.Dir, "sources/local/test/source.json", MovedSource("https://github.com/openai/plugins"));
+        await this.fixture.Host.ReadAsync();
+        this.AddChief();
+        await using MudBunitContext ctx = this.fixture.NewContext();
+        IRenderedComponent<ContainerFragment> cut = Render(ctx);
+
+        IReadOnlyList<string> items = await OpenMenuAsync(cut, "local/test");
+
+        Assert.Equal("This Source moved to https://github.com/openai/plugins.", cut.Find(".source-row-moved").TextContent.Trim());
+        Assert.Equal(["Ask Chief of Staff to add the new place", "Show notes", "Remove"], items);
     }
 
     /// <summary>The folder line names what its Change… moves: the Skill Sources folder, not only the downloads in
@@ -277,6 +369,36 @@ public sealed class RepositoryHeadingTests : IDisposable
 
         Assert.Equal(configured, this.fixture.Host.Settings.Dir);
     }
+
+    /// <summary>The <c>source.json</c> of a Source that moved.</summary>
+    private static string MovedSource(string movedTo) =>
+        $$"""{ "schemaVersion": 1, "kind": "local", "fetchedBy": "Test","signIn": "none", "status": "moved", "movedTo": "{{movedTo}}" }""";
+
+    /// <summary>The seeded registry with <c>local/test</c> moved.</summary>
+    private async Task SeedMovedAsync(string movedTo)
+    {
+        await this.fixture.SeedAsync();
+        RegistryHost.Write(this.fixture.Host.Dir, "sources/local/test/source.json", MovedSource(movedTo));
+        await this.fixture.Host.ReadAsync();
+    }
+
+    /// <summary>Two catalogs with one id: the second, of <c>local/test</c>, is not shown, so that repository has no catalog to
+    /// show.</summary>
+    private async Task SeedDuplicateAsync()
+    {
+        this.fixture.Host.Source();
+        RegistryHost.Write(this.fixture.Host.Dir, "more/extra.skillcatalog.json", """{ "schemaVersion": 1, "id": "extra", "title": "other title", "source": "github.com/other/repo", "skills": [] }""");
+        this.fixture.Host.SkillsMd("more/extra.skillcatalog.json", this.fixture.Host.Catalog("extra", ["alpha"]));
+        await this.fixture.Host.ReadAsync();
+    }
+
+    /// <summary>Adds the built-in Chief of Staff.</summary>
+    private void AddChief() =>
+        this.fixture.Host.Personas.Add(new PersonaIdentity(Chief, "Chief of Staff", "margot", [], Builtin: "chief-of-staff"), "You coordinate.");
+
+    /// <summary>Opens one repository's panel.</summary>
+    private static Task ExpandAsync(IRenderedComponent<ContainerFragment> cut, string source) =>
+        cut.InvokeAsync(() => cut.Find($".recommended-source[data-source='{source}'] .mud-expand-panel-header").ClickAsync());
 
     /// <summary>Renders Get more with its popovers and dialogs.</summary>
     private static IRenderedComponent<ContainerFragment> Render(MudBunitContext ctx)

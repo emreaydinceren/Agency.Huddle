@@ -28,7 +28,7 @@ public sealed class ReadSkillToolTests : IDisposable
     public void Dispose() => this.registryHost.Dispose();
 
     /// <summary>The built-in <c>install-skill</c> is served with its three settings filled in, with the values and the path
-    /// form that <c>Ask Chief of Staff to Install</c> puts in its Message, and no placeholder left.</summary>
+    /// form that <c>Ask Chief of Staff to install</c> puts in its Message, and no placeholder left.</summary>
     [Fact]
     public async Task InvokeAsync_BuiltinInstallSkill_FillsTheSettingsTheAskMessageGives()
     {

@@ -1,13 +1,13 @@
 namespace Agency.Huddle.App.Skills.Ui;
 
 /// <summary>The guidance text of Settings › Skills (Skill Packs spec §6.9.12): the page's intro and the one sentence each button and menu
-/// item carries. UI text, not model-facing text (ADR-0007). The one intro covers both of the page's sections.</summary>
+/// item carries. UI text, not model-facing text (ADR-0007). The one intro covers both of the page's tabs.</summary>
 internal static class SkillGuide
 {
     /// <summary>The page's intro, before <b>Learn more</b>.</summary>
     public const string SkillsIntro =
         "A Skill is a folder of instructions that an Agent reads when its work calls for it. "
-        + "Your Skills lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. "
+        + "Installed lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. "
         + "Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. "
         + "Huddle itself never downloads Skills.";
 
@@ -15,11 +15,12 @@ internal static class SkillGuide
     /// caption under the row.</summary>
     public static IReadOnlyDictionary<string, string> ButtonSentences { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Ask Chief of Staff to Install"] = "Sends one request for the ticked Skills of this Source to your Chief of Staff and opens that Room.",
+        ["Ask Chief of Staff to install"] = "Sends one request for the ticked Skills of this repository to your Chief of Staff and opens that Room.",
+        ["Ask Chief of Staff to add the new place"] = "Asks your Chief of Staff to list the Skills of the place this repository moved to, installing none, and opens that Room.",
         ["Add"] = "Asks your Chief of Staff to list the Skills of the repository behind this link, installing none, and opens that Room.",
         ["Ask Chief of Staff to check for updates"] = "Asks your Chief of Staff to look for newer versions of this Source's downloaded Skills and opens that Room.",
         ["Reload"] = "Reads SKILLS.md and every file it points to again, right now, instead of waiting for a change.",
-        ["Go to Get more"] = "Moves down this page to Get more and puts the cursor in Add another.",
+        ["Go to Get more"] = "Opens the Get more tab and puts the cursor in Add another.",
         ["Copy prompt"] = "Copies a prompt that asks your AI tool to fetch this one Skill. Paste it into your AI tool.",
         ["Copy fix prompt"] = "Copies a prompt that names the row and the checks it failed, for your AI tool to repair.",
         ["Review update"] = "Shows what changed and which Agents are affected, and lets you apply it.",
@@ -45,11 +46,11 @@ internal static class SkillGuide
     public static string Help { get; } = $"""
         {SkillsIntro}
 
-        Each row under Your Skills shows the Skill's name, description, origin, state and Agents. Search by name, filter by **State**, or turn on **Show hidden**. A row's **⋯** menu offers what applies, such as **Review update** or **Hide**. **Reload** reads the files again; **Problems** lists what failed a check. **Go to Get more** jumps to **Add another**.
+        **Installed** groups rows by source, showing each Skill's name, description, state and Agents; hover or focus a name for publisher, commit and licence. Search by name, filter by **State**, or turn on **Show hidden**. A row's **⋯** menu offers what applies, such as **Review update** or **Hide**. **Reload** reads the files again; **Problems** lists what failed a check. **Go to Get more** opens that tab at **Add another**.
 
-        Under **Get more**, each Source, a place Skills come from, has a heading with its catalogs. Point at a name to read what the Skill does. A downloaded Skill shows a check mark; a hidden one is left out. The others start ticked for **Ask Chief of Staff to Install**. **Add another** asks the Chief of Staff to list a linked repository's Skills. Installing gives a Skill to no Agent: use the Agent's Edit card.
+        On **Get more**, each repository is one row; open it for its Skills. An installed one says **Installed**; a hidden one is left out. The others start ticked for **Ask Chief of Staff to install**. **Add another** asks the Chief of Staff to list a linked repository's Skills. Installing gives a Skill to no Agent: use the Agent's Edit card.
 
-        A Source's **⋯** menu has **Show notes** and **Remove**, which deletes its catalogs and notes. A deprecated, withdrawn or moved Source says so in words. **Change…** beside **Skill Sources stored at** picks another Skill Sources folder, moving no files.
+        A row's **⋯** menu has **Show notes**, **Remove**, which deletes its catalogs and notes, and, once a Skill is installed, a check for updates. A deprecated, withdrawn or moved repository says so. **Change…** beside **Skill Sources stored at** picks another folder, moving no files.
         """;
     /// <summary>The sentence for a control label.</summary>
     /// <exception cref="KeyNotFoundException">The label has no sentence; every control must have one.</exception>

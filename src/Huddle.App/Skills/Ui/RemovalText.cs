@@ -7,7 +7,7 @@ namespace Agency.Huddle.App.Skills.Ui;
 /// <summary>The words of the confirm that removes a Source (Skill Packs spec §6.12.3). UI text.</summary>
 internal static class RemovalText
 {
-    /// <summary>The title of the Remove confirm on a Source's heading.</summary>
+    /// <summary>The title of the Remove confirm on a Source's row under Get more.</summary>
     public static string SourceTitle(string sourceId) => $"Remove \"{sourceId}\"?";
 
     /// <summary>The sentence above the points of that confirm.</summary>

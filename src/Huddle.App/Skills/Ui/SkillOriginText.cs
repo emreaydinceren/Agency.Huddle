@@ -24,19 +24,25 @@ internal static class SkillOriginText
         return (repository, commit);
     }
 
-    /// <summary>The Source column for a registry Skill with no copy: <i>publisher · repo · short commit · licence</i>, the
-    /// empty parts left out.</summary>
+    /// <summary>The whole line the Agent card and the role dialog show: <i>publisher · repo · short commit · licence</i>,
+    /// the empty parts left out.</summary>
     public static string Line(string? publisher, string origin, string? license)
     {
         (string repository, string commit) = Parts(origin);
         return string.Join(" · ", new[] { publisher, repository, commit, license }.Where(static part => !string.IsNullOrWhiteSpace(part)));
     }
 
-    /// <summary>The short Source name a grid cell shows: the publisher, or the repository when no publisher is named.</summary>
-    public static string Short(string? publisher, string origin) =>
-        string.IsNullOrWhiteSpace(publisher) ? Parts(origin).Repository : publisher.Trim();
+    /// <summary>A Source id as a person names it: <c>owner/repo</c> for <c>host/owner/repo</c>. Any other id, such as
+    /// <c>local/name</c> or one that breaks the rule, stays as it is.</summary>
+    public static string RepositoryName(string sourceId)
+    {
+        ArgumentNullException.ThrowIfNull(sourceId);
+        string[] segments = sourceId.Split('/');
+        return segments.Length == 3 ? $"{segments[1]}/{segments[2]}" : sourceId;
+    }
 
-    /// <summary>What the short name leaves out, for a tooltip: <i>repository · short commit · licence</i>, the empty parts left out.</summary>
-    public static string Detail(string repository, string commit, string? license) =>
-        string.Join(" · ", new[] { repository, commit, license }.Where(static part => !string.IsNullOrWhiteSpace(part)));
+    /// <summary>What a view that shows only the repository leaves out, for a tooltip: <i>publisher · short commit ·
+    /// licence</i>, the empty parts left out.</summary>
+    public static string Detail(string? publisher, string commit, string? license) =>
+        string.Join(" · ", new[] { publisher, commit, license }.Where(static part => !string.IsNullOrWhiteSpace(part)));
 }

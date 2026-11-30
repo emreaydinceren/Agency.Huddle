@@ -591,7 +591,7 @@ from `Skill.FolderPath`, which the store computed, never from UI input.
 
 > [!NOTE]
 > **Superseded in part on 2026-10-18 and 2026-11-29.** Settings › Skills is now one page,
-> **Your Skills** and **Get more** (Packs were removed,
+> the **Installed** and **Get more** tabs (Packs were removed,
 > [ADR-0112](adr/0112-packs-are-removed-and-a-role-names-its-skills.md)), and Skills from outside Huddle arrive through `SKILLS.md`, written by the Human's own AI tool, and
 > are copied into `{DataDir}/Skills/` when an Agent needs them. The Agent card's select also
 > offers those copyable Skills. Huddle no longer imports or downloads a Skill. See

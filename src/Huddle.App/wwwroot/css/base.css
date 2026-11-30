@@ -664,6 +664,59 @@ b {
     text-overflow: ellipsis;
 }
 
+/* A labelled field with a button beside it (UXDesignGuidelines, .field-action-row). The label sits above the box, so the row is
+   a grid of three tracks, label, box and helper or error, which every field in it shares (subgrid). Whatever is not a field sits
+   in the box's track, and a button is as tall as the box instead of a Small button's 28px. The first column fills; a site whose
+   first column is not its one field sets grid-template-columns. No gap utility or d-flex on the row: both would break the grid. */
+.field-action-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    justify-content: start;
+    column-gap: 8px;
+}
+
+.field-action-row > * {
+    grid-row: 2;
+}
+
+.field-action-row > .mud-tooltip-root {
+    display: flex;
+}
+
+.field-action-row .mud-input-control {
+    display: grid;
+    grid-row: 1 / span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+}
+
+.field-action-row .mud-input-control > .mud-input-control-input-container {
+    display: contents;
+}
+
+.field-action-row .mud-input-control-input-container > label {
+    grid-row: 1;
+}
+
+.field-action-row .mud-input-control-input-container > .mud-input {
+    grid-row: 2;
+}
+
+.field-action-row .mud-input-control > .mud-input-control-helper-container {
+    grid-row: 3;
+}
+
+.field-action-row .mud-button-root:not(.mud-icon-button) {
+    height: auto;
+}
+
+/* An icon button keeps its 28px round box and is centred on the field's box. */
+.field-action-row .mud-icon-button {
+    align-self: center;
+}
+
 /* A select's options are menu items (ADR-0056: menus and rows are body2). MudBlazor's MudSelectItem is a list row with 8px gutters and a
    body1 label, 46px tall, so a six-word list would cover most of its dialog. The same dense row a MudMenu item is - 2px
    padding, the label's own 4px margin, body2 text, about 30px - read by role, so the autocomplete's options match too. */

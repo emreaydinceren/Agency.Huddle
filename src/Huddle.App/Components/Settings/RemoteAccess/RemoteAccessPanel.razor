@@ -86,8 +86,8 @@
             <MudText Typo="Typo.body2" Class="mt-1" role="status" data-testid="gateway-notice">@this.notice</MudText>
         }
 
-        <div class="d-flex align-end gap-2 mt-3 flex-wrap">
-            <div data-testid="new-password">
+        <div class="field-action-row remote-access-password-row mt-3">
+            <div class="d-contents" data-testid="new-password">
                 <TextField @bind-Value="this.newPassword" Label="New password" InputType="InputType.Password"
                               autocomplete="new-password" />
             </div>

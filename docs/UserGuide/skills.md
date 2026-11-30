@@ -47,7 +47,7 @@ Start with what the user can now do. One bullet per change. ...
 
 Huddle watches `Skills/` and picks up a new or changed Skill within a second.
 Editing a Skill does not restart anyone. Agents read the current text the
-next time they call `read_skill`. Check the **Skills** tab of **Settings › Skills**
+next time they call `read_skill`. Check the **Installed** tab of **Settings › Skills**
 for problems: an invalid Skill is listed under **Problems** with the reason.
 
 ## Changing a built-in Skill
@@ -68,7 +68,7 @@ Huddle ships eleven Skills:
 To change one,
 create `Skills/<name>/` (for example `Skills/team-building/`) and put a file of the
 same name in it, for example `onboarding.md`. Your file replaces that one file; the
-others still come from the built-in version. On the **Skills** tab, **Restore default** in the
+others still come from the built-in version. On the **Installed** tab, **Restore default** in the
 Skill's **⋯** menu deletes your whole `Skills/<name>/` folder,
 including any extra files you added. It asks **Restore default?** first; the
 dialog's **Restore default** button confirms.
@@ -113,25 +113,29 @@ show whether the set now crowds or overlaps.
 
 ## The Skills page
 
-A Skill is a folder of instructions that an Agent reads when its work calls for it. Your Skills lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. Huddle itself never downloads Skills.
+A Skill is a folder of instructions that an Agent reads when its work calls for it. Installed lists those on this computer; giving one to an Agent copies it, so later changes reach it only when you apply an update. Get more lists what your catalogs offer: tick what you want and ask your Chief of Staff, who is told to say what it would download and wait for your yes. Huddle itself never downloads Skills.
 
-Each row under Your Skills shows the Skill's name, description, origin, state and Agents. Search by name, filter by **State**, or turn on **Show hidden**. A row's **⋯** menu offers what applies, such as **Review update** or **Hide**. **Reload** reads the files again; **Problems** lists what failed a check. **Go to Get more** jumps to **Add another**.
+**Installed** groups rows by source, showing each Skill's name, description, state and Agents; hover or focus a name for publisher, commit and licence. Search by name, filter by **State**, or turn on **Show hidden**. A row's **⋯** menu offers what applies, such as **Review update** or **Hide**. **Reload** reads the files again; **Problems** lists what failed a check. **Go to Get more** opens that tab at **Add another**.
 
-Under **Get more**, each Source, a place Skills come from, has a heading with its catalogs. Point at a name to read what the Skill does. A downloaded Skill shows a check mark; a hidden one is left out. The others start ticked for **Ask Chief of Staff to Install**. **Add another** asks the Chief of Staff to list a linked repository's Skills. Installing gives a Skill to no Agent: use the Agent's Edit card.
+On **Get more**, each repository is one row; open it for its Skills. An installed one says **Installed**; a hidden one is left out. The others start ticked for **Ask Chief of Staff to install**. **Add another** asks the Chief of Staff to list a linked repository's Skills. Installing gives a Skill to no Agent: use the Agent's Edit card.
 
-A Source's **⋯** menu has **Show notes** and **Remove**, which deletes its catalogs and notes. A deprecated, withdrawn or moved Source says so in words. **Change…** beside **Skill Sources stored at** picks another Skill Sources folder, moving no files.
+A row's **⋯** menu has **Show notes**, **Remove**, which deletes its catalogs and notes, and, once a Skill is installed, a check for updates. A deprecated, withdrawn or moved repository says so. **Change…** beside **Skill Sources stored at** picks another folder, moving no files.
+
+### Installed
+
+The page has two tabs, **Installed** and **Get more**. It opens on **Installed**, and a tab's label counts what is new on it. The list there is grouped by source: one group for each repository, then **Yours** for the Skills you wrote, then **Built in**. Each heading shows how many rows it holds; select it to close or open the group. The search, the **State** filter and **Show hidden** apply inside the groups, and a group with no matching row is left out. A Skill you got from a repository shows its publisher, commit and licence when you hover or focus its name.
 
 ### Get more
 
-Each Source has one **Ask Chief of Staff to Install** button on its heading. Every Skill that can be installed starts ticked, and the button counts the ticked ones in all that Source's catalogs, closed ones too; it is off when none is ticked. Selecting it opens your Room with the Chief of Staff and posts one request for those Skills there as your own message. Reply in that Room to say yes or no, for all of them or only some. Downloaded Skills go in the `downloads` folder inside the Skill Sources folder. With no Chief of Staff, the buttons are off.
+Each repository the Skills come from has one row, with the number of Skills it lists, how many you have installed, and a **New** chip when something arrived in it. Open the row to see them. Point at a line to read the whole description. An open row starts with a tick-all box, how many are ticked, and the **Ask Chief of Staff to install** button with that number. Every Skill that can be installed starts ticked; the button is off when none is ticked. Selecting it opens your Room with the Chief of Staff and posts one request for those Skills there as your own message. Reply in that Room to say yes or no, for all of them or only some. Downloaded Skills go in the `downloads` folder inside the Skill Sources folder. With no Chief of Staff, the buttons are off.
 
-A Source with a downloaded Skill has **Ask Chief of Staff to check for updates** on its heading. It posts that Source's downloaded Skills in your Room with the Chief of Staff, who is told to compare them with the latest and to change nothing yet. If something changed, it is to say which Skills, the new commit and any licence change, and wait for your yes. After the update, a Skill that an Agent already has shows **Update available** under Your Skills; select **Review update** in its menu to give the Agents the new files.
+Once a repository has an installed Skill, its **⋯** menu has **Ask Chief of Staff to check for updates**. It posts that repository's downloaded Skills in your Room with the Chief of Staff, who is told to compare them with the latest and to change nothing yet. If something changed, it is to say which Skills, the new commit and any licence change, and wait for your yes. After the update, a Skill that an Agent already has shows **Update available** on **Installed**; select **Review update** in its menu to give the Agents the new files.
 
 To list the Skills of another repository, paste its link into **Add another**, at the top of **Get more**, and select **Add**, or press Enter. A page about the repository will do too. Huddle posts one request in your Room with the Chief of Staff, as your own message. The Chief finds the repository, adds a catalog for it, and tells you how many Skills it added and what it left out. It installs nothing: the new catalog appears under **Get more**, and you choose from it as from any other.
 
-Each Source has a heading, and the **⋯** menu on it acts on that Source: **Show notes** opens what your AI tool recorded, and **Remove** removes the whole Source. It first lists what it deletes: the Source's catalogs (their rows in SKILLS.md, and their files in the Skill Sources folder) and your AI tool's notes. Downloaded Skills, Agents' copies and any file outside the Skill Sources folder stay. A downloaded Skill that sits inside the Source's folder stays where it is, and the list names it. A clone you keep, named in the Source's `source.json`, stays too, unless it sits inside that Source's folder, and then the list says it goes. A Source with nothing to list keeps its heading, so you can still remove it. A deprecated, withdrawn or moved Source says so, with the reason; a moved one has **Copy prompt**, which asks your AI tool to add the new place. Withdrawn Skills cannot be given to new hires; Agents who already have them keep working and are flagged. A broken catalog is listed under **Problems**, with **Copy fix prompt**.
+A row's **⋯** menu acts on that repository, which Huddle also calls a Source: **Show notes** opens what your AI tool recorded, and **Remove** removes the whole Source. It first lists what it deletes: the Source's catalogs (their rows in SKILLS.md, and their files in the Skill Sources folder) and your AI tool's notes. Downloaded Skills, Agents' copies and any file outside the Skill Sources folder stay. A downloaded Skill that sits inside the Source's folder stays where it is, and the list names it. A clone you keep, named in the Source's `source.json`, stays too, unless it sits inside that Source's folder, and then the list says it goes. A Source with nothing to list keeps its row, which cannot be opened, so you can still remove it. A deprecated, withdrawn or moved Source has a chip on its row and says why inside it; a moved one has **Ask Chief of Staff to add the new place**, which asks your Chief of Staff to list the Skills of that place, when Huddle can make a web link from it. Withdrawn Skills cannot be given to new hires; Agents who already have them keep working and are flagged. A broken catalog is listed under **Problems**, with **Copy fix prompt**.
 
-Beside **Skill Sources stored at**, **Change…** picks another Skill Sources folder, for example a synced one that another Huddle shares. It moves no files. **Use default** goes back to the folder from configuration.
+At the bottom of **Get more**, beside **Skill Sources stored at**, **Change…** picks another Skill Sources folder, for example a synced one that another Huddle shares. It moves no files. **Use default** goes back to the folder from configuration.
 
 ## See also
 

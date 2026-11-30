@@ -626,12 +626,12 @@ on its own; it tells you and lets you choose.
 | --- | --- | --- |
 | **Deprecated**, with a reason | A grey chip on the card and on Agent cards, with the reason on hover | Nothing else. You can still choose it |
 | **Withdrawn**, with a reason | A red chip and a warning on every Agent card that holds it | New hires cannot choose it. **Remove from Agents** is one click on the card |
-| **Moved** to another place | "This Source moved to openai/plugins" on the Source row | Offers **Copy prompt** to add the new Source. Agents keep their copies until you update them |
+| **Moved** to another place | A **Moved** chip on the repository's row under **Get more**, and "This Source moved to openai/plugins" inside it | Offers **Ask Chief of Staff to add the new place**. Agents keep their copies until you update them |
 
-> **Example.** After a **Check for updates**, Emre's `openai/skills` Source shows "Deprecated:
-> moved to openai/plugins (from the repository's README, seen 2026-10-17)". He copies the
-> prompt into Codex, which adds two Packs from `openai/plugins`, and he updates the Agents
-> who held the old ones.
+> **Example.** After a check for updates, Emre's `openai/skills` repository shows **Moved**, to
+> openai/plugins (from the repository's README, seen 2026-10-17). He selects **Ask Chief of Staff to
+> add the new place**, picks what he wants from the new catalog, and updates the Agents who held
+> the old Skills.
 
 ## Removing a Pack, a Skill or a Source
 
@@ -641,8 +641,8 @@ that sits inside the folder of a Source you remove, which the confirm list names
 | You remove | From | What happens |
 | --- | --- | --- |
 | A Pack | Its card's **⋯** › **Remove** | Removes its row from SKILLS.md, and its `.skillpack.json` if that is in the Skill Sources folder. If Agents hold it, Huddle asks first: **Keep their Skills** leaves their `skills:` lists and copies alone and only drops `_packs`; **Remove from Agents too** also takes off the Skills that no other Pack or role gave them |
-| One Skill from a catalog | Its row under **Your Skills** › **⋯** › **Hide**, once it is downloaded | Huddle never edits a catalog file, so it hides the Skill instead: it stops showing in Skills lists. **Show hidden** brings it back. A catalog Skill that is not downloaded has no row, so it cannot be hidden: leave it unticked under **Get more**, or ask your AI tool to take it out of the catalog |
-| A Source, with its catalogs and Packs | Skills tab › **Get more** › the Source's heading › **⋯** › **Remove** | Lists what goes and asks first. Deletes every row whose file names that Source, those files if they are in the Skill Sources folder, and `sources/<source>/` (its `NOTES.md`, `source.json` and `log.jsonl`). Agents keep their copies in `Skills/`, whose provenance line then shows **Source removed**. There is no removing a catalog on its own |
+| One Skill from a catalog | Its row on **Installed** › **⋯** › **Hide**, once it is downloaded | Huddle never edits a catalog file, so it hides the Skill instead: it stops showing in Skills lists. **Show hidden** brings it back. A catalog Skill that is not downloaded has no row, so it cannot be hidden: leave it unticked under **Get more**, or ask your AI tool to take it out of the catalog |
+| A Source, with its catalogs and Packs | Skills tab › **Get more** › the repository's row › **⋯** › **Remove** | Lists what goes and asks first. Deletes every row whose file names that Source, those files if they are in the Skill Sources folder, and `sources/<source>/` (its `NOTES.md`, `source.json` and `log.jsonl`). Agents keep their copies in `Skills/`, whose provenance line then shows **Source removed**. There is no removing a catalog on its own |
 
 > [!CAUTION]
 > Removing a Source deletes its notes for good. If the Skill Sources folder is shared, they

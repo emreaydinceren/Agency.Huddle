@@ -27,17 +27,6 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     /// <summary>The install file's path as every prompt gives it, unquoted.</summary>
     private string InstallPath => FullPaths.Windows(installFile.InstallFilePath);
 
-    /// <summary><b>Copy prompt</b> on a moved Source: add Skills from where it moved to.</summary>
-    public string Add(string where, string? purpose)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(where);
-        return this.Render("skillPrompt.add", new()
-        {
-            ["{{where}}"] = OneLine(where, MaxWhere),
-            ["{{purposeLine}}"] = PurposeLine("What they are for: ", purpose),
-        });
-    }
-
     /// <summary><b>Copy fix prompt</b> on a Broken or Not downloaded row.</summary>
     public string Fix(string table, string localPath, string state, IReadOnlyList<Finding> findings)
     {
@@ -68,7 +57,7 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
         });
     }
 
-    /// <summary><b>Ask Chief of Staff to Install</b>: the Message posted for the Chief, listing the ticked Skills, with the two
+    /// <summary><b>Ask Chief of Staff to install</b>: the Message posted for the Chief, listing the ticked Skills, with the two
     /// settings the install-skill Skill asks for (ADR-0110). Downloads go in <c>downloads</c> under the Skill Sources folder.
     /// Each Skill is a nested list, and the Message is drawn as Markdown in the Room, so each path is filled in as
     /// <see cref="ShownPath"/> writes it.</summary>
@@ -270,18 +259,6 @@ internal sealed partial class SkillPromptBuilder(IPromptSource prompts, IInstall
     {
         string flat = WhiteSpace().Replace(new string([.. text.Where(static c => !char.IsControl(c) || char.IsWhiteSpace(c))]), " ").Trim();
         return flat.Length <= max ? flat : flat[..(max - 1)].TrimEnd() + "…";
-    }
-
-    /// <summary>The <c>{{purposeLine}}</c>: the prefix and the purpose with one final full stop; empty when blank.</summary>
-    private static string PurposeLine(string prefix, string? purpose)
-    {
-        if (string.IsNullOrWhiteSpace(purpose))
-        {
-            return string.Empty;
-        }
-
-        string text = OneLine(purpose, MaxPurpose).TrimEnd('.');
-        return $"{prefix}{text}.";
     }
 
     /// <summary>The <c>{{problems}}</c> block: errors first, at most 20, each on one indented line.</summary>

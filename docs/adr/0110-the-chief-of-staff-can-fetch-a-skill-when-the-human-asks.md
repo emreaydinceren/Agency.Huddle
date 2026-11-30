@@ -15,8 +15,11 @@ asks the Chief of Staff to add that repository to the catalog, installing nothin
 
 This amends [ADR-0059](0059-skills-and-packs-are-fetched-by-the-humans-ai-tool.md). The owner decided it.
 [ADR-0111](0111-the-add-with-your-ai-tool-dialog-is-removed.md) later removed the **Add with your AI tool** dialog.
-[ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md) later removed Packs, so the page is **Your Skills** and **Get more** with no tab strip, and removing a Source takes
+[ADR-0112](0112-packs-are-removed-and-a-role-names-its-skills.md) later removed Packs, and its amendment makes the page two tabs, **Installed** (called **Your Skills** below) and **Get more**, and removing a Source takes
 its catalogs and notes.
+Later the owner tightened **Get more**: one row for each repository, with **Ask Chief of Staff to install** and a
+tick-all box inside the open row, **check for updates** in the row's ⋮ menu, and a moved repository's **Copy prompt**
+replaced by **Ask Chief of Staff to add the new place**. §6.9.14 of the design describes the page as it is.
 
 ## The problem
 

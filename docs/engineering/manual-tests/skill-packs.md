@@ -45,7 +45,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 
 - At step 1 `<data>\InstallSkillPack.md` exists, and its front matter gives the validate command.
 - At step 2 the AI tool reads `InstallSkillPack.md`, runs the validate command it gives, and ends with no errors from it. Record the commands it ran, verbatim.
-- At step 3, without a reload, a catalog for the repository appears under **Get more**. Any Skill the tool downloaded appears under **Your Skills** with the *New* chip, with a success snackbar *"{name} is ready"* (or *"N Skills are ready"*) with a **Show** action.
+- At step 3, without a reload, a catalog for the repository appears under **Get more**. Any Skill the tool downloaded appears on **Installed** with the *New* chip, with a success snackbar *"{name} is ready"* (or *"N Skills are ready"*) with a **Show** action.
 - At step 4 `SKILLS.md` has a Catalogs row the AI tool added, and `log.jsonl` has a `row-appeared` line naming this computer.
 
 **Fail if — any of these**
@@ -75,7 +75,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 - At step 1 the Skill is captioned *"Huddle copies it into Skills/ when you save."*
 - At step 3 the Skill has a folder in `<data>\Skills\` holding `SKILL.md` and a `.source.json` naming the Source and `copiedFrom`.
 - The Agent's frontmatter lists the Skill under `skills`.
-- The Skill's row under **Your Skills** names the Agent under **Used by**.
+- The Skill's row on **Installed** names the Agent under **Used by**.
 
 ### SKILLPACKS-03 — A changed Skill shows Update available, and Review update copies it
 
@@ -127,7 +127,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 
 - At step 2 the snackbar reads *"Skills moved to SKILLS.md"*, possibly with *"· N could not be moved"* or *"· N Skills no longer grant tools"*; it has **Show**, except when something could not be moved. Record it verbatim.
 - At step 3 `SKILLS.md` exists, `catalogs\` has one `.skillcatalog.json` file for each repository (six when you had imported nothing), and `sources\` has a folder for each. Every problem in `skill-sources-move.json` names a file and a reason.
-- At step 3 **Your Skills** shows no *New* chip for what the move wrote.
+- At step 3 **Installed** shows no *New* chip for what the move wrote.
 - At step 4 `Compare-Object` prints nothing: no Agent file changed.
 - At step 5 there is no move snackbar and `SKILLS.md` is unchanged: the move ran once.
 
@@ -149,7 +149,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 1. In `T-A`: `$env:Team__ComputerName = 'DESK-01'`, the data folder from Setup step 1, then `P-LAUNCH-FREE`.
 2. In `T-B`: `$env:Team__ComputerName = 'LAPTOP'`, `$env:Team__DataDir = 'C:\seeds\huddle\skillpacks\data2'`, `$env:Team__SkillSourcesDir = '<ss>'` (the full path), then `dotnet run --project src/Huddle.App --urls http://localhost:5101` with the `P-LAUNCH-FREE` guard set.
 3. In one `.skillcatalog.json` under `<ss>\catalogs\`, pick a Skill that has a `path`. On 5101, tick it on an Agent's card and **Save**, so `data2\Skills\` holds a copy. Then make its path per computer: `"path": { "DESK-01": "<the path it had>", "LAPTOP": "C:\\does\\not\\exist" }`. Save.
-4. Open Settings › Skills on both, read the **Skill Sources stored at** line under **Get more**, and find that Skill under **Your Skills**.
+4. Open Settings › Skills on both, read the **Skill Sources stored at** line under **Get more**, and find that Skill on **Installed**.
 5. On 5101, open the Skill's **⋯** and select **Copy prompt**. Paste it into an editor.
 6. Read the front matter of `<data>\InstallSkillPack.md` and of `data2\InstallSkillPack.md`.
 
@@ -182,7 +182,7 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 
 **Pass if — all of these**
 
-- At step 2 the Skill the Agent holds shows **Not downloaded** under **Your Skills**, and the drive's other Skills leave that list; the page does not error and the log has no unhandled exception.
+- At step 2 the Skill the Agent holds shows **Not downloaded** on **Installed**, and the drive's other Skills leave that list; the page does not error and the log has no unhandled exception.
 - At step 3 the Agent still lists the Skill, and `<data>\Skills\<name>\` is still there.
 - At step 4 the Skills return to their usable state without a restart.
 
@@ -201,13 +201,13 @@ Run [`P-BUILD`](common.md#p-build). This area adds:
 **Steps**
 
 1. In `<ss>\sources\<source>\source.json`, set `"status": "withdrawn"` and `"statusReason": "Licence changed."`. Save.
-2. Open Settings › Skills and read the Source's heading under **Get more**.
+2. Open Settings › Skills and open the repository's row under **Get more**.
 3. Open Build a team and add your role to the draft roster.
 4. Open the Team of the existing holder and read its roster card.
 
 **Pass if — all of these**
 
-- At step 2 the Source's heading shows a *Withdrawn* chip and *"Withdrawn: Licence changed."*
+- At step 2 the repository's row shows a *Withdrawn* chip and, opened, *"Withdrawn: Licence changed."*
 - At step 3 the draft card's Needs setup line reads *Skill "{name}" was withdrawn by its Source: Licence changed.* with *"Edit the draft to drop it."*, and **Approve & hire** stays off while it is on the roster.
 - At step 4 the holder is warned that the Skill was withdrawn by its Source, still has it, and `<data>\Skills\` is unchanged.
 
