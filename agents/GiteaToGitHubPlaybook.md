@@ -3,7 +3,7 @@
 ## Contents
 
 - The model
-- The four workflows
+- The workflows
 - What the scrub removes
 - One-time setup
 - Dry-running a rule change locally
@@ -12,8 +12,9 @@
 
 How Agency.Huddle reaches `github.com/emreaydinceren/Agency.Huddle`, and how a GitHub pull
 request gets back in. Ported from the Agency.NET playbook, with everything NuGet-shaped
-removed: Huddle publishes no packages, so there is no release workflow, no environment
-approval and no trusted-publishing policy.
+removed: Huddle publishes no packages, so there is no environment approval and no
+trusted-publishing policy. Its release is the installer, cut by hand on GitHub with
+`release.yaml` after a sync.
 
 Read this before touching `.gitea/workflows/sync-github.yaml`, `.github/workflows/ci.yaml`,
 or `.gitleaks.toml`.
@@ -36,7 +37,7 @@ Gitea's built-in push mirror is not used: it is all-refs with no pre-push guard 
 filtering, so an internal hostname in an old commit message would ship the moment it
 slipped through review.
 
-## The four workflows
+## The workflows
 
 | File | Runs | Job |
 | --- | --- | --- |
@@ -44,6 +45,8 @@ slipped through review.
 | `.gitea/workflows/sync-github.yaml` | Manual only | Scrub, verify, scan, force-push. Any failing step sends nothing. |
 | `.github/workflows/ci.yaml` | PR and push on GitHub | Restore, vulnerable-package check, build, test, health smoke. Proves a clean clone builds from public inputs. |
 | `.github/workflows/pages.yaml` | Push to GitHub `main` that changes `about/`, or by hand | Publishes `about/` as the site's root on GitHub Pages: `https://emreaydinceren.github.io/Agency.Huddle/`. Gitea ignores it, because `.gitea/workflows/` exists. |
+| `.github/workflows/installer-ci.yaml` | PR and push on GitHub that change `installer/` | Pester, PSScriptAnalyzer, the POSIX shell suites and shellcheck for the installer scripts. |
+| `.github/workflows/release.yaml` | Manual only, from `main` | Builds `win-x64`, `win-arm64` and `osx-arm64`, smoke-installs each on its own CPU, then creates the `vX.Y.Z` tag and release from the built commit. Version left empty bumps the latest tag (`bump`: patch, minor or major). The mirror carries no tags, so the release makes its own. `gh workflow run release.yaml --repo emreaydinceren/Agency.Huddle --ref main -f bump=patch` |
 
 `ci.yaml` mirrors the Gitea `validate` job step for step. Keep them in lockstep: the SDK image
 tag lives in **three** places (`ci-shared.yaml`, which holds it twice, `ci.yaml`, plus `sync-github.yaml`,
@@ -172,5 +175,6 @@ Then confirm each needle returns nothing from `git log --all -S "<needle>"` and
 ## Not part of this mirror
 
 No NuGet publish, SBOM, Codecov or DocFX. GitHub Pages publishes only `about/`, the product
-page; it is not a docs site. If Huddle ever ships a package, port
-`release.yaml` from the Agency.NET playbook and add the trusted-publishing policy then.
+page; it is not a docs site. `release.yaml` publishes installer archives to GitHub Releases,
+not a package. If Huddle ever ships a package, add the trusted-publishing policy from the
+Agency.NET playbook then.
