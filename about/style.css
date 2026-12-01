@@ -24,6 +24,7 @@ code{font:.86em var(--mono);background:color-mix(in srgb,var(--blue) 12%,transpa
 .nav nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .nav nav .pages{padding-left:20px;border-left:1px solid var(--line)}
 .nav nav [aria-current]{font-weight:600}
+.nav .gh{display:inline-flex;align-items:center;gap:7px}.nav .gh svg{width:20px;height:20px;fill:currentColor}.nav .gh:hover span{text-decoration:underline;text-underline-offset:5px}
 .brand{font-weight:650;display:flex;align-items:center;gap:8px}
 .brand svg{width:26px}.m1{fill:var(--blue)}.m2{fill:var(--green);opacity:.85}
 .motion{font:inherit;font-size:13px;color:var(--mut);background:none;border:0;cursor:pointer;padding:6px}
@@ -211,7 +212,7 @@ footer .big{font:500 clamp(2rem,5vw,4.2rem)/1.15 var(--read);letter-spacing:-.02
 @media(max-width:1020px){.nav nav,.motion,.pulses{display:none}.say{animation:none}.nav .btn{margin-left:auto}}
 @media(max-width:860px){
 body{font-size:17px}
-.nav{gap:10px;padding:9px 12px}.brand span,.nav .btn{display:none}.nav .switch{margin-left:auto}.nav .switch button{padding:6px 11px;font-size:13px}
+.nav{gap:10px;padding:9px 12px}.brand span,.nav .gh span,.nav .btn{display:none}.nav .switch{margin-left:auto}.nav .switch button{padding:6px 11px;font-size:13px}
 .switch.big button{padding:12px 8px;font-size:.9rem}
 .hero,.why{grid-template-columns:minmax(0,1fr)}.hero{padding-top:100px}.hero-art{padding-inline:22px}.hero-art svg{max-height:52vh}
 /* The diagram draws at about half size on a phone: its words grow so they still read at ~12px.
