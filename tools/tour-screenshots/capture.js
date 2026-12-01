@@ -127,6 +127,34 @@ const SHOTS = [
   { file: 'needs-you-level.png', url: '/settings/needsyou' },
 ];
 
+/** Opens one repository's row on the Skills page's Catalog tab, so its ticked Skills and the install button show. */
+function openSource(repository) {
+  return async (page) => {
+    const row = page.locator(`.recommended-source[data-source$="${repository}"]`);
+    await row.locator('.recommended-source-about').click();
+    await row.locator('.recommended-skills').first().waitFor();
+    await page.waitForTimeout(600);
+  };
+}
+
+/**
+ * Opens an Agent's Edit card from its Team's roster, scrolled to its Skills list, and ticks one Skill there. Nothing is
+ * saved: the picture is taken with the card still open.
+ */
+function editSkills(agent, skill) {
+  return async (page) => {
+    await page.getByRole('button', { name: `Edit ${agent}`, exact: true }).click();
+    await page.locator('.mud-dialog').getByRole('button', { name: 'Edit', exact: true }).click();
+    const list = page.locator('.agent-profile-card-skill-list');
+    await list.waitFor();
+    const row = list.locator('.agent-profile-card-skill-row').filter({ has: page.getByText(skill, { exact: true }) }).first();
+    await row.locator('input[type="checkbox"]').check();
+    await list.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await row.evaluate((element) => element.scrollIntoView({ block: 'nearest' }));
+    await page.waitForTimeout(600);
+  };
+}
+
 /** A tour picture by its file name, so the tour page's set shares its URL and step. */
 function shot(file) {
   return SHOTS.find((s) => s.file === file);
@@ -149,6 +177,12 @@ const ABOUT_SHOTS = [
   { file: 'process-gates.png', url: '/teams/Storefront/process', step: scrollToText(/Rules Huddle enforces/i), themes: DARK },
   { file: 'needs-you.png', url: '/feed?category=needs-you', step: openDecision('STOR-0001', 'decision'), themes: DARK },
   { file: 'board.png', url: '/teams/Storefront/projects/Checkout/tasks/storefront-board', themes: DARK },
+  // The Skills stop: the Catalog tab with one repository open, a different one per story.
+  { file: 'skills-catalog.png', url: '/settings/skills?view=get-more', step: openSource('anthropics/skills'), themes: LIGHT },
+  { file: 'skills-catalog.png', url: '/settings/skills?view=get-more', step: openSource('addyosmani/agent-skills'), themes: DARK },
+  // Then an Agent's Edit card, with one Skill ticked on its Skills list.
+  { file: 'skills-agent.png', url: '/teams/Home%20and%20Family/members', step: editSkills('Hattie', 'ingest'), themes: LIGHT },
+  { file: 'skills-agent.png', url: '/teams/Storefront/members', step: editSkills('Noor', 'browser-check'), themes: DARK },
 ];
 
 /** The tour's two Themes, one light and one dark; each picture is taken in both, as <shot>--<theme>.png. */

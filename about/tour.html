@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agency.Huddle: the tour, screen by screen</title>
-<meta name="description" content="A tour of Agency.Huddle on its real screens, with its demo data: building a team, the Room, Tasks and the board, what waits for you, the Library and the Feed.">
+<meta name="description" content="A tour of Agency.Huddle on its real screens, with its demo data: building a team, giving Agents Skills, the Room, Tasks and the board, what waits for you, the Library and the Feed.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='12' cy='16' r='9' fill='%23274f75'/><circle cx='20' cy='16' r='9' fill='%23386247' fill-opacity='.85'/></svg>">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js');if(new URLSearchParams(location.search).get('for')==='dev')document.documentElement.dataset.path='dev'</script>
@@ -26,31 +26,33 @@
   <div class="hero-copy">
     <p class="kicker">The tour</p>
     <h1>The real app, <span class="g">screen by screen.</span></h1>
-    <p class="lede" data-for="life">Eight screens of Huddle with its demo data: a family’s week, from building the team to catching up. As you scroll, each step points at one part of the screen. Click any screen to explore it yourself.</p>
-    <p class="lede" data-for="dev">Eight screens of Huddle with its demo data: a small shop’s coupon field, from hiring the team to the merge that waits for you. As you scroll, each step points at one part of the screen. Click any screen to explore it yourself.</p>
+    <p class="lede" data-for="life">Nine screens of Huddle with its demo data: a family’s week, from building the team to catching up. As you scroll, each step points at one part of the screen. Click any screen to explore it yourself.</p>
+    <p class="lede" data-for="dev">Nine screens of Huddle with its demo data: a small shop’s coupon field, from hiring the team to the merge that waits for you. As you scroll, each step points at one part of the screen. Click any screen to explore it yourself.</p>
     <p class="byo"><b>Bring your own subscription.</b> Free and open source, on the Claude plan you already have: no API key, no second bill.</p>
     <div class="pickwrap"><p id="picklbl">Which tour shall we take?</p><div class="switch big" role="group" aria-labelledby="picklbl"><button type="button" data-set="life">Personal and family</button><button type="button" data-set="dev">Development team</button></div></div>
   </div>
   <nav aria-label="Stops on the tour">
     <ol class="stops" data-for="life">
       <li><a href="#l-build" style="--n:0"><i>1</i><span><b>Build a team</b>a kind of team, and its roles</span></a></li>
-      <li><a href="#l-room" style="--n:1"><i>2</i><span><b>The Room</b>talk to the whole team</span></a></li>
-      <li><a href="#l-task" style="--n:2"><i>3</i><span><b>A Task</b>one owner, one date</span></a></li>
-      <li><a href="#l-board" style="--n:3"><i>4</i><span><b>The board</b>the whole house at once</span></a></li>
-      <li><a href="#l-needs" style="--n:4"><i>5</i><span><b>Needs you</b>what waits for your Accept</span></a></li>
-      <li><a href="#l-library" style="--n:5"><i>6</i><span><b>The Library</b>notes your Agents read</span></a></li>
-      <li><a href="#l-feed" style="--n:6"><i>7</i><span><b>The Feed</b>catch up over coffee</span></a></li>
-      <li><a href="#l-level" style="--n:7"><i>8</i><span><b>Settings</b>how much waits for you</span></a></li>
+      <li><a href="#l-skills" style="--n:1"><i>2</i><span><b>Skills</b>each Agent’s own methods</span></a></li>
+      <li><a href="#l-room" style="--n:2"><i>3</i><span><b>The Room</b>talk to the whole team</span></a></li>
+      <li><a href="#l-task" style="--n:3"><i>4</i><span><b>A Task</b>one owner, one date</span></a></li>
+      <li><a href="#l-board" style="--n:4"><i>5</i><span><b>The board</b>the whole house at once</span></a></li>
+      <li><a href="#l-needs" style="--n:5"><i>6</i><span><b>Needs you</b>what waits for your Accept</span></a></li>
+      <li><a href="#l-library" style="--n:6"><i>7</i><span><b>The Library</b>notes your Agents read</span></a></li>
+      <li><a href="#l-feed" style="--n:7"><i>8</i><span><b>The Feed</b>catch up over coffee</span></a></li>
+      <li><a href="#l-level" style="--n:8"><i>9</i><span><b>Settings</b>how much waits for you</span></a></li>
     </ol>
     <ol class="stops" data-for="dev">
       <li><a href="#d-build" style="--n:0"><i>1</i><span><b>Build a team</b>a Development Team</span></a></li>
       <li><a href="#d-roster" style="--n:1"><i>2</i><span><b>The roster</b>a job on every card</span></a></li>
-      <li><a href="#d-room" style="--n:2"><i>3</i><span><b>The Room</b>from ask to merge</span></a></li>
-      <li><a href="#d-board" style="--n:3"><i>4</i><span><b>The board</b>Checkout, by status</span></a></li>
-      <li><a href="#d-evidence" style="--n:4"><i>5</i><span><b>Evidence</b>commands, with exit codes</span></a></li>
-      <li><a href="#d-process" style="--n:5"><i>6</i><span><b>The Process tab</b>the rules, in one place</span></a></li>
-      <li><a href="#d-needs" style="--n:6"><i>7</i><span><b>Needs you</b>the merge waits for you</span></a></li>
-      <li><a href="#d-feed" style="--n:7"><i>8</i><span><b>The Feed</b>catch up before stand-up</span></a></li>
+      <li><a href="#d-skills" style="--n:2"><i>3</i><span><b>Skills</b>each Agent’s own methods</span></a></li>
+      <li><a href="#d-room" style="--n:3"><i>4</i><span><b>The Room</b>from ask to merge</span></a></li>
+      <li><a href="#d-board" style="--n:4"><i>5</i><span><b>The board</b>Checkout, by status</span></a></li>
+      <li><a href="#d-evidence" style="--n:5"><i>6</i><span><b>Evidence</b>commands, with exit codes</span></a></li>
+      <li><a href="#d-process" style="--n:6"><i>7</i><span><b>The Process tab</b>the rules, in one place</span></a></li>
+      <li><a href="#d-needs" style="--n:7"><i>8</i><span><b>Needs you</b>the merge waits for you</span></a></li>
+      <li><a href="#d-feed" style="--n:8"><i>9</i><span><b>The Feed</b>catch up before stand-up</span></a></li>
     </ol>
   </nav>
 </section>
@@ -59,17 +61,37 @@
 <section class="scene tour" id="l-build" data-for="life" data-pair="1" aria-label="Build a team">
   <div class="stage"><a class="screen" href="img/tour/build-team--nordic-light.png" aria-label="Open the Build a team screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/build-team--nordic-light.png" width="2048" height="1024" alt="Build a team, step 1 of 4, Team type: kinds of team as cards, with Blank Team, Development Team, Household and Small Business first"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 1 of 8 · Build a team</p><h2>Start with a kind of team.</h2><p>Build a team, with your Chief of Staff. Each step below points at one part of the screen.</p></div>
+    <div class="step"><p class="kicker">Stop 1 of 9 · Build a team</p><h2>Start with a kind of team.</h2><p>Build a team, with your Chief of Staff. Each step below points at one part of the screen.</p></div>
     <div class="step" data-box="21.5 28 77.4 6.5"><p class="kicker">The steps</p><h2>Four steps. The last is yours.</h2><p>Type, details, hire, approve. Nobody is hired until you approve.</p></div>
     <div class="step" data-box="60.6 49 18.6 15.5"><p class="kicker">Household</p><h2>Household comes with its roles.</h2><p>A manager and seven roles around it, for school mail, meals and the house.</p></div>
     <div class="step" data-box="21.5 49 77.4 50"><p class="kicker">Team types</p><h2>26 kinds, or a blank one.</h2><p>Research, Life Admin, Learning, Small Business. Each comes with roles to start from.</p></div>
   </div>
 </section>
 
+<section class="scene tour" id="l-skills" data-for="life" data-pair="9" aria-label="Skills">
+  <div class="stage"><a class="screen" href="img/tour/skills-catalog--nordic-light.png" aria-label="Open the Skills screen larger"><span class="cam"><img loading="lazy" decoding="async" data-from="0" data-to="4" src="img/tour/skills-catalog--nordic-light.png" width="2048" height="1024" alt="Settings, Skills, the Catalog tab: one row per curated repository of Skills, with one open, its Skills ticked, and Ask Chief of Staff to install"><img loading="lazy" decoding="async" data-from="5" src="img/tour/skills-agent--nordic-light.png" width="2048" height="1024" alt="Hattie’s Edit card, scrolled to its Skills: every Skill on this computer with a checkbox, ingest ticked, and the note that changing Skills restarts the Agent only if it had none before or a Skill gives it new tools"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
+  <div class="steps">
+    <div class="step"><p class="kicker">Stop 2 of 9 · Skills</p><h2>Each Agent comes with its own methods.</h2><p>A Skill is a folder of instructions an Agent reads when it needs them. A role names its Skills: install them once, and every hire into that role has them.</p></div>
+    <div class="step" data-box="20.3 56.7 64.5 19"><p class="kicker">Catalog</p><h2>Skills, by repository.</h2><p>Each row is a curated repository: what it holds, and how many Skills it lists. Here, Anthropic’s own: documents, spreadsheets, slides and PDFs.</p></div>
+    <div class="step" data-box="20.3 76 64.5 24"><p class="kicker">Catalog</p><h2>Tick what you want.</h2><p>Then ask your Chief of Staff to install them. Nothing has downloaded yet.</p></div>
+    <div class="step" data-box="69 75.6 14.6 5"><p class="kicker">Your Chief of Staff</p><h2>It asks before it fetches.</h2><p>It says what it would download, and waits for your yes. Huddle itself never downloads.</p></div>
+    <div class="step"><p class="kicker">Your Chief of Staff</p><h2>Then, you decide who gets them.</h2><p>A second yes adds the Skills to roles, and to the Agents you already have. It names any who would restart.</p></div>
+    <div class="step" data-box="30.5 48 38.7 11"><p class="kicker">Edit card</p><h2>Or tick one on an Agent’s card.</h2><p>Every Skill on this computer is listed on each Agent’s card. Tick what Hattie needs. It restarts only if it had no Skills before, or the Skill gives it new tools.</p></div>
+    <div class="step"><p class="kicker">The file</p><h2>Or write your own.</h2><p>A folder under <code>Skills/</code> with a <code>SKILL.md</code>. Huddle picks it up within a second, and nobody restarts.</p><pre>Skills/school-forms/
+├── SKILL.md
+└── examples.md
+---
+name: school-forms
+description: How to read a school letter and file what it asks for.
+---
+Start with the date it’s due…</pre></div>
+  </div>
+</section>
+
 <section class="scene tour" id="l-room" data-for="life" data-pair="2" aria-label="The Team Room">
   <div class="stage"><a class="screen" href="img/tour/team-room--nordic-light.png" aria-label="Open the Team Room screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/team-room--nordic-light.png" width="2048" height="1024" alt="The Home and Family Room: Iris says the museum trip is the morning you fly and asks who does pick-up; you say Sam can; Iris puts it on Sam’s list, Theo packs a lunch with no nuts and Hattie updates the school feed. The Tasks in this Room are listed beside it"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 2 of 8 · The Room</p><h2>Talk to the team like a group chat.</h2><p>Everyone’s in the Team’s Room, and so are you. Each Agent has its own job, its own Skills and its own context, so they don’t just agree with each other.</p></div>
+    <div class="step"><p class="kicker">Stop 3 of 9 · The Room</p><h2>Talk to the team like a group chat.</h2><p>Everyone’s in the Team’s Room, and so are you. Each Agent has its own job, its own Skills and its own context, so they don’t just agree with each other.</p></div>
     <div class="step" data-box="23.7 21 48 9"><p class="kicker">Message list</p><h2>An Agent spots the clash.</h2><p>The museum trip is the morning you fly. Iris, who keeps the family calendar, asks who collects Mia.</p><p class="note">She can only see it because your travel is on record: you told an Agent, or a calendar connector is on.</p></div>
     <div class="step" data-box="23.7 32.5 45 33.5"><p class="kicker">Message list</p><h2>They sort out the rest.</h2><p>Iris puts it on Sam’s list, Theo packs a lunch with no nuts, and Hattie adds both to the school feed.</p></div>
     <div class="step" data-box="81.7 45 17.2 38.5"><p class="kicker">Right sidebar</p><h2>The work sits beside the talk.</h2><p>Every Task the Room mentions, and below it the Team’s Task order.</p></div>
@@ -80,7 +102,7 @@
 <section class="scene tour" id="l-task" data-for="life" data-pair="3" aria-label="A Task">
   <div class="stage"><a class="screen" href="img/tour/task--nordic-light.png" aria-label="Open the Task screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/task--nordic-light.png" width="2048" height="1024" alt="The Tasks list across both Teams, with HOME-0001, sign the school-trip consent form, open beside it: yours, high priority, due today, in Kids and School"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 3 of 8 · A Task</p><h2>Chat is talk. Tasks are the work.</h2><p>Every Team’s Tasks, in one list.</p></div>
+    <div class="step"><p class="kicker">Stop 4 of 9 · A Task</p><h2>Chat is talk. Tasks are the work.</h2><p>Every Team’s Tasks, in one list.</p></div>
     <div class="step" data-box="21.5 40.3 58 5.2"><p class="kicker">Task list</p><h2>One owner, one date.</h2><p>The consent form is yours, and it’s due today.</p></div>
     <div class="step" data-box="81.7 31 17.2 63.5"><p class="kicker">Task panel</p><h2>Everything about it, in one place.</h2><p>Status, priority, Team, Project and tags.</p></div>
     <div class="step" data-box="21.5 50.7 58 15.3"><p class="kicker">Task list</p><h2>What waits for you stands out.</h2><p>Tasks that need you are tinted, wherever they sit in the list.</p></div>
@@ -106,7 +128,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="l-board" data-for="life" data-pair="4" aria-label="The board">
   <div class="stage"><a class="screen" href="img/tour/board--nordic-light.png" aria-label="Open the board screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/board--nordic-light.png" width="2048" height="1024" alt="The Home board: columns from Backlog to Needs You, lanes by Project, and HOME-0005, renew the car insurance, blocked by HOME-0006"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 4 of 8 · The board</p><h2>The whole house, on one board.</h2><p>Lanes by Project, columns by status.</p></div>
+    <div class="step"><p class="kicker">Stop 5 of 9 · The board</p><h2>The whole house, on one board.</h2><p>Lanes by Project, columns by status.</p></div>
     <div class="step" data-box="21.5 35 77.4 4.2"><p class="kicker">Columns</p><h2>From Backlog to Needs You.</h2><p>Drag a card to change its status or its rank.</p></div>
     <div class="step" data-box="40.7 48 16.8 26.5"><p class="kicker">A blocked card</p><h2>Some things wait for others.</h2><p>The card says what it’s blocked by: the quotes come before the renewal.</p></div>
     <div class="step" data-box="4.2 10 15.6 39.5"><p class="kicker">Views</p><h2>Keep the views you use.</h2><p>Home board, Home this week, Who owns what: filters and groupings you saved.</p></div>
@@ -116,7 +138,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="l-needs" data-for="life" data-pair="5" aria-label="Needs you">
   <div class="stage"><a class="screen" href="img/tour/needs-you--nordic-light.png" aria-label="Open the Needs you screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/needs-you--nordic-light.png" width="2048" height="1024" alt="The Feed’s Needs you list with HOME-0004 open: approve the boiler repair quote, Proof 2/2, plan checked and plan reviewed, and Accept or Request changes"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 5 of 8 · Needs you</p><h2>One list of what waits for you.</h2><p>Questions, mentions, decisions, and Rooms that paused to ask.</p></div>
+    <div class="step"><p class="kicker">Stop 6 of 9 · Needs you</p><h2>One list of what waits for you.</h2><p>Questions, mentions, decisions, and Rooms that paused to ask.</p></div>
     <div class="step" data-box="36.1 12.5 48.5 13.5"><p class="kicker">Feed card</p><h2>Busy is not a yes.</h2><p>Ravi stopped to wait for your approval, and the card says how long it has waited.</p></div>
     <div class="step" data-box="36.1 64 48.5 11"><p class="kicker">Proof</p><h2>The proof comes before you’re asked.</h2><p>Plan checked, plan reviewed. Until the proof is in, Accept stays locked.</p></div>
     <div class="step" data-box="36.1 79.5 48.5 19.5"><p class="kicker">Your decision</p><h2>Accept says what will happen.</h2><p>“Accepting lets Ravi approve the £340 quote.” Your Accept is recorded against that exact text.</p></div>
@@ -126,7 +148,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="l-library" data-for="life" data-pair="6" aria-label="The Library">
   <div class="stage"><a class="screen" href="img/tour/library--nordic-light.png" aria-label="Open the Library screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/library--nordic-light.png" width="2048" height="1024" alt="The Library: the Kids and School folder unfolded to memory, outputs and raw, with Hattie’s School-Feed.md open: this week’s dates, forms and payments, and who’s doing what, with its outline and backlinks"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 6 of 8 · The Library</p><h2>A wiki your Agents read, too.</h2><p>Plain Markdown files on your own computer. Open them in any editor, or back the folder up like any other.</p></div>
+    <div class="step"><p class="kicker">Stop 7 of 9 · The Library</p><h2>A wiki your Agents read, too.</h2><p>Plain Markdown files on your own computer. Open them in any editor, or back the folder up like any other.</p></div>
     <div class="step" data-box="5 22.5 14.8 77.5"><p class="kicker">Library tree</p><h2>Every Team keeps the same folders.</h2><p><code>raw/</code> for what came in, <code>memory/</code> for what lasts, <code>outputs/</code> for what was made.</p></div>
     <div class="step" data-box="24.7 22.8 51.4 12.2"><p class="kicker">Properties</p><h2>Each note says when to read it.</h2><p>Agents start from an index of what exists, and open a note when it’s needed.</p></div>
     <div class="step" data-box="24.7 38.5 38 61.5"><p class="kicker">The note</p><h2>What was made is kept.</h2><p>This week at school: the dates, the forms, and who’s doing what.</p></div>
@@ -137,7 +159,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="l-feed" data-for="life" data-pair="7" aria-label="The Feed">
   <div class="stage"><a class="screen" href="img/tour/feed--nordic-light.png" aria-label="Open the Feed screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/feed--nordic-light.png" width="2048" height="1024" alt="The Home and Family Team’s Feed: Worth knowing at the top, with the consent form due today and the museum-trip pick-up on Thursday under Coming up"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 7 of 8 · The Feed</p><h2>Catch up over coffee.</h2><p>A Team opens on its own Feed.</p></div>
+    <div class="step"><p class="kicker">Stop 8 of 9 · The Feed</p><h2>Catch up over coffee.</h2><p>A Team opens on its own Feed.</p></div>
     <div class="step" data-box="21.5 43.5 77.4 48"><p class="kicker">Worth knowing</p><h2>Dates first, soonest first.</h2><p>The consent form today, the trip pick-up on Thursday. Your Agents put them here from what they read, without being asked.</p></div>
     <div class="step" data-box="21.5 35.5 24 4"><p class="kicker">Categories</p><h2>All, Needs you, or Worth knowing.</h2><p>Each Team and Project has its own Feed, and the Feed in the far-left bar shows every Team.</p></div>
     <div class="step" data-box="21.5 28.7 77.4 4.5"><p class="kicker">The note</p><h2>Decide on the card.</h2><p>The Feed never shows message text, and the bell rings only for what needs you.</p></div>
@@ -147,7 +169,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="l-level" data-for="life" data-pair="8" aria-label="Settings">
   <div class="stage"><a class="screen" href="img/tour/needs-you-level--nordic-light.png" aria-label="Open the Settings screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/needs-you-level--nordic-light.png" width="2048" height="1024" alt="Settings, Needs You level: Ask me or Run inside the Team, and what this cannot catch"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 8 of 8 · Settings</p><h2>Choose how much waits.</h2><p>One setting, for every Team and Project.</p></div>
+    <div class="step"><p class="kicker">Stop 9 of 9 · Settings</p><h2>Choose how much waits.</h2><p>One setting, for every Team and Project.</p></div>
     <div class="step" data-box="20.3 30.2 20.3 3.6"><p class="kicker">Needs You level</p><h2>Ask me, or Run inside the Team.</h2><p>Ask me is where you start. A Team or a Project can set its own.</p></div>
     <div class="step" data-box="20.3 49.2 37.2 11.3"><p class="kicker">What this cannot catch</p><h2>It says what it can’t catch.</h2><p>Printed under the setting, not hidden in a manual.</p></div>
   </div>
@@ -157,7 +179,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-build" data-for="dev" data-pair="1" aria-label="Build a team">
   <div class="stage"><a class="screen" href="img/tour/build-team--cobalt-dark.png" aria-label="Open the Build a team screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/build-team--cobalt-dark.png" width="2048" height="1024" alt="Build a team, step 1 of 4, Team type: kinds of team as cards, with Development Team second: builds and changes software in your repository, a manager and seven roles"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 1 of 8 · Build a team</p><h2>Start from a Team type.</h2><p>Build a team, with your Chief of Staff. Each step below points at one part of the screen.</p></div>
+    <div class="step"><p class="kicker">Stop 1 of 9 · Build a team</p><h2>Start from a Team type.</h2><p>Build a team, with your Chief of Staff. Each step below points at one part of the screen.</p></div>
     <div class="step" data-box="41.1 49 18.6 15.5"><p class="kicker">Development Team</p><h2>A team that works in your repository.</h2><p>A manager and seven roles around it. You pick the ones you want.</p></div>
     <div class="step" data-box="21.5 28 77.4 6.5"><p class="kicker">The steps</p><h2>Pick the roles. Approve the hire.</h2><p>Nobody is hired until you approve.</p></div>
   </div>
@@ -166,17 +188,37 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-roster" data-for="dev" data-pair="2" aria-label="The roster">
   <div class="stage"><a class="screen" href="img/tour/dev-team--cobalt-dark.png" aria-label="Open the roster screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/dev-team--cobalt-dark.png" width="2048" height="1024" alt="The Storefront Team’s Agents: Amara and Kenji, developers; Jonas, tech lead; Noor, QA engineer; Priya, the manager; and a tile to add an Agent"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 2 of 8 · The roster</p><h2>A roster, with a job on every card.</h2><p>Each Agent has its own instructions, its own Skills and its own memory, so they don’t just agree with each other.</p></div>
+    <div class="step"><p class="kicker">Stop 2 of 9 · The roster</p><h2>A roster, with a job on every card.</h2><p>Each Agent has its own instructions, its own Skills and its own memory, so they don’t just agree with each other.</p></div>
     <div class="step" data-box="73.3 75.2 24.5 24.8"><p class="kicker">The manager</p><h2>One manager.</h2><p>Priya plans and assigns the work, and gets each Task to you with its evidence in place.</p></div>
     <div class="step" data-box="48 75.2 24.5 24.8"><p class="kicker">QA engineer</p><h2>The checker isn’t the builder.</h2><p>Noor runs the Team’s checks and records the result as evidence.</p></div>
     <div class="step" data-box="22.6 32.2 24.5 41.3"><p class="kicker">Add an Agent</p><h2>Add a role when you need one.</h2><p>From the roles catalog, from another Team, or from scratch.</p></div>
   </div>
 </section>
 
+<section class="scene tour" id="d-skills" data-for="dev" data-pair="9" aria-label="Skills">
+  <div class="stage"><a class="screen" href="img/tour/skills-catalog--cobalt-dark.png" aria-label="Open the Skills screen larger"><span class="cam"><img loading="lazy" decoding="async" data-from="0" data-to="4" src="img/tour/skills-catalog--cobalt-dark.png" width="2048" height="1024" alt="Settings, Skills, the Catalog tab: one row per curated repository of Skills, with one open, its Skills ticked, and Ask Chief of Staff to install"><img loading="lazy" decoding="async" data-from="5" src="img/tour/skills-agent--cobalt-dark.png" width="2048" height="1024" alt="Noor’s Edit card, scrolled to its Skills: every Skill on this computer with a checkbox, browser-check ticked, and the note that changing Skills restarts the Agent only if it had none before or a Skill gives it new tools"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
+  <div class="steps">
+    <div class="step"><p class="kicker">Stop 3 of 9 · Skills</p><h2>Each Agent comes with its own methods.</h2><p>A Skill is a folder of instructions an Agent reads when it needs them. A role names its Skills: install them once, and every hire into that role has them.</p></div>
+    <div class="step" data-box="20.3 56.7 64.5 8.5"><p class="kicker">Catalog</p><h2>Skills, by repository.</h2><p>Each row is a curated repository: what it holds, and how many Skills it lists. Here, engineering Skills for coding agents.</p></div>
+    <div class="step" data-box="20.3 65 64.5 35"><p class="kicker">Catalog</p><h2>Tick what you want.</h2><p>Then ask your Chief of Staff to install them. Nothing has downloaded yet.</p></div>
+    <div class="step" data-box="68.5 65.2 15 4.8"><p class="kicker">Your Chief of Staff</p><h2>It asks before it fetches.</h2><p>It says what it would download, and waits for your yes. Huddle itself never downloads.</p></div>
+    <div class="step"><p class="kicker">Your Chief of Staff</p><h2>Then, you decide who gets them.</h2><p>A second yes adds the Skills to roles, and to the Agents you already have. It names any who would restart.</p></div>
+    <div class="step" data-box="30.5 48.5 38.7 11"><p class="kicker">Edit card</p><h2>Or tick one on an Agent’s card.</h2><p>Every Skill on this computer is listed on each Agent’s card. Tick what Noor needs. It restarts only if it had no Skills before, or the Skill gives it new tools.</p></div>
+    <div class="step"><p class="kicker">The file</p><h2>Or write your own.</h2><p>A folder under <code>Skills/</code> with a <code>SKILL.md</code>. Huddle picks it up within a second, and nobody restarts.</p><pre>Skills/release-notes/
+├── SKILL.md
+└── examples.md
+---
+name: release-notes
+description: How to write release notes for the product updates.
+---
+Start with what the user can now do…</pre></div>
+  </div>
+</section>
+
 <section class="scene tour" id="d-room" data-for="dev" data-pair="3" aria-label="The Team Room">
   <div class="stage"><a class="screen" href="img/tour/dev-room--cobalt-dark.png" aria-label="Open the Team Room screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/dev-room--cobalt-dark.png" width="2048" height="1024" alt="The Storefront Room: Kenji’s branch is up with 212 tests passing; Rhys reviews it; Kenji fixes the wording; Priya asks Noor for the QA check; Noor reports that a valid code lowers the total and an expired one is refused"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 3 of 8 · The Room</p><h2>From ask to merge, in one Room.</h2><p>You read it all, if you like.</p></div>
+    <div class="step"><p class="kicker">Stop 4 of 9 · The Room</p><h2>From ask to merge, in one Room.</h2><p>You read it all, if you like.</p></div>
     <div class="step" data-box="23.7 21 49.3 9"><p class="kicker">Message list</p><h2>Someone builds it.</h2><p>Kenji works on a branch named after its Task, with its tests.</p></div>
     <div class="step" data-box="23.7 38.2 49.3 6.5"><p class="kicker">Message list</p><h2>Someone else reviews it.</h2><p>Rhys didn’t write it, and finds a nit in the error text.</p></div>
     <div class="step" data-box="23.7 56.5 49.3 7"><p class="kicker">Message list</p><h2>The manager hands it on.</h2><p>Priya names the QA Task, and the Agent who runs it.</p></div>
@@ -187,7 +229,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-board" data-for="dev" data-pair="4" aria-label="The board">
   <div class="stage"><a class="screen" href="img/tour/board--cobalt-dark.png" aria-label="Open the board screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/board--cobalt-dark.png" width="2048" height="1024" alt="Checkout’s board: Backlog, To Do, In Progress and Needs You, where the coupon field and gift cards each carry a Needs you lock"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 4 of 8 · The board</p><h2>The whole job, on one board.</h2><p>Checkout’s Tasks, by status.</p></div>
+    <div class="step"><p class="kicker">Stop 5 of 9 · The board</p><h2>The whole job, on one board.</h2><p>Checkout’s Tasks, by status.</p></div>
     <div class="step" data-box="77.4 47.5 17.9 50.5"><p class="kicker">Needs You</p><h2>Two merges wait for you.</h2><p>The lock on each card says it can’t go further without you.</p></div>
     <div class="step" data-box="40.7 76.8 16.8 21.2"><p class="kicker">To Do</p><h2>Some calls are yours anyway.</h2><p>Decide the free-shipping threshold: assigned to you.</p></div>
     <div class="step" data-box="21.5 22 77.4 4"><p class="kicker">Toolbar</p><h2>Filter it, group it, save it.</h2><p>By Team, by Project, or as a View of your own.</p></div>
@@ -197,7 +239,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-evidence" data-for="dev" data-pair="5" aria-label="Evidence">
   <div class="stage"><a class="screen" href="img/tour/dev-task--cobalt-dark.png" aria-label="Open the Evidence screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/dev-task--cobalt-dark.png" width="2048" height="1024" alt="The Tasks list with STOR-0003’s Timeline beside it: three Evidence lines from Noor, each a command with exit 0, then Done"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 5 of 8 · Evidence</p><h2>Every Task remembers what happened.</h2><p>Its Timeline, oldest first, beside the list. The Task is one Markdown file in your own folders: open it in any editor, and keep it if you stop using Huddle.</p></div>
+    <div class="step"><p class="kicker">Stop 6 of 9 · Evidence</p><h2>Every Task remembers what happened.</h2><p>Its Timeline, oldest first, beside the list. The Task is one Markdown file in your own folders: open it in any editor, and keep it if you stop using Huddle.</p></div>
     <div class="step" data-box="83 21 16.5 50"><p class="kicker">Timeline</p><h2>Commands, with exit codes.</h2><p><code>dotnet test</code> exits 0, recorded by Noor. A command without an exit code is refused.</p></div>
     <div class="step" data-box="83 93.5 16.5 6.5"><p class="kicker">Timeline</p><h2>Done comes after the evidence.</h2><p>Nothing on the Timeline can be edited or deleted in Huddle, by you or an Agent.</p></div>
   </div>
@@ -206,7 +248,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-process" data-for="dev" data-pair="6" aria-label="The Process tab">
   <div class="stage"><a class="screen" href="img/tour/process--cobalt-dark.png" aria-label="Open the Process tab larger"><span class="cam"><img loading="lazy" decoding="async" data-from="0" data-to="2" src="img/tour/process--cobalt-dark.png" width="2048" height="1024" alt="The Storefront Team’s Process tab: the Needs You level inherits Ask me, what this cannot catch, and One Task at a time in each Project"><img loading="lazy" decoding="async" data-from="3" src="img/tour/process-gates--cobalt-dark.png" width="2048" height="1024" alt="Further down the Process tab: the rules Huddle enforces, with QA evidence before done, Checks before merge, Blockers done before start and One In Progress per assignee all on"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 6 of 8 · The Process tab</p><h2>The Team’s rules, in one place.</h2><p>How much waits for you, and what Huddle enforces.</p></div>
+    <div class="step"><p class="kicker">Stop 7 of 9 · The Process tab</p><h2>The Team’s rules, in one place.</h2><p>How much waits for you, and what Huddle enforces.</p></div>
     <div class="step" data-box="21.5 28 31.4 7.2"><p class="kicker">Needs You level</p><h2>It inherits Ask me.</h2><p>A merge into main, and every push Huddle sees in an Agent’s command, waits for your Accept.</p></div>
     <div class="step" data-box="21.5 46.5 39.3 17.5"><p class="kicker">What this cannot catch</p><h2>It says what it can’t catch.</h2><p>A script can still merge or push without asking. For a guarantee, protect main on your git server.</p></div>
     <div class="step" data-box="21.5 17.8 39.3 43.7"><p class="kicker">Rules Huddle enforces</p><h2>Gates, not requests.</h2><p>QA evidence before Done. Checks before merge. To an Agent the refusal is final; only you can move a Task anyway.</p><p class="note">Gates catch an Agent’s ordinary mistakes. They are not a security boundary.</p></div>
@@ -216,7 +258,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-needs" data-for="dev" data-pair="7" aria-label="Needs you">
   <div class="stage"><a class="screen" href="img/tour/needs-you--cobalt-dark.png" aria-label="Open the Needs you screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/needs-you--cobalt-dark.png" width="2048" height="1024" alt="The Feed’s Needs you list with STOR-0001 open: Proof 3/3, with review, QA evidence and tests pass, and the decision: accepting lets Kenji merge the coupon field into main"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 7 of 8 · Needs you</p><h2>What reaches you is a decision.</h2><p>Everything waiting for you, in one list.</p></div>
+    <div class="step"><p class="kicker">Stop 8 of 9 · Needs you</p><h2>What reaches you is a decision.</h2><p>Everything waiting for you, in one list.</p></div>
     <div class="step" data-box="36.1 62 48.5 15.5"><p class="kicker">Proof</p><h2>Proof 3/3.</h2><p>Review, QA evidence, tests pass. Until the proof is in, Accept stays locked.</p></div>
     <div class="step" data-box="36.1 80 48.5 20"><p class="kicker">Your decision</p><h2>Accept says what will happen.</h2><p>“Accepting lets Kenji merge feat/STOR-0001-coupon-field into main.” Change the Task afterwards, and it comes back to you.</p></div>
   </div>
@@ -225,7 +267,7 @@ Mia's Year 4 trip to the town museum is next Thursday…
 <section class="scene tour" id="d-feed" data-for="dev" data-pair="8" aria-label="The Feed">
   <div class="stage"><a class="screen" href="img/tour/dev-feed--cobalt-dark.png" aria-label="Open the Feed screen larger"><span class="cam"><img loading="lazy" decoding="async" src="img/tour/dev-feed--cobalt-dark.png" width="2048" height="1024" alt="The Storefront Team’s Feed: the next release from main under Coming up, and Checkout’s missing contrast audit under Heads-up"><span class="spot"></span></span><span class="expand" aria-hidden="true">Click to explore</span></a></div>
   <div class="steps">
-    <div class="step"><p class="kicker">Stop 8 of 8 · The Feed</p><h2>Catch up before stand-up.</h2><p>The Team opens on its own Feed.</p></div>
+    <div class="step"><p class="kicker">Stop 9 of 9 · The Feed</p><h2>Catch up before stand-up.</h2><p>The Team opens on its own Feed.</p></div>
     <div class="step" data-box="21.5 43.5 77.4 24.5"><p class="kicker">Coming up</p><h2>The next release, first.</h2><p>The coupon field and gift cards go out with it, if their merges are accepted by then.</p></div>
     <div class="step" data-box="21.5 70.8 77.4 20.7"><p class="kicker">Heads-up</p><h2>What nobody asked about.</h2><p>Checkout hasn’t had its contrast audit yet. Jonas put it here from what he read.</p></div>
     <div class="step" data-box="21.5 29 77.4 4"><p class="kicker">The note</p><h2>Decide on the card.</h2><p>The Feed never shows message text. The merges waiting for you come next, under Yesterday.</p></div>
@@ -241,7 +283,6 @@ Mia's Year 4 trip to the town museum is next Thursday…
     <article class="reveal" data-for="life"><h3>Scheduled Jobs</h3><p>An instruction on a timetable, or a reminder for you. A run missed while the laptop slept runs once, marked “ran late”.</p></article>
     <article class="reveal" data-for="dev"><h3>A retro that proposes</h3><p>A Retro agent reads the Team’s Tasks and Rooms and proposes up to three exact changes to its rules. They apply on your click.</p></article>
     <article class="reveal"><h3>Find anything</h3><p><kbd>Ctrl K</kbd> searches Teams, Agents, files and their contents, Tasks, and Rooms down to the message.</p></article>
-    <article class="reveal"><h3>Teach a Skill</h3><p>A folder of Markdown an Agent reads when it needs it. Write your own, or add Skills with your AI tool.</p></article>
     <article class="reveal"><h3>Change any prompt</h3><p>Every piece of text Huddle sends to a model can be edited, without a restart.</p></article>
     <article class="reveal"><h3>Use it from your phone</h3><p>Strict local by default. Turn on remote access when you want it, pair a device, and revoke it any time.</p></article>
     <article class="reveal"><h3>See what it cost</h3><p>Reported spend per Team and Agent, in each currency.</p></article>
