@@ -20,7 +20,7 @@ export HOME
 trap 'rm -rf "$TEST_HOME"' EXIT
 # A developer's own HUDDLE_* variables must not leak into the assertions.
 unset HUDDLE_VERSION HUDDLE_BASE_URL HUDDLE_INSTALL_ROOT HUDDLE_DATA_ROOT HUDDLE_CHECK_ONLY \
-    HUDDLE_UNINSTALL HUDDLE_PURGE_DATA HUDDLE_FORCE HUDDLE_NO_LAUNCH
+    HUDDLE_UNINSTALL HUDDLE_PURGE_DATA HUDDLE_FORCE HUDDLE_NO_LAUNCH HUDDLE_DESKTOP_SHORTCUT
 
 # shellcheck source=SCRIPTDIR/../install.sh
 . "$HERE/../install.sh"
@@ -2479,6 +2479,10 @@ mn_setup() {
     MN_MACOS=15
     MN_AUTH_RC=0
     MN_INTERACTIVE=1
+    MN_TTY=0
+    MN_IS_INTERACTIVE=""
+    MN_DESKTOP=""
+    : >"$AP/answers"
     mkdir -p "$MN_HOME"
     nd_build_node v24.21.0 arm64
     mn_build_release 1.2.3
@@ -2525,7 +2529,22 @@ mn_fakes() {
         return "$MN_AUTH_RC"
     }
     is_interactive() {
+        [ "${MN_IS_INTERACTIVE:-$MN_INTERACTIVE}" -eq 1 ]
+    }
+    interactive_environment() {
         [ "$MN_INTERACTIVE" -eq 1 ]
+    }
+    tty_readable() {
+        [ "$MN_TTY" -eq 1 ]
+    }
+    # Pops the first line of $AP/answers; fails when there is none. Never reads a real terminal.
+    read_tty_line() {
+        printf 'read_tty_line\n' >>"$AP_CALLS"
+        [ -s "$AP/answers" ] || return 1
+        mn_first=$(head -1 "$AP/answers")
+        tail -n +2 "$AP/answers" >"$AP/answers.next"
+        mv "$AP/answers.next" "$AP/answers"
+        printf '%s' "$mn_first"
     }
 }
 
@@ -2537,6 +2556,10 @@ mn_run() {
         HOME="$MN_HOME"
         export HOME
         HUDDLE_REPO="owner/repo"
+        if [ -n "$MN_DESKTOP" ]; then
+            HUDDLE_DESKTOP_SHORTCUT=$MN_DESKTOP
+            export HUDDLE_DESKTOP_SHORTCUT
+        fi
         mn_fakes
         mn_status=0
         main --base-url "$MN_BASE" --install-root "$MN_ROOT" --data-root "$MN_DATA" "$@" || mn_status=$?
@@ -2561,9 +2584,9 @@ mn_entry() {
     mn_shell=$(command -v "$T_SHELL")
     mn_script="$HERE/../install.sh"
     if [ "$mn_mode" = piped ]; then
-        env HOME="$MN_HOME" HUDDLE_INSTALL_NO_MAIN= HUDDLE_REPO=owner/repo "$mn_shell" -s -- "$@" <"$mn_script" 2>&1 || printf 'rc=%s\n' "$?"
+        env HOME="$MN_HOME" HUDDLE_DESKTOP_SHORTCUT=0 HUDDLE_INSTALL_NO_MAIN= HUDDLE_REPO=owner/repo "$mn_shell" -s -- "$@" <"$mn_script" 2>&1 || printf 'rc=%s\n' "$?"
     else
-        env HOME="$MN_HOME" HUDDLE_INSTALL_NO_MAIN= HUDDLE_REPO=owner/repo "$mn_shell" "$mn_script" "$@" </dev/null 2>&1 || printf 'rc=%s\n' "$?"
+        env HOME="$MN_HOME" HUDDLE_DESKTOP_SHORTCUT=0 HUDDLE_INSTALL_NO_MAIN= HUDDLE_REPO=owner/repo "$mn_shell" "$mn_script" "$@" </dev/null 2>&1 || printf 'rc=%s\n' "$?"
     fi
 }
 
@@ -3185,6 +3208,7 @@ la_setup() {
     LA_HOME="$AP/home dir"
     APP_BUNDLE="$LA_HOME/Applications/Agency Huddle.app"
     LINK_PATH="$LA_HOME/.local/bin/huddle"
+    DESKTOP_DIR="$LA_HOME/Desktop"
     mkdir -p "$INSTALL_ROOT"
     printf '{"version": "1.2.3", "nodeVersion": "v24.21.0"}\n' >"$INSTALL_ROOT/release-info.json"
     LAUNCHER_CHANGED='unset'
@@ -3680,6 +3704,306 @@ test_remove_tree_refuses_empty_and_root() {
     t_assert_eq "1" "$rc" "root"
 }
 
+# ---- Desktop shortcut: the choice, the stored answer, the closing message, uninstall --------------
+
+# mn_desk: the Desktop link the main-flow tests look at.
+mn_desk() {
+    printf '%s' "$MN_HOME/Desktop/Agency Huddle"
+}
+
+# mn_answer <line>...: queues the lines the fake terminal will return, one per question.
+mn_answer() {
+    : >"$AP/answers"
+    for mn_line in "$@"; do
+        printf '%s\n' "$mn_line" >>"$AP/answers"
+    done
+}
+
+# A person at a terminal: the environment allows a prompt and /dev/tty is readable.
+mn_person() {
+    MN_INTERACTIVE=1
+    MN_TTY=1
+}
+
+test_desktop_shortcut_explicit_one_creates_the_link_and_the_closing_message_names_it() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    MN_DESKTOP=1
+    mn_run
+    t_assert_eq "0" "$MN_RC" "exit code: $MN_OUT"
+    t_assert_eq "SYMLINK:$MN_HOME/Applications/Agency Huddle.app" "$(cat "$(mn_desk)")" "the link points at the app bundle"
+    t_assert_contains "$MN_OUT" "[ok] desktop shortcut" "step line"
+    t_assert_eq "yes" "$(mn_state desktop_shortcut)" "state"
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "an explicit choice never asks"
+    t_assert_contains "$MN_OUT" "Next time, to start Agency Huddle: open Agency Huddle from your Applications folder (or from Spotlight, or the icon on your Desktop)." "closing line with the Desktop"
+    t_assert_contains "$MN_OUT" "Closing the browser tab does not stop it. To stop it, run: huddle stop" "stop line"
+    t_assert_not_contains "$MN_OUT" "Launchpad" "old wording gone"
+}
+
+test_desktop_shortcut_explicit_zero_creates_nothing_and_never_asks() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    MN_DESKTOP=0
+    mn_run
+    t_assert_eq "0" "$MN_RC" "exit code: $MN_OUT"
+    t_assert_no_file "$(mn_desk)" "no link"
+    t_assert_eq "no" "$(mn_state desktop_shortcut)" "state"
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "never asks"
+    t_assert_contains "$MN_OUT" "Next time, to start Agency Huddle: open Agency Huddle from your Applications folder (or from Spotlight)." "closing line without the Desktop"
+    t_assert_not_contains "$MN_OUT" "icon on your Desktop" "no Desktop part"
+    t_assert_contains "$MN_OUT" "To stop it, run: huddle stop" "stop line"
+}
+
+test_desktop_shortcut_without_a_choice_and_no_person_creates_nothing_and_never_asks() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_answer y
+    MN_INTERACTIVE=0
+    MN_TTY=1
+    mn_run
+    t_assert_eq "0" "$MN_RC" "exit code: $MN_OUT"
+    t_assert_no_file "$(mn_desk)" "no link when the environment is non-interactive"
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "the answer seam is never called (environment)"
+    MN_INTERACTIVE=1
+    MN_TTY=0
+    mn_run --force
+    t_assert_no_file "$(mn_desk)" "no link without a readable terminal"
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "the answer seam is never called (no tty)"
+    t_assert_eq "" "$(mn_state desktop_shortcut)" "nothing is stored, so a later run may ask"
+    t_assert_not_contains "$MN_OUT" "[Y/n]" "no question printed"
+}
+
+test_desktop_shortcut_stdout_not_a_terminal_never_asks_even_with_a_readable_tty() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    MN_INTERACTIVE=1
+    MN_TTY=1
+    MN_IS_INTERACTIVE=0
+    mn_answer y
+    mn_run
+    t_assert_eq "0" "$MN_RC" "exit code: $MN_OUT"
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "the answer seam is never called"
+    t_assert_no_file "$(mn_desk)" "no link"
+    t_assert_eq "" "$(mn_state desktop_shortcut)" "nothing stored"
+    t_assert_not_contains "$MN_OUT" "[Y/n]" "no question printed"
+    MN_IS_INTERACTIVE=1
+    mn_run --force
+    t_assert_eq "1" "$(ap_count_calls '^read_tty_line')" "with a terminal on stdout the prompt runs"
+    t_assert_file "$(mn_desk)" "and y creates the link"
+}
+
+test_desktop_shortcut_interactive_answers() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer y
+    mn_run
+    t_assert_contains "$MN_OUT" "Put an Agency Huddle shortcut on your Desktop so you can start it next time? [Y/n]" "the question"
+    t_assert_file "$(mn_desk)" "y creates"
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer ""
+    mn_run
+    t_assert_file "$(mn_desk)" "Enter creates"
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer Yes
+    mn_run
+    t_assert_file "$(mn_desk)" "Yes creates"
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer n
+    mn_run
+    t_assert_no_file "$(mn_desk)" "n does not"
+    t_assert_eq "no" "$(mn_state desktop_shortcut)" "n is stored"
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer maybe y
+    mn_run
+    t_assert_file "$(mn_desk)" "an odd answer asks once more"
+    t_assert_eq "2" "$(ap_count_calls '^read_tty_line')" "asked twice"
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer maybe perhaps y
+    mn_run
+    t_assert_no_file "$(mn_desk)" "two odd answers count as no"
+    t_assert_eq "2" "$(ap_count_calls '^read_tty_line')" "asked only twice"
+    t_assert_eq "no" "$(mn_state desktop_shortcut)" "stored as no"
+}
+
+test_desktop_shortcut_asks_once_and_stores_the_answer() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer n
+    mn_run
+    t_assert_eq "1" "$(ap_count_calls '^read_tty_line')" "asked on the first run"
+    : >"$AP_CALLS"
+    mn_answer y
+    mn_run
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "not asked again"
+    t_assert_no_file "$(mn_desk)" "a stored no does nothing"
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    mn_person
+    mn_answer y
+    mn_run
+    : >"$AP_CALLS"
+    mn_run
+    t_assert_eq "0" "$(ap_count_calls '^read_tty_line')" "not asked again after a yes"
+    t_assert_contains "$MN_OUT" "[skip] desktop shortcut - up to date" "the link is already right"
+    grep -v '^desktop_shortcut=' "$MN_ROOT/install-state" >"$MN_ROOT/install-state.new"
+    mv "$MN_ROOT/install-state.new" "$MN_ROOT/install-state"
+    : >"$AP_CALLS"
+    mn_answer n
+    mn_run
+    t_assert_eq "1" "$(ap_count_calls '^read_tty_line')" "a state file without the field means never asked"
+}
+
+test_desktop_shortcut_stored_yes_repairs_a_missing_or_wrong_link() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    MN_DESKTOP=1
+    mn_run
+    MN_DESKTOP=""
+    rm -f "$(mn_desk)"
+    mn_run
+    t_assert_eq "SYMLINK:$MN_HOME/Applications/Agency Huddle.app" "$(cat "$(mn_desk)")" "a missing link is made again"
+    t_assert_contains "$MN_OUT" "[ok] desktop shortcut" "reported as made"
+    t_assert_contains "$MN_OUT" "or the icon on your Desktop" "closing line names it"
+    printf 'SYMLINK:/somewhere/else.app\n' >"$(mn_desk)"
+    mn_run
+    t_assert_eq "SYMLINK:$MN_HOME/Applications/Agency Huddle.app" "$(cat "$(mn_desk)")" "a link pointing elsewhere is repaired"
+}
+
+test_desktop_shortcut_explicit_choice_beats_the_stored_answer() {
+    mn_setup
+    mkdir -p "$MN_HOME/Desktop"
+    MN_DESKTOP=0
+    mn_run
+    t_assert_eq "no" "$(mn_state desktop_shortcut)" "stored no"
+    MN_DESKTOP=1
+    mn_run
+    t_assert_file "$(mn_desk)" "an explicit 1 overrides the stored no"
+    t_assert_eq "yes" "$(mn_state desktop_shortcut)" "and updates it"
+}
+
+test_desktop_shortcut_failure_does_not_fail_the_install() {
+    mn_setup
+    MN_DESKTOP=1
+    mn_run
+    t_assert_eq "0" "$MN_RC" "a missing Desktop folder is not fatal: $MN_OUT"
+    t_assert_contains "$MN_OUT" "[warn] desktop shortcut - no Desktop folder" "reported as a warning"
+    t_assert_not_contains "$MN_OUT" "icon on your Desktop" "the message does not promise an icon"
+    t_assert_contains "$MN_OUT" "[ok] launcher" "the rest of the install ran"
+}
+
+test_desktop_shortcut_uninstall_removes_only_a_link_to_this_app() {
+    un_setup
+    mkdir -p "$DESKTOP_DIR"
+    printf 'SYMLINK:%s\n' "$APP_BUNDLE" >"$DESKTOP_DIR/Agency Huddle"
+    un_run
+    t_assert_eq "0" "$UN_RC" "exit code"
+    t_assert_no_file "$DESKTOP_DIR/Agency Huddle" "our link is removed"
+    t_assert_contains "$UN_OUT" "[ok] desktop shortcut - removed" "reported"
+    un_setup
+    mkdir -p "$DESKTOP_DIR"
+    printf 'SYMLINK:/somewhere/else.app\n' >"$DESKTOP_DIR/Agency Huddle"
+    un_run
+    t_assert_eq "0" "$UN_RC" "exit code with a foreign link"
+    t_assert_file "$DESKTOP_DIR/Agency Huddle" "a foreign link is kept"
+    t_assert_contains "$UN_OUT" "[skip] desktop shortcut" "and said so"
+    t_assert_no_file "$INSTALL_ROOT" "the rest is still removed"
+}
+
+test_desktop_shortcut_env_and_default_dir() {
+    parse_args
+    resolve_paths
+    t_assert_eq "$HOME/Desktop" "$DESKTOP_DIR" "default Desktop folder"
+    t_assert_eq "" "$OPT_DESKTOP_SHORTCUT" "no choice by default"
+    HUDDLE_DESKTOP_SHORTCUT=1 parse_args
+    t_assert_eq "1" "$OPT_DESKTOP_SHORTCUT" "1"
+    HUDDLE_DESKTOP_SHORTCUT=0 parse_args
+    t_assert_eq "0" "$OPT_DESKTOP_SHORTCUT" "0"
+    HUDDLE_DESKTOP_SHORTCUT=maybe parse_args
+    t_assert_eq "" "$OPT_DESKTOP_SHORTCUT" "anything else is no choice"
+}
+
+# A stub `ln` that writes a plain file stands in for a real link, so this runs where symlinks do not.
+test_launcher_shortcut_subcommand_does_not_create_a_missing_state_file() {
+    la_setup
+    mkdir -p "$DESKTOP_DIR" "$AP/bin"
+    printf '#!/bin/sh\nprintf stub >"$3"\n' >"$AP/bin/ln"
+    chmod 755 "$AP/bin/ln"
+    launcher_content >"$AP/launcher.sh"
+    out=$(PATH="$AP/bin:$PATH" sh "$AP/launcher.sh" shortcut 2>&1)
+    t_assert_eq "Desktop shortcut created." "$out" "the link is made"
+    t_assert_no_file "$STATE_FILE" "a missing state file is not created"
+    rm -f "$DESKTOP_DIR/Agency Huddle"
+    printf 'schema=1\n' >"$STATE_FILE"
+    out=$(PATH="$AP/bin:$PATH" sh "$AP/launcher.sh" shortcut 2>&1)
+    t_assert_eq "yes" "$(read_state_key "$STATE_FILE" desktop_shortcut)" "an existing state file is updated"
+}
+
+# Runs the generated launcher's shortcut branch as a real child shell against the sandbox. The probe
+# skips the test where `ln -s` makes copies (Git Bash without symlink support).
+test_launcher_shortcut_subcommand_creates_then_reports_it_is_there() {
+    la_setup
+    mkdir -p "$LA_HOME/Desktop" "$APP_BUNDLE"
+    launcher_content >"$AP/launcher.sh"
+    sh -n "$AP/launcher.sh"
+    printf 'schema=1\ndesktop_shortcut=no\n' >"$STATE_FILE"
+    printf 'mine\n' >"$DESKTOP_DIR/Agency Huddle"
+    rc=0
+    refused=$(sh "$AP/launcher.sh" shortcut 2>&1) || rc=$?
+    t_assert_eq "1" "$rc" "a real file is refused"
+    t_assert_contains "$refused" "left alone" "with a reason"
+    t_assert_eq "mine" "$(cat "$DESKTOP_DIR/Agency Huddle")" "and kept"
+    t_assert_eq "no" "$(read_state_key "$STATE_FILE" desktop_shortcut)" "a refusal leaves the state alone"
+    rm -f "$DESKTOP_DIR/Agency Huddle"
+    rmdir "$DESKTOP_DIR"
+    rc=0
+    refused=$(sh "$AP/launcher.sh" shortcut 2>&1) || rc=$?
+    t_assert_eq "1" "$rc" "no Desktop folder fails"
+    t_assert_contains "$refused" "There is no Desktop folder" "with a reason"
+    mkdir -p "$DESKTOP_DIR"
+    ln -s "$APP_BUNDLE" "$AP/probe" 2>/dev/null || true
+    if [ ! -L "$AP/probe" ]; then
+        # Git Bash without symlink support copies instead of linking: the create path needs a real Mac.
+        return 0
+    fi
+    first=$(sh "$AP/launcher.sh" shortcut 2>&1)
+    t_assert_eq "Desktop shortcut created." "$first" "first call output"
+    t_assert_eq "$APP_BUNDLE" "$(readlink "$DESKTOP_DIR/Agency Huddle")" "link target"
+    t_assert_eq "yes" "$(read_state_key "$STATE_FILE" desktop_shortcut)" "state becomes yes"
+    t_assert_eq "1" "$(grep -c '^desktop_shortcut=' "$STATE_FILE")" "one field only"
+    second=$(sh "$AP/launcher.sh" shortcut 2>&1)
+    t_assert_eq "The Desktop shortcut is already there." "$second" "second call output"
+    ln -sfn /elsewhere "$DESKTOP_DIR/Agency Huddle"
+    third=$(sh "$AP/launcher.sh" shortcut 2>&1)
+    t_assert_eq "Desktop shortcut created." "$third" "a link pointing elsewhere is replaced"
+    t_assert_eq "$APP_BUNDLE" "$(readlink "$DESKTOP_DIR/Agency Huddle")" "now at the bundle"
+}
+
+t_run test_desktop_shortcut_explicit_one_creates_the_link_and_the_closing_message_names_it
+t_run test_desktop_shortcut_explicit_zero_creates_nothing_and_never_asks
+t_run test_desktop_shortcut_without_a_choice_and_no_person_creates_nothing_and_never_asks
+t_run test_desktop_shortcut_interactive_answers
+t_run test_desktop_shortcut_asks_once_and_stores_the_answer
+t_run test_desktop_shortcut_stored_yes_repairs_a_missing_or_wrong_link
+t_run test_desktop_shortcut_explicit_choice_beats_the_stored_answer
+t_run test_desktop_shortcut_failure_does_not_fail_the_install
+t_run test_desktop_shortcut_uninstall_removes_only_a_link_to_this_app
+t_run test_desktop_shortcut_env_and_default_dir
+t_run test_launcher_shortcut_subcommand_creates_then_reports_it_is_there
+t_run test_launcher_shortcut_subcommand_does_not_create_a_missing_state_file
+t_run test_desktop_shortcut_stdout_not_a_terminal_never_asks_even_with_a_readable_tty
 t_run test_safe_to_delete_accepts_a_folder_with_the_marker
 t_run test_safe_to_delete_rejects_without_the_marker
 t_run test_safe_to_delete_rejects_empty_missing_relative_and_unmarked_calls

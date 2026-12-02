@@ -73,6 +73,9 @@ public sealed class WelcomePageTests
     private static MudCheckBox<bool> CheckBoxAt(IRenderedComponent<WelcomePage> cut, int position) =>
         cut.FindComponents<MudCheckBox<bool>>()[position].Instance;
 
+    private static IRenderedComponent<WelcomePage> RenderOn(MudBunitContext ctx, HostPlatform platform) =>
+        ctx.Render<WelcomePage>(parameters => parameters.Add(page => page.Platform, platform));
+
     private static string TickSelector(string id) => $".welcome-item-{id} input[type=checkbox]";
 
     /// <summary>With <c>START.md</c> beside the application and a session on this computer, the assistant item shows the lead sentence, the prompt and the words.</summary>
@@ -150,12 +153,12 @@ public sealed class WelcomePageTests
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
         using WelcomeStore owned = store;
 
-        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
 
         Assert.Equal(
-            ["Set up with your AI assistant", "Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do"],
+            ["Set up with your AI assistant", "Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do", "Open Agency Huddle again", "Stopping Huddle"],
             ItemTitles(cut));
-        Assert.Equal(["Get started", "Learn", "Recent"], cut.FindAll("h2.group-label").Select(static heading => heading.TextContent.Trim()));
+        Assert.Equal(["Get started", "Learn", "Open it again", "Recent"], cut.FindAll("h2.group-label").Select(static heading => heading.TextContent.Trim()));
         Assert.Equal("Welcome", cut.Find("h1").TextContent.Trim());
         Assert.Equal("Start here. Tick anything you don't need to worry about anymore.", cut.Find(".page-header-subtitle").TextContent.Trim());
     }
@@ -168,11 +171,11 @@ public sealed class WelcomePageTests
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
         using WelcomeStore owned = store;
 
-        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
 
         Assert.Equal(["welcome-main", "welcome-side"], cut.Find(".welcome-columns").Children.Select(static child => child.ClassName));
         Assert.Equal(["welcome-assistant", "welcome-group welcome-start"], cut.Find(".welcome-main").Children.Select(static child => child.ClassName));
-        Assert.Equal(["welcome-group welcome-learn", "welcome-group welcome-recent-group"], cut.Find(".welcome-side").Children.Select(static child => child.ClassName));
+        Assert.Equal(["welcome-group welcome-learn", "welcome-group welcome-open-again", "welcome-group welcome-recent-group"], cut.Find(".welcome-side").Children.Select(static child => child.ClassName));
         Assert.Equal("welcome-columns", cut.Find(".welcome-body").FirstElementChild?.ClassName);
     }
 
@@ -392,9 +395,9 @@ public sealed class WelcomePageTests
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
         using WelcomeStore owned = store;
 
-        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
 
-        Assert.Equal(5, cut.FindAll(".welcome-group .welcome-item h3.welcome-item-title").Count);
+        Assert.Equal(7, cut.FindAll(".welcome-group .welcome-item h3.welcome-item-title").Count);
         Assert.Empty(cut.FindAll(".welcome-group .welcome-item h2"));
         Assert.Single(cut.FindAll(".welcome-assistant > .welcome-item-assistant h2.welcome-item-title"));
     }
@@ -447,6 +450,92 @@ public sealed class WelcomePageTests
         using WelcomeStore reloaded = new(dataDir.Options(), NullLogger<WelcomeStore>.Instance);
         Assert.False(reloaded.ShowOnStartup);
         Assert.True(reloaded.IsDone(WelcomeItemIds.Profile));
+    }
+
+    /// <summary>With the installer bundled, the group "Open it again" sits between Learn and Recent as two plain items, with no tick.</summary>
+    [Fact]
+    public async Task OpenItAgain_WithTheInstallerBundled_IsShownBetweenLearnAndRecentWithoutTicks()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
+
+        Assert.Equal(["Learn", "Open it again", "Recent"], cut.FindAll(".welcome-side h2.group-label").Select(static heading => heading.TextContent.Trim()));
+        Assert.Equal(
+            ["welcome-item welcome-item-open-again welcome-item-plain", "welcome-item welcome-item-stop welcome-item-plain"],
+            cut.FindAll(".welcome-open-again .welcome-item").Select(static row => row.ClassName));
+        Assert.Empty(cut.FindAll(".welcome-open-again input[type=checkbox]"));
+    }
+
+    /// <summary>A copy run from source (no <c>START.md</c>) shows no "Open it again" group, whatever the system.</summary>
+    [Fact]
+    public async Task OpenItAgain_WithoutTheInstaller_IsHidden()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: false);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
+
+        Assert.Empty(cut.FindAll(".welcome-open-again"));
+        Assert.DoesNotContain("Open it again", cut.Markup, StringComparison.Ordinal);
+    }
+
+    /// <summary>A remote session still sees the group, since it names the computer Huddle runs on.</summary>
+    [Fact]
+    public async Task OpenItAgain_RemoteSession_IsStillShown()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true, loopback: false);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.MacOS);
+
+        Assert.Single(cut.FindAll(".welcome-open-again"));
+        Assert.Single(cut.FindAll(".welcome-open-line"));
+    }
+
+    /// <summary>Windows names the Start menu and the Desktop icon, macOS the Applications folder and Spotlight, and any other system has no opening line at all; the stop line is the same on all three.</summary>
+    /// <param name="platform">The system of the computer Huddle runs on.</param>
+    /// <param name="expectedStart">The start of the opening line, or null when there is none.</param>
+    [Theory]
+    [InlineData(HostPlatform.Windows, "To open Agency Huddle again, choose Agency Huddle in the Start menu, or use the icon on your Desktop if you made one. No Desktop icon? In a PowerShell window, run: huddle shortcut")]
+    [InlineData(HostPlatform.MacOS, "To open Agency Huddle again, open Agency Huddle from your Applications folder, or find it with Spotlight. Want an icon on your Desktop? In Terminal, run: huddle shortcut")]
+    [InlineData(HostPlatform.Other, null)]
+    public async Task OpenItAgain_ByPlatform_ShowsThatSystemsText(HostPlatform platform, string? expectedStart)
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, platform);
+
+        if (expectedStart is null)
+        {
+            Assert.Empty(cut.FindAll(".welcome-open-line"));
+        }
+        else
+        {
+            Assert.Equal(expectedStart, cut.Find(".welcome-open-line").TextContent.Trim());
+            Assert.Equal("huddle shortcut", cut.Find(".welcome-open-line code").TextContent);
+        }
+
+        Assert.Equal(
+            "Closing this browser tab does not stop Huddle. To stop it, run: huddle stop. Bookmark this page: it works whenever Huddle is running.",
+            cut.Find(".welcome-stop-line").TextContent.Trim());
+        Assert.Equal("huddle stop", cut.Find(".welcome-stop-line code").TextContent);
+    }
+
+    /// <summary>The detected system is one of the three, and matches this machine's own.</summary>
+    [Fact]
+    public void Detect_MatchesTheMachine()
+    {
+        HostPlatform detected = OpenAgainGuide.Detect();
+
+        Assert.Equal(OperatingSystem.IsWindows(), detected == HostPlatform.Windows);
+        Assert.Equal(OperatingSystem.IsMacOS(), detected == HostPlatform.MacOS);
     }
 
     /// <summary>Recent lists the open Tabs other than Welcome itself.</summary>

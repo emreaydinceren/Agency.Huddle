@@ -6,9 +6,10 @@
     A checklist the Human ticks by hand ("I don't need to worry about this anymore"); nothing is detected. Two independent
     stacks in a grid on the page's own width (two columns from 720px). The main stack (right, two thirds) holds, where
     START.md is bundled, the primary path: setting up with an AI assistant, in a raised panel, then Get started: the profile,
-    a first Team and a chat. The side stack (left, a third) holds Learn then Recent, so Learn sits beside the assistant panel.
+    a first Team and a chat. The side stack (left, a third) holds Learn, Open it again (where START.md is bundled) then Recent, so Learn sits beside the assistant panel.
     The DOM order is main then side so a phone shows setup first; the grid areas place the side stack at the left. Learn: the
     User guide and the feature overview, both bundled and opened in the Library; they have no tick (a plain WelcomeItem).
+    Open it again: two plain items on how to open Huddle again by the host's system and how to stop it (OpenAgainGuide).
     Recent: the Tabs open right now. Then a footer with the startup switch and a link to Appearance. Each tickable item is a
     WelcomeItem; a tick and the switch are saved the moment they change (WelcomeStore.SaveDone, SaveShowOnStartup).
 
@@ -82,6 +83,23 @@
                                  ActionLabel="See the features" ActionIcon="@Icons.Material.Outlined.Checklist" OnAction="this.OpenFeatures" />
                 </section>
 
+                @* Only where START.md is bundled, an installed copy: a source run has no launcher to name. Plain items, like Learn. *@
+                @if (this.onboardingOffered)
+                {
+                    <section class="welcome-group welcome-open-again">
+                        <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Open it again</MudText>
+                        @if (this.OpenLine.Count > 0)
+                        {
+                            <WelcomeItem Id="open-again" Title="Open Agency Huddle again">
+                                <MudText Typo="Typo.body2" Class="welcome-item-text welcome-open-line">@this.Segments(this.OpenLine)</MudText>
+                            </WelcomeItem>
+                        }
+                        <WelcomeItem Id="stop" Title="Stopping Huddle">
+                            <MudText Typo="Typo.body2" Class="welcome-item-text welcome-stop-line">@this.Segments(OpenAgainGuide.Stop())</MudText>
+                        </WelcomeItem>
+                    </section>
+                }
+
                 <section class="welcome-group welcome-recent-group">
                     <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Recent</MudText>
                     @if (this.RecentTabs.Count == 0)
@@ -120,8 +138,32 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthState { get; set; }
 
+    /// <summary>The system of the computer Huddle runs on; left unset, it is this process's own (<see cref="OpenAgainGuide.Detect"/>).</summary>
+    [Parameter]
+    public HostPlatform? Platform { get; set; }
+
     private string? onboardingText;
     private bool onboardingOffered;
+
+    private IReadOnlyList<GuideSegment> OpenLine => OpenAgainGuide.Open(this.Platform ?? OpenAgainGuide.Detect());
+
+    /// <summary>Draws a line of the guide: plain words as text, a command as inline code.</summary>
+    private RenderFragment Segments(IReadOnlyList<GuideSegment> line) => builder =>
+    {
+        foreach (GuideSegment segment in line)
+        {
+            if (segment.IsCommand)
+            {
+                builder.OpenElement(0, "code");
+                builder.AddContent(1, segment.Text);
+                builder.CloseElement();
+            }
+            else
+            {
+                builder.AddContent(2, segment.Text);
+            }
+        }
+    };
 
     private IReadOnlyList<Tab> RecentTabs =>
         [.. this.Tabs.Tabs.Where(static tab => !string.Equals(tab.Key, "welcome", StringComparison.Ordinal)).Take(RecentLimit)];

@@ -1703,7 +1703,11 @@ Describe 'Get-LauncherContent' {
         $lines[9] | Should -Be 'set "AllowedHosts=localhost;127.0.0.1"'
         $lines[10] | Should -Be 'set "PATH=%~dp0node;%PATH%"'
         $lines[11] | Should -Be 'cd /d "%~dp0app"'
-        $lines[12] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[12] | Should -Be 'if /i "%~1"=="shortcut" goto :shortcut'
+        $lines[13] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[14] | Should -Be 'exit /b %ERRORLEVEL%'
+        $lines[15] | Should -Be ':shortcut'
+        $lines[16] | Should -Be 'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0huddle-shortcut.ps1" -InstallRoot "%~dp0."'
     }
 
     It 'compares the data folder with LOCALAPPDATA case-insensitively and on a folder boundary' {
@@ -1728,7 +1732,11 @@ Describe 'Get-LauncherContent' {
         $lines[5] | Should -Be 'set "Team__DataDir=D:\My Data\Agency.Huddle\data"'
         $lines[10] | Should -Be 'set "PATH=%~dp0node;%PATH%"'
         $lines[11] | Should -Be 'cd /d "%~dp0app"'
-        $lines[12] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[12] | Should -Be 'if /i "%~1"=="shortcut" goto :shortcut'
+        $lines[13] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[14] | Should -Be 'exit /b %ERRORLEVEL%'
+        $lines[15] | Should -Be ':shortcut'
+        $lines[16] | Should -Be 'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0huddle-shortcut.ps1" -InstallRoot "%~dp0."'
     }
 
     It 'writes a user name with a non-ASCII character as the launcher-relative and LOCALAPPDATA forms, so the text stays ASCII' {
@@ -1746,7 +1754,11 @@ Describe 'Get-LauncherContent' {
         $lines[5] | Should -Be 'set "Team__DataDir=%LOCALAPPDATA%\Agency.Huddle\data"'
         $lines[10] | Should -Be 'set "PATH=%~dp0node;%PATH%"'
         $lines[11] | Should -Be 'cd /d "%~dp0app"'
-        $lines[12] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[12] | Should -Be 'if /i "%~1"=="shortcut" goto :shortcut'
+        $lines[13] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[14] | Should -Be 'exit /b %ERRORLEVEL%'
+        $lines[15] | Should -Be ':shortcut'
+        $lines[16] | Should -Be 'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0huddle-shortcut.ps1" -InstallRoot "%~dp0."'
         @($content.ToCharArray() | Where-Object { [int]$_ -gt 127 }).Count | Should -Be 0
     }
 
@@ -1759,7 +1771,11 @@ Describe 'Get-LauncherContent' {
         $lines[5] | Should -Be 'set "Team__DataDir=C:\Users\test user\AppData\Local\Agency.Huddle\data"'
         $lines[10] | Should -Be 'set "PATH=%~dp0node;%PATH%"'
         $lines[11] | Should -Be 'cd /d "%~dp0app"'
-        $lines[12] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[12] | Should -Be 'if /i "%~1"=="shortcut" goto :shortcut'
+        $lines[13] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[14] | Should -Be 'exit /b %ERRORLEVEL%'
+        $lines[15] | Should -Be ':shortcut'
+        $lines[16] | Should -Be 'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0huddle-shortcut.ps1" -InstallRoot "%~dp0."'
 
         # Verify no set lines contain =" (which would indicate nested quotes)
         foreach ($line in $lines) {
@@ -1806,7 +1822,7 @@ Describe 'Resolve-InstallPaths shortcut path' {
 Describe 'Install-Launcher' {
     BeforeEach {
         $script:LRoot = Join-Path $TestDrive ('launcher-' + [guid]::NewGuid().ToString('N'))
-        $script:LPaths = Resolve-InstallPaths -InstallRoot (Join-Path $script:LRoot 'install dir') -DataRoot (Join-Path $script:LRoot 'data dir') -ShortcutPath (Join-Path $script:LRoot 'menu\Agency Huddle.lnk')
+        $script:LPaths = Resolve-InstallPaths -InstallRoot (Join-Path $script:LRoot 'install dir') -DataRoot (Join-Path $script:LRoot 'data dir') -ShortcutPath (Join-Path $script:LRoot 'menu\Agency Huddle.lnk') -DesktopShortcutPath (Join-Path $script:LRoot 'desk\Agency Huddle.lnk')
         $script:LUserPath = ''
         $script:LShortcutTarget = $null
         $script:LStamp = [datetime]::new(2020, 1, 2, 3, 4, 5, [System.DateTimeKind]::Utc)
@@ -1881,14 +1897,18 @@ Describe 'Install-Launcher' {
         $lines[5] | Should -Be ('set "Team__DataDir=' + $script:LPaths.DataRoot + '\data"')
         $lines[10] | Should -Be 'set "PATH=%~dp0node;%PATH%"'
         $lines[11] | Should -Be 'cd /d "%~dp0app"'
-        $lines[12] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[12] | Should -Be 'if /i "%~1"=="shortcut" goto :shortcut'
+        $lines[13] | Should -Be '"%~dp0app\Huddle.App.exe" %*'
+        $lines[14] | Should -Be 'exit /b %ERRORLEVEL%'
+        $lines[15] | Should -Be ':shortcut'
+        $lines[16] | Should -Be 'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0huddle-shortcut.ps1" -InstallRoot "%~dp0."'
         $script:LPaths.InstallRoot | Should -BeLike '* *'
         $script:LPaths.DataRoot | Should -BeLike '* *'
     }
 
     It 'fails with the ASCII fix and writes nothing when a remaining path has a non-ASCII character' {
         $eAcute = [string][char]0x00E9
-        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $script:LRoot 'install dir') -DataRoot (Join-Path $script:LRoot ('data ' + $eAcute)) -ShortcutPath (Join-Path $script:LRoot 'menu\Agency Huddle.lnk')
+        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $script:LRoot 'install dir') -DataRoot (Join-Path $script:LRoot ('data ' + $eAcute)) -ShortcutPath (Join-Path $script:LRoot 'menu\Agency Huddle.lnk') -DesktopShortcutPath (Join-Path $script:LRoot 'desk\Agency Huddle.lnk')
         $saved = $env:LOCALAPPDATA
         $message = ''
         try {
@@ -2006,6 +2026,263 @@ Describe 'Install-Launcher' {
     }
 }
 
+Describe 'Desktop shortcut' {
+    BeforeEach {
+        $script:DRoot = Join-Path $TestDrive ('desktop-' + [guid]::NewGuid().ToString('N'))
+        $script:DPaths = Resolve-InstallPaths -InstallRoot (Join-Path $script:DRoot 'install dir') -DataRoot (Join-Path $script:DRoot 'data dir') -ShortcutPath (Join-Path $script:DRoot 'menu\Agency Huddle.lnk') -DesktopShortcutPath (Join-Path $script:DRoot 'desk top\Agency Huddle.lnk')
+        $script:DLinks = @{}
+        $script:DInteractive = $false
+        $script:DAnswer = $true
+        $script:DAsked = [System.Collections.Generic.List[string]]::new()
+        Mock New-HuddleShortcut { $script:DLinks[$Path] = $Target }
+        Mock Get-ShortcutTarget { return $script:DLinks[$Path] }
+        Mock Test-InteractiveSession { return $script:DInteractive }
+        Mock Read-HuddleYesNo {
+            $script:DAsked.Add($Question)
+            return $script:DAnswer
+        }
+    }
+
+    # An explicit yes makes the shortcut at the Desktop path, with the same target, folder, icon and window as the Start menu one, and never asks.
+    It 'explicit yes creates the shortcut at the Desktop path without asking' {
+        $script:DInteractive = $true
+        $lines = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths -Explicit 'yes' }
+        $script:DResult.Answer | Should -Be 'yes'
+        $script:DResult.Present | Should -BeTrue
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly -ParameterFilter {
+            $Path -eq $script:DPaths.DesktopShortcutPath -and
+            $Target -eq $script:DPaths.LauncherPath -and
+            $WorkingDirectory -eq $script:DPaths.InstallRoot -and
+            $WindowStyle -eq 7 -and
+            $IconPath -eq $script:DPaths.ExePath
+        }
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+        ($lines -join "`n") | Should -BeLike '*[[]ok] desktop shortcut*'
+    }
+
+    # An explicit no makes nothing and does not ask, even at a console.
+    It 'explicit no creates no shortcut and does not ask' {
+        $script:DInteractive = $true
+        $lines = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths -Explicit 'no' }
+        $script:DResult.Answer | Should -Be 'no'
+        $script:DResult.Present | Should -BeFalse
+        Should -Invoke New-HuddleShortcut -Times 0 -Exactly
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+        ($lines -join "`n") | Should -BeLike '*[[]skip] desktop shortcut*'
+    }
+
+    # With no explicit choice and nobody at the console, nothing is created, nothing is asked, and nothing is stored.
+    It 'not interactive with no choice creates nothing, never asks and stores no answer' {
+        $script:DInteractive = $false
+        $null = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths }
+        $script:DResult.Answer | Should -Be ''
+        $script:DResult.Present | Should -BeFalse
+        Should -Invoke New-HuddleShortcut -Times 0 -Exactly
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+    }
+
+    # At a console the question is asked once, with the agreed wording, and a yes creates the shortcut.
+    It 'interactive yes asks the exact question and creates the shortcut' {
+        $script:DInteractive = $true
+        $script:DAnswer = $true
+        $null = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths }
+        $script:DAsked.Count | Should -Be 1
+        $script:DAsked[0] | Should -BeExactly 'Put an Agency Huddle shortcut on your Desktop so you can start it next time? [Y/n]'
+        $script:DResult.Answer | Should -Be 'yes'
+        $script:DLinks[$script:DPaths.DesktopShortcutPath] | Should -Be $script:DPaths.LauncherPath
+    }
+
+    # A no at the prompt makes nothing, and the no is returned so it can be remembered.
+    It 'interactive no creates nothing and returns no' {
+        $script:DInteractive = $true
+        $script:DAnswer = $false
+        $null = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths }
+        $script:DResult.Answer | Should -Be 'no'
+        Should -Invoke New-HuddleShortcut -Times 0 -Exactly
+    }
+
+    # A stored answer is final unless a switch overrides it: no question is asked again.
+    It 'a stored <Stored> is not asked again, even at a console' -ForEach @(
+        @{ Stored = 'yes'; Creates = 1 }
+        @{ Stored = 'no'; Creates = 0 }
+    ) {
+        $script:DInteractive = $true
+        $null = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths -Stored $Stored }
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+        Should -Invoke New-HuddleShortcut -Times $Creates -Exactly
+        $script:DResult.Answer | Should -Be $Stored
+    }
+
+    # A stored yes repairs a deleted shortcut and a shortcut that points somewhere else, and leaves a good one alone.
+    It 'a stored yes repairs a missing or foreign shortcut and leaves a correct one' {
+        $null = Get-HostLines { $null = Install-DesktopShortcut -Paths $script:DPaths -Stored 'yes' }
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly
+        $lines = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths -Stored 'yes' }
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly
+        $script:DResult.Present | Should -BeTrue
+        ($lines -join "`n") | Should -BeLike '*[[]skip] desktop shortcut*up to date*'
+        $script:DLinks[$script:DPaths.DesktopShortcutPath] = 'C:\elsewhere\huddle.cmd'
+        $null = Get-HostLines { $null = Install-DesktopShortcut -Paths $script:DPaths -Stored 'yes' }
+        Should -Invoke New-HuddleShortcut -Times 2 -Exactly
+        $script:DLinks[$script:DPaths.DesktopShortcutPath] | Should -Be $script:DPaths.LauncherPath
+    }
+
+    # A switch beats the stored answer in both directions.
+    It 'an explicit <Explicit> beats a stored <Stored>' -ForEach @(
+        @{ Explicit = 'yes'; Stored = 'no'; Creates = 1 }
+        @{ Explicit = 'no'; Stored = 'yes'; Creates = 0 }
+    ) {
+        $null = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths -Explicit $Explicit -Stored $Stored }
+        $script:DResult.Answer | Should -Be $Explicit
+        Should -Invoke New-HuddleShortcut -Times $Creates -Exactly
+    }
+
+    # A Desktop that cannot be written to is a [skip] line, never a failed install.
+    It 'a shortcut that cannot be created does not throw and reports not present' {
+        Mock New-HuddleShortcut { throw 'Desktop is read-only' }
+        $lines = Get-HostLines { $script:DResult = Install-DesktopShortcut -Paths $script:DPaths -Explicit 'yes' }
+        $script:DResult.Present | Should -BeFalse
+        ($lines -join "`n") | Should -BeLike '*[[]skip] desktop shortcut*Desktop is read-only*'
+    }
+
+    # The path comes from Windows, so a OneDrive-redirected Desktop is honoured; the profile folder is never used.
+    It 'Resolve-InstallPaths builds the Desktop path from the folder Windows reports' {
+        Mock Get-DesktopFolder { return 'D:\OneDrive\Desktop' }
+        (Resolve-InstallPaths -InstallRoot 'C:\x\inst' -DataRoot 'C:\x\data').DesktopShortcutPath | Should -Be 'D:\OneDrive\Desktop\Agency Huddle.lnk'
+        (Resolve-InstallPaths -InstallRoot 'C:\x\inst' -DataRoot 'C:\x\data' -DesktopShortcutPath 'C:\t\d.lnk').DesktopShortcutPath | Should -Be 'C:\t\d.lnk'
+    }
+
+}
+
+Describe 'Desktop shortcut console, options and wording' {
+    # The seam reads the console: Enter and y/yes are yes, n/no are no, other text asks once more and then means no.
+    It 'Read-HuddleYesNo answers <Name>' -ForEach @(
+        @{ Name = 'Enter'; Replies = @(''); Expected = $true; Reads = 1 }
+        @{ Name = 'y'; Replies = @('y'); Expected = $true; Reads = 1 }
+        @{ Name = 'YES'; Replies = @(' YES '); Expected = $true; Reads = 1 }
+        @{ Name = 'n'; Replies = @('n'); Expected = $false; Reads = 1 }
+        @{ Name = 'No'; Replies = @('No'); Expected = $false; Reads = 1 }
+        @{ Name = 'junk then y'; Replies = @('maybe', 'y'); Expected = $true; Reads = 2 }
+        @{ Name = 'junk twice'; Replies = @('maybe', 'what'); Expected = $false; Reads = 2 }
+    ) {
+        $script:RHReplies = [System.Collections.Generic.Queue[string]]::new([string[]]$Replies)
+        Mock Read-Host { return $script:RHReplies.Dequeue() }
+        Read-HuddleYesNo -Question 'q' | Should -Be $Expected
+        Should -Invoke Read-Host -Times $Reads -Exactly
+    }
+
+    # A console that cannot be read counts as no instead of failing the install.
+    It 'Read-HuddleYesNo returns false when the console cannot be read' {
+        Mock Read-Host { throw 'no console' }
+        Read-HuddleYesNo -Question 'q' | Should -BeFalse
+    }
+
+    # The switch and the environment variable give a three-way choice; -NoDesktopShortcut wins over -DesktopShortcut.
+    It 'Resolve-Options maps the switches and HUDDLE_DESKTOP_SHORTCUT to <Expected> (<Name>)' -ForEach @(
+        @{ Name = 'nothing given'; Bound = @{}; Env = $null; Expected = '' }
+        @{ Name = 'switch yes'; Bound = @{ DesktopShortcut = [switch]::new($true) }; Env = $null; Expected = 'yes' }
+        @{ Name = 'switch no'; Bound = @{ NoDesktopShortcut = [switch]::new($true) }; Env = $null; Expected = 'no' }
+        @{ Name = 'both switches'; Bound = @{ DesktopShortcut = [switch]::new($true); NoDesktopShortcut = [switch]::new($true) }; Env = $null; Expected = 'no' }
+        @{ Name = 'env 1'; Bound = @{}; Env = '1'; Expected = 'yes' }
+        @{ Name = 'env 0'; Bound = @{}; Env = '0'; Expected = 'no' }
+        @{ Name = 'env false'; Bound = @{}; Env = 'false'; Expected = '' }
+        @{ Name = 'env no'; Bound = @{}; Env = 'no'; Expected = '' }
+        @{ Name = 'env off'; Bound = @{}; Env = 'off'; Expected = '' }
+        @{ Name = 'env N'; Bound = @{}; Env = 'N'; Expected = '' }
+        @{ Name = 'env maybe'; Bound = @{}; Env = 'maybe'; Expected = '' }
+        @{ Name = 'env empty'; Bound = @{}; Env = ''; Expected = '' }
+        @{ Name = 'switch yes beats env 0'; Bound = @{ DesktopShortcut = [switch]::new($true) }; Env = '0'; Expected = 'yes' }
+        @{ Name = 'switch no beats env 1'; Bound = @{ NoDesktopShortcut = [switch]::new($true) }; Env = '1'; Expected = 'no' }
+    ) {
+        $saved = $env:HUDDLE_DESKTOP_SHORTCUT
+        try {
+            $env:HUDDLE_DESKTOP_SHORTCUT = $Env
+            (Resolve-Options -Bound $Bound).DesktopShortcut | Should -BeExactly $Expected
+        }
+        finally {
+            $env:HUDDLE_DESKTOP_SHORTCUT = $saved
+        }
+    }
+
+    # The closing note always says how to start and stop, and names the Desktop icon only when there is one.
+    It 'Show-StartHint says <Name>' -ForEach @(
+        @{ Name = 'Start menu only'; Desktop = $false; Expected = 'Next time, to start Agency Huddle: open the Start menu and choose Agency Huddle.' }
+        @{ Name = 'Start menu and Desktop'; Desktop = $true; Expected = 'Next time, to start Agency Huddle: open the Start menu and choose Agency Huddle (or use the icon on your Desktop).' }
+    ) {
+        $lines = Get-HostLines { Show-StartHint -DesktopShortcut $Desktop }
+        $lines.Count | Should -Be 2
+        $lines[0] | Should -BeExactly $Expected
+        $lines[1] | Should -BeExactly 'Closing the browser tab does not stop it. To stop it, run: huddle stop'
+    }
+}
+
+Describe 'huddle shortcut command' {
+    BeforeEach {
+        $script:CRoot = Join-Path $TestDrive ('cmd-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $script:CRoot | Out-Null
+        $script:CDesk = Join-Path $script:CRoot 'desk top'
+        $script:CLink = Join-Path $script:CDesk 'Agency Huddle.lnk'
+        $script:CLinks = @{}
+        Write-InstallState -Path (Join-Path $script:CRoot 'install-state.json') -State @{ version = '1.2.3'; rid = 'win-x64' }
+        Mock Get-DesktopFolder { return $script:CDesk }
+        Mock New-HuddleShortcut { $script:CLinks[$Path] = $Target }
+        Mock Get-ShortcutTarget { return $script:CLinks[$Path] }
+    }
+
+    # Creating it on demand uses the Desktop folder Windows reports and the same target and icon as the install-time shortcut, says so, and records yes.
+    It 'creates the Desktop shortcut, says so and records yes in install-state.json' {
+        $lines = Get-HostLines { $script:CCode = Invoke-DesktopShortcutCommand -InstallRoot ($script:CRoot + '\.') }
+        $script:CCode | Should -Be 0
+        ($lines -join "`n") | Should -BeExactly 'Desktop shortcut created.'
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly -ParameterFilter {
+            $Path -eq $script:CLink -and
+            $Target -eq (Join-Path $script:CRoot 'huddle.cmd') -and
+            $WorkingDirectory -eq $script:CRoot -and
+            $IconPath -eq (Join-Path $script:CRoot 'app\Huddle.App.exe')
+        }
+        $state = Read-InstallState -Path (Join-Path $script:CRoot 'install-state.json')
+        $state.desktopShortcut | Should -Be 'yes'
+        $state.version | Should -Be '1.2.3'
+    }
+
+    # A second run changes nothing and says the shortcut is already there.
+    It 'a second run is a no-op that says the shortcut is already there' {
+        $null = Get-HostLines { $null = Invoke-DesktopShortcutCommand -InstallRoot $script:CRoot }
+        $lines = Get-HostLines { $script:CCode = Invoke-DesktopShortcutCommand -InstallRoot $script:CRoot }
+        $script:CCode | Should -Be 0
+        ($lines -join "`n") | Should -BeExactly 'The Desktop shortcut is already there.'
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly
+    }
+
+    # A shortcut that points at some other launcher is replaced, not trusted.
+    It 'replaces a shortcut that points somewhere else' {
+        $script:CLinks[$script:CLink] = 'C:\elsewhere\huddle.cmd'
+        $lines = Get-HostLines { $script:CCode = Invoke-DesktopShortcutCommand -InstallRoot $script:CRoot }
+        ($lines -join "`n") | Should -BeExactly 'Desktop shortcut created.'
+        $script:CLinks[$script:CLink] | Should -Be (Join-Path $script:CRoot 'huddle.cmd')
+    }
+
+    # A failure is reported with a non-zero exit code and never thrown at the person.
+    It 'returns 1 and does not throw when the shortcut cannot be made' {
+        Mock New-HuddleShortcut { throw 'read-only' }
+        $lines = Get-HostLines { $script:CCode = Invoke-DesktopShortcutCommand -InstallRoot $script:CRoot }
+        $script:CCode | Should -Be 1
+        ($lines -join "`n") | Should -BeLike 'Could not create the Desktop shortcut*'
+    }
+
+    # The generated script is what the launcher runs: it must parse on Windows PowerShell 5.1 and carry the whole command.
+    It 'Install-Launcher writes huddle-shortcut.ps1 and it parses on Windows PowerShell 5.1' -Skip:$script:NoPs51 {
+        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $script:CRoot 'inst') -DataRoot (Join-Path $script:CRoot 'data') -ShortcutPath (Join-Path $script:CRoot 'menu\a.lnk') -DesktopShortcutPath $script:CLink
+        $null = Install-Launcher -Paths $paths -NoShellIntegration 6>$null
+        $text = [System.IO.File]::ReadAllText($paths.ShortcutScriptPath)
+        $text | Should -BeLike '*function Invoke-DesktopShortcutCommand*'
+        $text | Should -BeLike '*function Install-DesktopShortcut*'
+        $quoted = $paths.ShortcutScriptPath.Replace("'", "''")
+        $command = "`$t = `$null; `$e = `$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$quoted', [ref]`$t, [ref]`$e); `$e | ForEach-Object { 'line ' + `$_.Extent.StartLineNumber + ': ' + `$_.Message }"
+        (& $Ps51Path -NoProfile -Command $command) | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'User PATH registry handling' {
     BeforeEach {
         $script:RegRaw = $null
@@ -2031,7 +2308,7 @@ Describe 'User PATH registry handling' {
 
     It 'Install-Launcher keeps an unexpanded entry verbatim when it appends InstallRoot' {
         $root = Join-Path $TestDrive ('pathreg-' + [guid]::NewGuid().ToString('N'))
-        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $root 'install') -DataRoot (Join-Path $root 'data') -ShortcutPath (Join-Path $root 'menu\Agency Huddle.lnk')
+        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $root 'install') -DataRoot (Join-Path $root 'data') -ShortcutPath (Join-Path $root 'menu\Agency Huddle.lnk') -DesktopShortcutPath (Join-Path $root 'desk\Agency Huddle.lnk')
         New-Item -ItemType Directory -Path $paths.InstallRoot -Force | Out-Null
         Mock New-HuddleShortcut { }
         Mock Get-ShortcutTarget { return $null }
@@ -2044,7 +2321,7 @@ Describe 'User PATH registry handling' {
 
     It 'Install-Launcher recognises InstallRoot written with a variable and does not add it twice' {
         $root = Join-Path $TestDrive ('pathvar-' + [guid]::NewGuid().ToString('N'))
-        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $root 'install') -DataRoot (Join-Path $root 'data') -ShortcutPath (Join-Path $root 'menu\Agency Huddle.lnk')
+        $paths = Resolve-InstallPaths -InstallRoot (Join-Path $root 'install') -DataRoot (Join-Path $root 'data') -ShortcutPath (Join-Path $root 'menu\Agency Huddle.lnk') -DesktopShortcutPath (Join-Path $root 'desk\Agency Huddle.lnk')
         New-Item -ItemType Directory -Path $paths.InstallRoot -Force | Out-Null
         Mock New-HuddleShortcut { }
         Mock Get-ShortcutTarget { return $null }
@@ -2218,7 +2495,7 @@ Describe 'Invoke-Uninstall' {
 
     BeforeEach {
         $script:URoot = Join-Path $TestDrive ('uninstall-' + [guid]::NewGuid().ToString('N'))
-        $script:UPaths = Resolve-InstallPaths -InstallRoot (Join-Path $script:URoot 'Programs\Agency Huddle') -DataRoot (Join-Path $script:URoot 'Local\Agency Huddle') -ShortcutPath (Join-Path $script:URoot 'menu\Agency Huddle.lnk')
+        $script:UPaths = Resolve-InstallPaths -InstallRoot (Join-Path $script:URoot 'Programs\Agency Huddle') -DataRoot (Join-Path $script:URoot 'Local\Agency Huddle') -ShortcutPath (Join-Path $script:URoot 'menu\Agency Huddle.lnk') -DesktopShortcutPath (Join-Path $script:URoot 'desk\Agency Huddle.lnk')
         New-Item -ItemType Directory -Path (Split-Path -Parent $script:UPaths.ExePath) -Force | Out-Null
         New-Item -ItemType Directory -Path (Split-Path -Parent $script:UPaths.NodeExe) -Force | Out-Null
         New-Item -ItemType Directory -Path (Join-Path $script:UPaths.DataRoot 'data') -Force | Out-Null
@@ -2253,6 +2530,27 @@ Describe 'Invoke-Uninstall' {
         Test-Path -LiteralPath $script:UNotes | Should -BeTrue
         Test-Path -LiteralPath $script:UPaths.CacheDir | Should -BeTrue
         ($lines -join "`n") | Should -Not -BeLike '*[[]!!]*'
+    }
+
+    # The Desktop shortcut goes with the install when it points at this launcher.
+    It 'removes a Desktop shortcut that points at this launcher' {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $script:UPaths.DesktopShortcutPath) -Force | Out-Null
+        [System.IO.File]::WriteAllText($script:UPaths.DesktopShortcutPath, 'lnk')
+        $lines = Get-HostLines { $null = Invoke-Uninstall -Paths $script:UPaths }
+        Test-Path -LiteralPath $script:UPaths.DesktopShortcutPath | Should -BeFalse
+        ($lines -join "`n") | Should -BeLike '*[[]ok] desktop shortcut - removed the Desktop shortcut*'
+    }
+
+    # A Desktop shortcut that points elsewhere is somebody else's and stays, and the output says so.
+    It 'keeps a Desktop shortcut that points at another install' {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $script:UPaths.DesktopShortcutPath) -Force | Out-Null
+        [System.IO.File]::WriteAllText($script:UPaths.DesktopShortcutPath, 'lnk')
+        Mock Get-ShortcutTarget { if ($Path -eq $script:UPaths.DesktopShortcutPath) { return 'C:\other\huddle.cmd' } return $script:UShortcutTarget }
+        $lines = Get-HostLines { $script:URes = Invoke-Uninstall -Paths $script:UPaths }
+        $script:URes | Should -Be 0
+        Test-Path -LiteralPath $script:UPaths.DesktopShortcutPath | Should -BeTrue
+        Test-Path -LiteralPath $script:UPaths.ShortcutPath | Should -BeFalse
+        ($lines -join "`n") | Should -BeLike '*[[]skip] desktop shortcut - kept*'
     }
 
     It 'with -PurgeData also removes DataRoot' {
@@ -2296,7 +2594,7 @@ Describe 'Invoke-Uninstall' {
 
     It 'refuses when InstallRoot is a drive root, before it stops, deletes or edits anything' {
         Mock Remove-Item { }
-        $rootPaths = Resolve-InstallPaths -InstallRoot 'C:\' -DataRoot $script:UPaths.DataRoot -ShortcutPath $script:UPaths.ShortcutPath
+        $rootPaths = Resolve-InstallPaths -InstallRoot 'C:\' -DataRoot $script:UPaths.DataRoot -ShortcutPath $script:UPaths.ShortcutPath -DesktopShortcutPath $script:UPaths.DesktopShortcutPath
         $lines = Get-HostLines { $script:URes = Invoke-Uninstall -Paths $rootPaths -PurgeData }
         $script:URes | Should -Be 1
         ($lines -join "`n") | Should -BeLike '*[[]!!]*'
@@ -2328,7 +2626,7 @@ Describe 'Invoke-Uninstall' {
     }
 
     It 'refuses to remove an InstallRoot that holds DataRoot unless -PurgeData is given' {
-        $inner = Resolve-InstallPaths -InstallRoot $script:UPaths.InstallRoot -DataRoot (Join-Path $script:UPaths.InstallRoot 'userdata') -ShortcutPath $script:UPaths.ShortcutPath
+        $inner = Resolve-InstallPaths -InstallRoot $script:UPaths.InstallRoot -DataRoot (Join-Path $script:UPaths.InstallRoot 'userdata') -ShortcutPath $script:UPaths.ShortcutPath -DesktopShortcutPath $script:UPaths.DesktopShortcutPath
         New-Item -ItemType Directory -Path (Join-Path $inner.DataRoot 'data') -Force | Out-Null
         $innerNotes = Join-Path $inner.DataRoot 'data\notes.txt'
         [System.IO.File]::WriteAllText($innerNotes, 'keep me')
@@ -2620,6 +2918,8 @@ Describe 'Invoke-Main orchestration' {
         Mock Get-UserPathValue { return $script:OFakePath }
         Mock Set-UserPathValue { $script:OFakePath = $Value }
         Mock Test-InteractiveSession { return $false }
+        Mock Get-DesktopFolder { return (Join-Path $script:ORoot 'desktop') }
+        Mock Read-HuddleYesNo { return $false }
         Mock Invoke-ClaudeAuthStatus { return 0 }
         Mock Start-HuddleLauncher { }
     }
@@ -2644,6 +2944,108 @@ Describe 'Invoke-Main orchestration' {
         Test-Path -LiteralPath $script:OPaths.LauncherPath | Should -BeTrue
         Test-Path -LiteralPath ($script:OInstall + '.staging') | Should -BeFalse
         Test-Path -LiteralPath ($script:OInstall + '.old') | Should -BeFalse
+    }
+
+    # Desktop shortcut through the whole install: asked once, remembered, repaired, and named in the closing message.
+    It 'an interactive yes creates the Desktop shortcut, is stored, is not asked again, and the closing message names it' {
+        $desk = Join-Path $script:ORoot 'desktop\Agency Huddle.lnk'
+        $script:OLnks = @{}
+        Mock Get-ShortcutTarget { return $script:OLnks[$Path] }
+        Mock New-HuddleShortcut { $script:OLnks[$Path] = $Target }
+        Mock Test-InteractiveSession { return $true }
+        Mock Read-HuddleYesNo { return $true }
+        $first = Invoke-MainCapture -Arguments $script:OArgs
+        $first.Code | Should -Be 0
+        $script:OLnks[$desk] | Should -Be $script:OPaths.LauncherPath
+        (Read-InstallState -Path $script:OPaths.StatePath).desktopShortcut | Should -Be 'yes'
+        $first.Text | Should -BeLike '*choose Agency Huddle (or use the icon on your Desktop).*'
+        $first.Text | Should -BeLike '*huddle stop*'
+        $second = Invoke-MainCapture -Arguments $script:OArgs
+        $second.Code | Should -Be 0
+        Should -Invoke Read-HuddleYesNo -Times 1 -Exactly
+        $second.Text | Should -BeLike '*(or use the icon on your Desktop)*'
+    }
+
+    # A stored yes repairs a Desktop shortcut the person deleted, with nobody at the console.
+    It 'a stored yes recreates a deleted Desktop shortcut on an upgrade run' {
+        $desk = Join-Path $script:ORoot 'desktop\Agency Huddle.lnk'
+        $script:OLnks = @{}
+        Mock Get-ShortcutTarget { return $script:OLnks[$Path] }
+        Mock New-HuddleShortcut { $script:OLnks[$Path] = $Target }
+        $null = Invoke-MainCapture -Arguments ($script:OArgs + @{ DesktopShortcut = $true })
+        $script:OLnks.Remove($desk)
+        $result = Invoke-MainCapture -Arguments $script:OArgs
+        $result.Code | Should -Be 0
+        $script:OLnks[$desk] | Should -Be $script:OPaths.LauncherPath
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+    }
+
+    # A no is remembered too, and a later switch overrides it and updates the stored answer.
+    It 'a stored no is not asked again, and -DesktopShortcut overrides it and stores yes' {
+        $script:OLnks = @{}
+        Mock Get-ShortcutTarget { return $script:OLnks[$Path] }
+        Mock New-HuddleShortcut { $script:OLnks[$Path] = $Target }
+        Mock Test-InteractiveSession { return $true }
+        Mock Read-HuddleYesNo { return $false }
+        $null = Invoke-MainCapture -Arguments $script:OArgs
+        (Read-InstallState -Path $script:OPaths.StatePath).desktopShortcut | Should -Be 'no'
+        $again = Invoke-MainCapture -Arguments $script:OArgs
+        Should -Invoke Read-HuddleYesNo -Times 1 -Exactly
+        $again.Text | Should -Not -BeLike '*icon on your Desktop*'
+        $null = Invoke-MainCapture -Arguments ($script:OArgs + @{ DesktopShortcut = $true })
+        (Read-InstallState -Path $script:OPaths.StatePath).desktopShortcut | Should -Be 'yes'
+        @($script:OLnks.Keys | Where-Object { $_ -like '*desktop*' }).Count | Should -Be 1
+    }
+
+    # No console and no switch: no shortcut, no question, the plain closing message, and an old state file stays valid.
+    It 'a non-interactive run with no choice makes no Desktop shortcut, asks nothing and stores nothing' {
+        $result = Invoke-MainCapture -Arguments $script:OArgs
+        $result.Code | Should -Be 0
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly
+        $result.Text | Should -BeLike '*choose Agency Huddle.*'
+        $result.Text | Should -Not -BeLike '*icon on your Desktop*'
+        $state = Read-InstallState -Path $script:OPaths.StatePath
+        $state.PSObject.Properties['desktopShortcut'] | Should -BeNullOrEmpty
+    }
+
+    # An unwritable state file only costs the remembered answer: the install still succeeds and says so.
+    It 'a state write that throws for the Desktop answer is a skip line and the install still exits 0' {
+        $script:RealUpdateState = ${function:Update-InstallState}
+        Mock Update-InstallState { & $script:RealUpdateState -Path $Path -Values $Values -Changes $Changes }
+        Mock Update-InstallState { throw 'disk full' } -ParameterFilter { $Changes.Contains('desktopShortcut') }
+        $result = Invoke-MainCapture -Arguments ($script:OArgs + @{ DesktopShortcut = $true })
+        $result.Text | Should -Not -BeLike '*[[]!!]*'
+        $result.Code | Should -Be 0
+        $result.Text | Should -BeLike '*[[]skip] desktop shortcut - could not remember the answer: disk full*'
+    }
+
+    # HUDDLE_DESKTOP_SHORTCUT=1 is a yes without a switch.
+    It 'HUDDLE_DESKTOP_SHORTCUT=1 creates the Desktop shortcut without a console' {
+        $script:OLnks = @{}
+        Mock Get-ShortcutTarget { return $script:OLnks[$Path] }
+        Mock New-HuddleShortcut { $script:OLnks[$Path] = $Target }
+        $saved = $env:HUDDLE_DESKTOP_SHORTCUT
+        try {
+            $env:HUDDLE_DESKTOP_SHORTCUT = '1'
+            $null = Invoke-MainCapture -Arguments $script:OArgs
+        }
+        finally {
+            $env:HUDDLE_DESKTOP_SHORTCUT = $saved
+        }
+
+        Should -Invoke New-HuddleShortcut -Times 2 -Exactly
+        Should -Invoke New-HuddleShortcut -Times 1 -Exactly -ParameterFilter { $Path -like '*desktop*Agency Huddle.lnk' }
+    }
+
+    # -NoShellIntegration skips the question and the shortcut together.
+    It '-NoShellIntegration asks nothing and makes no Desktop shortcut even with -DesktopShortcut' {
+        Mock Test-InteractiveSession { return $true }
+        $result = Invoke-MainCapture -Arguments ($script:OArgs + @{ NoShellIntegration = $true; DesktopShortcut = $true })
+        $result.Code | Should -Be 0
+        Should -Invoke Read-HuddleYesNo -Times 0 -Exactly
+        Should -Invoke New-HuddleShortcut -Times 0 -Exactly
+        $result.Text | Should -Not -BeLike '*desktop shortcut*'
     }
 
     It 'an ARM64 PC installs the win-arm64 release, ARM64 Node and checks the arm64 Claude binary' {

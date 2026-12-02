@@ -5,6 +5,11 @@
 #
 # Exit codes: 0 success / up to date / check passed, 1 a step failed, 2 prerequisites unmet,
 # 3 bad usage.
+#
+# HUDDLE_DESKTOP_SHORTCUT=1 puts an "Agency Huddle" link on your Desktop, =0 does not (an explicit
+# choice beats a stored answer and is stored). With neither, a person at a terminal is asked once and
+# the answer is kept in install-state (desktop_shortcut=yes|no); a run with nobody at a terminal
+# creates nothing and asks nothing.
 set -eu
 
 HUDDLE_REPO="${HUDDLE_REPO:-__HUDDLE_REPO__}"
@@ -90,6 +95,12 @@ parse_args() {
     OPT_PURGE_DATA=$(env_switch "${HUDDLE_PURGE_DATA:-}")
     OPT_FORCE=$(env_switch "${HUDDLE_FORCE:-}")
     OPT_NO_LAUNCH=$(env_switch "${HUDDLE_NO_LAUNCH:-}")
+    # 1 or 0 is an explicit choice; anything else (including unset) means "no choice".
+    case ${HUDDLE_DESKTOP_SHORTCUT:-} in
+        1) OPT_DESKTOP_SHORTCUT=1 ;;
+        0) OPT_DESKTOP_SHORTCUT=0 ;;
+        *) OPT_DESKTOP_SHORTCUT="" ;;
+    esac
     if [ -n "$OPT_INSTALL_ROOT" ]; then
         OPT_INSTALL_ROOT=$(absolute_root HUDDLE_INSTALL_ROOT "$OPT_INSTALL_ROOT") || return $?
     fi
@@ -126,6 +137,7 @@ resolve_paths() {
     CACHE_DIR="$DATA_ROOT/cache"
     APP_BUNDLE="$HOME/Applications/Agency Huddle.app"
     LINK_PATH="$HOME/.local/bin/huddle"
+    DESKTOP_DIR="$HOME/Desktop"
 }
 
 # Decides where the asset named $1 comes from. Sets ASSET_KIND (file or url) and ASSET_SRC.
@@ -1240,6 +1252,42 @@ shell_quote() {
     printf '%s\n' "$str" | sed "s/'/'\"'\"'/g" | sed -e 's/^/'"'"'/' -e "s/$/'/"
 }
 
+# Prints the `huddle shortcut` branch of the launcher: makes the Desktop link to the app bundle (the
+# same rules as ensure_desktop_link: a link that points elsewhere is replaced, a real file is never
+# touched, a missing Desktop folder is reported) and stores desktop_shortcut=yes in the install state
+# when that file exists (it never creates the state file).
+# The launcher cannot call install.sh (the one-line install leaves no copy), so the paths are baked
+# in here. Uses APP_BUNDLE, DESKTOP_DIR, STATE_FILE.
+# shellcheck disable=SC2016 # the single quotes keep $ literal: this prints the launcher's own source
+launcher_shortcut_content() {
+    printf '%s\n' 'if [ "${1:-}" = shortcut ]; then'
+    printf 'app=%s\n' "$(shell_quote "$APP_BUNDLE")"
+    printf 'desk=%s\n' "$(shell_quote "$DESKTOP_DIR")"
+    printf 'state=%s\n' "$(shell_quote "$STATE_FILE")"
+    printf '%s\n' 'link="$desk/Agency Huddle"'
+    printf '%s\n' '    if [ -L "$link" ] && [ "$(readlink "$link")" = "$app" ]; then'
+    printf '%s\n' '        echo "The Desktop shortcut is already there."'
+    printf '%s\n' '    else'
+    printf '%s\n' '        if [ -L "$link" ]; then'
+    printf '%s\n' '            rm -f "$link"'
+    printf '%s\n' '        elif [ -e "$link" ]; then'
+    printf '%s\n' '            echo "$link already exists and is not a link, so it was left alone." >&2'
+    printf '%s\n' '            exit 1'
+    printf '%s\n' '        elif [ ! -d "$desk" ]; then'
+    printf '%s\n' '            echo "There is no Desktop folder ($desk), so no shortcut was made." >&2'
+    printf '%s\n' '            exit 1'
+    printf '%s\n' '        fi'
+    printf '%s\n' '        ln -s "$app" "$link" || { echo "Could not create $link." >&2; exit 1; }'
+    printf '%s\n' '        echo "Desktop shortcut created."'
+    printf '%s\n' '    fi'
+    printf '%s\n' '    if [ -f "$state" ]; then'
+    printf '%s\n' '        grep -v "^desktop_shortcut=" "$state" >"$state.tmp.$$" || true'
+    printf '%s\n' '        echo "desktop_shortcut=yes" >>"$state.tmp.$$" && mv "$state.tmp.$$" "$state"'
+    printf '%s\n' '    fi'
+    printf '%s\n' '    exit 0'
+    printf '%s\n' 'fi'
+}
+
 # Generates the launcher shell script. Uses APP_EXE, NODE_BIN, DATA_ROOT, INSTALL_ROOT.
 launcher_content() {
     local node_dir
@@ -1256,6 +1304,7 @@ launcher_content() {
     printf '%s\n' "export ASPNETCORE_ENVIRONMENT=Production"
     printf '%s\n' "export AllowedHosts='localhost;127.0.0.1'"
     printf "export PATH=%s:\"\$PATH\"\n" "$(shell_quote "$node_dir")"
+    launcher_shortcut_content
     # The app takes its content root, and so its wwwroot, from the current directory: started from anywhere
     # else every stylesheet and script answers 200 with an empty body.
     printf "cd %s\n" "$(shell_quote "$(dirname "$APP_EXE")")"
@@ -1425,6 +1474,125 @@ install_launcher() {
     return 0
 }
 
+# ---- Desktop shortcut ------------------------------------------------------------------------
+
+DESKTOP_QUESTION="Put an Agency Huddle shortcut on your Desktop so you can start it next time? [Y/n]"
+# Set by install_desktop_shortcut: 1 when the Desktop link exists and points at this app bundle.
+DESKTOP_LINK_PRESENT=0
+# Set by ask_desktop_shortcut: yes or no.
+DESKTOP_ANSWER=""
+
+# Seam: 0 when a person can answer on the terminal. stdin is the script itself under `curl | sh`, so
+# the answer comes from /dev/tty, and a run without one (a pipeline, cron, CI) cannot be asked.
+tty_readable() {
+    (: </dev/tty) 2>/dev/null
+}
+
+# Seam: prints one line read from the terminal (/dev/tty, never stdin); fails when it cannot read.
+read_tty_line() {
+    local line
+    IFS= read -r line </dev/tty || return 1
+    printf '%s' "$line"
+}
+
+# Asks DESKTOP_QUESTION. Enter, y or yes is yes; n or no is no; anything else asks once more and then
+# counts as no. Sets DESKTOP_ANSWER. Returns 1 when no answer could be read (nothing is decided).
+ask_desktop_shortcut() {
+    local attempt reply
+    attempt=0
+    while [ "$attempt" -lt 2 ]; do
+        printf '%s ' "$DESKTOP_QUESTION"
+        reply=$(read_tty_line) || {
+            printf '\n'
+            return 1
+        }
+        case $reply in
+            '' | [Yy] | [Yy][Ee][Ss]) DESKTOP_ANSWER=yes; return 0 ;;
+            [Nn] | [Nn][Oo]) DESKTOP_ANSWER=no; return 0 ;;
+        esac
+        attempt=$((attempt + 1))
+    done
+    DESKTOP_ANSWER=no
+    return 0
+}
+
+# Makes sure the Desktop link "$DESKTOP_DIR/Agency Huddle" points at APP_BUNDLE, repairing a link that
+# points elsewhere. Never replaces a real file or folder. Sets DESKTOP_LINK_PRESENT. Never fails.
+ensure_desktop_link() {
+    local link current
+    link="$DESKTOP_DIR/Agency Huddle"
+    if current=$(read_symlink "$link"); then
+        if [ "$current" = "$APP_BUNDLE" ]; then
+            DESKTOP_LINK_PRESENT=1
+            log_step skip "desktop shortcut" "up to date"
+            return 0
+        fi
+        if ! remove_symlink "$link"; then
+            log_step warn "desktop shortcut" "cannot replace $link; left alone"
+            return 0
+        fi
+    elif [ -e "$link" ] || [ -L "$link" ]; then
+        log_step warn "desktop shortcut" "$link already exists and is not a link; left alone"
+        return 0
+    elif [ ! -d "$DESKTOP_DIR" ]; then
+        log_step warn "desktop shortcut" "no Desktop folder ($DESKTOP_DIR), so no shortcut was made"
+        return 0
+    fi
+    if ! make_symlink "$APP_BUNDLE" "$link"; then
+        log_step warn "desktop shortcut" "cannot create $link; the install is fine without it"
+        return 0
+    fi
+    DESKTOP_LINK_PRESENT=1
+    log_step ok "desktop shortcut" "$link"
+}
+
+# The optional Desktop link. Choice order: HUDDLE_DESKTOP_SHORTCUT (stored), the stored answer, then a
+# question when a person is at a terminal. With none of those it does nothing and asks nothing. The
+# answer is kept in install-state as desktop_shortcut=yes|no. Never fails the install.
+install_desktop_shortcut() {
+    local stored want
+    DESKTOP_LINK_PRESENT=0
+    stored=$(read_state_key "$STATE_FILE" desktop_shortcut) || stored=""
+    case $stored in
+        yes | no) ;;
+        *) stored="" ;;
+    esac
+    want=""
+    case ${OPT_DESKTOP_SHORTCUT:-} in
+        1) want=yes ;;
+        0) want=no ;;
+    esac
+    if [ -z "$want" ]; then
+        want=$stored
+    fi
+    if [ -z "$want" ]; then
+        if is_interactive && tty_readable && ask_desktop_shortcut; then
+            want=$DESKTOP_ANSWER
+        else
+            log_step skip "desktop shortcut" "not asked (no terminal); set HUDDLE_DESKTOP_SHORTCUT=1 to make one"
+            return 0
+        fi
+    fi
+    if [ "$want" != "$stored" ]; then
+        state_set desktop_shortcut "$want" || log_step warn "desktop shortcut" "cannot store your answer in $STATE_FILE"
+    fi
+    if [ "$want" = no ]; then
+        log_step skip "desktop shortcut" "not wanted"
+        return 0
+    fi
+    ensure_desktop_link
+}
+
+# The closing "how to start it next time" block. The Desktop part appears only when the link exists.
+show_start_hint() {
+    if [ "$DESKTOP_LINK_PRESENT" -eq 1 ]; then
+        printf 'Next time, to start Agency Huddle: open Agency Huddle from your Applications folder (or from Spotlight, or the icon on your Desktop).\n'
+    else
+        printf 'Next time, to start Agency Huddle: open Agency Huddle from your Applications folder (or from Spotlight).\n'
+    fi
+    printf 'Closing the browser tab does not stop it. To stop it, run: huddle stop\n'
+}
+
 # ---- Uninstall (Spec section 6, rules 6 and 7) ----------------------------------------------
 
 SAFE_CANON=""
@@ -1509,7 +1677,7 @@ safe_to_delete() {
 # safe_to_delete before anything is deleted, so a refusal deletes nothing. Stops a running app
 # first. Returns 0 (including "nothing installed"), 1 on a refusal or failure.
 do_uninstall() {
-    local purge have_install have_bundle have_link have_data install_canon bundle_canon data_canon data_any current removed
+    local have_dlink desktop_link purge have_install have_bundle have_link have_data install_canon bundle_canon data_canon data_any current removed
     purge=${OPT_PURGE_DATA:-0}
     if [ -z "$INSTALL_ROOT" ] || [ -z "$DATA_ROOT" ]; then
         log_step fail uninstall "an install or data folder path is empty" "Pass --install-root and --data-root, or leave both out."
@@ -1585,7 +1753,20 @@ do_uninstall() {
         fi
     fi
 
-    if [ "$have_install" -eq 0 ] && [ "$have_bundle" -eq 0 ] && [ "$have_link" -eq 0 ] && [ "$have_data" -eq 0 ]; then
+    # The Desktop shortcut is ours only when it points at this app bundle; it is silent when absent.
+    have_dlink=0
+    desktop_link="$DESKTOP_DIR/Agency Huddle"
+    if [ -e "$desktop_link" ] || [ -L "$desktop_link" ]; then
+        current=""
+        current=$(read_symlink "$desktop_link") || current=""
+        if [ "$current" = "$APP_BUNDLE" ]; then
+            have_dlink=1
+        else
+            log_step skip "desktop shortcut" "$desktop_link is not a link to this install; left alone"
+        fi
+    fi
+
+    if [ "$have_install" -eq 0 ] && [ "$have_bundle" -eq 0 ] && [ "$have_link" -eq 0 ] && [ "$have_data" -eq 0 ] && [ "$have_dlink" -eq 0 ]; then
         return 0
     fi
     stop_huddle_if_running || return 1
@@ -1597,6 +1778,14 @@ do_uninstall() {
             return 1
         fi
         log_step ok link "removed $LINK_PATH"
+        removed=1
+    fi
+    if [ "$have_dlink" -eq 1 ]; then
+        if ! remove_symlink "$desktop_link"; then
+            log_step fail "desktop shortcut" "cannot remove $desktop_link" "Remove it by hand and run the uninstall again."
+            return 1
+        fi
+        log_step ok "desktop shortcut" "removed $desktop_link"
         removed=1
     fi
     if [ "$have_bundle" -eq 1 ]; then
@@ -1827,13 +2016,14 @@ install_steps() {
     state_set lock_sha256 "$lock_sha" || state_failed || return 1
 
     install_launcher || return 1
+    install_desktop_shortcut
 
     if [ "$APP_CHANGED" = 1 ] || [ "$NODE_CHANGED" = 1 ] || [ "$ADAPTER_CHANGED" = 1 ] || [ "$LAUNCHER_CHANGED" = 1 ]; then
         printf 'Agency Huddle %s installed.\n' "$version"
     else
         printf 'Already up to date (%s).\n' "$version"
     fi
-    printf 'Start it from Launchpad or Spotlight (Agency Huddle), or open a new terminal and run: huddle\n'
+    show_start_hint
     show_claude_signin
     show_onboarding_prompt
     if [ "${OPT_NO_LAUNCH:-0}" != 1 ]; then
