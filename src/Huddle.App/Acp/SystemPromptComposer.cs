@@ -479,6 +479,21 @@ internal static class SystemPromptComposer
         return toolNames.FirstOrDefault(ProposeTeamMemoryTool.IsToolName) ?? ProposeTeamMemoryTool.ToolName;
     }
 
+    /// <summary>
+    /// The offered <c>list_agents</c> tool's prefixed name, or <see cref="ToolUnavailable"/> when the session does not list it, so the
+    /// member paragraph never names a tool the Agent cannot call.
+    /// </summary>
+    /// <param name="toolNames">The offered tools' names, already prefixed.</param>
+    /// <returns>The name as offered, or the not-available note.</returns>
+    internal static string FindListAgentsTool(IReadOnlyList<string> toolNames)
+    {
+        ArgumentNullException.ThrowIfNull(toolNames);
+        return toolNames.FirstOrDefault(static name => AppToolNames.Matches(name, ListAgentsToolName)) ?? ToolUnavailable;
+    }
+
+    /// <summary>The <c>list_agents</c> tool's bare name, which the member paragraph points at to see a Team's members.</summary>
+    private const string ListAgentsToolName = "list_agents";
+
     /// <summary>What the Second Brain summary says in place of a tool the session does not offer.</summary>
     private const string ToolUnavailable = "(not available here; tell the Human)";
 
@@ -602,7 +617,7 @@ internal static class SystemPromptComposer
             parts.Add(new PromptPart(
                 "Team Memory",
                 new PromptPartSource.Index("teamMemory", teamMemory.Groups.Count),
-                BuildTeamMemoryBlock(prompts, teamMemory, new TeamMemoryTools(memoryToolName, FindProposeTool(toolNames)), warnings)));
+                BuildTeamMemoryBlock(prompts, teamMemory, new TeamMemoryTools(memoryToolName, FindProposeTool(toolNames), FindListAgentsTool(toolNames)), warnings)));
         }
     }
 
@@ -1074,6 +1089,7 @@ internal static class SystemPromptComposer
                     ["{{memberPaths}}"] = RenderPaths(prompts, member),
                     ["{{memoryTool}}"] = tools.Memory,
                     ["{{proposeTool}}"] = tools.Propose,
+                    ["{{listAgentsTool}}"] = tools.ListAgents,
                 }));
         }
 

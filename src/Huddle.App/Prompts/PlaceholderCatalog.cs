@@ -94,6 +94,7 @@ internal static class PlaceholderCatalog
         ["{{jobsTool}}"] = "The exact name of the Jobs tool, for this session.",
         ["{{retroTool}}"] = "The exact name of the tool that proposes retro changes, for this session.",
         ["{{listTasksTool}}"] = "The exact name of the tool that lists Tasks, for this session.",
+        ["{{listAgentsTool}}"] = "The exact name of the tool that lists Agents and what each does, for this session.",
         ["{{searchTool}}"] = "The exact name of the search tool, for this session.",
         ["{{workspacePath}}"] = "Where the Team's workspace folder is on disk.",
         ["{{place}}"] = "Empty, or the Project the Task waits in, written as ' in <Project>'.",

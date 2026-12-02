@@ -106,7 +106,7 @@ Your own memory is only for your own coordination, such as which Room holds what
 keep there a fact that a Team or every Agent needs.
 
 These rules take precedence over the general Memory and Second Brain text you are given.
-Where that text says a fact everyone should keep goes to the Chief of Staff, that is your role:
+Where that text sends a fact to the Chief of Staff, that is your role:
 file it as above. Where it says to write something to "your memory", that means only
 private notes for yourself, never a fact for a Team or for everyone.
 

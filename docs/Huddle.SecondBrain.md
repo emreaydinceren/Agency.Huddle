@@ -376,9 +376,9 @@ Human.
 | What the Agent has | Where it goes | How |
 | --- | --- | --- |
 | A rule | The `AGENTS.md` of the level it applies to | Agents never edit `AGENTS.md`. They propose it: a retro change for a Team, or a question to the Human for any other level |
-| A fact about itself or its own work | Its own Memory | The `memory` tool |
-| A fact the Team should keep | Team or Project Memory | `propose_team_memory`; the manager may write it directly |
-| A fact everyone should keep | Huddle-wide Memory, `Teams/memory/` (below) | The Chief of Staff writes it; other Agents ask the Chief of Staff |
+| A fact no teammate would do their work differently for knowing | Its own Memory | The `memory` tool |
+| A fact a teammate would do their work differently for knowing, from whoever's area it comes; `list_agents` says who the teammates are and what each does | Team or Project Memory, and no copy in the proposer's own Memory | `propose_team_memory`; the manager may write it directly |
+| A fact every Team would do its work differently for knowing | Huddle-wide Memory, `Teams/memory/` (below) | The Chief of Staff writes it; other Agents ask the Chief of Staff |
 | A document worth reading again | `outputs/` of the Team or Project | Written with a `description: Read when…` line and a **Based on** section (below), then `log_change` |
 | Something due | A Task | `create_task` |
 | Something that recurs | A Job | `jobs` |

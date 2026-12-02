@@ -47,8 +47,12 @@ ask:
 - An Agent deletes a memory file only when you ask it to, and the file goes to the Recycle Bin.
 
 **Members propose; a Helper files.** Every member reads its Team's Memory. A member who
-learns something the whole Team should keep, such as a decision and its reason, proposes
-it with `propose_team_memory`. The **Team Memory Helper** (one short call on your Adapter,
+learns something a teammate would do their work differently for knowing, such as a
+decision and its reason or a cost the budget keeper should hear about, proposes it with
+`propose_team_memory`; it looks up who is in the Team, and what each does, with
+`list_agents`, and is told when a member joins or leaves. Once proposed, the fact lives in
+the Team's file, not also in the member's own Memory. What only matters to its own work
+stays in its own Memory, so the shared list stays short. The **Team Memory Helper** (one short call on your Adapter,
 counted on its card in **Settings › Helpers**, 30 a day by default) decides whether it is
 worth keeping and whether it belongs in an existing topic file, and Huddle writes the
 file. The file's **History** shows each such write as **Team Memory (Helper)**, with who

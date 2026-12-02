@@ -138,6 +138,31 @@ public sealed class TeamMemoryRolesTests
         Assert.DoesNotContain("as they happen", actual, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A member is pointed at the offered <c>list_agents</c> tool, by its prefixed name, to see who is in a Team and what each does,
+    /// because the prompt itself carries no roster.
+    /// </summary>
+    [Fact]
+    public void Member_IsPointedAtListAgents_ByItsOfferedName()
+    {
+        string actual = TeamBlock(new FakePromptSource(), null, [.. ToolNames, "mcp__team__list_agents"], Group("Dev", isManager: false));
+
+        Assert.Contains("call mcp__team__list_agents with the Team's name, even when the answer seems obvious", actual, StringComparison.Ordinal); // contains-ok: prompt or tool-result text, not markup
+    }
+
+    /// <summary>
+    /// A session that does not offer <c>list_agents</c> is not told to call it: the member paragraph says the tool is not available
+    /// instead of naming one the Agent cannot call.
+    /// </summary>
+    [Fact]
+    public void Member_WithoutListAgents_IsNotToldToCallIt()
+    {
+        string actual = TeamBlock(new FakePromptSource(), null, ToolNames, Group("Dev", isManager: false));
+
+        Assert.DoesNotContain("list_agents", actual, StringComparison.Ordinal);
+        Assert.Contains("call (not available here; tell the Human) with the Team's name", actual, StringComparison.Ordinal); // contains-ok: prompt or tool-result text, not markup
+    }
+
     /// <summary>An override of the old frame, which names the paths and not the roles, is rendered the old way with every Team's paths, and a Warning names the new placeholder.</summary>
     [Fact]
     public void OldFrameOverride_IsRenderedTheOldWay_WithAWarning()

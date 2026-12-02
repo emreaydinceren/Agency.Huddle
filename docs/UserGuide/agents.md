@@ -96,6 +96,7 @@ Agent that already has one does not restart it, unless a Skill gives it new tool
 The Edit card has no **Teams** field. To take an Agent off a Team, use
 **Remove from Team** on the Team page's **Agents** tab; to add it to a Team,
 use **Add an Agent** → **From other teams** on that Team's **Agents** tab.
+The Team's other Agents hear who joined or left on their next Turn in each Room; nothing is posted in the Room.
 
 ## Renaming an Agent
 

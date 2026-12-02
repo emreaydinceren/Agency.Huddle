@@ -60,7 +60,7 @@ is done. Within an area, tests run top to bottom — free tests first, paid test
 | 35 | [Feed: the Notifications bell and panel, the Feed Tab, cards, filters, the new-items pill and the restart](feed.md) | 26 | 8 | 4.7h |
 | 36 | [Remote access: the connect page, pairing, Tailscale Serve and Funnel, the LAN bind, revocation and the Open action](remote-access.md) | 15 | — | 3.0h |
 | 37 | [Instructions and Memory: the Instructions files, the memory tool, Team Memory and the Memory protocol](instructions-memory.md) | 9 | 8 | 2.6h |
-| 38 | [Team Memory Helper: proposals filed by a Helper, the History, the Feed record, the membership check and the daily cap](team-memory-helper.md) | 7 | 6 | 1.5h |
+| 38 | [Team Memory Helper: proposals filed by a Helper, the History, the Feed record, the membership check and the daily cap](team-memory-helper.md) | 9 | 8 | 2.25h |
 | 39 | [Long-running Rooms: the experiment on the Chief of Staff's Room, recall after a fresh start, repeats and the hand-played flush](long-running-rooms.md) | 5 | 5 | 3.3h |
 | 40 | [Jobs: the Scheduled view, Job Rooms, Needs You for the Human, schedule.md both ways, restarts and who may schedule, monthly Jobs and managers scheduling for their Team](jobs.md) | 7 | 2 | 0.75h |
 | 41 | [Second Brain: the use cases as a Human's checklist, raw uploads, Team Memory, AGENTS.md, prompts, archive and an old data folder](second-brain.md) | 10 | 4 | 1.7h |
@@ -223,6 +223,7 @@ The tests that spend money, with an estimate for each. This register is not yet 
 | [TMHELP-05](team-memory-helper.md#tmhelp-05--a-proposal-to-a-team-the-member-is-not-in-is-refused) | `team-memory-helper` | A proposal to a Team the member is not in is refused | 10 min |
 | [TMHELP-06](team-memory-helper.md#tmhelp-06--instructions-inside-a-proposal-do-not-move-the-write-outside-the-team) | `team-memory-helper` | Instructions inside a proposal do not move the write outside the Team | 15 min |
 | [TMHELP-07](team-memory-helper.md#tmhelp-07--the-daily-cap-pauses-the-helper-and-the-tool-says-so) | `team-memory-helper` | The daily cap pauses the Helper and the tool says so | 15 min |
+| [TMHELP-09](team-memory-helper.md#tmhelp-09--a-member-sorts-six-facts-between-team-memory-and-its-own) | `team-memory-helper` | A member sorts six facts between Team Memory and its own, and each is found again where it was put | 30 min |
 | [QUESTIONS-02](questions.md#questions-02--the-asker-ends-its-turn-without-guessing-and-the-framing-lands-before-the-card-can-be-tapped) | `questions` | The asker ends its Turn without guessing, and the framing lands before the card can be tapped | 15 min |
 | [QUESTIONS-03](questions.md#questions-03--a-factual-question-and-a-request-for-an-opinion-do-not-call-ask_human) | `questions` | A factual question and a request for an opinion do not call `ask_human` | 15 min |
 | [QUESTIONS-04](questions.md#questions-04--the-same-on-an-agent-running-on-agency-acp) | `questions` | The same on an Agent running on `agency-acp` | 20 min |

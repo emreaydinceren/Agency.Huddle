@@ -209,8 +209,8 @@ public sealed class PromptPartsTests
 
         string text = Assert.Single(parts, p => p.Label == "Second Brain").Text;
 
-        Assert.Contains("with mcp__team__memory;", text, StringComparison.Ordinal);
-        Assert.Contains("goes to mcp__team__propose_team_memory;", text, StringComparison.Ordinal);
+        Assert.Contains("in your own memory with mcp__team__memory.", text, StringComparison.Ordinal); // contains-ok: one sentence of a long prompt; the whole text is pinned by systemPrompt.secondBrain.txt.
+        Assert.Contains("propose it with mcp__team__propose_team_memory.", text, StringComparison.Ordinal); // contains-ok: one sentence of a long prompt; the whole text is pinned by systemPrompt.secondBrain.txt.
         Assert.Contains("Work due by a date: mcp__team__create_task.", text, StringComparison.Ordinal); // contains-ok: one sentence of a long prompt; the whole text is pinned by systemPrompt.secondBrain.txt.
         Assert.Contains("Recurs: mcp__team__jobs.", text, StringComparison.Ordinal);
         Assert.Contains("then mcp__team__log_change.", text, StringComparison.Ordinal);
@@ -395,8 +395,8 @@ public sealed class PromptPartsTests
         string text = Assert.Single(parts, p => p.Label == "Second Brain").Text;
 
         const string Unavailable = "(not available here; tell the Human)";
-        Assert.Contains($"with {Unavailable};", text, StringComparison.Ordinal);
-        Assert.Contains($"goes to {Unavailable};", text, StringComparison.Ordinal);
+        Assert.Contains($"in your own memory with {Unavailable}.", text, StringComparison.Ordinal); // contains-ok: one sentence of a long prompt; the whole text is pinned by systemPrompt.secondBrain.txt.
+        Assert.Contains($"propose it with {Unavailable}.", text, StringComparison.Ordinal); // contains-ok: one sentence of a long prompt; the whole text is pinned by systemPrompt.secondBrain.txt.
         Assert.Contains($"Work due by a date: {Unavailable}.", text, StringComparison.Ordinal); // contains-ok: one sentence of a long prompt; the whole text is pinned by systemPrompt.secondBrain.txt.
         Assert.Contains($"Recurs: {Unavailable}.", text, StringComparison.Ordinal);
         Assert.Contains($"then {Unavailable}.", text, StringComparison.Ordinal);
