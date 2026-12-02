@@ -263,6 +263,10 @@ that pull against each other, or different models, and check what matters.*
 - **It does not keep your life in someone else's database.** Rooms, Tasks, memory
   and documents are files under your own folders.
 
+▶️ [Where does your data go?](https://www.youtube.com/watch?v=RDxaNoMBC-A) Two
+minutes on what Huddle sends, what your Agents send to Claude, and why your files
+stay yours.
+
 ## 🧱 Why it is built this way
 
 Every significant choice has a decision record that says what was chosen, what
