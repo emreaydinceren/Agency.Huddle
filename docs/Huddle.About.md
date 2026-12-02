@@ -6,6 +6,9 @@ work, and watch it get done, on your own machine and in files you can open in an
 editor. Bring your own subscription: the Agents run on your own Claude plan, with no
 API key and no second bill.
 
+To see it at work first, watch the
+[95-second video](https://www.youtube.com/watch?v=DjVmR6JFKPY).
+
 ## What it is
 
 Each Agent is an AI agent with a name, a job title, its own instructions and
