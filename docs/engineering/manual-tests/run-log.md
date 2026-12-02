@@ -7040,6 +7040,13 @@ File: [`docs/engineering/manual-tests/team-memory-helper.md`](team-memory-helper
 | --- | --- | --- | --- | --- |
 | 2026-11-04 | Pass | f2874883 |  | Agent, isolated lane, Haiku. One-role Development Team (manager only) on a repo with two conventions. Manager wrote `Teams\Tm8Dev\memory\tm8-repo-conventions-and-build.md` with a description and both conventions, proposed a starter Task and created none; only its Room had a Turn. 0.008 USD. Effort stayed Agent default in the draft |
 
+### TMHELP-09 — A member sorts six facts between Team Memory and its own
+
+File: [`docs/engineering/manual-tests/team-memory-helper.md`](team-memory-helper.md#tmhelp-09--a-member-sorts-six-facts-between-team-memory-and-its-own)
+
+| Date | Result | Commit | Issue | Notes |
+| --- | --- | --- | --- | --- |
+
 ## Long-running Rooms: the experiment on the Chief of Staff's Room, recall after a fresh start, repeats and the hand-played flush
 
 ### LONGROOMS-01 — Claude Code's own memory stays off for the Chief of Staff

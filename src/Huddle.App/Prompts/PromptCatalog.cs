@@ -478,21 +478,7 @@ internal static class PromptCatalog
             RequiredPlaceholders: ["{{team}}", "{{oldProject}}", "{{newProject}}"],
             Timing: PromptTiming.Live),
 
-        new PromptDefinition(
-            Key: "turn.selfRenamed",
-            Label: "Agent renamed: Turn notice to itself",
-            HelperText: "Tells an Agent that its own name changed. {{oldName}} is the old name, {{newName}} the new one.",
-            Default:
-                "Your name is now \"{{newName}}\"; it was \"{{oldName}}\". You are the same Agent with the same role, so Messages signed " +
-                "\"{{oldName}}\" are yours. Answer to \"{{newName}}\" from now on, and use it wherever you would have written the old name.",
-            Placeholders: ["{{oldName}}", "{{newName}}"], RequiredPlaceholders: ["{{oldName}}", "{{newName}}"], Timing: PromptTiming.Live),
-
-        new PromptDefinition(
-            Key: "turn.memberRenamed",
-            Label: "Agent renamed: Turn notice to others",
-            HelperText: "Tells an Agent that another Agent in the Room was renamed. {{oldName}} is the old name, {{newName}} the new one.",
-            Default: "\"{{oldName}}\" is now called \"{{newName}}\": the same Agent under a new name. Write @{{newName}} to mention them.",
-            Placeholders: ["{{oldName}}", "{{newName}}"], RequiredPlaceholders: ["{{oldName}}", "{{newName}}"], Timing: PromptTiming.Live),
+        .. BuildAgentChangeNotices(),
 
         new PromptDefinition(
             Key: "turn.alias",
@@ -514,6 +500,41 @@ internal static class PromptCatalog
             HelperText: "The line posted into the Team Room when a Project is renamed. {{oldProject}} and {{newProject}} are the names.",
             Default: "Project **{{oldProject}}** was renamed to **{{newProject}}**.",
             Placeholders: ["{{oldProject}}", "{{newProject}}"], RequiredPlaceholders: ["{{oldProject}}", "{{newProject}}"], Timing: PromptTiming.Live),
+    ];
+
+    /// <summary>Builds the Turn notices about other Agents and the Agent itself: a rename, and another Agent joining or leaving one of its Teams.</summary>
+    /// <returns>The prompt definitions of this slice, in catalog order.</returns>
+    private static PromptDefinition[] BuildAgentChangeNotices() =>
+    [
+        new PromptDefinition(
+            Key: "turn.selfRenamed",
+            Label: "Agent renamed: Turn notice to itself",
+            HelperText: "Tells an Agent that its own name changed. {{oldName}} is the old name, {{newName}} the new one.",
+            Default:
+                "Your name is now \"{{newName}}\"; it was \"{{oldName}}\". You are the same Agent with the same role, so Messages signed " +
+                "\"{{oldName}}\" are yours. Answer to \"{{newName}}\" from now on, and use it wherever you would have written the old name.",
+            Placeholders: ["{{oldName}}", "{{newName}}"], RequiredPlaceholders: ["{{oldName}}", "{{newName}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "turn.memberRenamed",
+            Label: "Agent renamed: Turn notice to others",
+            HelperText: "Tells an Agent that another Agent in the Room was renamed. {{oldName}} is the old name, {{newName}} the new one.",
+            Default: "\"{{oldName}}\" is now called \"{{newName}}\": the same Agent under a new name. Write @{{newName}} to mention them.",
+            Placeholders: ["{{oldName}}", "{{newName}}"], RequiredPlaceholders: ["{{oldName}}", "{{newName}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "turn.teamMemberJoined",
+            Label: "Team member joined: Turn notice",
+            HelperText: "Tells an Agent that another Agent joined one of its Teams. {{name}} is that Agent, {{team}} the Team, {{listAgentsTool}} the tool that lists a Team's members and what each does.",
+            Default: "{{name}} joined Team '{{team}}'. You do not know what they do yet: call {{listAgentsTool}} with the Team's name now, before you sort anything else you learn.",
+            Placeholders: ["{{name}}", "{{team}}", "{{listAgentsTool}}"], RequiredPlaceholders: ["{{name}}", "{{team}}"], Timing: PromptTiming.Live),
+
+        new PromptDefinition(
+            Key: "turn.teamMemberLeft",
+            Label: "Team member left: Turn notice",
+            HelperText: "Tells an Agent that another Agent left one of its Teams. {{name}} is that Agent, {{team}} the Team, {{listAgentsTool}} the tool that lists a Team's members and what each does.",
+            Default: "{{name}} left Team '{{team}}'. Call {{listAgentsTool}} with the Team's name now to see who is in it, before you sort anything else you learn.",
+            Placeholders: ["{{name}}", "{{team}}", "{{listAgentsTool}}"], RequiredPlaceholders: ["{{name}}", "{{team}}"], Timing: PromptTiming.Live),
     ];
 
     /// <summary>Builds one contiguous slice of the catalog, from <c>systemPrompt.orientation</c> to <c>systemPrompt.identity</c>.</summary>
@@ -2162,16 +2183,16 @@ internal static class PromptCatalog
             HelperText:
                 "Told to an Agent that is a member, not the manager, of at least one of its Teams: it reads " +
                 "the shared Memory and proposes what belongs in it. {{memberTeams}} names the " +
-                "Teams, {{memberPaths}} their folders, {{memoryTool}} the memory tool and {{proposeTool}} the proposal tool, filled in by " +
-                "the application.",
+                "Teams, {{memberPaths}} their folders, {{memoryTool}} the memory tool, {{proposeTool}} the proposal tool and " +
+                "{{listAgentsTool}} the tool that lists a Team's members, filled in by the application.",
             Default:
                 """
                 {{memberTeams}} keep shared Memory:
                 {{memberPaths}}
                 Read it with the {{memoryTool}} tool, passing the Team or Project as the folder. You do not write it.
-                When you learn something the whole Team should keep, propose it with {{proposeTool}}, one fact at a time; Huddle files it and records that you proposed it. Keep your own notes in your own Memory.
+                Who is in a Team and what each member does is not written here, because a Team changes. Before you sort the first thing you learn in a session, call {{listAgentsTool}} with the Team's name, even when the answer seems obvious: you cannot tell what a teammate needs without knowing their job. For each thing you learn, ask whether one of them would do their work differently for knowing it, whoever's area it comes from. If so, propose it with {{proposeTool}}, one fact at a time; Huddle files it and records that you proposed it. If not, it stays in your own Memory. Once you have proposed a fact, the Team's file is the record: keep no copy of it in your own Memory. Every member reads this index on every Turn, so a line only you need makes the others harder to find.
                 """,
-            Placeholders: ["{{memberTeams}}", "{{memberPaths}}", "{{memoryTool}}", "{{proposeTool}}"],
+            Placeholders: ["{{memberTeams}}", "{{memberPaths}}", "{{memoryTool}}", "{{proposeTool}}", "{{listAgentsTool}}"],
             RequiredPlaceholders: ["{{memberTeams}}", "{{memberPaths}}"],
             Timing: PromptTiming.NextSession),
     ];
@@ -3635,7 +3656,7 @@ internal static class PromptCatalog
             HelperText: "The job description a model reads for the propose_team_memory tool. Takes no placeholders.",
             Default:
                 """
-                Propose a fact for a Team's shared Memory: a decision and the reason for it, an agreed way of working, who owns what, or a lesson the whole Team should keep. Huddle files it: a Helper decides whether it is worth keeping and whether it belongs in an existing topic file, and records that you proposed it. 'team' is a Team you belong to; the Chief of Staff may propose to any Team. 'fact' is one fact in your own words, with enough context to stand alone. 'why' (optional) says where it was decided or learned. Propose one fact at a time. Do not propose personal preferences or anything only you need: keep those in your own Memory.
+                Propose a fact for a Team's shared Memory when a teammate would do their work differently for knowing it: a decision and the reason for it, an agreed way of working, who owns what, or a lesson the whole Team should keep. Huddle files it: a Helper decides whether it is worth keeping and whether it belongs in an existing topic file, and records that you proposed it. 'team' is a Team you belong to; the Chief of Staff may propose to any Team. 'fact' is one fact in your own words, with enough context to stand alone. 'why' (optional) says where it was decided or learned. Before your first proposal in a session, call list_agents with the Team's name, so you know who would use the fact. Propose one fact at a time. Do not propose your preferences, your working notes, or what you learn in your own area that only you act on: keep those in your own Memory.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],

@@ -79,7 +79,7 @@ public sealed class InstructionsAndMemoryPromptTests
         Assert.Equal(["{{managedTeams}}", "{{managedPaths}}", "{{memoryTool}}", "{{proposeTool}}"], manager.Placeholders);
 
         PromptDefinition member = PromptCatalog.Get("systemPrompt.teamMemoryMember");
-        Assert.Equal(["{{memberTeams}}", "{{memberPaths}}", "{{memoryTool}}", "{{proposeTool}}"], member.Placeholders);
+        Assert.Equal(["{{memberTeams}}", "{{memberPaths}}", "{{memoryTool}}", "{{proposeTool}}", "{{listAgentsTool}}"], member.Placeholders);
     }
 
     /// <summary>Every refusal and tool Prompt exists, takes effect next session, has non-blank text and never names the tool prefix.</summary>

@@ -908,7 +908,7 @@ Does it prescribe behaviour ("always", "never", "before X do Y")?
    yes → a rule → Team has a workspace and it's about the product? → the workspace's own rules file
                   else → propose for the AGENTS.md of the level it applies to
    no  → Is it a fact that could change?
-           yes → about me → memory tool; for the Team → propose_team_memory; for everyone → ask the Chief of Staff
+           yes → would a teammate do their work differently for knowing it? no → memory tool; yes → propose_team_memory; every Team → ask the Chief of Staff
            no  → Is it a document worth reading again? → product work in a workspace Team → the workspace
                                                          else → outputs/ (description + Based on)
                  Is it due by a date? → create_task      Does it recur? → jobs

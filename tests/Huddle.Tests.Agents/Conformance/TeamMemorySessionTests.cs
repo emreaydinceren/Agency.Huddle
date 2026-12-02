@@ -242,7 +242,7 @@ public sealed class TeamMemorySessionTests
             $"- Business, whole Team: {Path.Combine(teamFolder, "memory")}{separator}",
             $"- Business, one Project: {Path.Combine(teamFolder, "<Project>", "memory")}{separator}",
             "Read it with the mcp__team__memory tool, passing the Team or Project as the folder. You do not write it.",
-            "When you learn something the whole Team should keep, propose it with mcp__team__propose_team_memory, one fact at a time; Huddle files it and records that you proposed it. Keep your own notes in your own Memory.",
+            "Who is in a Team and what each member does is not written here, because a Team changes. Before you sort the first thing you learn in a session, call mcp__team__list_agents with the Team's name, even when the answer seems obvious: you cannot tell what a teammate needs without knowing their job. For each thing you learn, ask whether one of them would do their work differently for knowing it, whoever's area it comes from. If so, propose it with mcp__team__propose_team_memory, one fact at a time; Huddle files it and records that you proposed it. If not, it stays in your own Memory. Once you have proposed a fact, the Team's file is the record: keep no copy of it in your own Memory. Every member reads this index on every Turn, so a line only you need makes the others harder to find.",
             string.Empty,
         ];
 

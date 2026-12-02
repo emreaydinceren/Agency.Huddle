@@ -813,7 +813,7 @@ internal sealed class PersonaSupervisor : BackgroundService, Agency.Huddle.App.T
             ? [.. skillResolution.Warnings, .. watchWarnings]
             : [adapterWarning, .. skillResolution.Warnings, .. watchWarnings];
 
-        TurnHookScope scope = new(persona.Name, profile.ReadsFiles, fileChangesOn, declaredWatches, StartedSkills: [.. skillResolution.Skills.Select(static skill => skill.Name)]);
+        TurnHookScope scope = new(persona.Name, profile.ReadsFiles, fileChangesOn, declaredWatches, StartedSkills: [.. skillResolution.Skills.Select(static skill => skill.Name)], UsesToolNamePrefix: profile.UsesToolNamePrefix);
         TurnHookPipeline hooks = TurnHookPipeline.ForPersona(scope, this.turnHooks, this.loggerFactory.CreateLogger<TurnHookPipeline>());
         return new StartPlan(
             this.BuildEnrichers(profile.ReadsFiles), warnings, hooks, tracker?.MemoryPaths, Unresolved(skillNames, skillResolution));

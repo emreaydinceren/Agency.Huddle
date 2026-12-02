@@ -29,7 +29,7 @@ public sealed class TurnHookPipelineTests
     [Fact]
     public void ProductionOrder_PlaybooksFollowAgentsMd()
     {
-        Assert.Equal(["TeamRenamed", "NameChanged", "SkillsChanged", "AgentsMd", "Playbooks", "HuddleMemory", "FileChanges"], TurnHookPipeline.ProductionOrder);
+        Assert.Equal(["TeamRenamed", "NameChanged", "TeamMembersChanged", "SkillsChanged", "AgentsMd", "Playbooks", "HuddleMemory", "FileChanges"], TurnHookPipeline.ProductionOrder);
     }
 
     /// <summary>Every production hook handed over in reverse runs in the production order, Playbooks between AgentsMd and HuddleMemory.</summary>

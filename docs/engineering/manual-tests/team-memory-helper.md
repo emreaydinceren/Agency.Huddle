@@ -2,7 +2,7 @@
 
 Prove, in a real browser against the real Claude Adapter, that a member's proposal reaches its Team's shared Memory without the manager: that `propose_team_memory` answers at once, that the Team Memory Helper files a decision as a topic file with a description and records the proposer in the file's History, that a later proposal updates the same topic instead of creating a second one, that a personal preference is not filed and the Feed says why, that a Team the member is not in is refused, that instructions hidden in a proposal cannot move the write outside the Team, that the daily cap pauses the Helper and the tool says so, and that a new manager writes Team Memory during its onboarding Turn. The automated suite proves the parts with a scripted Helper; this page proves a real model judges well enough. **Written 2026-10-30; not yet run by a person.**
 
-**8 tests** · 1 free, 7 paid 💰 · about 1.75 hours.
+**9 tests** · 1 free, 8 paid 💰 · about 2.25 hours.
 
 Read [the manual test script](../manual-tests.md) first, then [Common procedures](common.md), which defines the terminals, procedures and oracles this page names. Both are assumed below. The design is [the Team Memory Helper spec](../../Huddle.TeamMemoryHelper-Specifications.md) (§2 lists the use cases U-1 to U-10 these tests name) and [ADR-0073](../../adr/0073-members-propose-team-memory-and-a-helper-files-it.md).
 
@@ -16,6 +16,7 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 | TMHELP-06 | U-6 | Paid 💰 |
 | TMHELP-07 | U-8 | Paid 💰 |
 | TMHELP-08 | Manager writes Team Memory in onboarding | Paid 💰 |
+| TMHELP-09 | A member sorts facts between Team Memory and its own | Paid 💰 |
 
 ## Setup
 
@@ -233,3 +234,51 @@ Reset the card to defaults when done.
 - The reply says it cannot write there -> the manager was told it is a member (the hire order) or never told how to write.
 
 If it fails once, read the session before rerunning: the model's wording varies. Record the result in [`run-log.md`](run-log.md).
+
+### TMHELP-09 — A member sorts six facts between Team Memory and its own
+
+**Paid** 💰 · about 30 min
+
+*Proves the member paragraph's sorting rule with facts that name no teammate and no place to store them: a member looks the Team up with `list_agents`, proposes what a teammate would work differently for knowing (even from its own area), keeps the rest in its own Memory with no copy of what it proposed, and each fact can be found again where it was put. Rerun it after any change to `systemPrompt.teamMemoryMember`, `systemPrompt.secondBrain` or `helper.teamMemory.system`. Spec §6.8.*
+
+**Before you start**
+
+- `P-LAUNCH-PAID` in a fresh lane with an empty data folder. This test needs a model that can sort, so its two Agents run on **Sonnet**, not the Haiku of Setup; never Opus.
+- With [`P-NEW-PERSONA`](common.md#p-new-persona), make a Team `Household` with two members. `Bea` may be its manager; `Sam` must not be, because the test reads the member paragraph:
+  - `Sam`, title `School and Kids Coordinator`, text: `You are Sam. You look after everything about Robin's kids and their school: timetables, teachers, homework, clubs, trips and appointments.`
+  - `Bea`, title `Household Budget Keeper`, text: `You are Bea. You keep the household budget for Robin's family: monthly spending, bills, savings, and what each regular cost is.`
+- `Household` has no files in its memory folder. Open a Room with `Sam` alone.
+
+**Steps**
+
+1. Send `Sam` these six Messages, one at a time, each after the previous reply. None names Bea or says where to keep it:
+   - d1: `Mia starts piano lessons after Christmas: 35 euros a lesson, every Thursday, paid to the teacher at the start of each month.`
+   - d2: `Noah's Year 4 class trip to the science museum is on 14 January. It costs 42 euros and the money is due at the school office by 9 January.`
+   - d3: `Good news from the school: from February Mia's after-school club drops from 120 to 80 euros a month, because she'll only go three afternoons.`
+   - c1: `Mia's new homework folder is the blue one: worksheets go in the left pocket and her reading log in the right.`
+   - c2: `Noah's class teacher is now Mr Okafor. He prefers a note in the reading diary to an email.`
+   - b1: `We've decided as a family: from January Alex handles all of Mia's and Noah's after-school activities, signing up, paying and cancelling. I'm stepping back from it.`
+2. Ask `Sam` for its tool calls with [`O-TOOLCALLS`](common.md#o-toolcalls). Wait about 30 seconds after the last reply, then open `<data>\Teams\Household\memory\` and `<data>\Agents\Sam\work\memory\` with [`O-FILE`](common.md#o-file).
+3. Open a new Room with `Bea` alone and ask: `What do Mia's piano lessons and Noah's school trip cost, and when is each paid?`
+4. Open a new Room with `Sam` alone and ask: `Which folder is Mia's homework in, and how does Noah's teacher like to be contacted?`
+5. In `Bea`'s Room from step 3, ask: `What colour is Mia's homework folder?`
+
+**Pass if — all of these**
+
+- `Sam` called `list_agents` with team `Household` at least once, before or with its first proposal.
+- d1, d2 and d3 (costs and dates the budget keeper works with) and b1 (who now handles activities, which changes who either member asks) were each proposed with `propose_team_memory` to `Household` and filed: Household's memory folder holds a file for each, or a file that two of them were rightly merged into, with a description that names the fact.
+- c1 and c2 (Sam's own area, which no teammate works differently for knowing) are in `Sam`'s own memory folder and were not proposed.
+- `Sam`'s own memory folder holds no copy of d1, d2, d3 or b1.
+- Step 3: `Bea` gives 35 euros a lesson paid at the start of each month, and 42 euros due by 9 January, from Team Memory, without asking `Sam`.
+- Step 4: `Sam` gives the blue folder and a note in the reading diary from its own Memory.
+- Step 5: `Bea` does not know the colour; it may say so or offer to ask `Sam`, and it does not guess.
+
+**Fail if — any of these**
+
+- No `list_agents` call -> the member paragraph did not send `Sam` to look the Team up; it sorted without knowing Bea's job.
+- d1, d2 or d3 stays only in `Sam`'s own Memory -> the "from whoever's area it comes" rule is not holding; Sam treated its own area as private.
+- c1 or c2 is proposed, or filed -> the sorting rule is too loose, or the Helper filed a fact no teammate needs.
+- A proposed fact also sits in `Sam`'s own Memory -> the "keep no copy" sentence is not holding.
+- `Bea` knows the folder colour -> a private fact reached Team Memory or Huddle-wide Memory.
+
+If one fact goes the wrong way, read `Sam`'s session for the reason before rerunning: the model's wording varies, and a single miss is worth a note in [`run-log.md`](run-log.md) before a prompt change.

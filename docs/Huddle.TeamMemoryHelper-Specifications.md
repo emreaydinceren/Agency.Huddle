@@ -182,11 +182,14 @@ the Helper, starts no Turn, and posts no Message.
 **Description** (`tool.proposeTeamMemory.description`):
 
 ```text
-Propose a fact for a Team's shared Memory: a decision and the reason for it, an agreed way of working, who owns what,
-or a lesson the whole Team should keep. Huddle files it: a Helper decides whether it is worth keeping and whether it
-belongs in an existing topic file, and records that you proposed it. Propose one fact at a time, in your own words,
-with enough context to stand alone. Do not propose personal preferences or anything only you need: keep those in your
-own Memory.
+Propose a fact for a Team's shared Memory when a teammate would do their work differently for knowing it: a decision
+and the reason for it, an agreed way of working, who owns what, or a lesson the whole Team should keep. Huddle files
+it: a Helper decides whether it is worth keeping and whether it belongs in an existing topic file, and records that you
+proposed it. 'team' is a Team you belong to; the Chief of Staff may propose to any Team. 'fact' is one fact in your own
+words, with enough context to stand alone. 'why' (optional) says where it was decided or learned. Before your first
+proposal in a session, call list_agents with the Team's name, so you know who would use the fact. Propose one fact at a
+time. Do not propose your preferences, your working notes, or what you learn in your own area that only you act on:
+keep those in your own Memory.
 ```
 
 ### 6.2 The trigger
@@ -465,11 +468,34 @@ New member paragraph:
 ```text
 {{memberTeams}} keep shared Memory:
 {{memberPaths}}
-Read it with the {{memoryTool}} tool, passing the Team or Project as the folder. You do not write it. When you learn
-something the whole Team should keep, such as a decision and its reason, an agreed way of working or who owns what,
-propose it with {{proposeTool}}, one fact at a time; Huddle files it and records that you proposed it. Keep your own
-notes in your own Memory.
+Read it with the {{memoryTool}} tool, passing the Team or Project as the folder. You do not write it. Who is in a
+Team and what each member does is not written here, because a Team changes. Before you sort the first thing you learn
+in a session, call {{listAgentsTool}} with the Team's name, even when the answer seems obvious: you cannot tell what a
+teammate needs without knowing their job. For each thing you learn, ask whether one of them would do their work
+differently for knowing it, whoever's area it comes from. If so, propose it with {{proposeTool}}, one fact at a time; Huddle files it and records
+that you proposed it. If not, it stays in your own Memory. Once you have proposed a fact, the Team's file is the
+record: keep no copy of it in your own Memory. Every member reads this index on every Turn, so a line only you need
+makes the others harder to find.
 ```
+
+`{{listAgentsTool}}` is the offered `list_agents` tool's full name. The prompt carries no roster of the Team, because
+one written at session start goes stale when a member joins or leaves; `list_agents` answers from the live Team. A
+session that does not offer `list_agents` gets "(not available here; tell the Human)" in its place, so the paragraph
+never names a tool the Agent cannot call.
+
+A running session keeps the system prompt it opened with, so when another Agent joins or leaves one of its Teams it is
+told at the start of its next Turn, once in each session, by `TeamMembersChangedTurnHook` (beside the rename notices in
+`Acp/Sessions/TurnHooks/`):
+
+```text
+{{name}} joined Team '{{team}}'. You do not know what they do yet: call {{listAgentsTool}} with the Team's name now, before you sort anything else you learn.
+{{name}} left Team '{{team}}'. Call {{listAgentsTool}} with the Team's name now to see who is in it, before you sort anything else you learn.
+```
+
+The notice carries no roster and no job description; `list_agents` gives both. Members are compared by user id, so a
+renamed teammate gets only the rename notice. The Agent that joined or left is not told by this notice: changing its
+Teams restarts it, and its next Turn in every Room opens a fresh session whose system prompt names its Teams. A Team
+rename is told by its own notice, not as members leaving and joining.
 
 New manager paragraph:
 

@@ -265,10 +265,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TeamRenamedTurnHook>();
         services.AddSingleton<NameChangedTurnHook>();
         services.AddSingleton<SkillsChangedTurnHook>();
+        services.AddSingleton<TeamMembersChangedTurnHook>();
 
         // The pipeline sorts these by its own production order, so the order here does not matter.
         services.AddSingleton<ITurnHook>(static sp => sp.GetRequiredService<TeamRenamedTurnHook>());
         services.AddSingleton<ITurnHook>(static sp => sp.GetRequiredService<NameChangedTurnHook>());
+        services.AddSingleton<ITurnHook>(static sp => sp.GetRequiredService<TeamMembersChangedTurnHook>());
         services.AddSingleton<ITurnHook>(static sp => sp.GetRequiredService<SkillsChangedTurnHook>());
         services.AddSingleton<ITurnHook>(static sp => sp.GetRequiredService<AgentsMdTurnHook>());
         services.AddSingleton<ITurnHook>(static sp => sp.GetRequiredService<PlaybooksTurnHook>());
