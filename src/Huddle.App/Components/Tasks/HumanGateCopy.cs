@@ -87,9 +87,30 @@ internal static class HumanGateCopy
     /// <summary>The Accept sentence (row 16): the second sentence of the explanation.</summary>
     /// <param name="assignee">The assignee's name.</param>
     /// <param name="action">The Action, or <see langword="null"/>.</param>
-    public static string AcceptSentence(string assignee, string? action) => string.IsNullOrWhiteSpace(action)
-        ? "Accepting marks it Done; nothing is sent or published."
-        : $"Accepting lets {assignee} {InSentence(WithoutOwnName(assignee, action.Trim()))}.";
+    /// <param name="human">The Human's name, or <see langword="null"/>: an Action that starts with it, or with the assignee's, is said whole.</param>
+    public static string AcceptSentence(string assignee, string? action, string? human = null)
+    {
+        if (string.IsNullOrWhiteSpace(action))
+        {
+            return "Accepting marks it Done; nothing is sent or published.";
+        }
+
+        string step = WithoutOwnName(assignee, action.Trim());
+        return HasOwnSubject(step, assignee, human) ? $"Once you accept, {step}." : $"Accepting lets {assignee} {InSentence(step)}.";
+    }
+
+    /// <summary>
+    /// Whether an Action already names who does it, as in "Sam spends up to $300": it starts with the Human's or the assignee's name and a
+    /// space, in the name's own case, so "Sample the soup" and "will the estate" are still steps for the assignee.
+    /// </summary>
+    /// <param name="action">The trimmed Action.</param>
+    /// <param name="assignee">The assignee's name.</param>
+    /// <param name="human">The Human's name, or <see langword="null"/>.</param>
+    private static bool HasOwnSubject(string action, string assignee, string? human) =>
+        StartsWithName(action, assignee) || StartsWithName(action, human);
+
+    private static bool StartsWithName(string action, string? name) =>
+        !string.IsNullOrWhiteSpace(name) && action.StartsWith(name + " ", StringComparison.Ordinal);
 
     /// <summary>
     /// An Action in the middle of a sentence: its first letter is lower-cased when the second is lower case, so "Email the apology" reads
@@ -153,7 +174,9 @@ internal static class HumanGateCopy
     /// <param name="human">Who accepted.</param>
     /// <param name="assignee">The assignee's name.</param>
     /// <param name="action">The Action.</param>
-    public static string AcceptedWithAction(string human, string assignee, string action) => $"Accepted by {human}. {assignee} can now {InSentence(action)}.";
+    public static string AcceptedWithAction(string human, string assignee, string action) => HasOwnSubject(action, assignee, human)
+        ? $"Accepted by {human}. Next: {action}."
+        : $"Accepted by {human}. {assignee} can now {InSentence(action)}.";
 
     /// <summary>The trail (row 25).</summary>
     /// <param name="assignee">The assignee's name.</param>

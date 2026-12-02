@@ -327,7 +327,9 @@ entries first, each as a `TaskDecisionCard`, then the Room entries in the existi
   Done; nothing is sent or published. Done also needs the team's Proof to be complete." For an
   Action, the second sentence is "Accepting lets <assignee> <action>.", with the Action's first
   letter lower-cased when its second letter is lower case ("Publish the page" reads "publish the
-  page"; "API key" keeps its capitals).
+  page"; "API key" keeps its capitals). An Action that already names who does it, starting with
+  the Human's or the assignee's name and a space ("Sam spends up to $300"), is said whole: "Once
+  you accept, Sam spends up to $300.", and once accepted, "Accepted by <Human>. Next: <action>."
 
 **Proof checklist** (`TaskProofList.razor`), on every Task with a non-empty Definition of Done:
 one row per item with a tick or an open circle, the label, the owner and the detail. On an open

@@ -16,7 +16,7 @@
         <Chip T="string" Look="ChipLook.Status" Color="Color.Warning" Text="@HumanGateCopy.DecisionChip" />
     </div>
     <div class="task-decision-first-line">@this.FirstLine</div>
-    <div class="task-decision-accept-sentence">@HumanGateCopy.AcceptSentence(this.AssigneeName, this.Task.Action)</div>
+    <div class="task-decision-accept-sentence">@HumanGateCopy.AcceptSentence(this.AssigneeName, this.Task.Action, this.Human.Name)</div>
     @if (!this.Proof.IsComplete)
     {
         <div id="task-decision-locked" class="task-decision-locked">@this.LockedText</div>

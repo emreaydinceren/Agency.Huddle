@@ -55,6 +55,27 @@ public sealed class HumanGateCopyDecisionTests
         Assert.Equal($"Accepted by Emre. Dana can now {action}.", HumanGateCopy.AcceptedWithAction("Emre", "Dana", action));
     }
 
+    /// <summary>
+    /// An Action that already names who does it ("Sam spends up to $300") is said whole, never after the assignee's name, which read
+    /// "Accepting lets Owen sam spends up to $300". It may name the Human or the assignee.
+    /// </summary>
+    [Fact]
+    public void ActionSentences_ActionWithItsOwnSubject_IsSaidWhole()
+    {
+        Assert.Equal("Once you accept, Sam spends up to $300 on the party.", HumanGateCopy.AcceptSentence("Owen", "Sam spends up to $300 on the party", "Sam"));
+        Assert.Equal("Once you accept, Owen sends the budget.", HumanGateCopy.AcceptSentence("Owen", "Owen sends the budget", "Sam"));
+        Assert.Equal("Accepted by Sam. Next: Sam spends up to $300 on the party.", HumanGateCopy.AcceptedWithAction("Sam", "Owen", "Sam spends up to $300 on the party"));
+        Assert.Equal("Accepted by Emre. Next: Dana sends it.", HumanGateCopy.AcceptedWithAction("Emre", "Dana", "Dana sends it"));
+    }
+
+    /// <summary>A name that is only the start of a word, or in another case, is not a subject: the Action still follows the assignee.</summary>
+    [Fact]
+    public void ActionSentences_NameOnlyAsTheStartOfAWord_KeepsTheAssignee()
+    {
+        Assert.Equal("Accepting lets Dana sample the soup.", HumanGateCopy.AcceptSentence("Dana", "Sample the soup", "Sam"));
+        Assert.Equal("Accepted by Will. Dana can now will the estate.", HumanGateCopy.AcceptedWithAction("Will", "Dana", "will the estate"));
+    }
+
     /// <summary>The moment line of an Accept that took the Task straight to Done.</summary>
     [Fact]
     public void YouAccepted_NamesTheMoment()
