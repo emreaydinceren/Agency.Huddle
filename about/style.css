@@ -271,7 +271,7 @@ html:not(.js) .why [data-for]:before,html:not(.js) .faq [data-for]:before{conten
 .onward{text-align:center;margin:8vh 0 0}.onward .other{text-decoration:none;display:inline-block}
 .explore{text-align:center;padding:14vh clamp(20px,6vw,100px)}.explore .lede{margin:0 auto 1.6em}.explore .other{text-decoration:none;display:inline-block}
 .explore .note{margin:3em auto .8em}.video{display:block;max-width:560px;margin:auto;border-radius:14px;overflow:hidden;box-shadow:var(--sh);border:1px solid var(--line);transition:transform .25s var(--ease)}.video img{display:block;width:100%;height:auto}.video:hover{transform:translateY(-2px)}
-.watch{margin:-1em 0 1.8em;display:flex;flex-wrap:wrap;gap:.6em 1.4em}.watch a{display:inline-flex;align-items:center;gap:.5em;font-weight:600;color:var(--green);text-decoration:none}.watch a:hover{text-decoration:underline}.watch svg{width:1.4em;height:1.4em}.watch circle{fill:var(--green)}.watch path{fill:var(--on)}
+.watch{margin:-1em 0 1.8em;display:flex;flex-wrap:wrap;gap:.6em 1.4em}.watch a{display:inline-flex;align-items:center;gap:.5em;font-weight:600;color:var(--green);text-decoration:none}.watch a:hover{text-decoration:underline}.watch svg{width:1.4em;height:1.4em}.watch circle{fill:var(--green)}.watch path{fill:var(--on)}.start .watch{margin:.9em 0 0}
 .js .fx:not(.on){opacity:0;transform:translateY(14px)}
 /* The "ask three" Rooms show only the current step's messages, so a long talk fits the stage */
 .js .minds .msg:not(.on),.js .minds .knows:not(.on){display:none}
