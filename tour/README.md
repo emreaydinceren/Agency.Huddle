@@ -17,6 +17,9 @@ the documentation it answers from, and that's all.
 **Rather read it yourself?** [The walkthrough](walkthrough.md) is the same tour as one page you
 scroll, no assistant needed.
 
+**Rather watch?** [The six-minute video tour](https://www.youtube.com/watch?v=EE4toJOYfts) sets up a family Team from scratch, then
+watches it plan a birthday party.
+
 ## What's here
 
 | File | What it is |

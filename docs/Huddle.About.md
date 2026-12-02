@@ -7,7 +7,8 @@ editor. Bring your own subscription: the Agents run on your own Claude plan, wit
 API key and no second bill.
 
 To see it at work first, watch the
-[95-second video](https://www.youtube.com/watch?v=DjVmR6JFKPY).
+[95-second video](https://www.youtube.com/watch?v=DjVmR6JFKPY), or the
+[six-minute tour](https://www.youtube.com/watch?v=EE4toJOYfts): a family Team set up from scratch, then planning a birthday party.
 
 ## What it is
 
