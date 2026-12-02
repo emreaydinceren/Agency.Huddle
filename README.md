@@ -9,7 +9,14 @@ everything they learn, kept as plain files on your own machine.
 ![Built on .NET 11](https://img.shields.io/badge/.NET-11-512BD4)
 ![Runs on Windows and Apple Silicon macOS](https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS-555)
 
-▶️ [Watch the video](https://www.youtube.com/watch?v=DjVmR6JFKPY) · 👀 [See it](#see-it) · 🧭 [Take the tour](#take-the-tour) · 🚀 [Try it](#try-it) · 🛠️ [Build it from source](#build-it-from-source) · 🌐 [Product page](https://emreaydinceren.github.io/Agency.Huddle/)
+**Watch it first.** Four short videos, each recorded from the real app:
+
+- 📺 [Agents that don't just agree](https://www.youtube.com/watch?v=DjVmR6JFKPY): three Agents, one question, three different answers (1:35)
+- 📺 [Take the Huddle tour](https://www.youtube.com/watch?v=EE4toJOYfts): a family Team set up from scratch, then planning a birthday party (5:52)
+- 📺 [Install on Windows](https://www.youtube.com/watch?v=h2Rp5zHI3wU): one command, no admin rights, on a clean machine (1:40)
+- 📺 [Where does your data go?](https://www.youtube.com/watch?v=RDxaNoMBC-A): what Huddle sends, and why your files stay yours (1:46)
+
+👀 [See it](#see-it) · 🧭 [Take the tour](#take-the-tour) · 🚀 [Try it](#try-it) · 🛠️ [Build it from source](#build-it-from-source) · 🌐 [Product page](https://emreaydinceren.github.io/Agency.Huddle/)
 
 One question. Three specialists. Three different answers.
 
