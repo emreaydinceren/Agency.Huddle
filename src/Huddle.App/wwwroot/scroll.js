@@ -2,13 +2,19 @@
 // reachable from outside, and module state (handlers, flags) stays private to it.
 
 const scroll = {
+    // Every function that takes the list guards against a null element: a list the renderer removed while a call was on the wire
+    // arrives here as null, and a JSException from this module is an unhandled exception that ends the circuit.
     toBottom(el) {
+        if (!el) {
+            return;
+        }
+
         el.scrollTop = el.scrollHeight;
     },
     // Scrolls the Message row with this id to the middle of the list, moves focus to it without
     // scrolling again, and flashes it (Global Search spec 9.1). Returns false when no row has the id.
     toMessage(el, id) {
-        const row = el.querySelector('[data-message-id="' + CSS.escape(id) + '"]');
+        const row = el?.querySelector('[data-message-id="' + CSS.escape(id) + '"]');
         if (!row) {
             return false;
         }
@@ -41,7 +47,7 @@ const scroll = {
     },
     // True when the list is scrolled to within 4 px of its bottom, in its own coordinates.
     isAtBottom(el) {
-        return el.scrollHeight - el.scrollTop - el.clientHeight <= 4;
+        return !!el && el.scrollHeight - el.scrollTop - el.clientHeight <= 4;
     },
     // Pictures in a Message list (docs/Huddle.ChatImages-Specifications.md 6.3 to 6.5). Called once after the list's first render and
     // again harmlessly: it removes what an earlier call attached to the same element first. Three listeners sit on the list itself,

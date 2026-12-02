@@ -200,6 +200,29 @@ public sealed class MessageListTests
     private static Draft DraftFrom(string senderName, string text) =>
         new("msg-1", "room-1", "agent-1", senderName, text, []);
 
+    /// <summary>
+    /// A list removed from the page while its first <c>watchImages</c> call is still on the wire does not go on to scroll: its element is
+    /// gone, so <c>toBottom</c> would receive <c>null</c> and throw a <c>JSException</c> that ends the circuit (seen on the first page load
+    /// of a fresh data folder, when the first import of <c>scroll.js</c> was slow enough for the page to change underneath it).
+    /// </summary>
+    [Fact]
+    public async Task DisposedWhileFirstCallIsPending_DoesNotScrollToBottom()
+    {
+        await using var factory = new TeamWebApplicationFactory();
+        await using var ctx = MessageListTests.NewContext(factory);
+        ctx.JSInterop.Mode = Bunit.JSRuntimeMode.Loose;
+        BunitJSModuleInterop scroll = ctx.Module(JsModule.Scroll);
+        var watch = scroll.SetupVoid("watchImages", _ => true);
+        ChatMessage message = MessageListTests.At(1, "u-1", "echo");
+        var cut = ctx.Render<MessageList>(parameters => parameters.Add(p => p.Messages, [message]));
+
+        ((IDisposable)cut.Instance).Dispose();
+        watch.SetVoidResult();
+        await cut.InvokeAsync(() => Task.CompletedTask);
+
+        Assert.DoesNotContain(scroll.Invocations, invocation => string.Equals(invocation.Identifier, "toBottom", StringComparison.Ordinal));
+    }
+
     /// <summary>Registers this factory's real <see cref="AvatarStore"/> into a fresh <see cref="MudBunitContext"/> - the same pattern <c>AppearanceAvatarTests.NewContext</c> and <c>AgentProfileCardTests.NewContext</c> use.</summary>
     /// <param name="factory">The factory whose composed <see cref="AvatarStore"/> singleton to reuse.</param>
     /// <param name="library">The <see cref="ILibraryReferenceResolver"/> to register, or a fake that resolves nothing when omitted.</param>
