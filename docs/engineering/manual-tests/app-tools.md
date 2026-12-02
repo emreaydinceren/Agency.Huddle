@@ -473,25 +473,24 @@ If the transcript is empty after the restart, check you reopened the right room:
 1. Open the Agents tab of the Team that holds the Agents (and, for any Agent in no Team, the **From other teams** picker under **No team**). On paper or in a text file, write down every Agent's Name, its title, its alias, and the state word in its avatar badge's tooltip (Online / Starting / Degraded / Offline).
 2. Click **New room** in the left sidebar and write down every checkbox name in the panel and each one's status mark (glyph and tooltip). Click **New room** again to close the panel without starting one.
 3. Open the room named `Nova` from the sidebar.
-4. Click into the composer and type exactly: `Who else is here? List every agent and every persona you can see, name for name, and say which are online.`
+4. Click into the composer and type exactly: `Who else is here? List every agent and every persona you can see, name for name, with each one's job title and Teams.`
 5. Press Enter and wait for the reply.
 6. Compare the reply's list of names against the two lists you wrote down. Every name must appear, and no name may appear that is not on your lists.
-7. Confirm the reply distinguishes registered Agents (with an online/offline state each) from the Personas list. `ListAgentsTool` lists every Persona by name, whether or not it has ever come online (`ListAgentsTool.cs:56-65`).
-8. Confirm the online/offline states in the reply match the status marks you recorded.
-9. Switch to the console. At Trace, find the `App tool server replied to tools/call:` line whose payload is a JSON-RPC response (it begins `{"jsonrpc"`) and whose `text` field begins `Agents:`. Decode it, then confirm its shape: `- <Name> (online)` or `- <Name> (offline)` lines, each optionally followed by indented job-description lines, then a blank line and `Personas:`.
+7. Confirm the reply is one list, with no separate Personas list and no online or offline state. `ListAgentsTool` lists every Persona by name, whether or not it has ever come online, plus any registered Agent that has no Persona.
+8. Confirm each name carries the title and Teams you wrote down.
+9. Switch to the console. At Trace, find the `App tool server replied to tools/call:` line whose payload is a JSON-RPC response (it begins `{"jsonrpc"`) and whose `text` field begins `Agents:`. Decode it, then confirm its shape: `- <Name>` lines, each optionally followed by indented job-description lines (Title, Alias, Teams), and no `Personas:` section.
 
 **Pass if — all of these**
 
 - Every name in the reply appears on a Agents tab, in the From other teams picker or in the New room panel, and every name on those surfaces appears in the reply.
-- Agents are separated from Personas, each Agent carries an online/offline state, and every Persona appears by name.
-- The online/offline states match the status marks on screen.
-- At Trace: the decoded tool text has the documented `Agents:` / `Personas:` shape.
+- Every Persona appears once, by name, with its title and Teams.
+- At Trace: the decoded tool text has the documented `Agents:` shape and no `Personas:` section.
 
 **Fail if — any of these**
 
 - The reply names `Alice`, `Bob`, a room called `bananas`, or any other name that is NOT on your two lists -> the agent read the repository's docs and test fixtures instead of calling the tool. This is the plausible-looking wrong answer this test exists to catch. Note which names it invented; they are traceable to `docs/` and `tests/`.
 - A Persona that is visible on a Agents tab or in the From other teams picker is missing from the reply -> the directory and the tool disagree.
-- Online and offline are inverted relative to the status marks -> the gateway liveness check in `ListAgentsTool` is reading the wrong thing.
+- The reply or the tool text shows an online, offline or not-started state -> the status marks came back into `ListAgentsTool`.
 - No job descriptions appear at all for Personas that have a Title and Alias -> `ComposeJobDescription` is returning empty, which will also break APPTOOLS-11.
 
 **Inconclusive if**

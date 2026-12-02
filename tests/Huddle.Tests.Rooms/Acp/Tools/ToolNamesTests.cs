@@ -1,5 +1,7 @@
 namespace Agency.Huddle.Tests.Acp.Tools;
 
+using Agency.Huddle.Tests.Teams;
+
 using Agency.Huddle.Acp.Abstractions;
 using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Acp.Sessions;
@@ -26,7 +28,7 @@ public sealed class ToolNamesTests
         using TaskToolHarness taskHarness = new();
         var tools = new IAppTool[]
         {
-            new ListAgentsTool(directory, gateway, personaStore, new FakePromptSource()),
+            new ListAgentsTool(directory, personaStore, new FakeTeamCatalog(), new FakePromptSource()),
             new CreateRoomTool(chat, directory, "caller-id", aliasSource, new FakePromptSource()),
             new InviteAgentTool(chat, directory, aliasSource, new FakePromptSource()),
             new PostMessageTool(chat, "caller-id", new FakePromptSource(), new OwnPosts(TestOptions.Create())),

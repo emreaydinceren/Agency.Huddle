@@ -1544,7 +1544,7 @@ internal static class PromptCatalog
                 "placeholders.",
             Default:
                 """
-                Lists every agent known to the Team application: each registered Agent, noting whether it is currently online, and each available Persona that could be brought online. Each entry includes its job description, drawn from the Persona's frontmatter when one is present. Call this before creating a Room or naming another agent, so you know which agent names actually exist and what they are for.
+                Lists every agent known to the Team application: one entry per agent. Each entry includes its job description, drawn from the Persona's frontmatter when one is present, including its job title and the Teams it is in. Pass the optional team argument, a Team's name, to list only that Team's members. Call this before creating a Room or naming another agent, so you know which agent names actually exist and what they are for.
                 """,
             Placeholders: [],
             RequiredPlaceholders: [],
