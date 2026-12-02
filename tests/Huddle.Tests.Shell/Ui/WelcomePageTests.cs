@@ -22,7 +22,8 @@ namespace Agency.Huddle.Tests.Ui;
 public sealed class WelcomePageTests
 {
     private const string Prompt = ".welcome-onboarding-prompt";
-    private const string TeamText = "Pick a Team type and hire the Agents who will do the work with you.";
+    private const string Toggle = ".welcome-onboarding-toggle";
+    private const string TeamText = "Pick a Team type and its Agents.";
 
     private static MudBunitContext NewContext(TempDataDir dataDir, out WelcomeStore store, out TabService tabs, bool withStart = false, bool loopback = true)
     {
@@ -78,7 +79,35 @@ public sealed class WelcomePageTests
 
     private static string TickSelector(string id) => $".welcome-item-{id} input[type=checkbox]";
 
-    /// <summary>With <c>START.md</c> beside the application and a session on this computer, the assistant item shows the lead sentence, the prompt and the words.</summary>
+    /// <summary>Opens the assistant's disclosure so the prompt block and the words are drawn.</summary>
+    private static void OpenPrompt(IRenderedComponent<WelcomePage> cut) => cut.Find(Toggle).Click();
+
+    /// <summary>One line per "Open it again" row: its title, a bar, then its second line.</summary>
+    private static string[] OpenAgainRows(IRenderedComponent<WelcomePage> cut) =>
+        [.. cut.FindAll(".welcome-open-again .welcome-item").Select(static row =>
+            $"{row.QuerySelector(".welcome-item-title")?.TextContent.Trim()} | {row.QuerySelector(".welcome-item-text")?.TextContent.Trim()}")];
+
+    /// <summary>The accessible names of the copy buttons in "Open it again", in page order.</summary>
+    private static string[] CopyButtonNames(IRenderedComponent<WelcomePage> cut) =>
+        [.. cut.FindAll(".welcome-open-again .welcome-copy-command").Select(static button => button.GetAttribute("aria-label") ?? string.Empty)];
+
+    /// <summary>Each system, the rows "Open it again" draws for it (title | second line) and the names of its copy buttons.</summary>
+    public static TheoryData<HostPlatform, string[], string[]> OpenAgainByPlatform => new()
+    {
+        {
+            HostPlatform.Windows,
+            ["Open | Start menu › Agency Huddle", "Add a Desktop icon | huddle shortcut", "Stop | huddle stop (closing the tab does not stop it)"],
+            ["Copy huddle shortcut", "Copy huddle stop"]
+        },
+        {
+            HostPlatform.MacOS,
+            ["Open | Applications › Agency Huddle (or Spotlight)", "Add a Desktop icon | huddle shortcut", "Stop | huddle stop (closing the tab does not stop it)"],
+            ["Copy huddle shortcut", "Copy huddle stop"]
+        },
+        { HostPlatform.Other, ["Stop | huddle stop (closing the tab does not stop it)"], ["Copy huddle stop"] },
+    };
+
+    /// <summary>With <c>START.md</c> beside the application and a session on this computer, the assistant item shows the lead sentence, and once opened the prompt and the words.</summary>
     [Fact]
     public async Task AssistantItem_WithStartAndALoopbackSession_ShowsThePrompt()
     {
@@ -87,8 +116,9 @@ public sealed class WelcomePageTests
         using WelcomeStore owned = store;
 
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        OpenPrompt(cut);
 
-        Assert.Equal("Copy and paste this into your AI assistant for guided quick onboarding.", cut.Find(".welcome-onboarding-lead").TextContent.Trim());
+        Assert.Equal("Copy a prompt, then paste it into an AI assistant that can run commands on this computer.", cut.Find(".welcome-onboarding-lead").TextContent.Trim());
         string start = Path.GetFullPath(Path.Combine(dataDir.Path, "app", "onboarding", "START.md"));
         Assert.Equal($"Help me set up Agency.Huddle. Read \"{start}\" and follow it.", cut.Find(Prompt).TextContent.Split('\n')[0]);
         Assert.Equal(
@@ -98,7 +128,7 @@ public sealed class WelcomePageTests
         Assert.Equal("Huddle sends this nowhere. It goes to your clipboard only.", cut.Find(".welcome-onboarding-nowhere").TextContent.Trim());
     }
 
-    /// <summary>Copy puts exactly the text shown in the block on the clipboard.</summary>
+    /// <summary>Copy puts exactly the text shown in the block on the clipboard, with the block closed.</summary>
     [Fact]
     public async Task AssistantItem_Copy_PutsTheExactTextOnTheClipboard()
     {
@@ -106,7 +136,9 @@ public sealed class WelcomePageTests
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
         using WelcomeStore owned = store;
         IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+        OpenPrompt(cut);
         string shown = cut.Find(Prompt).TextContent;
+        cut.Find(Toggle).Click();
 
         await cut.InvokeAsync(() => cut.Find(".welcome-onboarding-copy").ClickAsync());
 
@@ -156,7 +188,7 @@ public sealed class WelcomePageTests
         IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
 
         Assert.Equal(
-            ["Set up with your AI assistant", "Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do", "Open Agency Huddle again", "Stopping Huddle"],
+            ["Set up with your AI assistant", "Set up your profile", "Hire your first Team", "Open a chat", "User guide", "What Huddle can do", "Open", "Add a Desktop icon", "Stop"],
             ItemTitles(cut));
         Assert.Equal(["Get started", "Learn", "Open it again", "Recent"], cut.FindAll("h2.group-label").Select(static heading => heading.TextContent.Trim()));
         Assert.Equal("Welcome", cut.Find("h1").TextContent.Trim());
@@ -225,7 +257,7 @@ public sealed class WelcomePageTests
 
         Assert.Equal("welcome-item welcome-item-guide welcome-item-plain", cut.Find(".welcome-item-guide").ClassName);
         Assert.Equal(
-            "Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library.",
+            "How Huddle works, start to finish.",
             cut.Find(".welcome-item-guide .welcome-item-text").TextContent.Trim());
         cut.Find(".welcome-item-guide .welcome-item-action button").Click();
         Assert.Equal(
@@ -362,13 +394,14 @@ public sealed class WelcomePageTests
         Assert.Empty(cut.FindAll(".welcome-onboarding-copy"));
         Assert.Empty(cut.FindAll(".welcome-onboarding-lead"));
         Assert.Empty(cut.FindAll(".welcome-onboarding-nowhere"));
+        Assert.Empty(cut.FindAll(Toggle));
         Assert.Empty(cut.FindAll(".welcome-item-assistant button"));
         Assert.Equal("Set up with your AI assistant", cut.Find(".welcome-assistant h2.welcome-item-title").TextContent.Trim());
         Assert.Empty(cut.FindAll(".welcome-assistant h3"));
 
         cut.Find(TickSelector("assistant")).Change(false);
 
-        Assert.Single(cut.FindAll(Prompt));
+        Assert.Single(cut.FindAll(Toggle));
         Assert.Single(cut.FindAll(".welcome-onboarding-copy"));
     }
 
@@ -397,7 +430,7 @@ public sealed class WelcomePageTests
 
         IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
 
-        Assert.Equal(7, cut.FindAll(".welcome-group .welcome-item h3.welcome-item-title").Count);
+        Assert.Equal(8, cut.FindAll(".welcome-group .welcome-item h3.welcome-item-title").Count);
         Assert.Empty(cut.FindAll(".welcome-group .welcome-item h2"));
         Assert.Single(cut.FindAll(".welcome-assistant > .welcome-item-assistant h2.welcome-item-title"));
     }
@@ -452,7 +485,7 @@ public sealed class WelcomePageTests
         Assert.True(reloaded.IsDone(WelcomeItemIds.Profile));
     }
 
-    /// <summary>With the installer bundled, the group "Open it again" sits between Learn and Recent as two plain items, with no tick.</summary>
+    /// <summary>With the installer bundled, the group "Open it again" sits between Learn and Recent as three plain rows, with no tick.</summary>
     [Fact]
     public async Task OpenItAgain_WithTheInstallerBundled_IsShownBetweenLearnAndRecentWithoutTicks()
     {
@@ -464,7 +497,7 @@ public sealed class WelcomePageTests
 
         Assert.Equal(["Learn", "Open it again", "Recent"], cut.FindAll(".welcome-side h2.group-label").Select(static heading => heading.TextContent.Trim()));
         Assert.Equal(
-            ["welcome-item welcome-item-open-again welcome-item-plain", "welcome-item welcome-item-stop welcome-item-plain"],
+            ["welcome-item welcome-item-open welcome-item-plain", "welcome-item welcome-item-shortcut welcome-item-plain", "welcome-item welcome-item-stop welcome-item-plain"],
             cut.FindAll(".welcome-open-again .welcome-item").Select(static row => row.ClassName));
         Assert.Empty(cut.FindAll(".welcome-open-again input[type=checkbox]"));
     }
@@ -494,17 +527,16 @@ public sealed class WelcomePageTests
         IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.MacOS);
 
         Assert.Single(cut.FindAll(".welcome-open-again"));
-        Assert.Single(cut.FindAll(".welcome-open-line"));
+        Assert.Equal(3, cut.FindAll(".welcome-open-again .welcome-item").Count);
     }
 
-    /// <summary>Windows names the Start menu and the Desktop icon, macOS the Applications folder and Spotlight, and any other system has no opening line at all; the stop line is the same on all three.</summary>
+    /// <summary>Windows has Open, Add a Desktop icon and Stop; macOS the same with its own Open line; any other system only Stop. Each command has a copy button named for it, and no row tells the Human to bookmark the page.</summary>
     /// <param name="platform">The system of the computer Huddle runs on.</param>
-    /// <param name="expectedStart">The start of the opening line, or null when there is none.</param>
+    /// <param name="expectedRows">Each row drawn, as its title, a bar and its second line.</param>
+    /// <param name="expectedCopyNames">The accessible names of the copy buttons, in page order.</param>
     [Theory]
-    [InlineData(HostPlatform.Windows, "To open Agency Huddle again, choose Agency Huddle in the Start menu, or use the icon on your Desktop if you made one. No Desktop icon? In a PowerShell window, run: huddle shortcut")]
-    [InlineData(HostPlatform.MacOS, "To open Agency Huddle again, open Agency Huddle from your Applications folder, or find it with Spotlight. Want an icon on your Desktop? In Terminal, run: huddle shortcut")]
-    [InlineData(HostPlatform.Other, null)]
-    public async Task OpenItAgain_ByPlatform_ShowsThatSystemsText(HostPlatform platform, string? expectedStart)
+    [MemberData(nameof(OpenAgainByPlatform))]
+    public async Task OpenItAgain_ByPlatform_ShowsThatSystemsRows(HostPlatform platform, string[] expectedRows, string[] expectedCopyNames)
     {
         using TempDataDir dataDir = new();
         await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
@@ -512,20 +544,141 @@ public sealed class WelcomePageTests
 
         IRenderedComponent<WelcomePage> cut = RenderOn(ctx, platform);
 
-        if (expectedStart is null)
-        {
-            Assert.Empty(cut.FindAll(".welcome-open-line"));
-        }
-        else
-        {
-            Assert.Equal(expectedStart, cut.Find(".welcome-open-line").TextContent.Trim());
-            Assert.Equal("huddle shortcut", cut.Find(".welcome-open-line code").TextContent);
-        }
+        Assert.Equal(expectedRows, OpenAgainRows(cut));
+        Assert.Equal(expectedCopyNames, CopyButtonNames(cut));
+        Assert.Equal(CopyButtonNames(cut).Length, cut.FindAll(".welcome-open-again code").Count);
+        Assert.DoesNotContain("Bookmark", cut.Markup, StringComparison.OrdinalIgnoreCase); // contains-ok: pins that a removed sentence stays removed
+    }
+
+    /// <summary>Each row leads with its own outlined icon: Launch, InstallDesktop and PowerSettingsNew.</summary>
+    [Fact]
+    public async Task OpenItAgain_Rows_LeadWithTheirIcons()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
 
         Assert.Equal(
-            "Closing this browser tab does not stop Huddle. To stop it, run: huddle stop. Bookmark this page: it works whenever Huddle is running.",
-            cut.Find(".welcome-stop-line").TextContent.Trim());
-        Assert.Equal("huddle stop", cut.Find(".welcome-stop-line code").TextContent);
+            [MudBlazor.Icons.Material.Outlined.Launch, MudBlazor.Icons.Material.Outlined.InstallDesktop, MudBlazor.Icons.Material.Outlined.PowerSettingsNew],
+            cut.FindComponents<WelcomeItem>().Where(static item => item.Instance.Id is "open" or "shortcut" or "stop").Select(static item => item.Instance.Icon));
+    }
+
+    /// <summary>Pressing a command's copy button puts exactly that command on the clipboard and says so in a snackbar.</summary>
+    /// <param name="id">The row's id.</param>
+    /// <param name="command">The command it copies.</param>
+    [Theory]
+    [InlineData("stop", "huddle stop")]
+    [InlineData("shortcut", "huddle shortcut")]
+    public async Task OpenItAgain_CopyButton_CopiesTheCommand(string id, string command)
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, HostPlatform.Windows);
+
+        Assert.Empty(cut.FindAll(".welcome-open-again .welcome-item-action"));
+        AngleSharp.Dom.IElement button = cut.Find($".welcome-item-{id} .welcome-open-again-line .welcome-copy-command");
+        Assert.Equal("code", button.PreviousElementSibling?.LocalName);
+
+        await cut.InvokeAsync(() => button.ClickAsync());
+
+        IReadOnlyList<JSRuntimeInvocation> copies = await ctx.InvocationsOnDispatcherAsync(JsModule.Clipboard, "copy");
+        Assert.Equal(command, Assert.Single(copies).Arguments[0]);
+        Assert.Equal($"Copy {command}", cut.Find($".welcome-item-{id} .welcome-copy-command").GetAttribute("aria-label"));
+    }
+
+    /// <summary>The assistant's prompt is collapsed on every visit: the block and the words are not drawn, the toggle says it is closed, and the Copy prompt button and the privacy line are in view.</summary>
+    [Fact]
+    public async Task AssistantItem_Collapsed_HidesThePromptButKeepsCopyAndThePrivacyLine()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Empty(cut.FindAll(Prompt));
+        Assert.Empty(cut.FindAll(".welcome-onboarding-words"));
+        Assert.Equal("false", cut.Find(Toggle).GetAttribute("aria-expanded"));
+        Assert.Equal("Show what gets copied", cut.Find(Toggle).TextContent.Trim());
+        Assert.Equal("Copy prompt", cut.Find(".welcome-onboarding-copy").TextContent.Trim());
+        Assert.Equal("Huddle sends this nowhere. It goes to your clipboard only.", cut.Find(".welcome-onboarding-nowhere").TextContent.Trim());
+    }
+
+    /// <summary>The toggle opens the prompt block and the words, says it is open, and closes them again; the privacy line and Copy prompt stay in view throughout.</summary>
+    [Fact]
+    public async Task AssistantItem_Toggle_OpensAndClosesThePrompt()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        OpenPrompt(cut);
+
+        Assert.Single(cut.FindAll(Prompt));
+        Assert.Single(cut.FindAll(".welcome-onboarding-words"));
+        Assert.Equal("true", cut.Find(Toggle).GetAttribute("aria-expanded"));
+        Assert.Equal("welcome-onboarding-details", cut.Find(Toggle).GetAttribute("aria-controls"));
+        Assert.Equal("Hide what gets copied", cut.Find(Toggle).TextContent.Trim());
+        Assert.Single(cut.FindAll(".welcome-onboarding-nowhere"));
+        Assert.Single(cut.FindAll(".welcome-onboarding-copy"));
+
+        cut.Find(Toggle).Click();
+
+        Assert.Empty(cut.FindAll(Prompt));
+        Assert.Equal("false", cut.Find(Toggle).GetAttribute("aria-expanded"));
+    }
+
+    /// <summary>Opening the prompt is not remembered: a page drawn again starts collapsed.</summary>
+    [Fact]
+    public async Task AssistantItem_OpenedOnce_IsCollapsedAgainOnTheNextVisit()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+        IRenderedComponent<WelcomePage> first = ctx.Render<WelcomePage>();
+        OpenPrompt(first);
+
+        IRenderedComponent<WelcomePage> second = ctx.Render<WelcomePage>();
+
+        Assert.Single(first.FindAll(Prompt));
+        Assert.Empty(second.FindAll(Prompt));
+    }
+
+    /// <summary>The Get started buttons are the short "Profile", "Build a Team" and "Chat" with six-word second lines, and the Learn lines are the short ones.</summary>
+    [Fact]
+    public async Task Items_HaveShortLinesAndButtonLabels()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        Assert.Equal(
+            ["Profile", "Build a Team", "Chat", "Open the user guide", "See the features"],
+            cut.FindAll(".welcome-item .welcome-item-action button").Select(static button => button.TextContent.Trim()));
+        Assert.Equal(
+            ["Your name and avatar.", TeamText, "Nothing needs setting up first.", "How Huddle works, start to finish.", "Every feature, with pictures."],
+            cut.FindAll(".welcome-item .welcome-item-text").Select(static text => text.TextContent.Trim()));
+    }
+
+    /// <summary>"What Huddle can do" wears the Explore icon, not the Checklist glyph the Tasks view already has.</summary>
+    [Fact]
+    public async Task Features_UsesTheExploreIcon_NotChecklist()
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = ctx.Render<WelcomePage>();
+
+        string? icon = cut.FindComponents<WelcomeItem>().Single(static item => item.Instance.Id == "features").Instance.ActionIcon;
+        Assert.Equal(MudBlazor.Icons.Material.Outlined.Explore, icon);
+        Assert.NotEqual(MudBlazor.Icons.Material.Outlined.Checklist, icon);
     }
 
     /// <summary>The detected system is one of the three, and matches this machine's own.</summary>

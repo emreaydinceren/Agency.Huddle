@@ -9,7 +9,9 @@
     a first Team and a chat. The side stack (left, a third) holds Learn, Open it again (where START.md is bundled) then Recent, so Learn sits beside the assistant panel.
     The DOM order is main then side so a phone shows setup first; the grid areas place the side stack at the left. Learn: the
     User guide and the feature overview, both bundled and opened in the Library; they have no tick (a plain WelcomeItem).
-    Open it again: two plain items on how to open Huddle again by the host's system and how to stop it (OpenAgainGuide).
+    Open it again: up to three plain one-line rows, each with an icon: how to open Huddle again by the host's system, how to add a
+    Desktop icon and how to stop it, the commands with a small copy button (OpenAgainGuide). The assistant's prompt is behind a
+    disclosure, closed on every visit, with the Copy prompt button and the privacy line always in view.
     Recent: the Tabs open right now. Then a footer with the startup switch and a link to Appearance. Each tickable item is a
     WelcomeItem; a tick and the switch are saved the moment they change (WelcomeStore.SaveDone, SaveShowOnStartup).
 
@@ -39,13 +41,21 @@
                 @if (this.onboardingText is { } prompt)
                 {
                     <section class="welcome-assistant">
-                        <WelcomeItem Id="@WelcomeItemIds.Assistant" Title="Set up with your AI assistant" HeadingTag="h2"
+                        <WelcomeItem Id="@WelcomeItemIds.Assistant" Title="Set up with your AI assistant" Icon="@Icons.Material.Outlined.SmartToy" HeadingTag="h2"
                                      Done="@this.Store.IsDone(WelcomeItemIds.Assistant)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Assistant, on))">
-                            <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-lead">Copy and paste this into your AI assistant for guided quick onboarding.</MudText>
-                            <pre class="welcome-onboarding-prompt" aria-label="The prompt to paste">@prompt</pre>
-                            <ActionButton Role="ButtonRole.Primary" StartIcon="@Icons.Material.Outlined.ContentCopy" Class="welcome-onboarding-copy" OnClick="this.CopyPromptAsync">Copy prompt</ActionButton>
-                            <MudText Typo="Typo.body2" Class="welcome-item-text mt-2 welcome-onboarding-words">Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.</MudText>
+                            <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-lead">Copy a prompt, then paste it into an AI assistant that can run commands on this computer.</MudText>
+                            <ActionButton Role="ButtonRole.Primary" StartIcon="@Icons.Material.Outlined.ContentCopy" Class="welcome-onboarding-copy mt-2" OnClick="this.CopyPromptAsync">Copy prompt</ActionButton>
                             <MudText Typo="Typo.caption" Class="welcome-item-text mt-1 d-block welcome-onboarding-nowhere">Huddle sends this nowhere. It goes to your clipboard only.</MudText>
+                            <ActionButton Class="welcome-onboarding-toggle mt-1" EndIcon="@(this.promptShown ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                          aria-expanded="@(this.promptShown ? "true" : "false")" aria-controls="welcome-onboarding-details"
+                                          OnClick="@(() => this.promptShown = !this.promptShown)">@(this.promptShown ? "Hide what gets copied" : "Show what gets copied")</ActionButton>
+                            @if (this.promptShown)
+                            {
+                                <div id="welcome-onboarding-details" class="welcome-onboarding-details">
+                                    <pre class="welcome-onboarding-prompt" aria-label="The prompt to paste">@prompt</pre>
+                                    <MudText Typo="Typo.body2" Class="welcome-item-text welcome-onboarding-words">Paste this into an AI assistant that can run commands on this computer, such as Claude Code, Claude Cowork, Codex or GitHub Copilot. Claude Sonnet at medium effort is plenty.</MudText>
+                                </div>
+                            }
                         </WelcomeItem>
                     </section>
                 }
@@ -61,15 +71,15 @@
 
                 <section class="welcome-group welcome-start">
                     <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Get started</MudText>
-                    <WelcomeItem Id="@WelcomeItemIds.Profile" Title="Set up your profile" Text="The name your Agents call you by, and the avatar you appear with."
+                    <WelcomeItem Id="@WelcomeItemIds.Profile" Title="Set up your profile" Text="Your name and avatar."
                                  Done="@this.Store.IsDone(WelcomeItemIds.Profile)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Profile, on))"
-                                 ActionLabel="Open your profile" ActionIcon="@Icons.Material.Outlined.Person" OnAction="this.OpenProfile" />
-                    <WelcomeItem Id="@WelcomeItemIds.Team" Title="Hire your first Team" Text="Pick a Team type and hire the Agents who will do the work with you."
+                                 ActionLabel="Profile" ActionIcon="@Icons.Material.Outlined.Person" OnAction="this.OpenProfile" />
+                    <WelcomeItem Id="@WelcomeItemIds.Team" Title="Hire your first Team" Text="Pick a Team type and its Agents."
                                  Done="@this.Store.IsDone(WelcomeItemIds.Team)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Team, on))"
                                  ActionLabel="Build a Team" ActionIcon="@Icons.Material.Filled.Group" OnAction="this.OpenBuildTeam" />
-                    <WelcomeItem Id="@WelcomeItemIds.Chat" Title="Open a chat" Text="Talk to your Agents in a Room. Nothing needs setting up first."
+                    <WelcomeItem Id="@WelcomeItemIds.Chat" Title="Open a chat" Text="Nothing needs setting up first."
                                  Done="@this.Store.IsDone(WelcomeItemIds.Chat)" DoneChanged="@(on => this.Store.SaveDone(WelcomeItemIds.Chat, on))"
-                                 ActionLabel="Open a chat" ActionIcon="@ActionIcons.Chat" OnAction="this.OpenChat" />
+                                 ActionLabel="Chat" ActionIcon="@ActionIcons.Chat" OnAction="this.OpenChat" />
                 </section>
             </div>
 
@@ -77,10 +87,10 @@
                 @* The Learn entries are plain items: no DoneChanged, so no tick and no stored id. *@
                 <section class="welcome-group welcome-learn">
                     <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Learn</MudText>
-                    <WelcomeItem Id="guide" Title="User guide" Text="Read how Agency.Huddle works, from your first chat to Teams, Tasks and the Library."
+                    <WelcomeItem Id="guide" Title="User guide" Text="How Huddle works, start to finish."
                                  ActionLabel="Open the user guide" ActionIcon="@Icons.Material.Outlined.MenuBook" OnAction="this.OpenGuide" />
-                    <WelcomeItem Id="features" Title="What Huddle can do" Text="A tour of every feature, with pictures, and what is not built yet."
-                                 ActionLabel="See the features" ActionIcon="@Icons.Material.Outlined.Checklist" OnAction="this.OpenFeatures" />
+                    <WelcomeItem Id="features" Title="What Huddle can do" Text="Every feature, with pictures."
+                                 ActionLabel="See the features" ActionIcon="@Icons.Material.Outlined.Explore" OnAction="this.OpenFeatures" />
                 </section>
 
                 @* Only where START.md is bundled, an installed copy: a source run has no launcher to name. Plain items, like Learn. *@
@@ -88,15 +98,13 @@
                 {
                     <section class="welcome-group welcome-open-again">
                         <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Open it again</MudText>
-                        @if (this.OpenLine.Count > 0)
+                        @foreach (GuideRow row in this.GuideRows)
                         {
-                            <WelcomeItem Id="open-again" Title="Open Agency Huddle again">
-                                <MudText Typo="Typo.body2" Class="welcome-item-text welcome-open-line">@this.Segments(this.OpenLine)</MudText>
+                            GuideRow shown = row;
+                            <WelcomeItem Id="@shown.Id" Title="@shown.Title" Icon="@shown.Icon">
+                                <MudText Typo="Typo.body2" Class="welcome-item-text welcome-open-again-line">@this.Segments(shown)</MudText>
                             </WelcomeItem>
                         }
-                        <WelcomeItem Id="stop" Title="Stopping Huddle">
-                            <MudText Typo="Typo.body2" Class="welcome-item-text welcome-stop-line">@this.Segments(OpenAgainGuide.Stop())</MudText>
-                        </WelcomeItem>
                     </section>
                 }
 
@@ -144,26 +152,33 @@
 
     private string? onboardingText;
     private bool onboardingOffered;
+    private bool promptShown;
 
-    private IReadOnlyList<GuideSegment> OpenLine => OpenAgainGuide.Open(this.Platform ?? OpenAgainGuide.Detect());
+    private IReadOnlyList<GuideRow> GuideRows => OpenAgainGuide.Rows(this.Platform ?? OpenAgainGuide.Detect());
 
-    /// <summary>Draws a line of the guide: plain words as text, a command as inline code.</summary>
-    private RenderFragment Segments(IReadOnlyList<GuideSegment> line) => builder =>
-    {
-        foreach (GuideSegment segment in line)
-        {
-            if (segment.IsCommand)
+    /// <summary>The small button that copies <paramref name="command"/>; named for a screen reader by what it copies.</summary>
+    private RenderFragment CopyButton(string command) =>
+        @<ActionIconButton Icon="@ActionIcons.Copy" Label="@($"Copy {command}")" Class="welcome-copy-command ml-1 align-middle" OnClick="@(() => this.CopyCommandAsync(command))" />;
+
+    /// <summary>Draws a line of the guide: plain words as text, a command as inline code followed by its small copy button when the row has one.</summary>
+    private RenderFragment Segments(GuideRow row) =>
+        @<text>
+            @foreach (GuideSegment segment in row.Text)
             {
-                builder.OpenElement(0, "code");
-                builder.AddContent(1, segment.Text);
-                builder.CloseElement();
+                if (segment.IsCommand)
+                {
+                    <code>@segment.Text</code>
+                    if (string.Equals(segment.Text, row.CopyText, StringComparison.Ordinal))
+                    {
+                        @this.CopyButton(segment.Text)
+                    }
+                }
+                else
+                {
+                    @segment.Text
+                }
             }
-            else
-            {
-                builder.AddContent(2, segment.Text);
-            }
-        }
-    };
+        </text>;
 
     private IReadOnlyList<Tab> RecentTabs =>
         [.. this.Tabs.Tabs.Where(static tab => !string.Equals(tab.Key, "welcome", StringComparison.Ordinal)).Take(RecentLimit)];
@@ -192,6 +207,11 @@
             _ = await PromptClipboard.CopyAsync(this.JS, this.Snackbar, prompt, CancellationToken.None);
         }
     }
+
+    /// <summary>Copies a command to the clipboard and says so.</summary>
+    private async Task CopyCommandAsync(string command) =>
+        _ = await ClipboardCopier.CopyAsync(
+            this.JS, this.Snackbar, command, $"Copied {command}", "Couldn't copy. Select the command and press Ctrl+C.", "welcome-command-copied", CancellationToken.None);
 
     /// <summary>Unsubscribes from the store and the Tab list.</summary>
     public void Dispose()

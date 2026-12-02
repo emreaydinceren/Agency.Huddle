@@ -1220,7 +1220,7 @@ Back to [the manual test script](../manual-tests.md).
 
 1. Launch with [`P-LAUNCH-FREE`](common.md#p-launch-free) and open http://localhost:5100 in the private window.
 2. Read the address bar and the main column.
-3. Press **Open your profile** beside **Set up your profile**, and read them again.
+3. Press **Profile** beside **Set up your profile**, and read them again.
 4. Click **Feed** in the Activity bar.
 5. Open http://localhost:5100/tasks in a new browser tab of the same window.
 6. In that tab, click the avatar on the profile card, choose **A short label**, type `ME` and press **Save** in the dialog.

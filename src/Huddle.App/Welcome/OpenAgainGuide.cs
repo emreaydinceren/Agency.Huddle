@@ -1,9 +1,12 @@
+using MudBlazor;
+
 namespace Agency.Huddle.App.WelcomePrefs;
 
 /// <summary>
-/// What the Welcome page's "Open it again" group says to a person who closed the browser tab or stopped the app:
-/// how to open Agency Huddle again (by operating system of the computer Huddle runs on) and how to stop it. Pure, so the
-/// per-system text is tested without depending on the machine the tests run on. See <c>docs/Huddle.Welcome-Specifications.md</c>.
+/// What the Welcome page's "Open it again" group says to a person who closed the browser tab or stopped the app: up to three
+/// one-line rows, how to open Agency Huddle again (by operating system of the computer Huddle runs on), how to add a Desktop icon
+/// and how to stop it. Pure, so the per-system rows are tested without depending on the machine the tests run on. See
+/// <c>docs/Huddle.Welcome-Specifications.md</c>.
 /// </summary>
 internal static class OpenAgainGuide
 {
@@ -24,27 +27,34 @@ internal static class OpenAgainGuide
         return OperatingSystem.IsMacOS() ? HostPlatform.MacOS : HostPlatform.Other;
     }
 
-    /// <summary>The line saying how to open Huddle again on <paramref name="platform"/>; empty for a system with no specific advice.</summary>
-    public static IReadOnlyList<GuideSegment> Open(HostPlatform platform) => platform switch
+    /// <summary>The rows for <paramref name="platform"/>, in the order they are drawn: Open and Add a Desktop icon on Windows and macOS, Stop on every system.</summary>
+    public static IReadOnlyList<GuideRow> Rows(HostPlatform platform)
     {
-        HostPlatform.Windows =>
-        [
-            new("To open Agency Huddle again, choose Agency Huddle in the Start menu, or use the icon on your Desktop if you made one. No Desktop icon? In a PowerShell window, run: "),
-            new(ShortcutCommand, IsCommand: true),
-        ],
-        HostPlatform.MacOS =>
-        [
-            new("To open Agency Huddle again, open Agency Huddle from your Applications folder, or find it with Spotlight. Want an icon on your Desktop? In Terminal, run: "),
-            new(ShortcutCommand, IsCommand: true),
-        ],
-        _ => [],
-    };
+        List<GuideRow> rows = [];
+        if (OpenText(platform) is { } openText)
+        {
+            rows.Add(new("open", Icons.Material.Outlined.Launch, "Open", [new(openText)]));
+            rows.Add(new(
+                "shortcut",
+                Icons.Material.Outlined.InstallDesktop,
+                "Add a Desktop icon",
+                [new(ShortcutCommand, IsCommand: true)],
+                ShortcutCommand));
+        }
 
-    /// <summary>The line saying that closing the tab does not stop Huddle and how to stop it; the same on every system.</summary>
-    public static IReadOnlyList<GuideSegment> Stop() =>
-    [
-        new("Closing this browser tab does not stop Huddle. To stop it, run: "),
-        new(StopCommand, IsCommand: true),
-        new(". Bookmark this page: it works whenever Huddle is running."),
-    ];
+        rows.Add(new(
+            "stop",
+            Icons.Material.Outlined.PowerSettingsNew,
+            "Stop",
+            [new(StopCommand, IsCommand: true), new(" (closing the tab does not stop it)")],
+            StopCommand));
+        return rows;
+    }
+
+    private static string? OpenText(HostPlatform platform) => platform switch
+    {
+        HostPlatform.Windows => "Start menu › Agency Huddle",
+        HostPlatform.MacOS => "Applications › Agency Huddle (or Spotlight)",
+        _ => null,
+    };
 }

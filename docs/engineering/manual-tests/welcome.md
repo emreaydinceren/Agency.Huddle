@@ -80,8 +80,9 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 
 1. Read the page from the top in a window at least 1000px wide, with the Left sidebar open. Then narrow the window to about 600px and read it again.
 2. Press **Open the user guide**, go back, then press **See the features**.
-3. Go back to Welcome and press **Open your profile**, then **Build a Team**, then **Open a chat**, returning to Welcome each time.
+3. Go back to Welcome and press **Profile**, then **Build a Team**, then **Chat**, returning to Welcome each time.
 4. Look at **Recent**, press one entry, and follow the **Appearance settings** link in the footer.
+5. Where `START.md` is bundled (setup step 3), read **Open it again**. Press the copy button beside `huddle stop` and paste into a text editor, then do the same beside `huddle shortcut`.
 
 **Pass if — all of these**
 
@@ -89,6 +90,8 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 - At step 2 the Library opens on **Huddle.UserGuide.md** in the **User guide** root and the guide's pictures are drawn. **See the features** opens **Features-&-Capabilities.md** in the same root, its links to the feature pages and the guide open, and its pictures are drawn.
 - At step 3 the pages shown are Settings › Profile, the Build a team page, and the root chat.
 - At step 4 **Recent** lists the other open Tabs and not Welcome itself, an entry opens its Tab, and the link opens Settings › Appearance.
+- At step 1 the **See the features** button on **What Huddle can do** wears a compass icon, not the checklist glyph of the Tasks view, and the second lines are short ("Your name and avatar.", "Pick a Team type and its Agents.", "Nothing needs setting up first.", "How Huddle works, start to finish.", "Every feature, with pictures.").
+- At step 5 the group holds one-line rows with an icon each: **Open** ("Start menu › Agency Huddle" on Windows, "Applications › Agency Huddle (or Spotlight)" on macOS, no row on another system), **Add a Desktop icon** (`huddle shortcut`, Windows and macOS only) and **Stop** (`huddle stop (closing the tab does not stop it)`). Each command's copy button is reachable with the keyboard, says "Copied huddle stop" or "Copied huddle shortcut", and the pasted text is exactly the command. Nothing tells you to bookmark the page.
 
 ### WELCOME-04 — Settings can open the page again and shows the same switch
 
@@ -149,14 +152,15 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 
 **Steps**
 
-1. Read the item **Set up with your AI assistant**, the first thing in the right stack, in its own panel above **Get started**.
-2. Press **Copy prompt**, paste into a text editor and compare it with the block.
+1. Read the item **Set up with your AI assistant**, the first thing in the right stack, in its own panel above **Get started**. Then press **Show what gets copied** (Enter or Space on the keyboard) and read the block.
+2. Press **Copy prompt** (with the block open, then again after closing it with **Hide what gets copied**), paste into a text editor and compare it with the block. Reload the page and look at the panel.
 3. Delete `START.md`, reload and look at the Welcome page. Put it back.
 4. Open Huddle from another device or through Tailscale, if one is set up, and open the Welcome page there.
 
 **Pass if — all of these**
 
-- At step 1 the item is titled **Set up with your AI assistant**, says "Copy and paste this into your AI assistant for guided quick onboarding.", and shows a block that starts `Help me set up Agency.Huddle. Read "` followed by the full path of `START.md` in double quotes.
+- At step 1 the item is titled **Set up with your AI assistant**, says "Copy a prompt, then paste it into an AI assistant that can run commands on this computer.", and shows **Copy prompt**, the line "Huddle sends this nowhere. It goes to your clipboard only." and **Show what gets copied**, with no block. After the press the toggle reads **Hide what gets copied**, and the block starts `Help me set up Agency.Huddle. Read "` followed by the full path of `START.md` in double quotes, with the paragraph naming the assistants under it.
+- At step 2 the panel is collapsed again after the reload, and **Copy prompt** and the privacy line are in view whether it is open or closed.
 - At step 1 the block names the address Huddle listens on and the data folder in double quotes, names an install folder only on an installed copy, uses no `%` or `~`, and holds no token or link with `bootstrap` in it.
 - At step 2 the pasted text is identical to the block and the Prompt copied message appears.
 - At step 3 no assistant item is drawn.

@@ -1295,7 +1295,7 @@ If step 4 produces no streaming row at all, either the delta was refused (check 
 **Pass if — all of these**
 
 - Both `T-C` and `T-D` print `Server closed the connection.` and their scripts exit — neither hangs.
-- The browser shows a dialog reading `Rejoining the server...`, then `Rejoin failed... trying again in N seconds.`, then eventually `Failed to rejoin.` followed by `Please retry or reload the page.` with a **Retry** button.
+- The browser shows a dialog reading `Rejoining the server...`, then `Rejoin failed... trying again in N seconds.`, then eventually `Huddle isn't running` followed by `Open Agency Huddle from the Start menu (Windows) or the Applications folder (Mac), then reload this page.` with a **Retry** button.
 - At each stage the dialog shows exactly ONE state paragraph, not several stacked on top of each other.
 - After the restart and a Retry or refresh, every Room is still in the sidebar and every transcript is intact.
 - Any budget note or pause prompt that was showing before the restart is GONE — the counters reset.
@@ -1303,7 +1303,7 @@ If step 4 produces no streaming row at all, either the delta was refused (check 
 **Fail if — any of these**
 
 - The bots hang instead of being told, with no `Server closed the connection.` line -> shutdown is not closing the registered connections, so every agent process has to be killed by hand.
-- The reconnect dialog shows several of its state paragraphs at once (for example `Rejoining the server...` AND `Failed to rejoin.` together) -> the dialog's scoped stylesheet is not loading. This exact symptom persisted for a month after a project rename and is invisible except over a real HTTP round trip — check the browser's Network tab for a 404 on a `ReconnectModal` CSS file.
+- The reconnect dialog shows several of its state paragraphs at once (for example `Rejoining the server...` AND `Huddle isn't running` together) -> the dialog's scoped stylesheet is not loading. This exact symptom persisted for a month after a project rename and is invisible except over a real HTTP round trip — check the browser's Network tab for a 404 on a `ReconnectModal` CSS file.
 - A Room or a transcript is missing after the restart -> persistence is broken; Rooms and Transcripts must survive a restart.
 - A budget pause survives the restart -> the counter is being persisted when it is documented as in-memory; not necessarily wrong, but a behaviour change worth reporting.
 

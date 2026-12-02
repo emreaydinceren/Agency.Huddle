@@ -148,7 +148,7 @@ ZERO-03, ZERO-08 and ZERO-12 all follow these steps, with the values each test g
    ```
 
 2. In `T-A`, run the free launch. Open `http://localhost:5100`.
-3. Click **Open your profile**. Set **Name** to `Sam Rivera`, **Alias** to `sam` and **Title** to `Owner`. Click **Save**.
+3. Click **Profile**. Set **Name** to `Sam Rivera`, **Alias** to `sam` and **Title** to `Owner`. Click **Save**.
 4. In `T-B`, list what the first start created.
 
    ```powershell
@@ -164,7 +164,7 @@ ZERO-03, ZERO-08 and ZERO-12 all follow these steps, with the values each test g
 
 5. Open the **Chief of Staff**'s card (`P-OPEN-AGENT`). Click **Edit**, check **Model** already shows Opus and **Effort** medium (a new Chief of Staff starts on them), set **Model** to Sonnet and **Effort** to low, and click **Save**.
 
-**Expect**: the app opens on the **Welcome** page, not on a chat, and **Open your profile** opens **Settings › Profile**
+**Expect**: the app opens on the **Welcome** page, not on a chat, and **Profile** opens **Settings › Profile**
 with a welcome note. No Team exists. The sidebar's **Teams** view shows only **Build a team**.
 
 **Pass if**: the first page is Welcome, the listing matches, and the Chief of Staff keeps Sonnet after a page reload.

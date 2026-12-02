@@ -767,7 +767,7 @@ If forcing `:hover` in DevTools has no effect, hover the element with the mouse 
 3. Go to the `dotnet run` console and press Ctrl+C to stop the server. Immediately look at the browser.
 4. Read the dialog that appears. COUNT the paragraphs visible at once.
 5. Note the first paragraph's text and whether a two-dot animation is running.
-6. Wait and watch: the text should change to `Rejoin failed... trying again in N seconds.` with a counting number, and eventually to `Failed to rejoin.` / `Please retry or reload the page.` with a `Retry` button.
+6. Wait and watch: the text should change to `Rejoin failed... trying again in N seconds.` with a counting number, and eventually to `Huddle isn't running` / `Open Agency Huddle from the Start menu (Windows) or the Applications folder (Mac), then reload this page.` with a `Retry` button.
 7. Look at the panel itself: is it a raised surface with rounded corners and a shadow, and is the page BEHIND it visibly dimmed?
 8. In DevTools -> Elements, find `<dialog id="components-reconnect-modal">`, expand it to reveal the `::backdrop` pseudo-element, select `::backdrop`, and read Computed `background-color`.
 9. Look at the `Retry` button's colour - it must be the application's Primary MudTheme colour (in Lumen Dark the violet `#8379d8`, `Themes/Skins/lumen.dark.json`; its text is near-black `#0f0f14`, the theme's accent text, not a framework blue), not a light framework blue.
@@ -780,7 +780,7 @@ If forcing `:hover` in DevTools has no effect, hover the element with the mouse 
 **Pass if — all of these**
 
 - Exactly ONE state paragraph is visible at any moment - never all six at once.
-- The sequence is `Rejoining the server...` (with the two-dot animation), then `Rejoin failed... trying again in N seconds.`, then `Failed to rejoin.` / `Please retry or reload the page.` with a `Retry` button.
+- The sequence is `Rejoining the server...` (with the two-dot animation), then `Rejoin failed... trying again in N seconds.`, then `Huddle isn't running` / `Open Agency Huddle from the Start menu (Windows) or the Applications folder (Mac), then reload this page.` with a `Retry` button.
 - The panel is a themed raised surface with rounded corners and a shadow.
 - The page behind it is visibly DIMMED.
 - Computed `background-color` on `#components-reconnect-modal::backdrop` reads `rgba(0, 0, 0, 0.4)` in the light theme and `rgba(0, 0, 0, 0.6)` in the dark theme — `PaletteLight.OverlayDark` / `PaletteDark.OverlayDark` in `HuddleTheme.cs:67,120`.
