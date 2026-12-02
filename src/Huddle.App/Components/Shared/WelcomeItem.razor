@@ -3,7 +3,7 @@
     title, a line saying what the item is for and, on the right, the one button that opens its place. Ticked, the item shrinks
     to its title (in secondary ink) and a quiet button; the checkbox, the title and the button stay in the same elements, so
     keyboard focus stays on the tick. An item with no DoneChanged handler is plain (the Learn entries): no tick, never drawn
-    done, and its title sits flush left. The title is an h3 under a group heading, or an h2 (HeadingTag) where the item stands
+    done, and its title sits flush left. An item may lead its title with an icon (Icon), as the "Open it again" rows do. The title is an h3 under a group heading, or an h2 (HeadingTag) where the item stands
     alone, as the assistant item does in its panel. The page owns what a tick means and saves it (WelcomeStore); this
     component draws it. See docs/Huddle.Welcome-Specifications.md.
 *@
@@ -16,7 +16,13 @@
         </div>
     }
     <div class="welcome-item-body">
-        <MudText Typo="Typo.subtitle1" HtmlTag="@this.HeadingTag" Class="card-title welcome-item-title">@this.Title</MudText>
+        <MudText Typo="Typo.subtitle1" HtmlTag="@this.HeadingTag" Class="card-title welcome-item-title">
+            @if (!string.IsNullOrEmpty(this.Icon))
+            {
+                <MudIcon Icon="@this.Icon" Size="Size.Small" Class="mr-2" aria-hidden="true" />
+            }
+            @this.Title
+        </MudText>
         @if (!this.IsDone)
         {
             if (!string.IsNullOrEmpty(this.Text))
@@ -75,6 +81,10 @@
     /// <summary>What the button does.</summary>
     [Parameter]
     public EventCallback<MouseEventArgs> OnAction { get; set; }
+
+    /// <summary>An outlined icon before the title (decorative: the title names the item); with none, the title sits flush left.</summary>
+    [Parameter]
+    public string? Icon { get; set; }
 
     /// <summary>Content drawn under the line while the item is not ticked (the assistant's prompt).</summary>
     [Parameter]

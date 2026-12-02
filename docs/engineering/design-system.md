@@ -513,6 +513,8 @@ row here before it gets an icon in the code (UX-083, UX-084, UX-R26).
 | Settings | `Filled.Settings` |
 | Skill, including the Settings Skills section | `Outlined.AutoAwesome` |
 | Goldfish mode (a fresh-eyes Agent) | `MaterialSymbols.Fish`, for this concept only |
+| An AI assistant outside Huddle (the Welcome page's "Set up with your AI assistant") | `Outlined.SmartToy` |
+| A tour of what Huddle can do (the Welcome page's "What Huddle can do") | `Outlined.Explore`, never `Checklist`, which is Tasks |
 
 | Action | Icon | Not this |
 | --- | --- | --- |
@@ -531,6 +533,9 @@ row here before it gets an icon in the code (UX-083, UX-084, UX-R26).
 | Move a Board card to a state | The state's glyph, `TaskColors.Icon(state)` | |
 | More actions | `Filled.MoreVert` | A FAB or a chevron (UX-050b) |
 | Search | `Filled.Search` | |
+| Open or launch Huddle (the Welcome page's "Open it again") | `Outlined.Launch` | |
+| Add a Desktop shortcut | `Outlined.InstallDesktop` | `DesktopWindows` |
+| Stop Huddle, the whole app | `Outlined.PowerSettingsNew` | `Close`, which closes a Tab |
 
 ### Avatars and status
 

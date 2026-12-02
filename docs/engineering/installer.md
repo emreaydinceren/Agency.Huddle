@@ -58,7 +58,7 @@ your data separate so upgrades never touch it.
 | Inside InstallRoot | `app\` (with `onboarding\`), `node\`, `tools\acp\`, `huddle.cmd`, `install-state.json`, `release-info.json` | `app/` (with `onboarding/`), `node/`, `tools/acp/`, `bin/huddle`, `install-state`, `release-info.json` |
 | DataRoot | `%LOCALAPPDATA%\Agency.Huddle` | `~/Library/Application Support/Agency.Huddle` |
 | DataRoot sub-folders | `data/` (the rooms and personas), `cache/` (npm downloads, logs) | same |
-| Entry point | Start menu `Agency Huddle.lnk`; InstallRoot appended to user PATH | `~/Applications/Agency Huddle.app`; symlink `~/.local/bin/huddle` |
+| Entry point | Start menu `Agency Huddle.lnk`; InstallRoot appended to user PATH; optional Desktop `Agency Huddle.lnk` (see [Desktop shortcut](#desktop-shortcut)) | `~/Applications/Agency Huddle.app`; symlink `~/.local/bin/huddle`; optional symlink `~/Desktop/Agency Huddle` to the app |
 
 ## Prerequisite checks
 
@@ -120,9 +120,59 @@ given. Set via `-Parameter` (Windows) or `--parameter` (macOS), or via
 | `-Force` | `HUDDLE_FORCE` | Force stop a running instance; reinstall without checks |
 | `-NoLaunch` | `HUDDLE_NO_LAUNCH` | Do not start the app at the end |
 | `-NoShellIntegration` (Windows) | `HUDDLE_NO_SHELL_INTEGRATION` | Write only `huddle.cmd`: no Start-menu shortcut and no PATH change (used by the smoke test) |
+| `-DesktopShortcut` (Windows) | `HUDDLE_DESKTOP_SHORTCUT=1` (both platforms) | Put an `Agency Huddle` shortcut on the Desktop without asking |
+| `-NoDesktopShortcut` (Windows) | `HUDDLE_DESKTOP_SHORTCUT=0` (both platforms) | Never make the Desktop shortcut and do not ask; wins over `-DesktopShortcut` |
 
 A variable is on when it is set to anything other than empty or `0`. The version
 option accepts `latest` or a version such as `v1.2.3` and nothing else.
+`HUDDLE_DESKTOP_SHORTCUT` is the exception: it is a choice, `1` for yes and `0` for no,
+and anything else (unset, empty, `false`, `no`, `off`, `maybe`) means nobody chose.
+
+### Desktop shortcut
+
+The installer can put an `Agency Huddle` icon on the Desktop so a first-time user can
+start the app next time without a terminal. It is optional and decided in this order:
+
+1. An explicit choice wins: `-DesktopShortcut` / `-NoDesktopShortcut` (Windows only) or
+   `HUDDLE_DESKTOP_SHORTCUT=1` / `=0`. `-NoDesktopShortcut` beats `-DesktopShortcut`, and a
+   switch beats the variable. An explicit choice also replaces the stored answer.
+2. Otherwise a stored answer in the install-state file (`desktopShortcut` = `yes` or `no` in
+   Windows' `install-state.json`; `desktop_shortcut=yes` or `=no` in macOS' `install-state`;
+   an older file without it means "never asked").
+3. Otherwise, only when a person is at the console, one question: "Put an Agency Huddle
+   shortcut on your Desktop so you can start it next time? [Y/n]". Enter, `y` or `yes` is
+   yes; `n` or `no` is no; anything else asks once more and then counts as no. The answer is
+   stored, so it is asked once. On Windows it is read with `Read-Host`, which reads the
+   console, so it also works when the script arrives through `irm | iex`; on macOS it is
+   read from `/dev/tty` when there is one, and only when stdout is a terminal too, so an
+   assistant that runs the installer with its output piped is never asked.
+4. With no console (CI, SSH, a pipe) and no explicit choice nothing is asked, nothing is
+   made and nothing is stored. The installer never waits for an answer.
+
+A stored yes is repaired on every later run: a missing shortcut, or one that points at
+another launcher, is made again. That includes an existing Desktop `Agency Huddle` shortcut
+that points somewhere else (a moved or older install): a stored yes, or `huddle shortcut`,
+replaces it, which is the intended repair. Uninstall is stricter and removes only a Desktop
+shortcut that points at this install. On macOS a real file or folder at the link path is
+never replaced, only reported. A stored no does nothing. If the answer cannot be written to
+the install-state file, the run says so with a `[skip]` line and carries on.
+`-NoShellIntegration` (Windows) skips the question and every shortcut. A Desktop that cannot be written to is a `[skip]`
+line, never a failed install. The closing message names the Desktop icon only when the
+shortcut exists, and always says that closing the browser tab does not stop the app and
+that `huddle stop` does.
+
+| | Windows | macOS |
+| --- | --- | --- |
+| What it is | `Agency Huddle.lnk` in the folder `[Environment]::GetFolderPath('Desktop')` returns (OneDrive moves it), same target, icon and minimized window as the Start menu one, through the same `New-HuddleShortcut` seam | symlink `~/Desktop/Agency Huddle` to `~/Applications/Agency Huddle.app` |
+| Uninstall | removed only when `Get-ShortcutTarget` says it points at this `huddle.cmd`; otherwise kept and reported | removed only when the symlink points at this app |
+
+**`huddle shortcut`.** Someone who said no, or never saw the question, can run `huddle shortcut`
+to make the Desktop shortcut later. It says "Desktop shortcut created." or, when it is already
+there and points at this install, "The Desktop shortcut is already there." and records yes in
+the install-state file. On Windows `huddle.cmd` handles the word before the app sees it and runs
+`huddle-shortcut.ps1`, which sits beside it and is written by every install: the installer
+generates it from its own functions (`Invoke-DesktopShortcutCommand` and the ones it calls), so
+the shortcut code exists once. `huddle stop` and every other argument still go to the app.
 
 Env var example (uninstall via `irm | iex`):
 
@@ -169,6 +219,12 @@ huddle stop
 
 ```sh
 huddle stop
+```
+
+Make the Desktop shortcut after the install (see [Desktop shortcut](#desktop-shortcut)):
+
+```sh
+huddle shortcut
 ```
 
 ## Desktop host mode

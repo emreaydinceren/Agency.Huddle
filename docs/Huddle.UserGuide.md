@@ -96,10 +96,11 @@ follows is `app/onboarding/START.md` in the install folder.
 
 **Starting it later.** On Windows use the Start menu entry `Agency Huddle`, or type `huddle`
 in a new PowerShell window. On macOS open `Agency Huddle` from your Applications folder in your
-home folder, or type `huddle` in Terminal.
+home folder, or type `huddle` in Terminal. The installer may ask whether to put an `Agency Huddle`
+icon on your Desktop; if you said no, or there is no icon, run `huddle shortcut` to add it.
 
-**Stopping it.** Run `huddle stop`. (Closing the browser tab does not stop the app; on Windows you can
-also close the console window it opened.)
+**Stopping it.** Run `huddle stop`. Closing the browser tab does not stop the app; it keeps running in the
+background until you stop it. (On Windows you can also close the console window it opened.)
 
 **Upgrading.** Run the install command again. Your rooms and settings are kept.
 

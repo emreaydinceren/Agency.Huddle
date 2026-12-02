@@ -33,6 +33,9 @@ unset CDPATH
 # A HUDDLE_* variable of the caller must not steer the installer under test.
 unset HUDDLE_VERSION HUDDLE_BASE_URL HUDDLE_INSTALL_ROOT HUDDLE_DATA_ROOT HUDDLE_CHECK_ONLY \
     HUDDLE_UNINSTALL HUDDLE_PURGE_DATA HUDDLE_FORCE HUDDLE_NO_LAUNCH HUDDLE_INSTALL_NO_MAIN
+# The smoke run must never ask about a Desktop shortcut: it has no person to answer.
+HUDDLE_DESKTOP_SHORTCUT=0
+export HUDDLE_DESKTOP_SHORTCUT
 
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 REPO_ROOT=$(cd "$HERE/../.." && pwd -P)

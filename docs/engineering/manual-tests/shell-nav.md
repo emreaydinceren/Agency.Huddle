@@ -1043,13 +1043,13 @@ If TAB B was on a route with no visible theme difference, you cannot judge the t
 - Step 3 printed `200`.
 - A modal dialog appears within a few seconds of stopping the app - a contained, centred box, not a full-width block of text.
 - Step 7's array has length 1 every time you run it.
-- The wording progresses: first `Rejoining the server...`, then `Rejoin failed... trying again in N seconds.`, and finally `Failed to rejoin.` followed by `Please retry or reload the page.` (a `<br />` separates them, so `textContent` in step 7 reads `Failed to rejoin.Please retry or reload the page.` with no space, `ReconnectModal.razor:16`).
+- The wording progresses: first `Rejoining the server...`, then `Rejoin failed... trying again in N seconds.`, and finally `Huddle isn't running` followed by `Open Agency Huddle from the Start menu (Windows) or the Applications folder (Mac), then reload this page.` (a `<br />` separates them, so `textContent` in step 7 reads `Huddle isn't runningOpen Agency Huddle from the Start menu (Windows) or the Applications folder (Mac), then reload this page.` with no space, `ReconnectModal.razor:16`).
 - The final state offers a button reading `Retry`.
 - After restarting the app, the page recovers.
 
 **Fail if — any of these**
 
-- Step 7's array has length 5 (there are five paragraphs), showing `Rejoining the server...`, `Rejoin failed...`, `Failed to rejoin...`, `The session has been paused by the server.` and `Failed to resume the session.` all at once, plus both the `Retry` and `Resume` buttons -> the scoped-CSS bundle is not loading. This is the exact same defect as SHELLNAV-03, seen from the other side: none of the modal's scoped rules reached the browser. Go to SHELLNAV-01.
+- Step 7's array has length 5 (there are five paragraphs), showing `Rejoining the server...`, `Rejoin failed...`, `Huddle isn't running...`, `The session has been paused by the server.` and `Failed to resume the session.` all at once, plus both the `Retry` and `Resume` buttons -> the scoped-CSS bundle is not loading. This is the exact same defect as SHELLNAV-03, seen from the other side: none of the modal's scoped rules reached the browser. Go to SHELLNAV-01.
 - No modal appears at all when the server stops -> either the module `<script>` tag is missing or the fingerprinted `ReconnectModal.<hash>.razor.js` 404s; step 3 will say which.
 - The modal appears unstyled and full-width -> same scoped-CSS failure as the six-paragraph case.
 

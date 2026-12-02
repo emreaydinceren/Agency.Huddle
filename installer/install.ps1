@@ -6,6 +6,10 @@
     pwsh 7, and be importable by tests (set HUDDLE_INSTALL_NO_MAIN=1 before dot-sourcing).
     Exit codes: 0 success / up to date / check passed, 1 a step failed, 2 prerequisites
     unmet, 3 bad usage.
+    Desktop shortcut: -DesktopShortcut (or HUDDLE_DESKTOP_SHORTCUT=1) puts an Agency Huddle icon on the
+    Desktop, -NoDesktopShortcut (or HUDDLE_DESKTOP_SHORTCUT=0) does not and wins when both are given.
+    With neither, a person at the console is asked once and the answer is remembered; a run with
+    nobody to ask creates nothing. -NoShellIntegration skips the question and every shortcut.
 #>
 [CmdletBinding()]
 param(
@@ -18,7 +22,9 @@ param(
     [switch]$PurgeData,
     [switch]$Force,
     [switch]$NoLaunch,
-    [switch]$NoShellIntegration
+    [switch]$NoShellIntegration,
+    [switch]$DesktopShortcut,
+    [switch]$NoDesktopShortcut
 )
 
 # Strict mode and ErrorActionPreference 'Stop' are set inside Invoke-Main, not here: under
@@ -115,13 +121,30 @@ function ConvertTo-AbsolutePath {
     return $full
 }
 
+# Seam: the user's real Desktop folder. OneDrive and folder redirection move it, so it is asked of Windows
+# and never built from the profile path.
+function Get-DesktopFolder {
+    [CmdletBinding()]
+    param()
+
+    return [Environment]::GetFolderPath('Desktop')
+}
+
 function Resolve-InstallPaths {
     [CmdletBinding()]
     param(
         [string]$InstallRoot = '',
         [string]$DataRoot = '',
-        [string]$ShortcutPath = ''
+        [string]$ShortcutPath = '',
+        [string]$DesktopShortcutPath = ''
     )
+
+    if ([string]::IsNullOrWhiteSpace($DesktopShortcutPath)) {
+        $desktop = Get-DesktopFolder
+        if ($desktop) {
+            $DesktopShortcutPath = Join-Path $desktop 'Agency Huddle.lnk'
+        }
+    }
 
     $localAppData = $env:LOCALAPPDATA
     if (-not $localAppData) {
@@ -159,7 +182,9 @@ function Resolve-InstallPaths {
         ReleaseInfoPath = Join-Path $InstallRoot 'release-info.json'
         LauncherPath    = Join-Path $InstallRoot 'huddle.cmd'
         ShortcutPath    = $ShortcutPath
-        Rid             = Get-WindowsRid
+        DesktopShortcutPath = $DesktopShortcutPath
+        ShortcutScriptPath = Join-Path $InstallRoot 'huddle-shortcut.ps1'
+        Rid           = Get-WindowsRid
     }
 }
 
@@ -378,7 +403,7 @@ function Get-VerifiedAsset {
 # ---------------------------------------------------------------------------
 
 # The keys the state file may carry, in the order they are written.
-$script:StateKeys = @('version', 'appSha256', 'nodeVersion', 'lockSha256', 'rid')
+$script:StateKeys = @('version', 'appSha256', 'nodeVersion', 'lockSha256', 'rid', 'desktopShortcut')
 
 function Read-InstallState {
     [CmdletBinding()]
@@ -513,7 +538,12 @@ function Get-LauncherContent {
         'set "AllowedHosts=localhost;127.0.0.1"'
         'set "PATH=' + $nodeDir + ';%PATH%"'
         'cd /d "' + $appDir + '"'
+        'if /i "%~1"=="shortcut" goto :shortcut'
         '"' + $exePath + '" %*'
+        'exit /b %ERRORLEVEL%'
+        ':shortcut'
+        'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0huddle-shortcut.ps1" -InstallRoot "%~dp0."'
+        'exit /b %ERRORLEVEL%'
     )
 
     return $lines -join "`r`n"
@@ -1330,7 +1360,7 @@ function New-HuddleShortcut {
 
     $shell = New-Object -ComObject WScript.Shell
     if ($null -eq $shell) {
-        throw 'The Windows Script Host (WScript.Shell) is not available, so the Start menu shortcut cannot be created.'
+        throw 'The Windows Script Host (WScript.Shell) is not available, so the shortcut cannot be created.'
     }
 
     try {
@@ -1544,6 +1574,17 @@ function Install-Launcher {
         $changed = $true
     }
 
+    # The script behind "huddle shortcut". Written quietly (it is not a step) and without counting as a change.
+    $scriptBytes = [System.Text.Encoding]::ASCII.GetBytes((Get-ShortcutScriptContent))
+    $scriptCurrent = $null
+    if (Test-Path -LiteralPath $Paths.ShortcutScriptPath -PathType Leaf) {
+        $scriptCurrent = [System.IO.File]::ReadAllBytes($Paths.ShortcutScriptPath)
+    }
+
+    if (($null -eq $scriptCurrent) -or ([System.Convert]::ToBase64String($scriptCurrent) -cne [System.Convert]::ToBase64String($scriptBytes))) {
+        [System.IO.File]::WriteAllBytes($Paths.ShortcutScriptPath, $scriptBytes)
+    }
+
     if ($NoShellIntegration) {
         return $changed
     }
@@ -1579,6 +1620,194 @@ function Install-Launcher {
     }
 
     return $changed
+}
+
+# Seam: asks a yes/no question at the console and returns $true or $false. Enter or y/yes is yes, n/no is no.
+# Anything else is asked once more and then counts as no. Read-Host reads the console, so it also works
+# when the script arrives through irm | iex. A console that cannot be read counts as no: never hangs, never throws.
+function Read-HuddleYesNo {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Question
+    )
+
+    try {
+        foreach ($attempt in 1..2) {
+            $answer = ([string](Read-Host -Prompt $Question)).Trim()
+            if (($answer -eq '') -or ($answer -match '^(y|yes)$')) {
+                return $true
+            }
+
+            if ($answer -match '^(n|no)$') {
+                return $false
+            }
+        }
+    }
+    catch {
+        # No readable console: treat it as "no" so the install carries on.
+        return $false
+    }
+
+    return $false
+}
+
+# The optional Desktop shortcut. -Explicit ('yes', 'no' or '') is the switch or environment choice and beats
+# -Stored (the answer kept in install-state.json: 'yes', 'no' or ''). With neither, a person at the console is
+# asked once; nobody to ask means no shortcut and no question. Never throws: a Desktop that cannot be written
+# to must not fail the install. Returns Answer ('yes', 'no' or '' = nothing decided, nothing to store) and
+# Present ($true when a shortcut pointing at this launcher is on the Desktop afterwards).
+function Install-DesktopShortcut {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Paths,
+
+        [string]$Explicit = '',
+
+        [string]$Stored = ''
+    )
+
+    $answer = ''
+    if (($Explicit -eq 'yes') -or ($Explicit -eq 'no')) {
+        $answer = $Explicit
+    }
+    elseif (($Stored -eq 'yes') -or ($Stored -eq 'no')) {
+        $answer = $Stored
+    }
+    elseif (Test-InteractiveSession) {
+        if (Read-HuddleYesNo -Question 'Put an Agency Huddle shortcut on your Desktop so you can start it next time? [Y/n]') {
+            $answer = 'yes'
+        }
+        else {
+            $answer = 'no'
+        }
+    }
+
+    if ($answer -eq '') {
+        Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail 'not asked: nobody is at the console (pass -DesktopShortcut to create it)'
+        return [pscustomobject]@{ Answer = ''; Present = $false }
+    }
+
+    if ($answer -eq 'no') {
+        Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail 'not wanted'
+        return [pscustomobject]@{ Answer = 'no'; Present = $false }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($Paths.DesktopShortcutPath)) {
+        Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail 'this account has no Desktop folder'
+        return [pscustomobject]@{ Answer = 'yes'; Present = $false }
+    }
+
+    try {
+        $target = Get-ShortcutTarget -Path $Paths.DesktopShortcutPath
+        if ($target -and (Test-PathEntryMatch -Entry $target -Folder $Paths.LauncherPath)) {
+            Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail 'Desktop shortcut is up to date'
+        }
+        else {
+            New-HuddleShortcut -Path $Paths.DesktopShortcutPath -Target $Paths.LauncherPath -WorkingDirectory $Paths.InstallRoot -WindowStyle 7 -IconPath $Paths.ExePath
+            Write-Step -Status 'ok' -Name 'desktop shortcut' -Detail ('created ' + $Paths.DesktopShortcutPath)
+        }
+    }
+    catch {
+        Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail ('could not create it: ' + [string]$_.Exception.Message)
+        return [pscustomobject]@{ Answer = 'yes'; Present = $false }
+    }
+
+    return [pscustomobject]@{ Answer = 'yes'; Present = $true }
+}
+
+# What "huddle shortcut" does: makes the Desktop shortcut for the install in -InstallRoot (the folder that holds
+# huddle.cmd), says so, and records the answer yes in install-state.json. Idempotent. Returns the exit code
+# and never throws.
+function Invoke-DesktopShortcutCommand {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$InstallRoot
+    )
+
+    try {
+        $root = [System.IO.Path]::GetFullPath($InstallRoot).TrimEnd('\', '/')
+        $desktop = Get-DesktopFolder
+        $link = ''
+        if ($desktop) {
+            $link = Join-Path $desktop 'Agency Huddle.lnk'
+        }
+
+        $paths = [pscustomobject]@{
+            InstallRoot         = $root
+            ExePath             = Join-Path $root 'app\Huddle.App.exe'
+            LauncherPath        = Join-Path $root 'huddle.cmd'
+            StatePath           = Join-Path $root 'install-state.json'
+            DesktopShortcutPath = $link
+        }
+
+        $already = $false
+        if ($link) {
+            $target = Get-ShortcutTarget -Path $link
+            $already = [bool]($target -and (Test-PathEntryMatch -Entry $target -Folder $paths.LauncherPath))
+        }
+
+        if (-not $already) {
+            $result = Install-DesktopShortcut -Paths $paths -Explicit 'yes' 6>$null
+            if (-not $result.Present) {
+                Write-Host 'Could not create the Desktop shortcut.'
+                return 1
+            }
+        }
+
+        $state = Read-InstallState -Path $paths.StatePath
+        if ($null -ne $state) {
+            $values = [ordered]@{}
+            foreach ($key in $script:StateKeys) {
+                $property = $state.PSObject.Properties[$key]
+                if ($null -ne $property) {
+                    $values[$key] = [string]$property.Value
+                }
+            }
+
+            Update-InstallState -Path $paths.StatePath -Values $values -Changes ([ordered]@{ desktopShortcut = 'yes' })
+        }
+
+        if ($already) {
+            Write-Host 'The Desktop shortcut is already there.'
+        }
+        else {
+            Write-Host 'Desktop shortcut created.'
+        }
+
+        return 0
+    }
+    catch {
+        Write-Host ('Could not create the Desktop shortcut: ' + [string]$_.Exception.Message)
+        return 1
+    }
+}
+
+# The text of huddle-shortcut.ps1, the file "huddle shortcut" runs: the installer's own functions that the
+# command needs, copied from the running session, so the shortcut code exists once. ASCII, like the script.
+function Get-ShortcutScriptContent {
+    [CmdletBinding()]
+    param()
+
+    $names = @(
+        'Write-Step', 'Get-DesktopFolder', 'Test-PathEntryMatch', 'New-HuddleShortcut', 'Get-ShortcutTarget',
+        'Test-InteractiveSession', 'Read-HuddleYesNo', 'Install-DesktopShortcut', 'Read-InstallState',
+        'Write-InstallState', 'Update-InstallState', 'Invoke-DesktopShortcutCommand'
+    )
+    $parts = [System.Collections.Generic.List[string]]::new()
+    $parts.Add('# Generated by the Agency Huddle installer. Run by "huddle shortcut"; rewritten on every install.')
+    $parts.Add('param([Parameter(Mandatory)][string]$InstallRoot)')
+    $parts.Add('Set-StrictMode -Version Latest')
+    $parts.Add('$ErrorActionPreference = ''Stop''')
+    $parts.Add('$script:StateKeys = @(' + (($script:StateKeys | ForEach-Object { '''' + $_ + '''' }) -join ', ') + ')')
+    foreach ($name in $names) {
+        $parts.Add('function ' + $name + ' {' + [Environment]::NewLine + (Get-Command -Name $name -CommandType Function).Definition + [Environment]::NewLine + '}')
+    }
+
+    $parts.Add('exit (Invoke-DesktopShortcutCommand -InstallRoot $InstallRoot)')
+    return (($parts -join "`r`n") + "`r`n")
 }
 
 # ---------------------------------------------------------------------------
@@ -1750,6 +1979,21 @@ function Invoke-Uninstall {
         }
         else {
             Write-Step -Status 'skip' -Name 'shortcut' -Detail 'no Start menu shortcut'
+        }
+
+        if ($Paths.DesktopShortcutPath -and (Test-Path -LiteralPath $Paths.DesktopShortcutPath -PathType Leaf)) {
+            $desktopTarget = Get-ShortcutTarget -Path $Paths.DesktopShortcutPath
+            if ($desktopTarget -and (Test-PathEntryMatch -Entry $desktopTarget -Folder $Paths.LauncherPath)) {
+                Remove-Item -LiteralPath $Paths.DesktopShortcutPath -Force -ErrorAction Stop
+                Write-Step -Status 'ok' -Name 'desktop shortcut' -Detail 'removed the Desktop shortcut'
+                $changed = $true
+            }
+            else {
+                Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail 'kept: the Desktop shortcut does not point at this install'
+            }
+        }
+        else {
+            Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail 'no Desktop shortcut'
         }
 
         $entries = Split-PathValue -Value (Get-UserPathValue)
@@ -2139,6 +2383,28 @@ function Resolve-Options {
         $result[$entry[0]] = $on
     }
 
+    # The Desktop shortcut is a three-way choice: 'yes', 'no' or '' (nobody said). -NoDesktopShortcut beats
+    # -DesktopShortcut, and either switch beats HUDDLE_DESKTOP_SHORTCUT (1 = yes, 0 = no).
+    $desktop = ''
+    if ($Bound.ContainsKey('NoDesktopShortcut') -and [bool]$Bound['NoDesktopShortcut']) {
+        $desktop = 'no'
+    }
+    elseif ($Bound.ContainsKey('DesktopShortcut') -and [bool]$Bound['DesktopShortcut']) {
+        $desktop = 'yes'
+    }
+    else {
+        $fromEnv = [Environment]::GetEnvironmentVariable('HUDDLE_DESKTOP_SHORTCUT')
+        # Exactly '1' or '0'; any other text (false, no, off, maybe) is no choice at all.
+        if ($fromEnv -ceq '0') {
+            $desktop = 'no'
+        }
+        elseif ($fromEnv -ceq '1') {
+            $desktop = 'yes'
+        }
+    }
+
+    $result['DesktopShortcut'] = $desktop
+
     return [pscustomobject]$result
 }
 
@@ -2429,6 +2695,22 @@ function Show-OnboardingPrompt {
     }
 }
 
+# The closing note for a person who is not a developer: how to start the app next time and how to stop it.
+function Show-StartHint {
+    [CmdletBinding()]
+    param(
+        [bool]$DesktopShortcut = $false
+    )
+
+    $start = 'Next time, to start Agency Huddle: open the Start menu and choose Agency Huddle'
+    if ($DesktopShortcut) {
+        $start = $start + ' (or use the icon on your Desktop)'
+    }
+
+    Write-Host ($start + '.')
+    Write-Host 'Closing the browser tab does not stop it. To stop it, run: huddle stop'
+}
+
 # Steps 1 to 5 of Spec section 6 (release, app, node, adapter, launcher) plus summary, sign-in note and launch.
 # Returns the exit code; it prints [!!] with a fix line instead of throwing.
 function Invoke-InstallSteps {
@@ -2445,9 +2727,13 @@ function Invoke-InstallSteps {
 
         [bool]$NoLaunch = $false,
 
-        [bool]$NoShellIntegration = $false
+        [bool]$NoShellIntegration = $false,
+
+        # The Desktop shortcut choice from the switches or the environment: 'yes', 'no' or '' (nobody said).
+        [string]$DesktopShortcut = ''
     )
 
+    $desktopPresent = $false
     $step = 'release'
     try {
         $sums = Get-ReleaseSums -Paths $Paths -BaseUrl $BaseUrl -Version $Version
@@ -2514,6 +2800,26 @@ function Invoke-InstallSteps {
 
         $step = 'launcher'
         $launcherChanged = [bool](Install-Launcher -Paths $Paths -NoShellIntegration:$NoShellIntegration)
+
+        if (-not $NoShellIntegration) {
+            $step = 'desktop shortcut'
+            $stored = ''
+            if ($values.Contains('desktopShortcut')) {
+                $stored = [string]$values['desktopShortcut']
+            }
+
+            $desktop = Install-DesktopShortcut -Paths $Paths -Explicit $DesktopShortcut -Stored $stored
+            $desktopPresent = [bool]$desktop.Present
+            if ($desktop.Answer) {
+                try {
+                    Update-InstallState -Path $Paths.StatePath -Values $values -Changes ([ordered]@{ desktopShortcut = [string]$desktop.Answer })
+                }
+                catch {
+                    # Remembering the answer is a convenience: an unwritable state file must not fail the install.
+                    Write-Step -Status 'skip' -Name 'desktop shortcut' -Detail ('could not remember the answer: ' + [string]$_.Exception.Message)
+                }
+            }
+        }
     }
     catch {
         $message = ([string]$_.Exception.Message).Trim()
@@ -2536,7 +2842,7 @@ function Invoke-InstallSteps {
         Write-Host ('Already up to date (' + $installedVersion + ').')
     }
 
-    Write-Host 'Start it from the Start menu (Agency Huddle), or open a new terminal and run: huddle'
+    Show-StartHint -DesktopShortcut $desktopPresent
     Show-ClaudeSignIn -Paths $Paths
     Show-OnboardingPrompt -Paths $Paths
 
@@ -2546,7 +2852,7 @@ function Invoke-InstallSteps {
             Write-Step -Status 'ok' -Name 'launch' -Detail 'started Agency Huddle'
         }
         catch {
-            Write-Step -Status '!!' -Name 'launch' -Detail ([string]$_.Exception.Message) -Fix 'Start Agency Huddle from the Start menu, or open a new terminal and run: huddle'
+            Write-Step -Status '!!' -Name 'launch' -Detail ([string]$_.Exception.Message) -Fix 'Open the Start menu and choose Agency Huddle, or open a new terminal and run: huddle'
         }
     }
 
@@ -2565,7 +2871,9 @@ function Invoke-Main {
         [switch]$PurgeData,
         [switch]$Force,
         [switch]$NoLaunch,
-        [switch]$NoShellIntegration
+        [switch]$NoShellIntegration,
+        [switch]$DesktopShortcut,
+        [switch]$NoDesktopShortcut
     )
 
     # Function scope: these end with Invoke-Main, and the helpers it calls inherit them.
@@ -2586,6 +2894,7 @@ function Invoke-Main {
         $Force = $options.Force
         $NoLaunch = $options.NoLaunch
         $NoShellIntegration = $options.NoShellIntegration
+        $desktopChoice = [string]$options.DesktopShortcut
 
         # The version is spliced into the download URL, so only a release tag shape gets through.
         if (-not (($Version -eq 'latest') -or ($Version -cmatch '^v?[0-9]+\.[0-9]+\.[0-9]+([-+.][0-9A-Za-z.]+)*\z'))) {
@@ -2639,7 +2948,7 @@ function Invoke-Main {
             return $script:ExitCodes.Success
         }
 
-        $installCode = @(Invoke-InstallSteps -Paths $paths -BaseUrl $BaseUrl -Version $Version -Force ([bool]$Force) -NoLaunch ([bool]$NoLaunch) -NoShellIntegration ([bool]$NoShellIntegration))
+        $installCode = @(Invoke-InstallSteps -Paths $paths -BaseUrl $BaseUrl -Version $Version -Force ([bool]$Force) -NoLaunch ([bool]$NoLaunch) -NoShellIntegration ([bool]$NoShellIntegration) -DesktopShortcut $desktopChoice)
         return [int]$installCode[-1]
     }
     catch {
