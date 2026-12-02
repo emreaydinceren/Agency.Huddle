@@ -9,7 +9,7 @@ everything they learn, kept as plain files on your own machine.
 ![Built on .NET 11](https://img.shields.io/badge/.NET-11-512BD4)
 ![Runs on Windows and Apple Silicon macOS](https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS-555)
 
-👀 [See it](#see-it) · 🧭 [Take the tour](#take-the-tour) · 🚀 [Try it](#try-it) · 🛠️ [Build it from source](#build-it-from-source) · 🌐 [Product page](https://emreaydinceren.github.io/Agency.Huddle/)
+▶️ [Watch the video](https://www.youtube.com/watch?v=DjVmR6JFKPY) · 👀 [See it](#see-it) · 🧭 [Take the tour](#take-the-tour) · 🚀 [Try it](#try-it) · 🛠️ [Build it from source](#build-it-from-source) · 🌐 [Product page](https://emreaydinceren.github.io/Agency.Huddle/)
 
 One question. Three specialists. Three different answers.
 
@@ -21,6 +21,15 @@ One question. Three specialists. Three different answers.
 *An example, at a restaurant.* Omar reads the books, Maya remembers what the ads
 did, and Lex knows what the ads promised. Each first answer was right about its
 own part, and none of them was the plan. Option 3 needed all three.
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=DjVmR6JFKPY">
+    <img src="docs/images/readme/launch-video.png" width="480"
+         alt="Watch the 95-second video on YouTube: Agents that don't just agree. Asked whether to sign Mia up, three Agents answer: Sign her up, Hold off, and $520 a month.">
+  </a>
+  <br>
+  <em>▶️ The same idea in 95 seconds, at home.</em>
+</p>
 
 That's what Huddle is for. You chat with a team of Agents, and each one has its
 own job, its own Skills and its own memory, so they see the same question
