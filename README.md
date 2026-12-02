@@ -165,6 +165,9 @@ QA's Evidence on the Task, each command with its exit code:
 The screens above are a preview. The full tour takes about ten minutes and
 installs nothing. Pick whichever suits you:
 
+▶️ **Rather watch?** [The six-minute video tour](https://www.youtube.com/watch?v=EE4toJOYfts) sets up a family Team from
+scratch, then watches it plan a birthday party.
+
 | | 📖 Read it yourself | 🖥️ Click through the screens | 💬 Ask your AI assistant |
 | --- | --- | --- | --- |
 | **What it is** | One page you scroll from top to bottom | The real screens, a family's or a development team's, one part at a time as you scroll | A conversation that shows you around at your pace |
