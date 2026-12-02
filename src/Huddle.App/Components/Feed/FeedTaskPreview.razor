@@ -13,6 +13,7 @@
 @inject TimeProvider Clock
 @inject IProofSource Proofs
 @inject ITeamDirectory Directory
+@inject IHumanIdentity Human
 
 <div class="feed-preview">
     <div class="feed-preview-head">
@@ -149,7 +150,7 @@
                 return null;
             }
 
-            return HumanGateCopy.ProofFirstLine(this.proof) + " " + HumanGateCopy.AcceptSentence(this.Item.Assignee ?? HumanGateCopy.UnassignedAssignee, this.Item.Action);
+            return HumanGateCopy.ProofFirstLine(this.proof) + " " + HumanGateCopy.AcceptSentence(this.Item.Assignee ?? HumanGateCopy.UnassignedAssignee, this.Item.Action, this.Human.Name);
         }
     }
 
