@@ -1,5 +1,7 @@
 namespace Agency.Huddle.Tests.Acp.Tools;
 
+using Agency.Huddle.Tests.Teams;
+
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Agency.Huddle.Acp.Abstractions;
@@ -29,7 +31,7 @@ public sealed class GetHelpToolTests
         var follows = new RoomFollows();
         IAppTool[] others =
         [
-            new ListAgentsTool(directory, new FakeAgentGateway(), personaStore, new FakePromptSource()),
+            new ListAgentsTool(directory, personaStore, new FakeTeamCatalog(), new FakePromptSource()),
             new CreateRoomTool(chat, directory, "caller-id", aliasSource, new FakePromptSource()),
             new InviteAgentTool(chat, directory, aliasSource, new FakePromptSource()),
             new PostMessageTool(chat, "caller-id", new FakePromptSource(), new OwnPosts(TestOptions.Create())),
@@ -191,7 +193,7 @@ public sealed class GetHelpToolTests
         using var dir = new TempDataDir();
         var directory = dir.CreateDirectory();
         using var personaStore = dir.CreatePersonaStore();
-        others.Add(new ListAgentsTool(directory, new FakeAgentGateway(), personaStore, new FakePromptSource()));
+        others.Add(new ListAgentsTool(directory, personaStore, new FakeTeamCatalog(), new FakePromptSource()));
 
         var help = await tool.InvokeAsync(new JsonObject(), ct);
 
@@ -211,7 +213,7 @@ public sealed class GetHelpToolTests
         using var dir = new TempDataDir();
         var directory = await dir.CreateDirectoryAsync(ct);
         using var personaStore = dir.CreatePersonaStore();
-        IAppTool[] others = [new ListAgentsTool(directory, new FakeAgentGateway(), personaStore, new FakePromptSource())];
+        IAppTool[] others = [new ListAgentsTool(directory, personaStore, new FakeTeamCatalog(), new FakePromptSource())];
         var tool = new GetHelpTool(others, new FakePromptSource(), string.Empty);
 
         var help = await tool.InvokeAsync(new JsonObject(), ct);

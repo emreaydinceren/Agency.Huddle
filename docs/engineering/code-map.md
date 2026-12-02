@@ -185,7 +185,7 @@ order decides per Token, independently.
 | `HumanTeamFilesGuard.cs` | Permission guard, after `AgentsMdGuard`: refuses an Agent's Edit, Write, Delete or Move of a Team's `_member-playbook.md` and `_manager-playbook.md`; reads are never refused (Team Playbooks spec §7.6). |
 | `PersonaPromptPreview.cs`, `PromptPart.cs`, `PromptPartSource.cs` | "What this Agent reads": the labelled parts (Spec §8.1 slots) of the prompt a Persona's next root session will get, each with where its text came from. Shown by `Components/Agents/PromptPartsView.razor`. |
 | `Tools/GetHelpTool.cs` | How this application works, then the whole tool catalog. Built from the other tools, so a tool added to the factory documents itself. |
-| `Tools/ListAgentsTool.cs` | Who exists, who is online, and each one's job description composed by `PersonaFrontmatter`. |
+| `Tools/ListAgentsTool.cs` | One list of who exists (each Persona, plus any registered Agent without one), with no online state, each one's job description composed by `PersonaFrontmatter`, which includes its job title and Teams. An optional `team` argument keeps only that Team's members; an unknown Team is refused. |
 | `Tools/CreateRoomTool.cs` | Takes `agents[]` and no name — a Room is named after its Agents. |
 | `Tools/InviteAgentTool.cs` | Adds an Agent to a Room that already exists. Takes the Room's id, which a Turn's `[Room: …]` label carries. |
 | `Tools/PostMessageTool.cs` | Speak into a Room other than the current one. Without this an agent-created Room stays silent. After a successful post it calls `OwnPosts.Record` (RS §6.7), so the target Room's next Turn carries it as *You, from another Room: …* — the only way that Room Session learns of a post its own Turn did not make. |

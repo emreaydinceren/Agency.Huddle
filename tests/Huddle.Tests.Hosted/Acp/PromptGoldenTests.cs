@@ -15,6 +15,7 @@ using Agency.Huddle.App.Services;
 using Agency.Huddle.App.Skills;
 using Agency.Huddle.App.Tasks;
 using Agency.Huddle.App.Teams;
+using Agency.Huddle.Tests.Teams;
 using Agency.Huddle.App.Questions;
 using Agency.Huddle.App.Agents;
 using Agency.Huddle.Contracts;
@@ -1244,7 +1245,7 @@ public sealed class PromptGoldenTests
         using MemoryFolderGate memoryGate = new();
         IAppTool[] others =
         [
-            new ListAgentsTool(directory, gateway, personaStore, new FakePromptSource()),
+            new ListAgentsTool(directory, personaStore, new FakeTeamCatalog(), new FakePromptSource()),
             new CreateRoomTool(chat, directory, "caller-id", aliasSource, new FakePromptSource()),
             new InviteAgentTool(chat, directory, aliasSource, new FakePromptSource()),
             new PostMessageTool(chat, "caller-id", new FakePromptSource(), new OwnPosts(options)),
