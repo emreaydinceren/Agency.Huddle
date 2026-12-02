@@ -1424,6 +1424,7 @@ body.sidebar-resizing {
     display: flex;
     align-items: center;
     min-width: 0;
+    overflow: visible;
 }
 
 /* The avatar's 4px overhang into the row's start padding must not be clipped, so this text box does not clip; its
