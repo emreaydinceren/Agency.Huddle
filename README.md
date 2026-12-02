@@ -295,6 +295,9 @@ Windows, in a normal PowerShell window:
 irm https://github.com/emreaydinceren/Agency.Huddle/releases/latest/download/install.ps1 | iex
 ```
 
+▶️ [Watch the install](https://www.youtube.com/watch?v=h2Rp5zHI3wU) on a clean
+Windows machine, from this command to the Welcome page, in under two minutes.
+
 On macOS (Apple Silicon), in Terminal:
 
 ```sh
