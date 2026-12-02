@@ -98,6 +98,9 @@
                 {
                     <section class="welcome-group welcome-open-again">
                         <MudText Typo="Typo.caption" HtmlTag="h2" Class="group-label">Open it again</MudText>
+                        <div id="welcome-open-again-hint">
+                            <MudText Typo="Typo.caption">@OpenAgainGuide.TerminalHint(this.Platform ?? OpenAgainGuide.Detect())</MudText>
+                        </div>
                         @foreach (GuideRow row in this.GuideRows)
                         {
                             GuideRow shown = row;

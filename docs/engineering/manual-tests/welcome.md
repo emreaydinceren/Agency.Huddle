@@ -82,7 +82,7 @@ Read [the manual test script](../manual-tests.md) first, then [Common procedures
 2. Press **Open the user guide**, go back, then press **See the features**.
 3. Go back to Welcome and press **Profile**, then **Build a Team**, then **Chat**, returning to Welcome each time.
 4. Look at **Recent**, press one entry, and follow the **Appearance settings** link in the footer.
-5. Where `START.md` is bundled (setup step 3), read **Open it again**. Press the copy button beside `huddle stop` and paste into a text editor, then do the same beside `huddle shortcut`.
+5. Where `START.md` is bundled (setup step 3), read **Open it again**; under its label a caption says where to paste the commands (PowerShell on Windows, Terminal on macOS, a terminal elsewhere). Press the copy button beside `huddle stop` and paste into a text editor, then do the same beside `huddle shortcut`.
 
 **Pass if — all of these**
 

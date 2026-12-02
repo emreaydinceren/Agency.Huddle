@@ -27,6 +27,14 @@ internal static class OpenAgainGuide
         return OperatingSystem.IsMacOS() ? HostPlatform.MacOS : HostPlatform.Other;
     }
 
+    /// <summary>The caption under the group label: where to paste the commands below, named for the system's own terminal.</summary>
+    public static string TerminalHint(HostPlatform platform) => platform switch
+    {
+        HostPlatform.Windows => "Paste the commands below into PowerShell.",
+        HostPlatform.MacOS => "Paste the commands below into Terminal.",
+        _ => "Paste the commands below into a terminal.",
+    };
+
     /// <summary>The rows for <paramref name="platform"/>, in the order they are drawn: Open and Add a Desktop icon on Windows and macOS, Stop on every system.</summary>
     public static IReadOnlyList<GuideRow> Rows(HostPlatform platform)
     {

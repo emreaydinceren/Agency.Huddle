@@ -550,7 +550,26 @@ public sealed class WelcomePageTests
         Assert.DoesNotContain("Bookmark", cut.Markup, StringComparison.OrdinalIgnoreCase); // contains-ok: pins that a removed sentence stays removed
     }
 
-    /// <summary>Each row leads with its own outlined icon: Launch, InstallDesktop and PowerSettingsNew.</summary>
+    /// <summary>A caption under the group label says where to paste the commands, named for the system's own terminal.</summary>
+    /// <param name="platform">The system of the computer Huddle runs on.</param>
+    /// <param name="expected">The caption text.</param>
+    [Theory]
+    [InlineData(HostPlatform.Windows, "Paste the commands below into PowerShell.")]
+    [InlineData(HostPlatform.MacOS, "Paste the commands below into Terminal.")]
+    [InlineData(HostPlatform.Other, "Paste the commands below into a terminal.")]
+    public async Task OpenItAgain_ByPlatform_ShowsWhereToPasteTheCommands(HostPlatform platform, string expected)
+    {
+        using TempDataDir dataDir = new();
+        await using MudBunitContext ctx = NewContext(dataDir, out WelcomeStore store, out _, withStart: true);
+        using WelcomeStore owned = store;
+
+        IRenderedComponent<WelcomePage> cut = RenderOn(ctx, platform);
+
+        Assert.Equal(expected, cut.Find("#welcome-open-again-hint").TextContent.Trim());
+        Assert.Equal(expected, OpenAgainGuide.TerminalHint(platform));
+    }
+
+    /// <summary>Each row leads with its own outlined icon:Launch, InstallDesktop and PowerSettingsNew.</summary>
     [Fact]
     public async Task OpenItAgain_Rows_LeadWithTheirIcons()
     {
