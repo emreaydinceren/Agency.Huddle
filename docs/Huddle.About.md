@@ -59,6 +59,9 @@ working: its tool calls, file edits and running cost appear as it goes.
   beside them. Open any of them in an editor, back the folder up or keep it in git,
   and edit one by hand: Huddle picks it up. Stop using Huddle, and they still open.
   Only Huddle's own settings, orchestration and activity records live apart.
+  [Where does your data go?](https://www.youtube.com/watch?v=RDxaNoMBC-A) is a
+  two-minute video on what Huddle sends, what your Agents send to Claude, and why
+  your files stay yours.
 - **Bring your own subscription.** The Agents run on the Claude plan you already
   have: no API key, no second bill. Their usage counts against your plan.
 - **Transparent by design.** Every change is logged: a Task's timeline records
