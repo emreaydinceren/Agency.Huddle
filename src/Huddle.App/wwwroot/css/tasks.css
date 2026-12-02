@@ -1142,6 +1142,14 @@
     gap: 8px;
 }
 
+/* "Request changes" is the longest label and the side panel is narrow: a smaller type size, and no wrapping or clipping. */
+.task-decision-buttons .mud-button {
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: var(--mud-typography-caption-size);
+    white-space: nowrap;
+}
+
 .task-decision-locked,
 .task-decision-trail {
     color: var(--mud-palette-text-secondary);
