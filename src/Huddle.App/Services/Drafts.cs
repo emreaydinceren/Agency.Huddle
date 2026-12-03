@@ -259,7 +259,7 @@ internal sealed class Drafts
     private void LogIfFinished(DraftState state, string toolCallId, string? title, ToolActivityStatus status, string? path, int? line, DateTimeOffset now)
     {
         if (this.toolCallLog is null
-            || (status != ToolActivityStatus.Completed && status != ToolActivityStatus.Failed)
+            || status is not (ToolActivityStatus.Completed or ToolActivityStatus.Failed or ToolActivityStatus.Refused)
             || !state.Logged.Add(toolCallId))
         {
             return;
@@ -287,7 +287,12 @@ internal sealed class Drafts
             null,
             title ?? toolCallId,
             arguments,
-            status == ToolActivityStatus.Failed ? "failed" : "completed",
+            status switch
+            {
+                ToolActivityStatus.Failed => "failed",
+                ToolActivityStatus.Refused => "refused",
+                _ => "completed",
+            },
             Math.Max(0, elapsedMs),
             result);
 

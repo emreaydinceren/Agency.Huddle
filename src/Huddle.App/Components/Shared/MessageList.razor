@@ -217,6 +217,10 @@
                                     }
                                 </span>
                                 <span class="tool-activity" title="@ToolActivityText.Tooltip(call.Title, call.Path)">@MessageList.RowText(call)</span>
+                                @if (call.Status == ToolActivityStatus.Refused)
+                                {
+                                    <span class="turn-detail-line turn-detail-refused">refused</span>
+                                }
                                 @if (call.Line is not null)
                                 {
                                     <span class="turn-detail-line">line @call.Line</span>
@@ -544,6 +548,7 @@
         ToolActivityStatus.Completed => "Done",
         ToolActivityStatus.Failed => "Failed",
         ToolActivityStatus.Notice => "Notice",
+        ToolActivityStatus.Refused => "Refused",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unmapped tool activity status."),
     };
 
@@ -555,6 +560,7 @@
         ToolActivityStatus.Completed => Icons.Material.Filled.CheckCircleOutline,
         ToolActivityStatus.Failed => Icons.Material.Filled.ErrorOutline,
         ToolActivityStatus.Notice => Icons.Material.Outlined.Info,
+        ToolActivityStatus.Refused => Icons.Material.Outlined.Block,
         _ => Icons.Material.Filled.Circle,
     };
 

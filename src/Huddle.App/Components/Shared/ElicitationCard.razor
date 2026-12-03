@@ -25,6 +25,9 @@
     once the call returns, so a tap never hides the busy view before it can be seen, and another tab's
     change still updates normally.
 
+    A form that is one required choice of at most four options, none with a description, and nothing else (an approval card) has no
+    radios and no Send: each option is a button that answers at once through the same AnswerAsync path.
+
     An AskUserQuestion question carries a companion "Other" text field (CustomAnswerFor). It is drawn
     under its question, and typing in it clears and disables that question's options - a typed answer
     beats a selection, exactly as the Adapter does.
@@ -46,6 +49,7 @@
     {
         PendingElicitation current = card;
         bool busy = this.IsBusy(current.Id);
+        bool quick = IsOneChoice(current.Form);
         string askerShown = this.Live.StampedIfPossessed(current.AskerName, this.RoomId);
 
         <AgentCard @key="current.Id" Class="elicitation-card" TitleClass="elicitation-card-title" Title="@($"{askerShown} is asking")" AriaLabel="@($"Form from {current.AskerName}")">
@@ -123,20 +127,36 @@
                                 case ElicitationFieldKind.SingleSelect:
                                     <div role="group" aria-label="@current.Form.NameOf(shown)" aria-required="@(shown.Required ? "true" : null)" class="elicitation-card-group">
                                         @Heading(shown, !labelHidden)
-                                        <MudRadioGroup T="string"
-                                                       Disabled="@optionsDisabled"
-                                                       Value="@this.EntryOf(current, shown)"
-                                                       ValueChanged="@(value => this.SetSingle(current, shown, value))">
-                                            @foreach (ElicitationOption option in shown.Options)
-                                            {
-                                                <MudRadio @key="option.Value" T="string" Value="@option.Value" Color="Color.Primary" Dense="true" Class="elicitation-card-option">
-                                                    <span class="elicitation-card-option-text"><span class="elicitation-card-option-label">@option.Label</span>@if (option.Description is not null)
-                                                    {
-                                                        <span class="elicitation-card-option-description">@option.Description</span>
-                                                    }</span>
-                                                </MudRadio>
-                                            }
-                                        </MudRadioGroup>
+                                        @if (quick)
+                                        {
+                                            @* One required choice and nothing else to fill in: each option is a button that answers at once, all alike so no choice is nudged. *@
+                                            <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="elicitation-card-choices">
+                                                @foreach (ElicitationOption option in shown.Options)
+                                                {
+                                                    ElicitationOption choice = option;
+                                                    <ActionButton @key="choice.Value" Role="ButtonRole.Secondary" Class="elicitation-card-choice"
+                                                                  Disabled="@busy"
+                                                                  OnClick="@(() => this.AnswerWithAsync(current, shown, choice.Value))">@(busy && string.Equals(this.EntryOf(current, shown), choice.Value, StringComparison.Ordinal) ? "Sending…" : choice.Label)</ActionButton>
+                                                }
+                                            </MudStack>
+                                        }
+                                        else
+                                        {
+                                            <MudRadioGroup T="string"
+                                                           Disabled="@optionsDisabled"
+                                                           Value="@this.EntryOf(current, shown)"
+                                                           ValueChanged="@(value => this.SetSingle(current, shown, value))">
+                                                @foreach (ElicitationOption option in shown.Options)
+                                                {
+                                                    <MudRadio @key="option.Value" T="string" Value="@option.Value" Color="Color.Primary" Dense="true" Class="elicitation-card-option">
+                                                        <span class="elicitation-card-option-text"><span class="elicitation-card-option-label">@option.Label</span>@if (option.Description is not null)
+                                                        {
+                                                            <span class="elicitation-card-option-description">@option.Description</span>
+                                                        }</span>
+                                                    </MudRadio>
+                                                }
+                                            </MudRadioGroup>
+                                        }
                                     </div>
                                     break;
 
@@ -196,9 +216,12 @@
             </MudStack>
             </ChildContent>
             <Actions>
-                <ActionButton Role="ButtonRole.Primary" Class="elicitation-card-send"
-                              Disabled="@(busy || !this.CanSend(current))"
-                              OnClick="@(() => this.SendAsync(current))">@(busy ? "Sending…" : "Send")</ActionButton>
+                @if (!quick)
+                {
+                    <ActionButton Role="ButtonRole.Primary" Class="elicitation-card-send"
+                                  Disabled="@(busy || !this.CanSend(current))"
+                                  OnClick="@(() => this.SendAsync(current))">@(busy ? "Sending…" : "Send")</ActionButton>
+                }
                 <ActionButton Role="ButtonRole.Secondary" Class="elicitation-card-dismiss"
                               Disabled="@busy"
                               OnClick="@(() => this.DismissAsync(current))">Dismiss</ActionButton>
@@ -208,6 +231,9 @@
 }
 
 @code {
+    /// <summary>The most options a one-choice card draws as buttons; more are a list of radios with Send.</summary>
+    private const int MostChoiceButtons = 4;
+
     private IReadOnlyList<PendingElicitation> cards = [];
 
     // What the Human has entered, by card id and then field key: the shape ElicitationComposer reads. A
@@ -507,6 +533,33 @@
     private async Task SendAsync(PendingElicitation card)
     {
         await this.RunBusyAsync(async () => _ = await this.Service.AnswerAsync(this.RoomId, card.Id, this.SnapshotOf(card), CancellationToken.None), card.Id, allowParallel: true);
+    }
+
+    /// <summary>
+    /// Whether the form is one required choice among at most <see cref="MostChoiceButtons"/> options, none with a description (a button
+    /// cannot show one to a keyboard or a touch), and nothing else (no "Other" field, so no second field at all): such a card answers with one press on an option and has no Send.
+    /// </summary>
+    /// <param name="form">The form.</param>
+    private static bool IsOneChoice(ElicitationForm form)
+    {
+        return form.Fields is [{ Kind: ElicitationFieldKind.SingleSelect, Required: true, CustomAnswerFor: null } only]
+            && only.Options.Count is > 0 and <= MostChoiceButtons
+            && only.Options.All(static option => string.IsNullOrWhiteSpace(option.Description));
+    }
+
+    /// <summary>Answers a one-choice card with the option pressed: the value goes in the snapshot, then it is sent as Send would.</summary>
+    /// <param name="card">The card.</param>
+    /// <param name="field">The card's one field.</param>
+    /// <param name="value">The pressed option's value.</param>
+    private async Task AnswerWithAsync(PendingElicitation card, ElicitationField field, string value)
+    {
+        if (this.IsBusy(card.Id))
+        {
+            return;
+        }
+
+        this.SetSingle(card, field, value);
+        await this.SendAsync(card);
     }
 
     /// <summary>Dismisses the card: the waiting request is declined, nothing is posted and the asker is not woken.</summary>

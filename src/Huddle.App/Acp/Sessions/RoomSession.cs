@@ -510,6 +510,17 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         }
     }
 
+    /// <inheritdoc />
+    public void MarkRefused(string toolCallId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(toolCallId);
+
+        lock (this.gate)
+        {
+            this.activeTurn?.MarkRefused(toolCallId);
+        }
+    }
+
     /// <summary>Marks the Turn now in flight as having had a question go unanswered.</summary>
     private void MarkApprovalTimedOut()
     {
@@ -2930,8 +2941,12 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         string? result = callName is not null && callName.StartsWith(TeamToolPrefix, StringComparison.Ordinal)
             ? ToolCallSummary.Result(rawOutputJson)
             : null;
+        // The Adapter reports a call the Human (or a guard) refused as failed; the Room says it was refused.
+        ToolActivityStatus shown = status == ToolCallStatus.Failed && turn is not null && turn.WasRefused(toolCallId)
+            ? ToolActivityStatus.Refused
+            : MapToolCallStatus(status);
         await this.WriteToolActivityAsync(
-            toolCallId, title, MapToolCallStatus(status), location, diff, memoryFile, ToolCallSummary.Arguments(rawInputJson), result, ct).ConfigureAwait(false);
+            toolCallId, title, shown, location, diff, memoryFile, ToolCallSummary.Arguments(rawInputJson), result, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -3041,6 +3056,13 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
         private bool timedOut;
         private bool approvalTimedOut;
         private bool sawActivity;
+
+        // The tool calls the permission handler refused on this Turn, so a failure the Adapter reports for one shows as a refusal.
+        // Written by the handler's thread and read by the event reader, so under its own lock; bounded by MaxRefusedCalls.
+        private const int MaxRefusedCalls = 256;
+
+        private readonly Lock refusedGate = new();
+        private readonly HashSet<string> refusedCalls = new(StringComparer.Ordinal);
 
         // The questions the agent has open on this Turn (E-3). A COUNT, not a flag: two overlapping
         // questions must keep the watchdog paused until both are answered. Per Turn, never per session,
@@ -3178,6 +3200,33 @@ internal sealed class RoomSession : IAsyncDisposable, IElicitationScope, IConnec
 
         /// <summary>Records that a question on this Turn went unanswered until its bound.</summary>
         public void MarkApprovalTimedOut() => Volatile.Write(ref this.approvalTimedOut, true);
+
+        /// <summary>
+        /// Records a tool call the permission handler refused. Past <see cref="MaxRefusedCalls"/> calls on one Turn the rest are not
+        /// recorded and keep showing as failed: a Turn that refuses that many is not one whose rows the Human reads one by one.
+        /// </summary>
+        /// <param name="toolCallId">The refused call's id.</param>
+        public void MarkRefused(string toolCallId)
+        {
+            lock (this.refusedGate)
+            {
+                if (this.refusedCalls.Count < MaxRefusedCalls)
+                {
+                    _ = this.refusedCalls.Add(toolCallId);
+                }
+            }
+        }
+
+        /// <summary>Whether the permission handler refused this tool call on this Turn.</summary>
+        /// <param name="toolCallId">The call's id.</param>
+        /// <returns><see langword="true"/> for a refused call.</returns>
+        public bool WasRefused(string toolCallId)
+        {
+            lock (this.refusedGate)
+            {
+                return this.refusedCalls.Contains(toolCallId);
+            }
+        }
 
         /// <summary>
         /// Opens one question on this Turn: counts it, which pauses the idle watchdog through

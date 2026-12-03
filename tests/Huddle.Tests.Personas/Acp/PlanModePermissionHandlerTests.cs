@@ -127,12 +127,44 @@ public sealed class PlanModePermissionHandlerTests
         Assert.Equal([LogLevel.Information], logger.Levels);
     }
 
-    private static PermissionRequestContext Request(ToolKind kind, IReadOnlyList<PermissionOptionInfo> options)
+    /// <summary>A refused request to leave plan mode is marked refused on the Turn's scope, so the Adapter's later failed update reads as a refusal; a delegated request is not.</summary>
+    [Fact]
+    public async Task Plan_SwitchModeRequest_MarksTheCallRefused_AndADelegatedOneIsNot()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        LatchScope refusedScope = new();
+        LatchScope delegatedScope = new();
+        PlanModePermissionHandler plan = new(new StubHandler(), "plan", NullLogger<PlanModePermissionHandler>.Instance);
+
+        _ = await plan.DecideAsync(Request(ToolKind.SwitchMode, ExitPlanOptions, refusedScope), ct);
+        _ = await plan.DecideAsync(Request(ToolKind.Edit, ExitPlanOptions, delegatedScope), ct);
+
+        Assert.Equal(["call-1"], refusedScope.Refused);
+        Assert.Empty(delegatedScope.Refused);
+    }
+
+    private static PermissionRequestContext Request(ToolKind kind, IReadOnlyList<PermissionOptionInfo> options, IElicitationScope? scope = null)
     {
         return new PermissionRequestContext(
             "session-1",
             new ToolCallInfo("call-1", "Approve Plan", kind, ToolCallStatus.Pending, "{\"plan\":\"1. do it\"}"),
-            options);
+            options,
+            scope);
+    }
+
+    /// <summary>A scope that asks nothing and records the calls marked refused.</summary>
+    private sealed class LatchScope : IElicitationScope, IConnectorTurnLatch
+    {
+        public List<string> Refused { get; } = [];
+
+        public bool ApprovalTimedOut => false;
+
+        public string? ActiveRoomId => null;
+
+        public void MarkRefused(string toolCallId) => this.Refused.Add(toolCallId);
+
+        public Task<ElicitationResult> ElicitAsync(ElicitationRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult<ElicitationResult>(new ElicitationDeclined());
     }
 
     /// <summary>A handler beneath the guard that counts its calls and approves with a recognisable option id.</summary>

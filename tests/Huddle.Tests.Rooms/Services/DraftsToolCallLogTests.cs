@@ -80,6 +80,25 @@ public sealed class DraftsToolCallLogTests
         Assert.Equal(20, entry.GetProperty("durationMs").GetInt64());
     }
 
+    /// <summary>A refused call is a finished call: it is logged once with the refused status, and a later update does not log it again.</summary>
+    [Fact]
+    public void Activity_Refused_LogsRefusedStatusOnce()
+    {
+        using TempDataDir dir = new();
+        ManualTimeProvider clock = new(Start);
+        Drafts drafts = new(new ToolCallLogWriter(dir.Options()), clock);
+
+        drafts.Activity("m1", "t1", "room1", "agentA", "Ada", "mcp__claude_ai_probe__read_message", ToolActivityStatus.Pending);
+        clock.Advance(TimeSpan.FromMilliseconds(40));
+        drafts.Activity("m1", "t1", "room1", "agentA", "Ada", null, ToolActivityStatus.Refused);
+        drafts.Activity("m1", "t1", "room1", "agentA", "Ada", null, ToolActivityStatus.Refused);
+
+        JsonElement entry = Assert.Single(ReadLog(dir));
+        Assert.Equal("refused", entry.GetProperty("status").GetString());
+        Assert.Equal(40, entry.GetProperty("durationMs").GetInt64());
+        Assert.Equal(ToolActivityStatus.Refused, Assert.Single(Assert.Single(drafts.ForRoom("room1")).ToolCalls).Status);
+    }
+
     /// <summary>A repeated update of an already finished call does not log a second line.</summary>
     [Fact]
     public void Activity_RepeatedFinalUpdate_LogsOnce()

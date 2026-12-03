@@ -255,7 +255,8 @@ work is done now. PRs: #371, then #375.
 a Turn, and a failed Turn says so in the Room. PRs: #8.
 
 **5.7 Turn detail and Spend.** While an Agent works, its reply shows its last six tool calls as
-rows (Waiting, Running, Failed or done), with the file and line. An edit row opens an **Edit
+rows (Waiting, Running, Failed, Refused or done), with the file and line. A connector tool reads
+"Using {connector}'s {tool}", and a call you refused on its approval card reads Refused, not Failed. An edit row opens an **Edit
 preview**. The card shows **Spent since start** per currency, and any Agent with stored
 spend also shows **Total spent**. PRs: #99, then #136, #367.
 

@@ -21,4 +21,10 @@ public enum ToolActivityStatus
     /// tool call.
     /// </summary>
     Notice,
+
+    /// <summary>
+    /// The call was refused before it ran: the Human declined or dismissed its approval card, no one answered in time, or a guard
+    /// refused it. The Adapter reports such a call as failed; the Room shows it as refused, which is not a fault of the tool.
+    /// </summary>
+    Refused,
 }

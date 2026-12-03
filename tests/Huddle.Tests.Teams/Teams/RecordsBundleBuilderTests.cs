@@ -195,6 +195,24 @@ public sealed class RecordsBundleBuilderTests
         Assert.Equal("unreadable: 1", lines[^1]);
     }
 
+    /// <summary>A refused call is counted apart from failures and the text shows the refused part only when there is one.</summary>
+    [Fact]
+    public void RenderText_RefusedCalls_AreCountedApartAndShownOnlyWhenPresent()
+    {
+        using TempDataDir dir = new();
+        using Fixture fixture = new(dir);
+        fixture.WriteLog("Ada", "2026-10-02", [Line("2026-10-02T09:00:00Z", "send", "refused"), Line("2026-10-02T09:01:00Z", "send", "failed"), Line("2026-10-02T09:02:00Z", "send", "completed")]);
+        fixture.WriteLog("Bo", "2026-10-02", [Line("2026-10-02T09:00:00Z", "send", "failed")]);
+
+        RecordsBundle withRefusal = fixture.Builder.Build("Platform", Since);
+        ToolCallSummary ada = Assert.Single(withRefusal.ToolCalls, static c => string.Equals(c.Member, "Ada", StringComparison.Ordinal));
+        string refusedText = RecordsBundleBuilder.RenderText(withRefusal);
+
+        Assert.Equal((3, 1, 1), (ada.Calls, ada.Failures, ada.Refusals));
+        Assert.Contains("tool calls: 4 (2 failed, 1 refused)", refusedText.Split('\n'));
+        Assert.DoesNotContain("refused", RecordsBundleBuilder.RenderText(withRefusal with { ToolCalls = [.. withRefusal.ToolCalls.Select(static c => c with { Refusals = 0 })] }), StringComparison.Ordinal);
+    }
+
     /// <summary>A long event list is cut under the cap with a "more" line that counts the omitted events.</summary>
     [Fact]
     public void RenderText_OverCap_TruncatesWithMoreLine()

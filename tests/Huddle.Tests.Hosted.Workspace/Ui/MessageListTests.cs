@@ -316,6 +316,24 @@ public sealed class MessageListTests
         Assert.Equal("?library=teams/Marketing/plan.md", anchor.GetAttribute("href"));
     }
 
+    /// <summary>A refused connector call reads as plain words with a "Refused" mark and keeps its raw id in the tooltip, not "Failed".</summary>
+    [Fact]
+    public async Task Rows_RefusedConnectorCall_ReadsAsUsingTheConnectorAndRefused()
+    {
+        await using var factory = new TeamWebApplicationFactory();
+        await using var ctx = MessageListTests.NewContext(factory);
+        Draft draft = MessageListTests.DraftWithCalls(
+            new ToolCallDetail("c1", "mcp__claude_ai_probe__read_message", ToolActivityStatus.Refused, null, null, null));
+
+        var cut = ctx.Render<MessageList>(parameters => parameters.Add(p => p.Drafts, [draft]));
+
+        var row = Assert.Single(cut.FindAll("li.turn-detail-row"));
+        Assert.Equal("Using probe's read_message", row.QuerySelector(".tool-activity")?.TextContent.Trim());
+        Assert.Equal("mcp__claude_ai_probe__read_message", row.QuerySelector(".tool-activity")?.GetAttribute("title"));
+        Assert.Equal("Refused", row.QuerySelector("[role=img]")?.GetAttribute("aria-label"));
+        Assert.Equal("refused", row.QuerySelector(".turn-detail-refused")?.TextContent.Trim());
+    }
+
     /// <summary>Each tool call of a Draft is one row, in order, with its status as a text label so the state never rests on colour alone.</summary>
     [Fact]
     public async Task Rows_ShowOnePerCallWithTheirStatusLabels()

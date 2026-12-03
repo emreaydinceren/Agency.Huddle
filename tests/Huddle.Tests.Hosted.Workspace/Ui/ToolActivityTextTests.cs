@@ -15,6 +15,23 @@ public sealed class ToolActivityTextTests
         Assert.Equal(expected, ToolActivityText.Row(title, null));
     }
 
+    /// <summary>A connector tool's raw id reads as "Using" and the connector's friendly label; a name with no tool part stays as it was.</summary>
+    [Theory]
+    [InlineData("mcp__claude_ai_probe__read_message", "Using probe's read_message")]
+    [InlineData("mcp__playwright__browser_click", "Using playwright's browser_click")]
+    [InlineData("mcp__only", "mcp__only")]
+    public void Row_ConnectorTool_ReadsAsUsingItsLabel(string title, string expected)
+    {
+        Assert.Equal(expected, ToolActivityText.Row(title, null));
+    }
+
+    /// <summary>The raw connector id stays in the tooltip, because the row no longer shows it.</summary>
+    [Fact]
+    public void Tooltip_ConnectorTool_KeepsTheRawId()
+    {
+        Assert.Equal("mcp__claude_ai_probe__read_message", ToolActivityText.Tooltip("mcp__claude_ai_probe__read_message", null));
+    }
+
     /// <summary>Markdown backticks are stripped and an absolute path is cut to its name, in either separator.</summary>
     [Theory]
     [InlineData("Find `C:\\seeds\\huddle\\paid\\data\\Teams\\Growth` `**/*`", "Find Growth **/*")]
