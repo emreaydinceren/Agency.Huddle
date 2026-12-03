@@ -44,15 +44,18 @@ internal static class ConnectorApprovalForm
         string who = string.IsNullOrWhiteSpace(agentName) ? "An Agent" : Clean(agentName, MaxNameLength);
         string tool = Clean(context.ToolCall.ToolName ?? context.ToolCall.Title ?? string.Empty, MaxNameLength);
         ArgumentView arguments = ReadArguments(context.ToolCall.RawInputJson);
+        bool session = IsSessionGrantable(context.ToolCall);
         string connector = tool.Length == 0 ? "one of your connected accounts" : $"the connector tool {tool}";
         string what = BrowserCallPolicy.Concerns(context.ToolCall) ? BrowserWhat(context.ToolCall, tool) : $"use {connector}";
+        string allowQuestion = session ? "Allow it for the rest of this session?" : "Allow this one call?";
+        string allowTitle = session ? "Allow for this session" : "Allow once";
         string message = arguments.Complete
-            ? $"{who} wants to {what}. Allow this one call?"
+            ? $"{who} wants to {what}. {allowQuestion}"
             : $"{who} wants to {what}, but its arguments cannot be shown in full, so this call can only be refused.";
 
         // A call whose arguments are not all on the card cannot be allowed: the part left out could be the destination.
         object[] choices = arguments.Complete
-            ? [new { @const = AllowOnce, title = "Allow once" }, new { @const = Refuse, title = "Refuse" }]
+            ? [new { @const = AllowOnce, title = allowTitle }, new { @const = Refuse, title = "Refuse" }]
             : [new { @const = Refuse, title = "Refuse" }];
         object schema = new
         {
@@ -105,6 +108,17 @@ internal static class ConnectorApprovalForm
         string name = bare is null ? cleanFullName : Clean(bare, MaxNameLength);
         return name.Length == 0 ? "use its browser" : $"use the browser tool {name}";
     }
+
+    /// <summary>Whether a call is a connector call a session grant may cover: the classifier says connector and the browser policy does not claim it.</summary>
+    /// <param name="call">The tool call.</param>
+    /// <returns><see langword="true"/> for a connector call that is not a browser call.</returns>
+    internal static bool IsSessionGrantable(ToolCallInfo call) =>
+        ConnectorCallClassifier.AsksHuman(call) && !BrowserCallPolicy.Concerns(call);
+
+    /// <summary>Whether every top-level argument of the call is on the card, so Allow can be offered.</summary>
+    /// <param name="rawInput">The call's raw arguments.</param>
+    /// <returns><see langword="false"/> when the card could only be refused.</returns>
+    internal static bool ArgumentsComplete(string? rawInput) => ReadArguments(rawInput).Complete;
 
     /// <summary>Gets the tool name with control, format and bidi characters removed and at most <see cref="MaxNameLength"/> long, for the audit log.</summary>
     /// <param name="name">The tool name from the Adapter.</param>

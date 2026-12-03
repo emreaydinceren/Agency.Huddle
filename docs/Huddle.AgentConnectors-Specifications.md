@@ -271,8 +271,10 @@ it with a Turn running (section 11.2).
 
 ### 8.4 Stopping for approval (built; OQ-1 is yes)
 
-Every call to a claude.ai connector tool stops and asks the Human before it runs. Without an answer it is refused, never approved.
+A call to a claude.ai connector tool stops and asks the Human before it runs, unless an earlier answer in the same session covers it. Without an answer it is refused, never approved.
 There is no "always allow".
+
+- **Session grant.** Allowing a connector call grants that one tool for the rest of the session: the key is the session id, the MCP server name and the tool name (ordinal, case-sensitive; the arguments are not compared). A later call with the same key runs with no card. A new session, a Room reset or a host restart asks again, and so does a different tool on the same server. A grant never covers a browser call (each asks, button "Allow once"), a call whose arguments cannot all be shown (its refuse-only card is still posted), or a call with no tool name. A refusal, a dismissal and a timeout record no grant. The no-Room and timed-out-Turn refusals come first; the grant is consulted after them. The card offers **Allow for this session** or **Refuse**; the permission option picked is still the Adapter's one-time allow.
 
 - **Route.** `DotAcpClientAdapter.RequestPermissionAsync` links the host's and the session's lifetimes into the handler's token and passes
   the session's `IElicitationScope` in `PermissionRequestContext.Scope`. `WorkDirPermissionHandler.DecideAsync` asks through it, so the

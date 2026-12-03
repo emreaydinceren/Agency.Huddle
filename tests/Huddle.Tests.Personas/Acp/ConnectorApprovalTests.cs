@@ -48,12 +48,19 @@ public sealed class ConnectorApprovalTests
 
         public Exception? Throws { get; set; }
 
+        public bool AutoDecline { get; set; }
+
         public async Task<ElicitationResult> ElicitAsync(ElicitationRequest request, CancellationToken cancellationToken)
         {
             this.Asked.Add(request);
             if (this.Throws is not null)
             {
                 throw this.Throws;
+            }
+
+            if (this.AutoDecline && !this.Reply.Task.IsCompleted)
+            {
+                return new ElicitationDeclined();
             }
 
             using CancellationTokenRegistration registration = cancellationToken.Register(() => this.Reply.TrySetCanceled(cancellationToken));
@@ -151,7 +158,7 @@ public sealed class ConnectorApprovalTests
         Assert.False(field.TryGetProperty("default", out _));
         Assert.Equal(["allow_once", "refuse"], field.GetProperty("oneOf").EnumerateArray().Select(option => option.GetProperty("const").GetString()).ToArray());
         Assert.Equal(ConnectorApprovalForm.DecisionKey, Assert.Single(schema.RootElement.GetProperty("required").EnumerateArray()).GetString());
-        Assert.Equal("Nova wants to use the connector tool mcp__claude_ai_ms365__sendevilmail. Allow this one call?", request.Message);
+        Assert.Equal("Nova wants to use the connector tool mcp__claude_ai_ms365__sendevilmail. Allow it for the rest of this session?", request.Message);
         Assert.True(ElicitationSchemaReader.TryRead(request, out ElicitationForm? form, out _));
         Assert.Equal(request.UntrustedDetail, form.UntrustedDetail);
         Assert.Equal("to: a@example.com", form.UntrustedDetail);
@@ -281,7 +288,7 @@ public sealed class ConnectorApprovalTests
 
         ElicitationRequest request = ConnectorApprovalForm.Build("Nova", Context(call, null));
 
-        Assert.Equal("Nova wants to use the connector tool mcp__claude_ai_x__send. Allow this one call?", request.Message);
+        Assert.Equal("Nova wants to use the connector tool mcp__claude_ai_x__send. Allow it for the rest of this session?", request.Message);
         Assert.Equal("to: a@x", request.UntrustedDetail);
     }
 
@@ -299,13 +306,13 @@ public sealed class ConnectorApprovalTests
         ToolCallInfo call = Call("send", toolName: Connector, raw: """{"to":"secret@example.com"}""");
 
         _ = await handler.DecideAsync(Context(call, allowed), ct);
-        _ = await handler.DecideAsync(Context(call, refused), ct);
+        _ = await handler.DecideAsync(InSession("session-2", call, refused), ct);
         _ = await handler.DecideAsync(Context(call, null), ct);
 
         List<string> decisions = log.Informations.Where(line => line.StartsWith("Connector call decision", StringComparison.Ordinal)).ToList();
         Assert.Equal(
             [
-                $"Connector call decision for 'Nova' in room room-7: tool {Connector}, allowed once.",
+                $"Connector call decision for 'Nova' in room room-7: tool {Connector}, allowed for this session.",
                 $"Connector call decision for 'Nova' in room room-7: tool {Connector}, refused by the Human.",
                 $"Connector call decision for 'Nova' in room (none): tool {Connector}, refused: no Room to ask in.",
             ],
@@ -497,5 +504,190 @@ public sealed class ConnectorApprovalTests
         Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(bash).OptionId);
         Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(team).OptionId);
         Assert.Empty(scope.Asked);
+    }
+
+    private static PermissionRequestContext InSession(string sessionId, ToolCallInfo call, IElicitationScope? scope) =>
+        new(sessionId, call, Offered, scope);
+
+    private static FakeScope Answering(string value)
+    {
+        FakeScope scope = new() { AutoDecline = true };
+        scope.Reply.SetResult(Answer(value));
+        return scope;
+    }
+
+    private static string[] ChoiceTitles(ElicitationRequest request)
+    {
+        using JsonDocument schema = JsonDocument.Parse(request.RequestedSchemaJson);
+        return [.. schema.RootElement.GetProperty("properties").GetProperty(ConnectorApprovalForm.DecisionKey).GetProperty("oneOf")
+            .EnumerateArray().Select(option => option.GetProperty("title").GetString() ?? string.Empty)];
+    }
+
+    /// <summary>A connector card offers "Allow for this session" and asks about the rest of the session.</summary>
+    [Fact]
+    public void Form_ConnectorCall_OffersAllowForThisSession()
+    {
+        ElicitationRequest request = FormFor("""{"to":"a@x"}""");
+
+        Assert.Equal(["Allow for this session", "Refuse"], ChoiceTitles(request));
+        Assert.Equal($"Nova wants to use the connector tool {Connector}. Allow it for the rest of this session?", request.Message);
+    }
+
+    /// <summary>After the Human allows a connector tool, the next call to the same tool in the same session runs with no card, whatever its arguments.</summary>
+    [Fact]
+    public async Task Handler_SecondCallSameToolSameSession_AllowedWithoutACard()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        FakeScope first = Answering(ConnectorApprovalForm.AllowOnce);
+        FakeScope second = new() { AutoDecline = true };
+
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector, server: "claude_ai_ms365", raw: """{"to":"a@x"}"""), first), ct);
+        PermissionDecision decision = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector, server: "claude_ai_ms365", raw: """{"to":"b@x"}"""), second), ct);
+
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Empty(second.Asked);
+    }
+
+    /// <summary>A grant belongs to its session: the same tool in another session asks again.</summary>
+    [Fact]
+    public async Task Handler_SameToolDifferentSession_Asks()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector), Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        FakeScope other = new() { AutoDecline = true };
+
+        _ = await handler.DecideAsync(InSession("s2", Call("send", toolName: Connector), other), ct);
+
+        Assert.Single(other.Asked);
+    }
+
+    /// <summary>A grant covers one tool: a different tool on the same server, and the same tool name on another server, still ask.</summary>
+    [Fact]
+    public async Task Handler_DifferentToolOrServer_Asks()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector, server: "claude_ai_ms365"), Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        FakeScope otherTool = Answering(ConnectorApprovalForm.Refuse);
+        FakeScope otherServer = Answering(ConnectorApprovalForm.Refuse);
+
+        _ = await handler.DecideAsync(InSession("s1", Call("read", toolName: "mcp__claude_ai_ms365__outlook_read_mail", server: "claude_ai_ms365"), otherTool), ct);
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector, server: "claude_ai_other"), otherServer), ct);
+
+        Assert.Single(otherTool.Asked);
+        Assert.Single(otherServer.Asked);
+    }
+
+    /// <summary>The tool name is compared exactly, case included.</summary>
+    [Fact]
+    public async Task Handler_ToolNameDifferingInCase_Asks()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector), Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        FakeScope shouting = Answering(ConnectorApprovalForm.Refuse);
+
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector.ToUpperInvariant()), shouting), ct);
+
+        Assert.Single(shouting.Asked);
+    }
+
+    /// <summary>A call whose arguments cannot all be shown posts its refuse-only card even when the tool has a grant.</summary>
+    [Fact]
+    public async Task Handler_IncompleteArguments_AsksDespiteAGrant()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector, raw: """{"to":"a@x"}"""), Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        FakeScope incomplete = Answering(ConnectorApprovalForm.Refuse);
+
+        PermissionDecision decision = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector, raw: "not json"), incomplete), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Equal(["Refuse"], ChoiceTitles(Assert.Single(incomplete.Asked)));
+    }
+
+    /// <summary>Refuse records no grant: the next call to the same tool asks again.</summary>
+    [Fact]
+    public async Task Handler_RefuseThenSameTool_AsksAgain()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector), Answering(ConnectorApprovalForm.Refuse)), ct);
+        FakeScope next = Answering(ConnectorApprovalForm.Refuse);
+
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector), next), ct);
+
+        Assert.Single(next.Asked);
+    }
+
+    /// <summary>A call with no tool name never records or matches a grant.</summary>
+    [Fact]
+    public async Task Handler_BlankToolName_NeverGranted()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("claude_ai thing", server: "claude_ai_x"), Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        FakeScope next = Answering(ConnectorApprovalForm.Refuse);
+
+        _ = await handler.DecideAsync(InSession("s1", Call("claude_ai thing", server: "claude_ai_x"), next), ct);
+
+        Assert.Single(next.Asked);
+    }
+
+    /// <summary>A timed-out Turn refuses before the grant is consulted, and the refusal asks nothing.</summary>
+    [Fact]
+    public async Task Handler_TimedOutTurn_RefusesEvenWithAGrant()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        _ = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector), Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        FakeScope timedOut = new() { ApprovalTimedOut = true, AutoDecline = true };
+
+        PermissionDecision decision = await handler.DecideAsync(InSession("s1", Call("send", toolName: Connector), timedOut), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Empty(timedOut.Asked);
+    }
+
+    /// <summary>A browser call is never covered by a grant: each call asks and the button stays "Allow once".</summary>
+    [Fact]
+    public async Task Handler_BrowserCall_AsksEveryTime_WithAllowOnce()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        WorkDirPermissionHandler handler = Handler();
+        ToolCallInfo click = new("call-1", "browser_click", ToolKind.Other, ToolCallStatus.Pending, """{"element":"x"}""", "mcp__playwright__browser_click", "playwright", "dynamic");
+        FakeScope first = Answering(ConnectorApprovalForm.AllowOnce);
+        FakeScope second = Answering(ConnectorApprovalForm.AllowOnce);
+
+        _ = await handler.DecideAsync(InSession("s1", click, first), ct);
+        _ = await handler.DecideAsync(InSession("s1", click, second), ct);
+
+        Assert.Single(second.Asked);
+        Assert.Equal(["Allow once", "Refuse"], ChoiceTitles(second.Asked[0]));
+        Assert.Equal("Nova wants to click in its browser. Allow this one call?", second.Asked[0].Message);
+    }
+
+    /// <summary>The first answer logs "allowed for this session" and a call allowed by it logs the earlier-answer line after its request line.</summary>
+    [Fact]
+    public async Task Handler_Grant_IsLogged()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CapturingLogger log = new();
+        WorkDirPermissionHandler handler = new(log, [], personaName: "Nova");
+        ToolCallInfo call = Call("send", toolName: Connector);
+
+        _ = await handler.DecideAsync(InSession("s1", call, Answering(ConnectorApprovalForm.AllowOnce)), ct);
+        _ = await handler.DecideAsync(InSession("s1", call, new FakeScope { AutoDecline = true }), ct);
+
+        Assert.Equal(
+            [
+                $"Connector call decision for 'Nova' in room (none): tool {Connector}, allowed for this session.",
+                $"Connector call decision for 'Nova' in room (none): tool {Connector}, allowed by an earlier answer in this session.",
+            ],
+            log.Informations.Where(line => line.StartsWith("Connector call decision", StringComparison.Ordinal)).ToList());
+        Assert.Equal(2, log.Informations.Count(line => line.StartsWith("Connector call asks", StringComparison.Ordinal)));
     }
 }

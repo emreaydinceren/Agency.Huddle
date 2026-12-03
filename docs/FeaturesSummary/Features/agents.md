@@ -203,8 +203,8 @@ and an Agent can't turn them on for itself.
    date.
 
 Each use asks you first, on a card in the Room that names the Agent and the tool and shows what it asked for, as
-text Huddle has not checked and that may come from an email it read. Choose **Allow once** or **Refuse**. There
-is no "always allow". If you don't answer within ten minutes, press **Dismiss** or the Turn stops, the call is
+text Huddle has not checked and that may come from an email it read. Choose **Allow for this session** or **Refuse**; allowing covers that
+one tool for the rest of the session. There is no "always allow". If you don't answer within ten minutes, press **Dismiss** or the Turn stops, the call is
 refused, and so is every further connector call in that Turn.
 
 Turning the switch off applies at once. Renaming an Agent, or using **Reset to default** on the Chief of Staff,
