@@ -674,6 +674,139 @@ public sealed class ElicitationCardTests
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".elicitation-card")), BoundedWait);
     }
 
+    /// <summary>A connector approval's three options (Allow for this session, Always allow, Refuse) are buttons in schema order: no radios, no Send, Dismiss stays, and the group keeps its role and name.</summary>
+    [Fact]
+    public async Task ConnectorApproval_OneRequiredChoice_ShowsAnswerButtonsAndNoRadiosOrSend()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        using ElicitationFixture fixture = await ElicitationFixture.CreateAsync(ct);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room room = await fixture.CreateRoomAsync([nova], ct);
+        _ = fixture.Elicitations.Add(room.Id, nova.Id, nova.Name, ConnectorForm(nova.Name));
+        await using MudBunitContext ctx = new();
+        Register(ctx, fixture);
+
+        IRenderedComponent<ContainerFragment> cut = RenderCard(ctx, room.Id);
+
+        Assert.Equal(["Allow for this session", "Always allow", "Refuse"], [.. Card(cut, 0).QuerySelectorAll("button.elicitation-card-choice").Select(button => button.TextContent.Trim())]);
+        Assert.Empty(Card(cut, 0).QuerySelectorAll(".mud-radio"));
+        Assert.Null(Card(cut, 0).QuerySelector("button.elicitation-card-send"));
+        Assert.NotNull(SkipButton(cut, 0));
+        IElement group = Assert.Single(Card(cut, 0).QuerySelectorAll("div.elicitation-card-group"));
+        Assert.Equal("group", group.GetAttribute("role"));
+        Assert.Equal("Allow this call?", group.GetAttribute("aria-label"));
+    }
+
+    /// <summary>Pressing Always allow answers at once with that option's value, through the same path as Send, and posts the answer.</summary>
+    [Fact]
+    public async Task ConnectorApproval_AlwaysAllowPressed_AnswersAtOnceWithItsValue()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        using ElicitationFixture fixture = await ElicitationFixture.CreateAsync(ct);
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room room = await fixture.CreateRoomAsync([nova], ct);
+        PendingElicitation card = fixture.Elicitations.Add(room.Id, nova.Id, nova.Name, ConnectorForm(nova.Name));
+        await using MudBunitContext ctx = new();
+        Register(ctx, fixture);
+        IRenderedComponent<ContainerFragment> cut = RenderCard(ctx, room.Id);
+
+        await PressChoiceAsync(cut, 0, "Always allow");
+
+        Assert.Equal(["decision=String:always_allow"], await AcceptedAsync(card, ct));
+        _ = Assert.Single(await fixture.Transcript.ReadAllAsync(room.Id, ct));
+    }
+
+    /// <summary>A one-choice form whose option carries a description keeps its radios (which show it) and Send, because a button cannot show a description to a keyboard or a touch.</summary>
+    [Fact]
+    public async Task OneRequiredChoice_OptionWithDescription_KeepsRadiosAndSend()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        using ElicitationFixture fixture = await ElicitationFixture.CreateAsync(ct);
+        User coach = await fixture.AddAgentAsync("Coach", ct);
+        Room room = await fixture.CreateRoomAsync([coach], ct);
+        string schema = Schema("\"pick\":{\"type\":\"string\",\"title\":\"Pick\",\"oneOf\":[{\"const\":\"a\",\"title\":\"Alpha\",\"description\":\"<b>First</b>\"},{\"const\":\"b\",\"title\":\"Beta\"}]}", "[\"pick\"]");
+        _ = fixture.Elicitations.Add(room.Id, coach.Id, coach.Name, FormOf(schema));
+        await using MudBunitContext ctx = new();
+        Register(ctx, fixture);
+
+        IRenderedComponent<ContainerFragment> cut = RenderCard(ctx, room.Id);
+
+        Assert.NotEmpty(Card(cut, 0).QuerySelectorAll("label.mud-radio"));
+        Assert.Empty(Card(cut, 0).QuerySelectorAll("button.elicitation-card-choice"));
+        Assert.NotNull(SendButton(cut, 0));
+    }
+
+    /// <summary>Every other form shape keeps its radios and Send: two fields, a required select with an "Other" companion, a select of more than four options, and an optional select.</summary>
+    [Theory]
+    [InlineData("twoFields")]
+    [InlineData("companion")]
+    [InlineData("fiveOptions")]
+    [InlineData("optional")]
+    public async Task OtherFormShapes_KeepRadiosAndSend(string shape)
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        using ElicitationFixture fixture = await ElicitationFixture.CreateAsync(ct);
+        User coach = await fixture.AddAgentAsync("Coach", ct);
+        Room room = await fixture.CreateRoomAsync([coach], ct);
+        const string pick = "\"pick\":{\"type\":\"string\",\"title\":\"Pick\",\"oneOf\":[{\"const\":\"a\",\"title\":\"Alpha\"},{\"const\":\"b\",\"title\":\"Beta\"}]}";
+        string schema = shape switch
+        {
+            "twoFields" => Schema(pick + ",\"note\":{\"type\":\"string\",\"title\":\"Note\"}", "[\"pick\"]"),
+            "companion" => SingleQuestionSchema[..^1] + ",\"required\":[\"question_0\"]}",
+            "fiveOptions" => Schema("\"pick\":{\"type\":\"string\",\"title\":\"Pick\",\"oneOf\":[{\"const\":\"a\",\"title\":\"A\"},{\"const\":\"b\",\"title\":\"B\"},{\"const\":\"c\",\"title\":\"C\"},{\"const\":\"d\",\"title\":\"D\"},{\"const\":\"e\",\"title\":\"E\"}]}", "[\"pick\"]"),
+            _ => Schema(pick),
+        };
+        _ = fixture.Elicitations.Add(room.Id, coach.Id, coach.Name, FormOf(schema));
+        await using MudBunitContext ctx = new();
+        Register(ctx, fixture);
+
+        IRenderedComponent<ContainerFragment> cut = RenderCard(ctx, room.Id);
+
+        Assert.NotEmpty(Card(cut, 0).QuerySelectorAll("label.mud-radio"));
+        Assert.Empty(Card(cut, 0).QuerySelectorAll("button.elicitation-card-choice"));
+        Assert.NotNull(SendButton(cut, 0));
+    }
+
+    /// <summary>While an answer pressed on a button is in flight every choice and Dismiss are disabled, the pressed one reads "Sending…", and the card goes once it is posted.</summary>
+    [Fact]
+    public async Task OneRequiredChoice_AnswerInFlight_DisablesEveryButtonAndShowsSending()
+    {
+        CancellationToken ct = Xunit.TestContext.Current.CancellationToken;
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ElicitationFixture fixture = await ElicitationFixture.CreateAsync(ct, inner => new GatedStore(inner, gate.Task));
+        User nova = await fixture.AddAgentAsync("Nova", ct);
+        Room room = await fixture.CreateRoomAsync([nova], ct);
+        PendingElicitation card = fixture.Elicitations.Add(room.Id, nova.Id, nova.Name, ConnectorForm(nova.Name));
+        await using MudBunitContext ctx = new();
+        Register(ctx, fixture);
+        IRenderedComponent<ContainerFragment> cut = RenderCard(ctx, room.Id);
+
+        try
+        {
+            Task click = PressChoiceAsync(cut, 0, "Refuse");
+
+            cut.WaitForAssertion(
+                () =>
+                {
+                    List<IElement> buttons = [.. Card(cut, 0).QuerySelectorAll("button.elicitation-card-choice")];
+                    Assert.All(buttons, button => Assert.True(button.HasAttribute("disabled")));
+                    Assert.Equal("Sending…", buttons[2].TextContent.Trim());
+                    Assert.True(SkipButton(cut, 0).HasAttribute("disabled"));
+                },
+                BoundedWait);
+
+            gate.SetResult();
+            await click.WaitAsync(BoundedWait, ct);
+        }
+        finally
+        {
+            _ = gate.TrySetResult();
+        }
+
+        Assert.Equal(["decision=String:refuse"], await AcceptedAsync(card, ct));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".elicitation-card")), BoundedWait);
+    }
+
     /// <summary>rules.md: the card unsubscribes from the singleton hub when it is disposed, and a late event afterwards throws nothing.</summary>
     [Fact]
     public async Task Dispose_Unsubscribes_AndALateEventIsHarmless()
@@ -1296,6 +1429,26 @@ public sealed class ElicitationCardTests
     private static async Task SendAsync(IRenderedComponent<ContainerFragment> cut, int card)
     {
         await cut.InvokeAsync(() => SendButton(cut, card).ClickAsync());
+    }
+
+    /// <summary>The form a connector approval puts on a card: Allow for this session, Always allow and Refuse, as one required choice.</summary>
+    /// <param name="agentName">The Agent that asks.</param>
+    private static ElicitationForm ConnectorForm(string agentName)
+    {
+        PermissionRequestContext context = new("s", new ToolCallInfo("c", "Send", ToolKind.Other, ToolCallStatus.Pending, """{"body":"hello"}""", "mcp__claude_ai_Gmail__send"), []);
+        Assert.True(ElicitationSchemaReader.TryRead(Agency.Huddle.App.Acp.ConnectorApprovalForm.Build(agentName, context), out ElicitationForm? form, out string? problem), problem);
+        Assert.NotNull(form);
+        return form;
+    }
+
+    /// <summary>Presses the answer button of the card whose label is <paramref name="label"/>, awaiting the handler.</summary>
+    /// <param name="cut">The rendered cards.</param>
+    /// <param name="card">Which card, from zero.</param>
+    /// <param name="label">The button's label.</param>
+    private static async Task PressChoiceAsync(IRenderedComponent<ContainerFragment> cut, int card, string label)
+    {
+        await cut.InvokeAsync(() => Card(cut, card).QuerySelectorAll("button.elicitation-card-choice")
+            .First(button => string.Equals(button.TextContent.Trim(), label, StringComparison.Ordinal)).ClickAsync());
     }
 
     /// <summary>Waits for the request behind <paramref name="card"/> to be answered and spells what was accepted.</summary>

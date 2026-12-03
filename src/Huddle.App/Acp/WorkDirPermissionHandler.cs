@@ -83,7 +83,7 @@ internal sealed class WorkDirPermissionHandler(
         if (this.Refusal(context.ToolCall) is { } refusal)
         {
             this.LogRefusal(context.ToolCall, refusal.Guard, refusal.Reason);
-            return Refuse(context.Options);
+            return RefuseCall(context);
         }
 
         // Last, after every refusal above, so a call a guard refuses never posts a card (Agent Connectors spec 8.4).
@@ -154,7 +154,7 @@ internal sealed class WorkDirPermissionHandler(
                 personaName,
                 context.Scope is null ? "no Room to ask in" : "an earlier question on this Turn went unanswered");
             this.LogDecision(context, roomId, context.Scope is null ? "refused: no Room to ask in" : "refused: an earlier question on this Turn went unanswered");
-            return Refuse(context.Options);
+            return RefuseCall(context);
         }
 
         if (this.CoveredByEarlierAnswer(context, roomId) is { } covered)
@@ -163,6 +163,9 @@ internal sealed class WorkDirPermissionHandler(
         }
 
         string outcome = "refused: no answer";
+
+        // A call refused because the Turn was stopped or ended (the question cancelled, not timed out) is not shown as refused: it keeps the status the Adapter gives it.
+        bool markRefused = true;
         try
         {
             ElicitationResult answer = await scope.ElicitAsync(ConnectorApprovalForm.Build(personaName, context, alwaysAllowed is not null), cancellationToken).ConfigureAwait(false);
@@ -181,10 +184,12 @@ internal sealed class WorkDirPermissionHandler(
             }
 
             outcome = answer is ElicitationAccepted ? "refused by the Human" : "refused: no answer";
+            markRefused = answer is not ElicitationCancelled || scope is IConnectorTurnLatch { ApprovalTimedOut: true };
         }
         catch (OperationCanceledException)
         {
-            // A Stop, a closing session or the host's disposal: nobody answered, so the call is refused below.
+            // A Stop, a closing session or the host's disposal: nobody answered, so the call is refused below, without a mark.
+            markRefused = false;
         }
         catch (Exception ex)
         {
@@ -193,7 +198,7 @@ internal sealed class WorkDirPermissionHandler(
         }
 
         this.LogDecision(context, roomId, outcome);
-        return Refuse(context.Options);
+        return markRefused ? RefuseCall(context) : Refuse(context.Options);
     }
 
     /// <summary>
@@ -218,7 +223,7 @@ internal sealed class WorkDirPermissionHandler(
         }
 
         this.LogDecision(context, roomId, how);
-        return Pick(context.Options, PermissionOptionKind.AllowOnce) ?? Refuse(context.Options);
+        return Pick(context.Options, PermissionOptionKind.AllowOnce) ?? RefuseCall(context);
     }
 
     /// <summary>
@@ -349,6 +354,22 @@ internal sealed class WorkDirPermissionHandler(
             roomId ?? "(none)",
             ConnectorApprovalForm.LoggableName(context.ToolCall.ToolName ?? context.ToolCall.Title),
             answer);
+    }
+
+    /// <summary>
+    /// Refuses a call and tells the Turn's scope which call it was, so the failure the Adapter reports for it is shown as a refusal and
+    /// not as the tool failing.
+    /// </summary>
+    /// <param name="context">The refused request.</param>
+    /// <returns>The decision to send back.</returns>
+    private static PermissionDecision RefuseCall(PermissionRequestContext context)
+    {
+        if (context.Scope is IConnectorTurnLatch latch && !string.IsNullOrWhiteSpace(context.ToolCall.ToolCallId))
+        {
+            latch.MarkRefused(context.ToolCall.ToolCallId);
+        }
+
+        return Refuse(context.Options);
     }
 
     /// <summary>Picks a refusal option, preferring a one-time refusal, and cancels when none is offered.</summary>

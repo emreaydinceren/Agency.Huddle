@@ -36,6 +36,11 @@ public sealed class BrowserApprovalTests
 
         public string? ActiveRoomId { get; set; }
 
+        public void MarkRefused(string toolCallId)
+        {
+            // The browser tests never read which calls were refused.
+        }
+
         public async Task<ElicitationResult> ElicitAsync(ElicitationRequest request, CancellationToken cancellationToken)
         {
             this.Asked.Add(request);

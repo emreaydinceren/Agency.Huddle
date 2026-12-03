@@ -1161,7 +1161,7 @@ rules that catalog's rows carry out.
 - **A card an Agent puts in front of the Human derives from `AgentCardBase`** and is drawn
   with `AgentCard`. Once decided, the card goes and the decision appears as a posted
   Message (Spec §6.11). `QuestionCard` uses buttons with `aria-pressed` because it owns the
-  selection; `ElicitationCard` uses radios and checkboxes (UX-030 to UX-035).
+  selection; `ElicitationCard` uses radios and checkboxes (UX-030 to UX-035), except a form that is one required choice of at most four options, none with a description, which draws each option as an answer button (no radios, no Send).
 - **Selection in a chip cloud** reads as text and `aria-pressed`, never by colour alone.
   Use `ChipCloud` wherever chips filter a list.
 - **A search box is `SearchField`**; an Agent row is `AgentLabel`; a Task filter is

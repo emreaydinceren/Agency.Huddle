@@ -341,6 +341,43 @@ public sealed class RoomSessionUserInputTests
         rig.Release.SetResult();
     }
 
+    /// <summary>
+    /// A tool call the permission handler refused is shown as refused when the Adapter reports it failed; a failure nobody refused stays
+    /// failed, and a refused id that later completes stays completed.
+    /// </summary>
+    [Fact]
+    public async Task RefusedToolCall_ReportedFailed_IsWrittenAsRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        TrackedFakeTimeProvider clock = new();
+        await using Rig rig = new(clock);
+        rig.Session.OnPrompt = _ =>
+        {
+            rig.Room.MarkRefused("refused-failed");
+            rig.Room.MarkRefused("refused-completed");
+        };
+        rig.Session.EnqueueToolActivity(
+            new ToolCallStarted("session-1", "refused-failed", "mcp__claude_ai_probe__read_message", ToolKind.Other, ToolCallStatus.Pending, null),
+            new ToolCallUpdated("session-1", "refused-failed", "mcp__claude_ai_probe__read_message", ToolKind.Other, ToolCallStatus.Failed, null),
+            new ToolCallUpdated("session-1", "refused-completed", "Read", ToolKind.Read, ToolCallStatus.Completed, null),
+            new ToolCallUpdated("session-1", "other-failed", "Read", ToolKind.Read, ToolCallStatus.Failed, null));
+        rig.Session.EnqueueGatedReply(rig.Release.Task);
+
+        await rig.StartTurnAsync(1, expectedTimers: 0, ct);
+        await Eventually.UntilAsync(() => rig.Owner.Written.OfType<ToolActivity>().Count() == 4, ct, timeout: TestBudgets.Standard);
+        rig.Release.SetResult();
+
+        Dictionary<string, ToolActivityStatus> last = [];
+        foreach (ToolActivity activity in rig.Owner.Written.OfType<ToolActivity>())
+        {
+            last[activity.ToolCallId] = activity.Status;
+        }
+
+        Assert.Equal(ToolActivityStatus.Refused, last["refused-failed"]);
+        Assert.Equal(ToolActivityStatus.Completed, last["refused-completed"]);
+        Assert.Equal(ToolActivityStatus.Failed, last["other-failed"]);
+    }
+
     /// <summary>A Stop (the run token) is not a timeout: it never marks the Turn, with the real bridge.</summary>
     [Fact]
     public async Task Stop_RealBridge_DoesNotMarkTheTurn()

@@ -46,15 +46,26 @@ public sealed class ConnectorApprovalTests
 
         public string? ActiveRoomId { get; set; }
 
+        public List<string> Refused { get; } = [];
+
+        public void MarkRefused(string toolCallId) => this.Refused.Add(toolCallId);
+
         public Exception? Throws { get; set; }
 
         public bool AutoDecline { get; set; }
+
+        public bool TimeOutWhenAsked { get; set; }
 
         public Queue<ElicitationResult> Queued { get; } = [];
 
         public async Task<ElicitationResult> ElicitAsync(ElicitationRequest request, CancellationToken cancellationToken)
         {
             this.Asked.Add(request);
+            if (this.TimeOutWhenAsked)
+            {
+                this.ApprovalTimedOut = true;
+            }
+
             if (this.Throws is not null)
             {
                 throw this.Throws;
@@ -496,6 +507,111 @@ public sealed class ConnectorApprovalTests
 
         Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
         Assert.Empty(scope.Asked);
+    }
+
+    /// <summary>Every way the handler refuses a connector call tells the Turn's scope which call it was: a refuse, a dismissal, a timed-out Turn and a guard.</summary>
+    [Fact]
+    public async Task Handler_Refusal_TellsTheScopeWhichCallWasRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeScope refused = new();
+        FakeScope dismissed = new();
+        FakeScope afterTimeout = new() { ApprovalTimedOut = true };
+        FakeScope guarded = new();
+        refused.Reply.SetResult(Answer(ConnectorApprovalForm.Refuse));
+        dismissed.Reply.SetResult(new ElicitationDeclined());
+        string root = Path.Combine(Path.GetTempPath(), "huddle-protected");
+        string raw = JsonSerializer.Serialize(new { file_path = Path.Combine(root, "memory", "x.md") });
+
+        _ = await Handler().DecideAsync(Context(Call("send", toolName: Connector), refused), ct);
+        _ = await Handler().DecideAsync(Context(Call("send", toolName: Connector), dismissed), ct);
+        _ = await Handler().DecideAsync(Context(Call("send", toolName: Connector), afterTimeout), ct);
+        _ = await Handler(root).DecideAsync(Context(Call("write", ToolKind.Other, raw, Connector), guarded), ct);
+
+        Assert.Equal(["call-1"], refused.Refused);
+        Assert.Equal(["call-1"], dismissed.Refused);
+        Assert.Equal(["call-1"], afterTimeout.Refused);
+        Assert.Equal(["call-1"], guarded.Refused);
+    }
+
+    /// <summary>An allowed call is never marked refused.</summary>
+    [Fact]
+    public async Task Handler_Allow_DoesNotMarkTheCallRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeScope scope = new();
+        scope.Reply.SetResult(Answer(ConnectorApprovalForm.AllowOnce));
+
+        _ = await Handler().DecideAsync(Context(Call("send", toolName: Connector), scope), ct);
+
+        Assert.Empty(scope.Refused);
+    }
+
+    /// <summary>A question that failed (the scope threw) refuses the call and marks it refused.</summary>
+    [Fact]
+    public async Task Handler_QuestionFailed_MarksTheCallRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeScope scope = new() { Throws = new InvalidOperationException("boom") };
+
+        PermissionDecision decision = await Handler().DecideAsync(Context(Call("send", toolName: Connector), scope), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Equal(["call-1"], scope.Refused);
+    }
+
+    /// <summary>A Stop, the Turn ending or the session closing (the token cancelled, or an answer of cancelled with no timeout) refuses the call but does not mark it refused: the Adapter's own status stands.</summary>
+    [Fact]
+    public async Task Handler_CancelledQuestion_DoesNotMarkTheCallRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeScope hostStopped = new();
+        FakeScope turnEnded = new();
+        turnEnded.Reply.SetResult(new ElicitationCancelled());
+        using CancellationTokenSource host = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        Task<PermissionDecision> pending = Handler().DecideAsync(Context(Call("send", toolName: Connector), hostStopped), host.Token);
+        await host.CancelAsync();
+        PermissionDecision stopped = await pending.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        PermissionDecision ended = await Handler().DecideAsync(Context(Call("send", toolName: Connector), turnEnded), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(stopped).OptionId);
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(ended).OptionId);
+        Assert.Empty(hostStopped.Refused);
+        Assert.Empty(turnEnded.Refused);
+    }
+
+    /// <summary>A card left unanswered until the approval time ran out (the answer is cancelled and the Turn is flagged timed out) is refused, so it is marked.</summary>
+    [Fact]
+    public async Task Handler_CardTimedOutWhileAsking_MarksTheCallRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeScope scope = new() { TimeOutWhenAsked = true };
+        scope.Reply.SetResult(new ElicitationCancelled());
+
+        _ = await Handler().DecideAsync(Context(Call("send", toolName: Connector), scope), ct);
+
+        Assert.Equal(["call-1"], scope.Refused);
+    }
+
+    /// <summary>Always allow (kept), a call covered by an earlier answer, a persisted grant and a plain non-connector approval each leave the call unmarked.</summary>
+    [Fact]
+    public async Task Handler_AlwaysAllow_CoveredCall_NonConnector_DoNotMarkRefused()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        WorkDirPermissionHandler handler = HandlerWith(grants);
+        FakeScope always = Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), Answer(ConnectorApprovalForm.Confirm));
+        FakeScope covered = new() { AutoDecline = true };
+        FakeScope plain = new();
+
+        _ = await handler.DecideAsync(InSession("s1", MailCall(), always), ct);
+        _ = await handler.DecideAsync(InSession("s1", MailCall(), covered), ct);
+        _ = await handler.DecideAsync(Context(Call("echo", ToolKind.Execute, """{"command":"echo"}""", "Bash"), plain), ct);
+
+        Assert.Empty(always.Refused);
+        Assert.Empty(covered.Refused);
+        Assert.Empty(plain.Refused);
     }
 
     /// <summary>Calls that are not connector calls are approved as before and ask nothing.</summary>

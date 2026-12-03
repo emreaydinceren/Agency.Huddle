@@ -512,7 +512,7 @@ takes its data as parameters and never calls a service.
 | --- | --- |
 | The list | A `<ul class="turn-detail">` inside `.message-content`, after `.message-body`, with `aria-label="Tool calls"`. No `aria-live`: a Turn fires several updates a second and a live region would chatter |
 | A row | A `<li class="turn-detail-row">`. The title keeps the class `tool-activity`, so the existing hook survives |
-| Status mark | `MudIcon` from `Icons.Material`, inside a `<span role="img" aria-label="…">`. Labels: *Waiting* (`Pending`), *Running* (`InProgress`), *Done* (`Completed`), *Failed* (`Failed`), and since 2026-11-03 *Notice* (`Notice`, the info mark): an Adapter notice shown among the rows, never a tool call and never in the tool-call log |
+| Status mark | `MudIcon` from `Icons.Material`, inside a `<span role="img" aria-label="…">`. Labels: *Waiting* (`Pending`), *Running* (`InProgress`), *Done* (`Completed`), *Failed* (`Failed`), *Refused* (`Refused`), and since 2026-11-03 *Notice* (`Notice`, the info mark): an Adapter notice shown among the rows, never a tool call and never in the tool-call log |
 | Expander | `MudCollapse` bound to a bool, per `agents/MudBlazorDesign.md`, with a `<button>` carrying `aria-expanded` and `aria-controls`. At least 44 px tall and wrapping, so it works at phone width. Ids are index-based, because a `ToolCallId` is Adapter-chosen text |
 | The path | The file name in the row, the full path in the preview header and in a `title` attribute |
 | The preview | `EditPreview.razor`: a `role="group"` named *Change to* the file, holding one `<pre>` per side, labelled *Removed* (`−`) and *Added* (`+`). A second line reads *Shortened* when `Truncated`, and *and N more changes in this call* when `OmittedChanges` is above zero |
@@ -1349,6 +1349,8 @@ reason, and is absent when nothing was reported:
 | `InProgress` | *Running* (a spinner) |
 | `Completed` | *Done* (a check) |
 | `Failed` | *Failed* (a cross). The row stays |
+| `Refused` | *Refused* (a blocked mark). A call the permission handler refused (the Human refused or dismissed its approval card, no answer came in time, a guard refused it, the question failed, or a plan-mode Persona's request to leave plan mode was refused; not a Stop, the Turn ending or the session closing, which keep the Adapter's status), which the Adapter reports as failed. The row also shows the muted word "refused" after its text (`turn-detail-line turn-detail-refused`). A refused call that later completes stays *Done* |
+| A connector tool's title | `mcp__<server>__<tool>` reads "Using {server}'s {tool}" (the `claude_ai_` prefix dropped); the raw id stays in the row's tooltip |
 | Title only | A row with no expander and no path |
 | Path, no change yet | The file name in the row, still no expander. The path arrives first |
 | Path and change | The row has an expander, closed |

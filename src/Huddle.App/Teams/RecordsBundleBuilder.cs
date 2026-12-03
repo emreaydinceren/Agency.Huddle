@@ -95,8 +95,6 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
     {
         ArgumentNullException.ThrowIfNull(bundle);
 
-        int calls = bundle.ToolCalls.Sum(static c => c.Calls);
-        int failures = bundle.ToolCalls.Sum(static c => c.Failures);
         string spendText = bundle.SpendByMember.Count == 0
             ? "none"
             : string.Join("; ", bundle.SpendByMember.OrderBy(static pair => pair.Key, StringComparer.Ordinal).Select(static pair =>
@@ -112,7 +110,7 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
             string.Create(CultureInfo.InvariantCulture, $"wake limits hit: {bundle.WakeLimitsHit.Count}"),
             string.Create(CultureInfo.InvariantCulture, $"escalations: {bundle.Escalations.Count}"),
             string.Create(CultureInfo.InvariantCulture, $"requests: {bundle.Requests.Count}"),
-            string.Create(CultureInfo.InvariantCulture, $"tool calls: {calls} ({failures} failed)"),
+            ToolCallsLine(bundle.ToolCalls),
             $"spend: {spendText}",
             "events (newest first):",
         ]);
@@ -151,6 +149,16 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
         }
 
         return text.ToString();
+    }
+
+    /// <summary>Renders the tool-call totals; the refused part appears only when a call was refused.</summary>
+    /// <param name="toolCalls">The per-member, per-tool summaries.</param>
+    /// <returns>The "tool calls" line.</returns>
+    private static string ToolCallsLine(IReadOnlyList<ToolCallSummary> toolCalls)
+    {
+        int refusals = toolCalls.Sum(static c => c.Refusals);
+        string refusedText = refusals > 0 ? string.Create(CultureInfo.InvariantCulture, $", {refusals} refused") : string.Empty;
+        return string.Create(CultureInfo.InvariantCulture, $"tool calls: {toolCalls.Sum(static c => c.Calls)} ({toolCalls.Sum(static c => c.Failures)} failed{refusedText})");
     }
 
     private static List<string> VerifyLines(IReadOnlyList<VerificationPrompt>? rowsToVerify)
@@ -206,7 +214,7 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
     private (List<ToolCallSummary> Calls, int Unreadable) ReadToolCalls(IReadOnlyList<string> members, DateTimeOffset since)
     {
         string firstDay = since.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        Dictionary<(string Member, string Tool), (int Calls, int Failures)> totals = [];
+        Dictionary<(string Member, string Tool), (int Calls, int Failures, int Refusals)> totals = [];
         int unreadable = 0;
         foreach (string member in members)
         {
@@ -226,14 +234,17 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
 
                 foreach (string line in lines.Where(static l => !string.IsNullOrWhiteSpace(l)))
                 {
-                    if (!TryParseLine(line, out DateTimeOffset time, out string tool, out bool failed))
+                    if (!TryParseLine(line, out DateTimeOffset time, out string tool, out string status))
                     {
                         unreadable++;
                     }
                     else if (time >= since)
                     {
-                        (int calls, int failures) = totals.GetValueOrDefault((member, tool));
-                        totals[(member, tool)] = (calls + 1, failures + (failed ? 1 : 0));
+                        (int calls, int failures, int refusals) = totals.GetValueOrDefault((member, tool));
+                        totals[(member, tool)] = (
+                            calls + 1,
+                            failures + (string.Equals(status, "failed", StringComparison.Ordinal) ? 1 : 0),
+                            refusals + (string.Equals(status, "refused", StringComparison.Ordinal) ? 1 : 0));
                     }
                 }
             }
@@ -242,7 +253,7 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
         List<ToolCallSummary> summaries = [.. totals
             .OrderBy(static pair => pair.Key.Member, StringComparer.Ordinal)
             .ThenBy(static pair => pair.Key.Tool, StringComparer.Ordinal)
-            .Select(static pair => new ToolCallSummary(pair.Key.Member, pair.Key.Tool, pair.Value.Calls, pair.Value.Failures))];
+            .Select(static pair => new ToolCallSummary(pair.Key.Member, pair.Key.Tool, pair.Value.Calls, pair.Value.Failures, pair.Value.Refusals))];
         return (summaries, unreadable);
     }
 
@@ -280,11 +291,11 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
         }
     }
 
-    private static bool TryParseLine(string line, out DateTimeOffset time, out string tool, out bool failed)
+    private static bool TryParseLine(string line, out DateTimeOffset time, out string tool, out string status)
     {
         time = default;
         tool = string.Empty;
-        failed = false;
+        status = string.Empty;
         try
         {
             using JsonDocument document = JsonDocument.Parse(line);
@@ -300,9 +311,9 @@ internal sealed class RecordsBundleBuilder(TaskStore tasks, ITeamCatalog teams, 
             }
 
             tool = toolElement.GetString() ?? string.Empty;
-            failed = root.TryGetProperty("status", out JsonElement statusElement)
-                && statusElement.ValueKind == JsonValueKind.String
-                && string.Equals(statusElement.GetString(), "failed", StringComparison.Ordinal);
+            status = root.TryGetProperty("status", out JsonElement statusElement) && statusElement.ValueKind == JsonValueKind.String
+                ? statusElement.GetString() ?? string.Empty
+                : string.Empty;
             return tool.Length > 0;
         }
         catch (JsonException)

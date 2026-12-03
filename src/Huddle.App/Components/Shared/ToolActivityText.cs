@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Agency.Huddle.App.Acp;
 
 namespace Agency.Huddle.App.Components.Shared;
 
@@ -11,6 +12,8 @@ namespace Agency.Huddle.App.Components.Shared;
 internal static partial class ToolActivityText
 {
     private const string TeamToolPrefix = "mcp__team__";
+
+    private const string McpPrefix = "mcp__";
 
     /// <summary>What each of Huddle's own tools says when the Agent calls it, keyed by the name after the prefix.</summary>
     private static readonly Dictionary<string, string> TeamToolWords = new(StringComparer.Ordinal)
@@ -73,6 +76,14 @@ internal static partial class ToolActivityText
         if (trimmed.StartsWith(TeamToolPrefix, StringComparison.Ordinal))
         {
             return ToolActivityText.TeamTool(trimmed[TeamToolPrefix.Length..]);
+        }
+
+        // A label equal to the title means the id had no server part to read, so it keeps its raw words.
+        if (trimmed.StartsWith(McpPrefix, StringComparison.Ordinal)
+            && ConnectorApprovalForm.ToolLabel(null, trimmed) is { Length: > 0 } label
+            && !string.Equals(label, trimmed, StringComparison.Ordinal))
+        {
+            return "Using " + label;
         }
 
         string plain = AbsolutePath().Replace(trimmed.Replace("`", string.Empty, StringComparison.Ordinal), match => ToolActivityText.PathName(match.Value));

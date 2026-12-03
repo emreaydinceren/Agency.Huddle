@@ -44,6 +44,11 @@ internal sealed class PlanModePermissionHandler(IPermissionHandler inner, string
 
         logger.LogInformation("Refused a request to leave plan mode: this Persona's Work Mode is plan.");
 
+        if (context.Scope is IConnectorTurnLatch latch && !string.IsNullOrWhiteSpace(context.ToolCall.ToolCallId))
+        {
+            latch.MarkRefused(context.ToolCall.ToolCallId);
+        }
+
         return Task.FromResult(PlanModePermissionHandler.Refuse(context.Options));
     }
 
