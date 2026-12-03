@@ -209,6 +209,30 @@ public sealed class AgentConnectorsRowTests
         Assert.Equal("Restarting Nova to apply this.", cut.Find(".agent-connectors-helper").TextContent.Trim());
     }
 
+    /// <summary>
+    /// #895: the stock install's synthesised profile (default options: Command node, no Args, no AdapterPath) launches the bundled
+    /// claude-agent-acp, so the row shows the switch and not the "can't control" text.
+    /// </summary>
+    [Fact]
+    public async Task StockInstallProfile_ShowsTheSwitch()
+    {
+        await using MudBunitContext ctx = new();
+        using TempDataDir dir = new();
+        IOptions<TeamOptions> options = dir.Options();
+        using PersonaStore store = options.CreatePersonaStore();
+        _ = store.Add(TestPersonas.Identity("Nova"), "You are Nova.");
+        ctx.Services.AddSingleton(store);
+        ctx.Services.AddSingleton(new AdapterCatalog(options));
+        ctx.Services.AddSingleton(new WorkModePolicy(options));
+
+        IRenderedComponent<AgentConnectorsRow> cut = ctx.Render<AgentConnectorsRow>(parameters => parameters
+            .Add(p => p.Name, "Nova")
+            .Add(p => p.Adapter, "claude"));
+
+        Assert.Equal("Switch", cut.Find("section").GetAttribute("data-connectors-state"));
+        Assert.Single(cut.FindAll(Switch));
+    }
+
     /// <summary>A Claude Adapter without isolation gets the per-profile text and no switch (spec 7.3, second row).</summary>
     [Fact]
     public async Task ClaudeWithoutIsolation_ShowsThePerProfileText_AndNoSwitch()

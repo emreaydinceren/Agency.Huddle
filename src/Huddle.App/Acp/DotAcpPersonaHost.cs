@@ -261,8 +261,7 @@ internal sealed class DotAcpPersonaHost : IPersonaHost
 
     /// <summary>
     /// Whether a profile can carry a goldfish's clean session: it isolates the user's settings and the host really launches claude-agent-acp for it
-    /// (<see cref="AdapterCatalog.LaunchesClaude"/>, the test the offer uses, so the stock install's synthesised profile passes). Goldfish only:
-    /// <see cref="AdapterCatalog.RunsClaude"/> stays what the ordinary sessions use. The isolation meta needs no such test on an isolating profile.
+    /// (<see cref="AdapterCatalog.LaunchesClaude"/>, the test the offer uses, so the stock install's synthesised profile passes). The isolation meta needs no such test on an isolating profile.
     /// </summary>
     /// <param name="profile">The profile to judge.</param>
     /// <returns><see langword="true"/> when the clean session can be opened.</returns>

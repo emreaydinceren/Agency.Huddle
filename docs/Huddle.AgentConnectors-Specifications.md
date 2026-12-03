@@ -220,7 +220,7 @@ The switch must never claim a protection it cannot deliver. The card chooses one
 
 | Adapter | Control | The row shows |
 | --- | --- | --- |
-| `IsolateUserSettings` true and `AdapterCatalog.RunsClaude` (the stock `claude-agent-acp`) | Per Agent, by `_meta` env | The switch |
+| `IsolateUserSettings` true and `AdapterCatalog.LaunchesClaude` (the process launched is `claude-agent-acp`, the bundled adapter on a stock install included) | Per Agent, by `_meta` env | The switch |
 | Runs Claude, `IsolateUserSettings` false (a configured profile; its `_meta` carries only `options.env` with the connectors off) | Off for every Agent on it; no per-Agent switch | No switch. Text: "Huddle cannot switch this Adapter's account connectors per Agent. Set `ENABLE_CLAUDEAI_MCP_SERVERS=false` in the Adapter's `EnvironmentOverrides`, or turn on isolation for it." |
 | Anything else (`agency-acp` and other Adapters) | None needed in the spike's evidence | Text: "{Adapter} does not load your claude.ai connectors." **Unverified, so the shipped text claims nothing:** "Huddle can't control {Adapter}'s account connectors." |
 
@@ -230,7 +230,7 @@ the 357e review), so the account connectors stay off there too when the switch i
 that row: the profile's session takes the Human's own `defaultMode` and allow rules, which can skip the prompt (`known-limits.md`).
 
 Open for stage 3: whether `IsolateUserSettings: true` on an Adapter that is not `claude-agent-acp` should count as the first
-row. The spike says the entry is ignored there, so the code uses `RunsClaude` as well, not isolation alone.
+row. The spike says the entry is ignored there, so the code uses `LaunchesClaude` as well, not isolation alone.
 
 ## 8. Mechanism
 

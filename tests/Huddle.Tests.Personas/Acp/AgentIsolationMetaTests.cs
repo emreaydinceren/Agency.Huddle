@@ -16,6 +16,11 @@ public sealed class AgentIsolationMetaTests
     private static AdapterProfile Profile(bool isolate) =>
         new("claude", "Claude", null, "node", null, null, true, null, true, isolate, true, null, true);
 
+    /// <summary>An Adapter profile that launches something other than claude-agent-acp, with the given isolation flag.</summary>
+    /// <param name="isolate">Whether the Adapter isolates user settings.</param>
+    private static AdapterProfile NotClaude(bool isolate) =>
+        new("other", "Other", null, "gemini-cli", null, null, true, null, true, isolate, true, null, true);
+
     /// <summary>Pulls the nested <c>claudeCode.options</c> dictionary out of the meta.</summary>
     /// <param name="meta">The meta.</param>
     private static Dictionary<string, object> Options(Dictionary<string, object>? meta) =>
@@ -128,7 +133,7 @@ public sealed class AgentIsolationMetaTests
     [InlineData(true)]
     public void BuildIsolationMeta_NoMetaNeeded_ReturnsNull(bool connectors)
     {
-        Assert.Null(DotAcpAgentHostFactory.BuildIsolationMeta(Profile(isolate: false), connectors: connectors));
+        Assert.Null(DotAcpAgentHostFactory.BuildIsolationMeta(NotClaude(isolate: false), connectors: connectors));
         if (connectors)
         {
             Assert.Null(DotAcpAgentHostFactory.BuildIsolationMeta(NonIsolatingClaude(), connectors: true));
@@ -155,7 +160,24 @@ public sealed class AgentIsolationMetaTests
     [InlineData(false)]
     [InlineData(true)]
     public void BuildIsolationMeta_ProfileNotIsolating_ReturnsNull_ForEitherSetting(bool connectors) =>
-        Assert.Null(DotAcpAgentHostFactory.BuildIsolationMeta(Profile(isolate: false), connectors: connectors));
+        Assert.Null(DotAcpAgentHostFactory.BuildIsolationMeta(NotClaude(isolate: false), connectors: connectors));
+
+    /// <summary>
+    /// #895: the stock install's synthesised profile shape (node, no Args, no AdapterPath, prefix on) launches the bundled claude-agent-acp, so
+    /// with isolation off and connectors off it still carries the one env key, and with connectors on it carries no meta.
+    /// </summary>
+    [Fact]
+    public void BuildIsolationMeta_StockShapedProfileNotIsolating_CarriesTheEnvKeyOnly()
+    {
+        Dictionary<string, object> options = Options(DotAcpAgentHostFactory.BuildIsolationMeta(Profile(isolate: false), connectors: false));
+
+        Dictionary<string, object> env = Assert.IsType<Dictionary<string, object>>(options["env"]);
+        KeyValuePair<string, object> entry = Assert.Single(env);
+        Assert.Equal("ENABLE_CLAUDEAI_MCP_SERVERS", entry.Key);
+        Assert.Equal("false", entry.Value);
+        Assert.Single(options);
+        Assert.Null(DotAcpAgentHostFactory.BuildIsolationMeta(Profile(isolate: false), connectors: true));
+    }
 
     /// <summary>T-5: an Agent's meta never carries <c>extraArgs</c> (no strict-mcp-config, Spec 3.3) or <c>tools</c>, whatever the setting.</summary>
     /// <param name="connectors">The connectors setting.</param>
@@ -290,7 +312,12 @@ public sealed class AgentIsolationMetaTests
     /// <summary>#551: an isolating profile that does not run Claude (the permission rule forms are Claude's) never gets the browser.</summary>
     [Fact]
     public void Browser_NotClaude_NoServer() =>
-        Assert.False(DotAcpAgentHostFactory.BrowserPassed(Profile(isolate: true), effective: true, Facts()));
+        Assert.False(DotAcpAgentHostFactory.BrowserPassed(NotClaude(isolate: true), effective: true, Facts()));
+
+    /// <summary>#895: the stock install's synthesised profile shape launches the bundled claude-agent-acp, so it gets the browser.</summary>
+    [Fact]
+    public void Browser_StockShapedProfile_ServerPassed() =>
+        Assert.True(DotAcpAgentHostFactory.BrowserPassed(Profile(isolate: true), effective: true, Facts()));
 
     /// <summary>#551: with no Playwright CLI, or no browser found, the facts are unavailable and nothing is passed.</summary>
     [Fact]
