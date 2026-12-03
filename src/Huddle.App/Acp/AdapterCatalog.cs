@@ -26,7 +26,7 @@ internal sealed class AdapterCatalog
     }
 
     /// <summary>
-    /// Logs one Warning for each profile that runs Claude without isolating the Human's user settings.
+    /// Logs one Warning for each profile that launches Claude (<see cref="LaunchesClaude"/>) without isolating the Human's user settings.
     /// </summary>
     /// <param name="profiles">The built profiles, in configuration order.</param>
     /// <param name="logger">The logger to write to, or <see langword="null"/> to log nothing.</param>
@@ -34,7 +34,7 @@ internal sealed class AdapterCatalog
     {
         foreach (AdapterProfile profile in profiles)
         {
-            if (!profile.IsolateUserSettings && AdapterCatalog.RunsClaude(profile))
+            if (!profile.IsolateUserSettings && AdapterCatalog.LaunchesClaude(profile))
             {
                 logger?.LogWarning(
                     "Adapter '{AdapterId}' prefixes tool names but does not isolate user settings, so the Human's Claude settings and memory may load into its sessions.",
@@ -46,7 +46,7 @@ internal sealed class AdapterCatalog
     /// <summary>Whether a profile launches Claude, judged by its Command, AdapterPath or any Args entry.</summary>
     /// <param name="profile">The profile to inspect.</param>
     /// <returns><see langword="true"/> when one of those names <c>claude-agent-acp</c>.</returns>
-    internal static bool RunsClaude(AdapterProfile profile) =>
+    private static bool RunsClaude(AdapterProfile profile) =>
         AdapterCatalog.IsClaudeAgent(profile.Command)
         || AdapterCatalog.IsClaudeAgent(profile.AdapterPath)
         || (profile.Args is not null && profile.Args.Any(AdapterCatalog.IsClaudeAgent));

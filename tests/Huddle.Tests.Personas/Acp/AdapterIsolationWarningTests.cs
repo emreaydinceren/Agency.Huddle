@@ -37,6 +37,27 @@ public sealed class AdapterIsolationWarningTests
         Assert.Equal(string.Format(CultureInfo.InvariantCulture, WarningTemplate, "claude-live"), warning);
     }
 
+    /// <summary>
+    /// #895: a stock-shaped entry (node, no Args, no AdapterPath, prefix on) launches the bundled claude-agent-acp, so with isolation off
+    /// it logs the Warning too.
+    /// </summary>
+    [Fact]
+    public void Constructor_StockShapedNotIsolated_LogsOneWarningNamingTheEntry()
+    {
+        RecordingLogger recorder = new();
+        AdapterProfileOptions entry = new()
+        {
+            Id = "stock",
+            Command = "node",
+            IsolateUserSettings = false,
+        };
+
+        _ = new AdapterCatalog(OptionsWith(entry), logger: recorder);
+
+        string warning = Assert.Single(recorder.Warnings);
+        Assert.Equal(string.Format(CultureInfo.InvariantCulture, WarningTemplate, "stock"), warning);
+    }
+
     /// <summary>A configured entry that runs Claude with isolation on logs no Warning.</summary>
     [Fact]
     public void Constructor_RunsClaudeIsolated_LogsNoWarning()

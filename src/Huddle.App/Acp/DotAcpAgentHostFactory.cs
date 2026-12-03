@@ -270,7 +270,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
     }
 
     /// <summary>
-    /// Whether the browser server is passed on this profile: only an isolating profile that runs Claude carries the <c>settings</c> that hold
+    /// Whether the browser server is passed on this profile: only an isolating profile that launches Claude carries the <c>settings</c> that hold
     /// the ask and deny rules the browser needs, and only when the install has a CLI, a browser and the kill switch on.
     /// </summary>
     /// <param name="profile">The Adapter Profile the session runs on.</param>
@@ -281,7 +281,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(facts);
-        return effective && profile.IsolateUserSettings && AdapterCatalog.RunsClaude(profile) && facts.Available;
+        return effective && profile.IsolateUserSettings && AdapterCatalog.LaunchesClaude(profile) && facts.Available;
     }
 
     /// <summary>
@@ -807,7 +807,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
 
             options["settings"] = settings;
         }
-        else if (connectors || !AdapterCatalog.RunsClaude(profile))
+        else if (connectors || !AdapterCatalog.LaunchesClaude(profile))
         {
             // A profile that does not ask for isolation gets no meta, with one exception below: a Claude profile with the connectors off.
             return null;

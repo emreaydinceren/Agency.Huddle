@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS persona_browser_off (
 | Work Mode | `EffectiveBrowser = !BrowserOff && !WorkModePolicy.SkipsApproval(WorkMode)`. In `bypassPermissions` or `auto` the server is not configured, whatever the row says. The Work Mode is on the record, so the host restarts when it changes |
 | Agent route | None. No Agent tool, `propose_agents` or frontmatter key changes the switch |
 | Helpers | A Helper session never gets the browser: it passes `askRules: false`, and the browser is only added where the ask rule is |
-| Agent start | The server is passed only when `BrowserPassed` holds: `EffectiveBrowser`, an isolating Adapter Profile, a profile that runs Claude, and `BrowserLaunchFacts.Available` |
+| Agent start | The server is passed only when `BrowserPassed` holds: `EffectiveBrowser`, an isolating Adapter Profile, a profile that launches Claude (`AdapterCatalog.LaunchesClaude`, the bundled adapter on a stock install included), and `BrowserLaunchFacts.Available` |
 
 "Configured" or "removed" means present or absent in the session `_meta` at the next host start. There is no file to write
 or clean up.

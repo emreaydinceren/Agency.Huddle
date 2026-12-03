@@ -52,6 +52,31 @@ public sealed class AgentBrowserRowTests
             .Add(p => p.Adapter, adapter));
     }
 
+    /// <summary>
+    /// #895: the stock install's synthesised profile (default options: Command node, no Args, no AdapterPath) launches the bundled
+    /// claude-agent-acp, so the Browser row shows its switch and not the "can't control" text.
+    /// </summary>
+    [Fact]
+    public async Task StockInstallProfile_ShowsTheSwitch()
+    {
+        await using MudBunitContext ctx = new();
+        using TempDataDir dir = new();
+        IOptions<TeamOptions> options = dir.Options();
+        using PersonaStore store = options.CreatePersonaStore();
+        _ = store.Add(TestPersonas.Identity("Nova"), "You are Nova.");
+        ctx.Services.AddSingleton(store);
+        ctx.Services.AddSingleton(new AdapterCatalog(options));
+        ctx.Services.AddSingleton(new WorkModePolicy(options));
+        ctx.Services.AddSingleton(new BrowserLaunchFactsSource(Available));
+
+        IRenderedComponent<AgentBrowserRow> cut = ctx.Render<AgentBrowserRow>(parameters => parameters
+            .Add(p => p.Name, "Nova")
+            .Add(p => p.Adapter, "claude"));
+
+        Assert.Equal("On", cut.Find("section").GetAttribute("data-browser-state"));
+        Assert.Single(cut.FindAll(Switch));
+    }
+
     /// <summary>A new Agent shows the switch on, with the On helper line.</summary>
     [Fact]
     public async Task Renders_On_ByDefault_WithTheOnHelper()
