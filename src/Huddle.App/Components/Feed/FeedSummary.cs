@@ -1,4 +1,5 @@
 using System.Globalization;
+using Agency.Huddle.App.Acp;
 using Agency.Huddle.App.Feed;
 using Agency.Huddle.App.Helpers.MemoryTidy;
 
@@ -90,6 +91,10 @@ internal static class FeedSummary
         DevicePairedPayload p => Titled(DeviceChip(p.DeviceName), "Was paired", null),
         DeviceRevokedPayload p => Titled(DeviceChip(p.DeviceName), DeviceEnded(p.Action), null),
         AgentConnectorsPayload p => Titled(Strong(p.Name), p.On ? "You turned on account connectors" : "You turned off account connectors", null),
+        AgentConnectorToolGrantPayload p => Titled(
+            Strong(p.Name),
+            (p.Granted ? "You always allowed " : "You removed always allow for ") + ConnectorApprovalForm.ToolLabel(p.Server, p.Tool),
+            null),
         AgentBrowserPayload p => Titled(Strong(p.Name), p.On ? "You turned its browser on" : "You turned its browser off", null),
         SecondBrainOverCapPayload p => new([Text(p.Message)], null, OmitActor: true),
         SpendCapReachedPayload p => new([Text(p.Message)], null, OmitActor: true),

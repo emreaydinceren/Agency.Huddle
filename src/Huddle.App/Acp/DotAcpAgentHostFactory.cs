@@ -177,7 +177,7 @@ internal sealed class DotAcpAgentHostFactory : IAgentHostFactory
             roleBlock,
             sources,
             agentMeta.BrowserPassed,
-            this.options.Memory.Reported.KeepDays, this.MemoryTidyOn, () => this.ReadDenyFolders(workDir));
+            this.options.Memory.Reported.KeepDays, this.MemoryTidyOn, () => this.ReadDenyFolders(workDir), this.serviceProvider.GetService<PersonaStore>());
     }
 
     /// <summary>

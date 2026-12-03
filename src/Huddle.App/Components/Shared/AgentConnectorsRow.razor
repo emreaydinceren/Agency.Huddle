@@ -1,5 +1,6 @@
 @namespace Agency.Huddle.App.Components.Shared
 @using Agency.Huddle.App.Acp
+@using Agency.Huddle.App.Data
 @inject PersonaStore Personas
 @inject AdapterCatalog Adapters
 @inject WorkModePolicy WorkModes
@@ -37,6 +38,25 @@
         {
             <MudText Typo="Typo.caption" Class="d-block mud-text-secondary agent-connectors-helper">Off. @this.Name cannot use your connected accounts.</MudText>
         }
+
+        @if (this.on && this.grants.Count > 0)
+        {
+            <div class="agent-connectors-grants mt-2" role="list" aria-label="Connector tools always allowed for @this.Name">
+                <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">Always allowed, without asking you</MudText>
+                @foreach (ConnectorToolGrant grant in this.grants)
+                {
+                    string label = ConnectorApprovalForm.ToolLabel(grant.Server, grant.Tool);
+                    <div class="agent-connectors-grant d-flex align-center" role="listitem" @key="@((grant.Server, grant.Tool))">
+                        <MudText Typo="Typo.body2" Class="agent-connectors-grant-label">@label</MudText>
+                        @if (grant.GrantedAt is not null)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary ml-2 agent-connectors-grant-since">since @SinceOf(grant)</MudText>
+                        }
+                        <ActionButton Class="ml-auto agent-connectors-grant-remove" aria-label="@($"Remove always allow for {label}")" OnClick="@(() => this.RemoveGrant(grant))">Remove</ActionButton>
+                    </div>
+                }
+            </div>
+        }
     }
     else if (this.State == ConnectorsRowState.PerProfileOnly)
     {
@@ -55,6 +75,7 @@
     private bool confirming;
     private int switchKey;
     private DateTimeOffset? since;
+    private IReadOnlyList<ConnectorToolGrant> grants = [];
 
     /// <summary>The Agent's name.</summary>
     [Parameter, EditorRequired]
@@ -102,6 +123,17 @@
     {
         this.on = this.Personas.Get(this.Name)?.Connectors ?? false;
         this.since = this.on ? this.Personas.ConnectorsEnabledAt(this.Name) : null;
+        this.grants = this.on ? this.Personas.ConnectorToolGrants(this.Name) : [];
+    }
+
+    private static string SinceOf(ConnectorToolGrant grant) =>
+        grant.GrantedAt is { } at ? at.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
+
+    /// <summary>Removes one always-allow at once, with no confirm: the Agent asks again the next time it uses the tool.</summary>
+    private void RemoveGrant(ConnectorToolGrant grant)
+    {
+        _ = this.Personas.RemoveConnectorToolGrant(this.Name, grant.Server, grant.Tool);
+        this.grants = this.Personas.ConnectorToolGrants(this.Name);
     }
 
     /// <summary>Whether the Agent's Work Mode would skip the approval prompt, which refuses turning connectors on (spec 8.4).</summary>
@@ -141,5 +173,6 @@
         this.Personas.SetConnectors(this.Name, enabled);
         this.on = enabled;
         this.since = enabled ? this.Personas.ConnectorsEnabledAt(this.Name) : null;
+        this.grants = enabled ? this.Personas.ConnectorToolGrants(this.Name) : [];
     }
 }

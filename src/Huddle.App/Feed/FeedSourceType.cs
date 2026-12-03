@@ -125,4 +125,7 @@ public enum FeedSourceType
 
     /// <summary>An Agent or Helper changed a note whose front matter says <c>feed: true</c>: an Activity item, in All, in place of <see cref="DocumentChanged"/>.</summary>
     NoteChanged,
+
+    /// <summary>The Human always allowed a connector tool for an Agent, or removed that always-allow.</summary>
+    AgentConnectorToolGrantChanged,
 }

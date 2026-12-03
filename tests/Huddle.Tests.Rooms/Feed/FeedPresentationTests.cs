@@ -44,6 +44,21 @@ public sealed class FeedPresentationTests
         Assert.True(off.OmitActor);
     }
 
+    /// <summary>An always-allow of a connector tool has the Agent as its title and names the connector and tool; its removal says so (ADR-0117).</summary>
+    [Fact]
+    public void Of_AgentConnectorToolGrantChanged_NamesTheToolAndWhetherItWasAllowedOrRemoved()
+    {
+        const string server = "claude_ai_Mail";
+        const string tool = "mcp__claude_ai_Mail__read_message";
+
+        FeedSummaryLine granted = FeedSummary.Of(Item(FeedSourceType.AgentConnectorToolGrantChanged, new AgentConnectorToolGrantPayload("Nova", server, tool, true)));
+        FeedSummaryLine removed = FeedSummary.Of(Item(FeedSourceType.AgentConnectorToolGrantChanged, new AgentConnectorToolGrantPayload("Nova", server, tool, false)));
+
+        Assert.Equal("Nova | You always allowed Mail's read_message", Card(granted));
+        Assert.Equal("Nova | You removed always allow for Mail's read_message", Card(removed));
+        Assert.True(granted.OmitActor);
+    }
+
     /// <summary>A <c>task-needs-you</c> has the Task as its title and reads by who posted it (Feed spec §13.5): the Human's move, Huddle at startup with no actor name, or an Agent.</summary>
     [Fact]
     public void Of_TaskNeedsYou_ReadsByTheActorKind()

@@ -47,7 +47,7 @@ namespace Agency.Huddle.App.Acp;
 /// registers an Agent over the pipe.
 /// </para>
 /// </remarks>
-internal sealed class PersonaStore : IDisposable, IMentionAliasSource
+internal sealed class PersonaStore : IDisposable, IMentionAliasSource, IConnectorToolGrants
 {
     // Editors commonly fire several filesystem events per save (a temp-file write plus a rename,
     // or several partial writes), so raising PersonasChanged straight off FileSystemWatcher would
@@ -674,6 +674,110 @@ internal sealed class PersonaStore : IDisposable, IMentionAliasSource
         {
             // The Feed is a record for the Human, not part of the switch: a failed post must not undo it.
             this.logger.LogWarning(ex, "The Feed could not record the connectors change for {Persona}.", personaName);
+        }
+    }
+
+    /// <summary>The connector tools the Human always allowed for a Persona, oldest first; empty when none, when connectors are off or without a connectors store.</summary>
+    /// <param name="name">The Persona's Name.</param>
+    /// <returns>The grants.</returns>
+    public IReadOnlyList<ConnectorToolGrant> ConnectorToolGrants(string name) => this.connectors?.Grants(name) ?? [];
+
+    /// <summary>
+    /// Always allows one connector tool (this MCP server and tool, matched exactly) for one Persona: the Human's own answer on the
+    /// approval card, confirmed once more (docs/adr/0117). With <see cref="SetConnectors"/> the only writer of
+    /// <see cref="PersonaConnectorsStore"/>: no Agent Tool, proposal or frontmatter key reaches it. It needs the connectors switch on and
+    /// does nothing otherwise. It raises no <see cref="PersonasChanged"/>, because nothing in the session <c>_meta</c> changes: the
+    /// permission handler reads the grants when a call asks. Records the grant in the Feed; the same grant again records nothing.
+    /// </summary>
+    /// <param name="name">The Persona's Name.</param>
+    /// <param name="server">The MCP server's name as the Adapter reported it; empty when it reported none.</param>
+    /// <param name="tool">The tool's name as the Adapter reported it.</param>
+    /// <returns><see langword="true"/> when the tool is now always allowed; <see langword="false"/> when connectors are off.</returns>
+    /// <exception cref="ChatException">No Persona has that Name.</exception>
+    /// <exception cref="InvalidOperationException">The store was built without a connectors store.</exception>
+    public bool AlwaysAllowConnectorTool(string name, string server, string tool)
+    {
+        PersonaConnectorsStore store = this.connectors ?? throw new InvalidOperationException("This PersonaStore has no connectors store.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(tool);
+        string personaName;
+        bool added;
+
+        lock (this.writeGate)
+        {
+            PersonaEntry current = this.index.ByName(name) ?? throw new ChatException(ErrorCodes.BadMessage, $"Persona '{name}' does not exist.");
+            personaName = current.Name;
+            added = store.AddGrant(personaName, server, tool);
+            if (!added && !store.IsGranted(personaName, server, tool))
+            {
+                return false;
+            }
+        }
+
+        if (added)
+        {
+            this.PostGrantChanged(personaName, server, tool, granted: true);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Removes one always-allow, the Human's act from the Agent card. Raises no <see cref="PersonasChanged"/>. Records the removal in the
+    /// Feed; removing a grant that is not there records nothing.
+    /// </summary>
+    /// <param name="name">The Persona's Name.</param>
+    /// <param name="server">The MCP server's name, as listed by <see cref="ConnectorToolGrants"/>.</param>
+    /// <param name="tool">The tool's name, as listed by <see cref="ConnectorToolGrants"/>.</param>
+    /// <returns><see langword="true"/> when a grant was removed.</returns>
+    /// <exception cref="ChatException">No Persona has that Name.</exception>
+    /// <exception cref="InvalidOperationException">The store was built without a connectors store.</exception>
+    public bool RemoveConnectorToolGrant(string name, string server, string tool)
+    {
+        PersonaConnectorsStore store = this.connectors ?? throw new InvalidOperationException("This PersonaStore has no connectors store.");
+        string personaName;
+
+        lock (this.writeGate)
+        {
+            PersonaEntry current = this.index.ByName(name) ?? throw new ChatException(ErrorCodes.BadMessage, $"Persona '{name}' does not exist.");
+            personaName = current.Name;
+            if (!store.RemoveGrant(personaName, server, tool))
+            {
+                return false;
+            }
+        }
+
+        this.PostGrantChanged(personaName, server, tool, granted: false);
+        return true;
+    }
+
+    /// <inheritdoc />
+    bool IConnectorToolGrants.IsAlwaysAllowed(string personaName, string server, string tool) =>
+        this.connectors?.IsGranted(personaName, server, tool) ?? false;
+
+    /// <inheritdoc />
+    bool IConnectorToolGrants.AlwaysAllow(string personaName, string server, string tool)
+    {
+        try
+        {
+            return this.AlwaysAllowConnectorTool(personaName, server, tool);
+        }
+        catch (ChatException)
+        {
+            // The Agent was removed while its call waited for the Human: nothing to keep, and the call still runs for this session.
+            return false;
+        }
+    }
+
+    private void PostGrantChanged(string personaName, string server, string tool, bool granted)
+    {
+        try
+        {
+            this.feed?.Post(new FeedMessage(FeedSourceType.AgentConnectorToolGrantChanged, personaName, new FeedActor(FeedActorKind.Human, "You"), false, new AgentConnectorToolGrantPayload(personaName, server, tool, granted)));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The Feed is a record for the Human, not part of the grant: a failed post must not undo it.
+            this.logger.LogWarning(ex, "The Feed could not record the connector tool grant change for {Persona}.", personaName);
         }
     }
 

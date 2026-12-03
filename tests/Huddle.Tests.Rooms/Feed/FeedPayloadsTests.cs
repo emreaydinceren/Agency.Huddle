@@ -70,6 +70,7 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.TaskChanged, "task-changed"),
             (FeedSourceType.TaskCommented, "task-commented"),
             (FeedSourceType.NoteChanged, "note-changed"),
+            (FeedSourceType.AgentConnectorToolGrantChanged, "agent-connector-tool-grant-changed"),
         ];
 
         Assert.Equal(AllTypes.Length, expected.Length);
@@ -319,6 +320,7 @@ public sealed class FeedPayloadsTests
             (FeedSourceType.BuiltinAgentUpdateAvailable, FeedCategory.SecondBrain),
             (FeedSourceType.AgentConnectorsChanged, FeedCategory.SecondBrain),
             (FeedSourceType.AgentBrowserChanged, FeedCategory.SecondBrain),
+            (FeedSourceType.AgentConnectorToolGrantChanged, FeedCategory.SecondBrain),
             (FeedSourceType.MemoryTidied, FeedCategory.Helpers),
             (FeedSourceType.JobGaveUp, FeedCategory.Rooms),
             (FeedSourceType.JobFollowUpSet, FeedCategory.Rooms),

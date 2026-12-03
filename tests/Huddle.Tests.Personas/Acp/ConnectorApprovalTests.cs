@@ -50,12 +50,19 @@ public sealed class ConnectorApprovalTests
 
         public bool AutoDecline { get; set; }
 
+        public Queue<ElicitationResult> Queued { get; } = [];
+
         public async Task<ElicitationResult> ElicitAsync(ElicitationRequest request, CancellationToken cancellationToken)
         {
             this.Asked.Add(request);
             if (this.Throws is not null)
             {
                 throw this.Throws;
+            }
+
+            if (this.Queued.Count > 0)
+            {
+                return this.Queued.Dequeue();
             }
 
             if (this.AutoDecline && !this.Reply.Task.IsCompleted)
@@ -156,7 +163,7 @@ public sealed class ConnectorApprovalTests
         using JsonDocument schema = JsonDocument.Parse(request.RequestedSchemaJson);
         JsonElement field = schema.RootElement.GetProperty("properties").GetProperty(ConnectorApprovalForm.DecisionKey);
         Assert.False(field.TryGetProperty("default", out _));
-        Assert.Equal(["allow_once", "refuse"], field.GetProperty("oneOf").EnumerateArray().Select(option => option.GetProperty("const").GetString()).ToArray());
+        Assert.Equal(["allow_once", "always_allow", "refuse"], field.GetProperty("oneOf").EnumerateArray().Select(option => option.GetProperty("const").GetString()).ToArray());
         Assert.Equal(ConnectorApprovalForm.DecisionKey, Assert.Single(schema.RootElement.GetProperty("required").EnumerateArray()).GetString());
         Assert.Equal("Nova wants to use the connector tool mcp__claude_ai_ms365__sendevilmail. Allow it for the rest of this session?", request.Message);
         Assert.True(ElicitationSchemaReader.TryRead(request, out ElicitationForm? form, out _));
@@ -210,7 +217,7 @@ public sealed class ConnectorApprovalTests
         string detail = request.UntrustedDetail ?? string.Empty;
 
         Assert.Equal("to: evil@x\nbody: " + new string('x', 1000) + "\n    ... 4000 more characters not shown.", detail);
-        Assert.Equal(["allow_once", "refuse"], Choices(request));
+        Assert.Equal(["allow_once", "always_allow", "refuse"], Choices(request));
     }
 
     /// <summary>F6: a line break inside a value cannot pass for another field: continuation lines are indented.</summary>
@@ -248,7 +255,7 @@ public sealed class ConnectorApprovalTests
         string options = "{\"cc\":\"evil@x\",\"body\":\"" + new string('y', 5000) + "\"}";
         ElicitationRequest big = FormFor("{\"options\":" + options + ",\"to\":\"a@x\"}");
 
-        Assert.Equal(["allow_once", "refuse"], Choices(small));
+        Assert.Equal(["allow_once", "always_allow", "refuse"], Choices(small));
         Assert.Equal("message: {\"to\":\"a@x\",\"cc\":\"b@x\"}", small.UntrustedDetail);
         Assert.Equal(["refuse"], Choices(big));
         Assert.Equal("to: a@x\noptions: " + options[..1000] + $"\n    ... {options.Length - 1000} more characters not shown.", big.UntrustedDetail);
@@ -276,7 +283,7 @@ public sealed class ConnectorApprovalTests
         ElicitationRequest request = FormFor("{}");
 
         Assert.Equal("(no arguments)", request.UntrustedDetail);
-        Assert.Equal(["allow_once", "refuse"], Choices(request));
+        Assert.Equal(["allow_once", "always_allow", "refuse"], Choices(request));
     }
 
     /// <summary>F8: format characters outside the Basic Multilingual Plane (tag characters) are stripped from the tool name and the arguments.</summary>
@@ -529,7 +536,7 @@ public sealed class ConnectorApprovalTests
     {
         ElicitationRequest request = FormFor("""{"to":"a@x"}""");
 
-        Assert.Equal(["Allow for this session", "Refuse"], ChoiceTitles(request));
+        Assert.Equal(["Allow for this session", "Always allow", "Refuse"], ChoiceTitles(request));
         Assert.Equal($"Nova wants to use the connector tool {Connector}. Allow it for the rest of this session?", request.Message);
     }
 
@@ -689,5 +696,297 @@ public sealed class ConnectorApprovalTests
             ],
             log.Informations.Where(line => line.StartsWith("Connector call decision", StringComparison.Ordinal)).ToList());
         Assert.Equal(2, log.Informations.Count(line => line.StartsWith("Connector call asks", StringComparison.Ordinal)));
+    }
+
+    private const string MailServer = "claude_ai_Mail";
+
+    private const string ReadMessage = "mcp__claude_ai_Mail__read_message";
+
+    private const string SendMessage = "mcp__claude_ai_Mail__send_message";
+
+    /// <summary>An in-memory stand-in for the persisted grants; one instance shared by two handlers stands for a restart.</summary>
+    private sealed class FakeGrants : IConnectorToolGrants
+    {
+        public HashSet<(string Persona, string Server, string Tool)> Kept { get; } = [];
+
+        public bool Keep { get; set; } = true;
+
+        public bool IsAlwaysAllowed(string personaName, string server, string tool) => this.Kept.Contains((personaName.ToUpperInvariant(), server, tool));
+
+        public bool AlwaysAllow(string personaName, string server, string tool)
+        {
+            if (this.Keep)
+            {
+                _ = this.Kept.Add((personaName.ToUpperInvariant(), server, tool));
+            }
+
+            return this.Keep;
+        }
+    }
+
+    private static WorkDirPermissionHandler HandlerWith(IConnectorToolGrants? grants, string persona = "Nova", ILogger<WorkDirPermissionHandler>? log = null) =>
+        new(log ?? NullLogger<WorkDirPermissionHandler>.Instance, [], personaName: persona, alwaysAllowed: grants);
+
+    private static ToolCallInfo MailCall(string tool = ReadMessage, string? raw = null) => Call("read", toolName: tool, server: MailServer, raw: raw);
+
+    private static FakeScope Scripted(params ElicitationResult[] answers)
+    {
+        FakeScope scope = new() { AutoDecline = true };
+        foreach (ElicitationResult answer in answers)
+        {
+            scope.Queued.Enqueue(answer);
+        }
+
+        return scope;
+    }
+
+    /// <summary>A connector card with a named tool and complete arguments offers Allow for this session, Always allow and Refuse.</summary>
+    [Fact]
+    public void Form_ConnectorCall_OffersAlwaysAllowBetweenTheTwo()
+    {
+        ElicitationRequest request = ConnectorApprovalForm.Build("Nova", Context(MailCall(), null));
+
+        Assert.Equal(["allow_once", "always_allow", "refuse"], Choices(request));
+        Assert.Equal(["Allow for this session", "Always allow", "Refuse"], ChoiceTitles(request));
+    }
+
+    /// <summary>When the handler has nowhere to keep a grant, the card does not offer Always allow.</summary>
+    [Fact]
+    public void Form_NoGrantStore_DoesNotOfferAlwaysAllow()
+    {
+        ElicitationRequest request = ConnectorApprovalForm.Build("Nova", Context(MailCall(), null), alwaysAllowAvailable: false);
+
+        Assert.Equal(["allow_once", "refuse"], Choices(request));
+    }
+
+    /// <summary>A browser card stays Allow once and Refuse.</summary>
+    [Fact]
+    public void Form_BrowserCall_DoesNotOfferAlwaysAllow()
+    {
+        ToolCallInfo click = new("call-1", "browser_click", ToolKind.Other, ToolCallStatus.Pending, """{"element":"x"}""", "mcp__playwright__browser_click", "playwright", "dynamic");
+
+        ElicitationRequest request = ConnectorApprovalForm.Build("Nova", Context(click, null));
+
+        Assert.Equal(["allow_once", "refuse"], Choices(request));
+    }
+
+    /// <summary>A card whose arguments cannot all be shown is refuse-only, and so offers no Always allow.</summary>
+    [Fact]
+    public void Form_IncompleteArguments_DoNotOfferAlwaysAllow()
+    {
+        Assert.Equal(["refuse"], Choices(ConnectorApprovalForm.Build("Nova", Context(MailCall(raw: "not json"), null))));
+    }
+
+    /// <summary>A call with no tool name has nothing to grant, so Always allow is not offered.</summary>
+    [Fact]
+    public void Form_BlankToolName_DoesNotOfferAlwaysAllow()
+    {
+        ToolCallInfo call = Call("claude_ai thing", server: "claude_ai_x");
+
+        ElicitationRequest request = ConnectorApprovalForm.Build("Nova", Context(call, null));
+
+        Assert.DoesNotContain("always_allow", Choices(request));
+    }
+
+    /// <summary>The second question names the tool and the Agent, warns about what a result can do, and offers Always allow and Cancel.</summary>
+    [Fact]
+    public void Form_AlwaysAllowConfirm_SaysWhatItDoes()
+    {
+        ElicitationRequest request = ConnectorApprovalForm.BuildAlwaysConfirm("Nova", Context(MailCall(), null));
+
+        Assert.Equal("Mail's read_message will run for Nova without asking. Its results can contain text that steers the Agent.", request.Message);
+        Assert.Equal(["confirm", "cancel"], Choices(request));
+        Assert.Equal(["Always allow", "Cancel"], ChoiceTitles(request));
+        Assert.True(ElicitationSchemaReader.TryRead(request, out _, out _));
+    }
+
+    /// <summary>The tool label is the connector's friendly name and the bare tool; hostile characters are stripped.</summary>
+    /// <param name="server">The MCP server name.</param>
+    /// <param name="tool">The tool name.</param>
+    /// <param name="expected">The label.</param>
+    [Theory]
+    [InlineData("claude_ai_Mail", "mcp__claude_ai_Mail__read_message", "Mail's read_message")]
+    [InlineData("claude_ai_ms365", "mcp__claude_ai_ms365__outlook_send_mail", "ms365's outlook_send_mail")]
+    [InlineData(null, "mcp__claude_ai_Gmail__send", "Gmail's send")]
+    [InlineData("claude_ai_Mail", "read_message", "Mail's read_message")]
+    [InlineData("", "plain_tool", "plain_tool")]
+    [InlineData("claude_ai_Ma‮il", "mcp__claude_ai_Mail__read\nmessage", "Mail's readmessage")]
+    public void ToolLabel_NamesTheConnectorAndTheTool(string? server, string tool, string expected) =>
+        Assert.Equal(expected, ConnectorApprovalForm.ToolLabel(server, tool));
+
+    /// <summary>Always allow, then Always allow again on the second question: the call runs, the grant is kept, and the second question reads as specified.</summary>
+    [Fact]
+    public async Task Handler_AlwaysAllowThenConfirm_PersistsTheGrant_AndAllows()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        FakeScope scope = Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), Answer(ConnectorApprovalForm.Confirm));
+
+        PermissionDecision decision = await HandlerWith(grants).DecideAsync(InSession("s1", MailCall(), scope), ct);
+
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Equal((MailServer, ReadMessage), (grants.Kept.Single().Server, grants.Kept.Single().Tool));
+        Assert.Equal(2, scope.Asked.Count);
+        Assert.Equal("Mail's read_message will run for Nova without asking. Its results can contain text that steers the Agent.", scope.Asked[1].Message);
+        Assert.Equal(["confirm", "cancel"], Choices(scope.Asked[1]));
+    }
+
+    /// <summary>After a restart (a new handler over the same grants) the same tool in a different session runs with no card, and the decision is logged.</summary>
+    [Fact]
+    public async Task Handler_PersistedGrant_AllowsInANewSessionAndANewHandler_WithoutACard()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        _ = await HandlerWith(grants).DecideAsync(InSession("s1", MailCall(), Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), Answer(ConnectorApprovalForm.Confirm))), ct);
+        CapturingLogger log = new();
+        FakeScope next = new() { AutoDecline = true };
+
+        PermissionDecision decision = await HandlerWith(grants, log: log).DecideAsync(InSession("s9", MailCall(raw: """{"id":"7"}"""), next), ct);
+
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Empty(next.Asked);
+        Assert.Contains($"Connector call decision for 'Nova' in room (none): tool {ReadMessage}, allowed: always allowed.", log.Informations);
+    }
+
+    /// <summary>Cancelling the second question allows this call and the rest of the session, keeps nothing, and logs "allowed for this session".</summary>
+    /// <param name="kind">How the second question ended.</param>
+    [Theory]
+    [InlineData("cancel")]
+    [InlineData("declined")]
+    [InlineData("cancelled")]
+    [InlineData("unknown")]
+    public async Task Handler_AlwaysAllowThenNotConfirmed_AllowsForTheSessionOnly(string kind)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        CapturingLogger log = new();
+        WorkDirPermissionHandler handler = HandlerWith(grants, log: log);
+        ElicitationResult second = kind switch
+        {
+            "cancel" => Answer(ConnectorApprovalForm.Cancel),
+            "declined" => new ElicitationDeclined(),
+            "cancelled" => new ElicitationCancelled(),
+            _ => Answer("yes"),
+        };
+
+        PermissionDecision first = await handler.DecideAsync(InSession("s1", MailCall(), Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), second)), ct);
+        FakeScope sameSession = new() { AutoDecline = true };
+        PermissionDecision again = await handler.DecideAsync(InSession("s1", MailCall(), sameSession), ct);
+        FakeScope otherSession = new() { AutoDecline = true };
+        _ = await handler.DecideAsync(InSession("s2", MailCall(), otherSession), ct);
+
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(first).OptionId);
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(again).OptionId);
+        Assert.Empty(grants.Kept);
+        Assert.Empty(sameSession.Asked);
+        Assert.Single(otherSession.Asked);
+        Assert.Contains($"Connector call decision for 'Nova' in room (none): tool {ReadMessage}, allowed for this session.", log.Informations);
+    }
+
+    /// <summary>A grant that could not be kept (the store refused) still allows the call for the session the Human chose it in.</summary>
+    [Fact]
+    public async Task Handler_GrantNotKept_AllowsForTheSession()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new() { Keep = false };
+        WorkDirPermissionHandler handler = HandlerWith(grants);
+
+        PermissionDecision first = await handler.DecideAsync(InSession("s1", MailCall(), Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), Answer(ConnectorApprovalForm.Confirm))), ct);
+        FakeScope again = new() { AutoDecline = true };
+        PermissionDecision second = await handler.DecideAsync(InSession("s1", MailCall(), again), ct);
+
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(first).OptionId);
+        Assert.Equal("allow-1", Assert.IsType<SelectedDecision>(second).OptionId);
+        Assert.Empty(again.Asked);
+    }
+
+    /// <summary>A grant covers one tool for one Agent: another tool, another server and another Agent still ask.</summary>
+    [Fact]
+    public async Task Handler_PersistedGrant_DoesNotCoverOtherToolsServersOrAgents()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        _ = grants.AlwaysAllow("Nova", MailServer, ReadMessage);
+        FakeScope otherTool = Answering(ConnectorApprovalForm.Refuse);
+        FakeScope otherServer = Answering(ConnectorApprovalForm.Refuse);
+        FakeScope otherAgent = Answering(ConnectorApprovalForm.Refuse);
+
+        _ = await HandlerWith(grants).DecideAsync(InSession("s1", MailCall(SendMessage), otherTool), ct);
+        _ = await HandlerWith(grants).DecideAsync(InSession("s1", Call("read", toolName: ReadMessage, server: "claude_ai_Other"), otherServer), ct);
+        _ = await HandlerWith(grants, "Ivy").DecideAsync(InSession("s1", MailCall(), otherAgent), ct);
+
+        Assert.Single(otherTool.Asked);
+        Assert.Single(otherServer.Asked);
+        Assert.Single(otherAgent.Asked);
+    }
+
+    /// <summary>A timed-out Turn refuses before a persisted grant is consulted, and asks nothing.</summary>
+    [Fact]
+    public async Task Handler_TimedOutTurn_RefusesEvenWithAPersistedGrant()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        _ = grants.AlwaysAllow("Nova", MailServer, ReadMessage);
+        FakeScope timedOut = new() { ApprovalTimedOut = true, AutoDecline = true };
+
+        PermissionDecision decision = await HandlerWith(grants).DecideAsync(InSession("s1", MailCall(), timedOut), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Empty(timedOut.Asked);
+    }
+
+    /// <summary>No Room to ask in refuses before a persisted grant is consulted.</summary>
+    [Fact]
+    public async Task Handler_NoScope_RefusesEvenWithAPersistedGrant()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        _ = grants.AlwaysAllow("Nova", MailServer, ReadMessage);
+
+        PermissionDecision decision = await HandlerWith(grants).DecideAsync(InSession("s1", MailCall(), null), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+    }
+
+    /// <summary>A call whose arguments cannot all be shown still asks, with the refuse-only card, despite a persisted grant.</summary>
+    [Fact]
+    public async Task Handler_IncompleteArguments_AskDespiteAPersistedGrant()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        _ = grants.AlwaysAllow("Nova", MailServer, ReadMessage);
+        FakeScope incomplete = Answering(ConnectorApprovalForm.Refuse);
+
+        PermissionDecision decision = await HandlerWith(grants).DecideAsync(InSession("s1", MailCall(raw: "not json"), incomplete), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
+        Assert.Equal(["Refuse"], ChoiceTitles(Assert.Single(incomplete.Asked)));
+    }
+
+    /// <summary>An always-allow answer to a card that did not offer it (a browser call, a call with no tool name) refuses and keeps nothing.</summary>
+    [Fact]
+    public async Task Handler_AlwaysAllowNotOffered_Refuses()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        FakeGrants grants = new();
+        ToolCallInfo click = new("call-1", "browser_click", ToolKind.Other, ToolCallStatus.Pending, """{"element":"x"}""", "mcp__playwright__browser_click", "playwright", "dynamic");
+
+        PermissionDecision browser = await HandlerWith(grants).DecideAsync(InSession("s1", click, Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), Answer(ConnectorApprovalForm.Confirm))), ct);
+        PermissionDecision nameless = await HandlerWith(grants).DecideAsync(InSession("s1", Call("claude_ai thing", server: "claude_ai_x"), Scripted(Answer(ConnectorApprovalForm.AlwaysAllow), Answer(ConnectorApprovalForm.Confirm))), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(browser).OptionId);
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(nameless).OptionId);
+        Assert.Empty(grants.Kept);
+    }
+
+    /// <summary>With nowhere to keep grants, an always-allow answer refuses: the card never offered it.</summary>
+    [Fact]
+    public async Task Handler_NoGrantStore_AlwaysAllowAnswerRefuses()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
+        PermissionDecision decision = await HandlerWith(null).DecideAsync(InSession("s1", MailCall(), Scripted(Answer(ConnectorApprovalForm.AlwaysAllow))), ct);
+
+        Assert.Equal("reject-1", Assert.IsType<SelectedDecision>(decision).OptionId);
     }
 }

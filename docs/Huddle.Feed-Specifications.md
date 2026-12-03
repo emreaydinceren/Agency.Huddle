@@ -269,6 +269,7 @@ pins the pairing and is unit-tested for every value.
 | `AgentsMdChangeSkipped` | `agents-md-change-skipped` | `AgentsMdChangeHelper` | No | `helper:<id>` | `AgentsMdChangeSkippedPayload(HelperId, Name, Path, Reason)` |
 | `MemoryTidied` | `memory-tidied` | `MemoryTidyFinisher` | Yes | The pass's `changes.md` (a Library document) | `MemoryTidiedPayload(HelperId, Name, Path, Tidied, Dropped, Folders, Stopped, First)` |
 | `AgentConnectorsChanged` | `agent-connectors-changed` | `PersonaStore` | No | The Agent's name | `AgentConnectorsPayload(Name, On)` |
+| `AgentConnectorToolGrantChanged` | `agent-connector-tool-grant-changed` | `PersonaStore` | No | The Agent's name | `AgentConnectorToolGrantPayload(Name, Server, Tool, Granted)` |
 | `AgentBrowserChanged` | `agent-browser-changed` | `PersonaStore` | No | The Agent's name | `AgentBrowserPayload(Name, On)` |
 | `TaskProceeded` | `task-proceeded` | `TaskService` (through `TaskFeedRules`) | No | Task id | `TaskProceededPayload(Id, Title, Team, Scope)` |
 | `SprintProceeded` | `sprint-proceeded` | `SprintApprover` | No | Sprint id | `SprintProceededPayload(Name, Team, Scope, TaskCount)` |
