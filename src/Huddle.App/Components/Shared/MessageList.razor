@@ -188,7 +188,7 @@
                    markdown path more often than necessary is the wrong direction from that rule, not a
                    harmless extra step. The text settles into rendered Markdown the moment the real Message
                    arrives and this row is replaced. *@
-                <div class="message-body streaming">@draft.Text<span class="draft-caret"></span></div>
+                <div class="message-body streaming">@draft.Text<svg class="draft-dots" viewBox="-46 -58 92 98" aria-hidden="true"><g class="dot-3"><g class="dot-slide"><g class="dot-hop"><circle r="21" fill="#3a7be0" /></g></g></g><g class="dot-2"><g class="dot-slide"><g class="dot-hop"><circle r="21" fill="#d0405a" /></g></g></g><g class="dot-1"><g class="dot-slide"><g class="dot-hop"><circle r="21" fill="#9b5de5" /></g></g></g></svg></div>
                 @* The Turn detail: one row per tool call, oldest first, under the text. A real <ul> with a
                    name and deliberately no aria-live - a Turn fires several updates a second and a live
                    region would read every one out. Every mark has a text label: state never rests on

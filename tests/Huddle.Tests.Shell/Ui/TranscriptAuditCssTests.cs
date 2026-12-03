@@ -10,11 +10,14 @@ namespace Agency.Huddle.Tests.Ui;
 /// </summary>
 public sealed partial class TranscriptAuditCssTests
 {
-    /// <summary>The caret has a line-box height, so its border is painted; at 0px high it never was.</summary>
+    /// <summary>The Draft's dots have a line-box height, so the SVG is painted; an inline SVG with no size would fall back to 300x150.</summary>
     [Fact]
-    public void AppCss_DraftCaret_HasAHeight()
+    public void AppCss_DraftDots_HaveASize()
     {
-        Assert.Matches(@"height:\s*1em", TranscriptAuditCssTests.DeclarationsFor(".draft-caret"));
+        string declarations = TranscriptAuditCssTests.DeclarationsFor(".draft-dots");
+
+        Assert.Matches(@"height:\s*1\.25em", declarations);
+        Assert.Matches(@"width:\s*1\.17em", declarations);
     }
 
     /// <summary>A list in a Message is indented 24px, so its markers sit in the text column and not in the avatar gutter.</summary>
