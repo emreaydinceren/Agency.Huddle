@@ -616,7 +616,7 @@ what an assignee is doing now. They stay two systems that share one glyph set th
 | --- | --- |
 | Hover or focus reveal, a small transform | `transition: opacity 120ms ease` (or the property that changes) |
 | The segmented control's indicator | `300ms cubic-bezier(.4, 0, .2, 1)` |
-| Anything longer, or anything that loops | Must have a `@media (prefers-reduced-motion: reduce)` branch that replaces it with a static cue. `.search-hit-flash` and the presence pulse show the pattern; the draft caret and ReconnectModal still lack it (UX-V06) |
+| Anything longer, or anything that loops | Must have a `@media (prefers-reduced-motion: reduce)` branch that replaces it with a static cue. `.search-hit-flash` and the presence pulse show the pattern; `.draft-dots` and ReconnectModal have one too (UX-V06) |
 
 Write durations in `ms`. Every hover reveal also has a `@media (hover: none)` branch
 that shows the control, or it can't be reached on a touch screen (UX-075).

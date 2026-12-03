@@ -109,7 +109,7 @@ If the sidebar shows `No rooms yet` with `Start an agent to create one.` under i
 4. Watch the message area for about 12 seconds while the four chunks arrive, one every 3 seconds.
 5. While the text is still growing, right-click the growing row and choose **Inspect**, then read its classes in the Elements tab.
 6. Still in Elements, check inside that row for a `<span class="message-time">` element.
-7. Look at the end of the growing text for a small vertical bar that blinks roughly once a second.
+7. Look at the end of the growing text for three small coloured dots (purple, red, blue) in the shape of the Huddle mark, hopping over one another in a loop of about three seconds, each move taking about a third of a second.
 8. In `T-D` run `Test-Path "<data>\rooms\<DRIPROOM>.jsonl"` while the Draft is still on screen. It prints `False` if the Room has no Message yet (the file does not exist before the first post); if it prints `True`, run `Get-Content "<data>\rooms\<DRIPROOM>.jsonl" | Measure-Object -Line` and record the line count.
 9. Return to `T-C` and press ENTER at the `ENTER = post the Message and end the Draft` prompt, then re-run both commands in `T-D`.
 
@@ -118,7 +118,7 @@ If the sidebar shows `No rooms yet` with `Start an agent to create one.` under i
 - A new row appears below the last Message showing `drip` as the sender and the text growing chunk by chunk: `This `, then `This reply `, then `This reply arrives `, then `This reply arrives **slowly**. `.
 - The row's class attribute is `message-row streaming` and the text element inside it is `message-body streaming` (`MessageList.razor`; an agent message has no `message-card`, it is plain text beside a 32px avatar).
 - There is NO `message-time` element inside the streaming row.
-- A blinking vertical bar (`span.draft-caret`) sits at the end of the growing text.
+- Three animated dots (`svg.draft-dots`, no background) sit at the end of the growing text.
 - A **Stop** button is present in the same meta line as the sender name.
 - The transcript is unchanged the whole time the Draft is on screen (the file does not exist yet, or its line count does not move), and afterwards has gained exactly one line.
 
@@ -126,7 +126,7 @@ If the sidebar shows `No rooms yet` with `Start an agent to create one.` under i
 
 - Nothing appears until the whole reply lands -> the delta path is dead; check `T-A` for `Persona 'X' failed to write a message delta for a turn in room Y`, which is logged once per Turn and then suppressed, so a dead pipe produces a Turn with no streaming and no further warning.
 - One chunk appears and the row then freezes until the final Message -> the render-coalescing flag is never being cleared after a render, so only the first update of each Turn ever reaches the screen.
-- No caret, or a caret that is present but does not blink -> the stylesheet did not load; check devtools Network for a 404 on the CSS bundle, which fails silently and takes the rest of the page styling with it.
+- No dots, or dots that sit still while the OS has no reduced-motion setting on -> the stylesheet did not load; check devtools Network for a 404 on the CSS bundle, which fails silently and takes the rest of the page styling with it.
 - A timestamp appears inside the streaming row -> the Draft is being rendered through the Message path, which means it will be treated as a Message elsewhere too.
 - The transcript file gains a line while the Draft is still streaming -> a Draft is being persisted, which contradicts the definition of a Draft and will leave half-replies in scrollback.
 

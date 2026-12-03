@@ -487,24 +487,93 @@
     white-space: pre-wrap;
 }
 
-.draft-caret {
+/* The three dots of the Huddle mark, shuffling at the end of a growing Draft in place of a caret. The SVG has no
+   background, so it sits on the row's own. Its viewBox is the mark's (slots: 1 top, 2 bottom-left, 3 bottom-right),
+   and the resting transform of each dot is its slot in the mark, so with the animation off (reduced motion) the
+   dots rest as the mark. One 3s loop of five 0.3s moves; a hop lifts the moving dot 10 units. */
+.draft-dots {
     display: inline-block;
-    width: 0.5em;
-    height: 1em;
-    margin-left: 0.1em;
+    width: 1.17em;
+    height: 1.25em;
+    margin-left: 0.3em;
     vertical-align: text-bottom;
-    border-right: 2px solid var(--mud-palette-text-secondary);
-    animation: draft-caret-blink 1s step-end infinite;
 }
 
-@keyframes draft-caret-blink {
-    50% {
-        border-color: transparent;
-    }
+.draft-dots .dot-slide,
+.draft-dots .dot-hop {
+    animation: 3s ease-in-out infinite;
+}
+
+.draft-dots .dot-1 .dot-slide {
+    transform: translate(0, -24px);
+    animation-name: draft-dot-1-slide;
+}
+
+.draft-dots .dot-2 .dot-slide {
+    transform: translate(-22px, 14px);
+    animation-name: draft-dot-2-slide;
+}
+
+.draft-dots .dot-3 .dot-slide {
+    transform: translate(22px, 14px);
+    animation-name: draft-dot-3-slide;
+}
+
+.draft-dots .dot-1 .dot-hop {
+    animation-name: draft-dot-1-hop;
+}
+
+.draft-dots .dot-2 .dot-hop {
+    animation-name: draft-dot-2-hop;
+}
+
+.draft-dots .dot-3 .dot-hop {
+    animation-name: draft-dot-3-hop;
+}
+
+/* Move 1: dot 1 hops onto dot 2. Move 2: dots 1 and 2 hop onto dot 3. Move 3: dot 3 goes to dot 1's slot. Move 4: dot 3
+   goes to dot 2's slot and dot 2 to dot 1's. Move 5: every dot returns to its own. Timing, in percent of the 3s loop
+   (1% = 0.03s): each move is 10% (0.3s) and the moves start at 5, 20, 35, 50 and 65, so there is a 5% (0.15s) rest
+   between moves and the dots sit as the mark for the last 25% (0.75s) before the loop restarts. */
+@keyframes draft-dot-1-slide {
+    0%, 5% { transform: translate(0, -24px); }
+    15%, 20% { transform: translate(-22px, 14px); }
+    30%, 65% { transform: translate(22px, 14px); }
+    75%, 100% { transform: translate(0, -24px); }
+}
+
+@keyframes draft-dot-2-slide {
+    0%, 20% { transform: translate(-22px, 14px); }
+    30%, 50% { transform: translate(22px, 14px); }
+    60%, 65% { transform: translate(0, -24px); }
+    75%, 100% { transform: translate(-22px, 14px); }
+}
+
+@keyframes draft-dot-3-slide {
+    0%, 35% { transform: translate(22px, 14px); }
+    45%, 50% { transform: translate(0, -24px); }
+    60%, 65% { transform: translate(-22px, 14px); }
+    75%, 100% { transform: translate(22px, 14px); }
+}
+
+@keyframes draft-dot-1-hop {
+    0%, 5%, 15%, 20%, 30%, 65%, 75%, 100% { transform: translateY(0); }
+    10%, 25%, 70% { transform: translateY(-10px); }
+}
+
+@keyframes draft-dot-2-hop {
+    0%, 20%, 30%, 50%, 60%, 65%, 75%, 100% { transform: translateY(0); }
+    25%, 55%, 70% { transform: translateY(-10px); }
+}
+
+@keyframes draft-dot-3-hop {
+    0%, 35%, 45%, 50%, 60%, 65%, 75%, 100% { transform: translateY(0); }
+    40%, 55%, 70% { transform: translateY(-10px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .draft-caret {
+    .draft-dots .dot-slide,
+    .draft-dots .dot-hop {
         animation: none;
     }
 }

@@ -71,15 +71,15 @@ public sealed class CssStructureTests
     }
 
     /// <summary>
-    /// The draft caret blinks forever, so a <c>prefers-reduced-motion: reduce</c> branch in
-    /// <c>app.css</c> stops it (UX-V06).
+    /// The Draft's three dots loop forever, so a <c>prefers-reduced-motion: reduce</c> branch in
+    /// <c>app.css</c> stops both their slide and their hop (UX-V06).
     /// </summary>
     [Fact]
-    public void AppCss_DraftCaret_HasReducedMotionBranch()
+    public void AppCss_DraftDots_HaveReducedMotionBranch()
     {
         string blocks = string.Join("\n", ReducedMotionBlocks(CssText.AppCss(CssNewlines.AsIs)));
 
-        Assert.Matches(@"\.draft-caret\s*\{[^}]*animation:\s*none", blocks);
+        Assert.Matches(@"\.draft-dots \.dot-slide,\s*\.draft-dots \.dot-hop\s*\{[^}]*animation:\s*none", blocks);
     }
 
     /// <summary>
