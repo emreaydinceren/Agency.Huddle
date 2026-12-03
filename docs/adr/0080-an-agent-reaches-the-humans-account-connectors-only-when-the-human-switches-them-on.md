@@ -5,6 +5,8 @@ date: 2026-11-06
 
 # An Agent reaches the Human's account connectors only when the Human switches them on
 
+> Amended by [ADR-0117](0117-the-human-can-always-allow-a-connector-tool-for-an-agent.md): the Human can always allow one connector tool for one Agent, after a confirm.
+
 Every Agent session lists the Human's claude.ai connectors beside `mcp__team__`: mail, calendar, files, Teams. In the first
 from-zero run all 11 Agents did, including `outlook_send_mail` and `outlook_batch_delete_messages`, and no Agent used them
 (issue #357). Nothing in Huddle limited them, and the permission handler approves a call it has no guard for, so a connector

@@ -199,10 +199,11 @@ a time. Each switch is recorded in the Feed. PRs: #650.
 are off for every Agent, the Chief of Staff included, and an Agent cannot turn them on. A
 per-Agent switch on the card, offered for the Claude Adapter only, asks "Give {Name} access to
 all your connected accounts?" and restarts the Agent. Each use then asks the Human on a card
-that names the Agent and the tool and shows the request as sent, with **Allow for this session** or
-**Refuse**; ten minutes unanswered refuses it and every further connector call of that Turn.
+that names the Agent and the tool and shows the request as sent, with **Allow for this session**,
+**Always allow** or **Refuse**; Always allow (confirmed once more) covers that one tool for that Agent until the
+Human removes it from the Agent's card. Ten minutes unanswered refuses it and every further connector call of that Turn.
 A rename, **Reset to default** on the Chief of Staff and a Work mode that never asks switch it
-off. The Feed records each switch. PRs: #433.
+off, and clear the Always allow list. The Feed records each switch and each Always allow. PRs: #433.
 
 ## 4. Adapters, models and work modes
 

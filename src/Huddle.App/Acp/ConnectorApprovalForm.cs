@@ -7,7 +7,8 @@ namespace Agency.Huddle.App.Acp;
 
 /// <summary>
 /// Builds and reads the form that asks the Human before a claude.ai connector tool runs (Agent Connectors spec 8.4): one required
-/// choice with no default, <c>allow_once</c> or <c>refuse</c>. The tool name and the call's arguments came from the Agent's request
+/// choice with no default, <c>allow_once</c>, <c>always_allow</c> (a connector tool only, then confirmed by a second question) or
+/// <c>refuse</c>. The tool name and the call's arguments came from the Agent's request
 /// and may have come from an email it read, so they are hostile input: stripped of control, format and bidi characters, capped,
 /// and shown as plain text.
 /// </summary>
@@ -19,11 +20,24 @@ internal static class ConnectorApprovalForm
     /// <summary>The one value that lets the call run.</summary>
     internal const string AllowOnce = "allow_once";
 
+    /// <summary>The value that lets the call run now and asks to cover this tool for good, after one more question.</summary>
+    internal const string AlwaysAllow = "always_allow";
+
     /// <summary>The value that refuses the call.</summary>
     internal const string Refuse = "refuse";
 
+    /// <summary>The value that confirms an always-allow on the second question.</summary>
+    internal const string Confirm = "confirm";
+
+    /// <summary>The value that backs out of the second question.</summary>
+    internal const string Cancel = "cancel";
+
     /// <summary>The most characters of the call's arguments the card shows.</summary>
     internal const int MaxDetailLength = 4096;
+
+    private const string McpPrefix = "mcp__";
+
+    private const string ClaudeAiPrefix = "claude_ai_";
 
     private const int MaxNameLength = 120;
 
@@ -36,8 +50,9 @@ internal static class ConnectorApprovalForm
     /// <summary>Builds the form.</summary>
     /// <param name="agentName">The Agent that asks; blank reads as "An Agent".</param>
     /// <param name="context">The permission request.</param>
+    /// <param name="alwaysAllowAvailable">Whether a grant can be kept, so a connector card may offer Always allow.</param>
     /// <returns>The request to put to the Human.</returns>
-    internal static ElicitationRequest Build(string agentName, PermissionRequestContext context)
+    internal static ElicitationRequest Build(string agentName, PermissionRequestContext context, bool alwaysAllowAvailable = true)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -54,25 +69,63 @@ internal static class ConnectorApprovalForm
             : $"{who} wants to {what}, but its arguments cannot be shown in full, so this call can only be refused.";
 
         // A call whose arguments are not all on the card cannot be allowed: the part left out could be the destination.
-        object[] choices = arguments.Complete
-            ? [new { @const = AllowOnce, title = allowTitle }, new { @const = Refuse, title = "Refuse" }]
-            : [new { @const = Refuse, title = "Refuse" }];
-        object schema = new
-        {
-            type = "object",
-            properties = new Dictionary<string, object>
-            {
-                [DecisionKey] = new { type = "string", title = arguments.Complete ? "Allow this call?" : "Your answer", oneOf = choices },
-            },
-            required = new[] { DecisionKey },
-        };
+        bool always = alwaysAllowAvailable && arguments.Complete && OffersAlwaysAllow(context.ToolCall);
+        object[] choices = arguments.Complete ? AllowChoices(allowTitle, always) : [new { @const = Refuse, title = "Refuse" }];
 
         return new ElicitationRequest(
             context.SessionId,
             context.ToolCall.ToolCallId,
             message,
-            JsonSerializer.Serialize(schema, SchemaOptions),
+            SchemaFor(arguments.Complete ? "Allow this call?" : "Your answer", choices),
             arguments.Text);
+    }
+
+    /// <summary>
+    /// Builds the second question after the Human picked Always allow: it names the tool and the Agent, says what a result can do, and
+    /// offers Always allow and Cancel. Only a confirmed answer keeps the grant.
+    /// </summary>
+    /// <param name="agentName">The Agent that asks; blank reads as "An Agent".</param>
+    /// <param name="context">The permission request the first answer was for.</param>
+    /// <returns>The request to put to the Human.</returns>
+    internal static ElicitationRequest BuildAlwaysConfirm(string agentName, PermissionRequestContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        string who = string.IsNullOrWhiteSpace(agentName) ? "An Agent" : Clean(agentName, MaxNameLength);
+        string label = ToolLabel(context.ToolCall.McpServerName, context.ToolCall.ToolName);
+        object[] choices = [new { @const = Confirm, title = "Always allow" }, new { @const = Cancel, title = "Cancel" }];
+        return new ElicitationRequest(
+            context.SessionId,
+            context.ToolCall.ToolCallId,
+            $"{label} will run for {who} without asking. Its results can contain text that steers the Agent.",
+            SchemaFor("Always allow this tool?", choices));
+    }
+
+    private static object[] AllowChoices(string allowTitle, bool alwaysAllow)
+    {
+        List<object> choices = [new { @const = AllowOnce, title = allowTitle }];
+        if (alwaysAllow)
+        {
+            choices.Add(new { @const = AlwaysAllow, title = "Always allow" });
+        }
+
+        choices.Add(new { @const = Refuse, title = "Refuse" });
+        return [.. choices];
+    }
+
+    private static string SchemaFor(string title, object[] choices)
+    {
+        object schema = new
+        {
+            type = "object",
+            properties = new Dictionary<string, object>
+            {
+                [DecisionKey] = new { type = "string", title, oneOf = choices },
+            },
+            required = new[] { DecisionKey },
+        };
+
+        return JsonSerializer.Serialize(schema, SchemaOptions);
     }
 
     /// <summary>
@@ -132,11 +185,62 @@ internal static class ConnectorApprovalForm
     /// <summary>Whether the Human accepted the form with <see cref="AllowOnce"/>.</summary>
     /// <param name="result">How the question ended.</param>
     /// <returns><see langword="true"/> only for an accepted, readable allow-once answer.</returns>
-    internal static bool IsAllowOnce(ElicitationResult result) =>
+    internal static bool IsAllowOnce(ElicitationResult result) => IsDecision(result, AllowOnce);
+
+    /// <summary>
+    /// Whether a card for this call may offer Always allow: exactly where a session grant could apply, a connector call that is not a
+    /// browser call, with a tool name, whose arguments are all on the card.
+    /// </summary>
+    /// <param name="call">The tool call.</param>
+    /// <returns><see langword="true"/> when Always allow may be offered and honoured.</returns>
+    internal static bool OffersAlwaysAllow(ToolCallInfo call)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        return IsSessionGrantable(call) && !string.IsNullOrWhiteSpace(call.ToolName) && ArgumentsComplete(call.RawInputJson);
+    }
+
+    /// <summary>Whether the Human accepted the form with <see cref="AlwaysAllow"/>.</summary>
+    /// <param name="result">How the question ended.</param>
+    /// <returns><see langword="true"/> only for an accepted, readable always-allow answer.</returns>
+    internal static bool IsAlwaysAllow(ElicitationResult result) => IsDecision(result, AlwaysAllow);
+
+    /// <summary>Whether the Human accepted the second question with <see cref="Confirm"/>.</summary>
+    /// <param name="result">How the question ended.</param>
+    /// <returns><see langword="true"/> only for an accepted, readable confirmation.</returns>
+    internal static bool IsConfirmed(ElicitationResult result) => IsDecision(result, Confirm);
+
+    /// <summary>
+    /// Names a connector tool the way the Human reads it: the connector's friendly name and the bare tool, for example
+    /// <c>Mail's read_message</c>. The <c>claude_ai_</c> prefix of the server and the <c>mcp__server__</c> prefix of the tool are dropped.
+    /// Both came from the Adapter, so they are stripped of control, format and bidi characters and capped.
+    /// </summary>
+    /// <param name="server">The MCP server name, or <see langword="null"/> when the call carried none (it is then read from the tool name).</param>
+    /// <param name="tool">The tool name.</param>
+    /// <returns>The label; empty when both are blank.</returns>
+    internal static string ToolLabel(string? server, string? tool)
+    {
+        string bare = Strip(tool ?? string.Empty, keepNewlines: false);
+        string name = Strip(server ?? string.Empty, keepNewlines: false);
+        int split = bare.StartsWith(McpPrefix, StringComparison.Ordinal) ? bare.IndexOf("__", McpPrefix.Length, StringComparison.Ordinal) : -1;
+        if (split > McpPrefix.Length)
+        {
+            name = name.Length == 0 ? bare[McpPrefix.Length..split] : name;
+            bare = bare[(split + 2)..];
+        }
+
+        if (name.StartsWith(ClaudeAiPrefix, StringComparison.OrdinalIgnoreCase) && name.Length > ClaudeAiPrefix.Length)
+        {
+            name = name[ClaudeAiPrefix.Length..];
+        }
+
+        return Clean(name.Length == 0 ? bare : $"{name}'s {bare}", MaxNameLength);
+    }
+
+    private static bool IsDecision(ElicitationResult result, string expected) =>
         result is ElicitationAccepted accepted
         && accepted.Content.TryGetValue(DecisionKey, out object? value)
         && value is string text
-        && string.Equals(text, AllowOnce, StringComparison.Ordinal);
+        && string.Equals(text, expected, StringComparison.Ordinal);
 
     /// <summary>What the card shows of the call's arguments, and whether that is all of them.</summary>
     /// <param name="Text">The text under the "Agent's own words" line.</param>

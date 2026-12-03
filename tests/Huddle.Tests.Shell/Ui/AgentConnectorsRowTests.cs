@@ -195,6 +195,48 @@ public sealed class AgentConnectorsRowTests
         Assert.Empty(cut.FindAll(".agent-connectors-confirm"));
     }
 
+    /// <summary>With connectors on, each always-allowed tool is listed by its label with the date it was allowed, and Remove deletes just that grant at once.</summary>
+    [Fact]
+    public async Task Grants_AreListedWithTheirDate_AndRemoveDeletesOne()
+    {
+        await using MudBunitContext ctx = new();
+        using TempDataDir dir = new();
+        IRenderedComponent<AgentConnectorsRow> cut = Render(ctx, dir, "claude", out PersonaStore store);
+        using PersonaStore owned = store;
+        store.SetConnectors("Nova", true);
+        _ = store.AlwaysAllowConnectorTool("Nova", "claude_ai_Mail", "mcp__claude_ai_Mail__read_message");
+        _ = store.AlwaysAllowConnectorTool("Nova", "claude_ai_Mail", "mcp__claude_ai_Mail__send_message");
+        cut.Render();
+
+        IReadOnlyList<AngleSharp.Dom.IElement> rows = cut.FindAll(".agent-connectors-grant");
+        string since = "since " + store.ConnectorToolGrants("Nova")[0].GrantedAt.GetValueOrDefault().ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal("Mail's read_message", rows[0].QuerySelector(".agent-connectors-grant-label")?.TextContent.Trim());
+        Assert.Equal(since, rows[0].QuerySelector(".agent-connectors-grant-since")?.TextContent.Trim());
+
+        rows[0].QuerySelector("button.agent-connectors-grant-remove")?.Click();
+
+        AngleSharp.Dom.IElement remaining = Assert.Single(cut.FindAll(".agent-connectors-grant"));
+        Assert.Equal("Mail's send_message", remaining.QuerySelector(".agent-connectors-grant-label")?.TextContent.Trim());
+        Assert.Equal("mcp__claude_ai_Mail__send_message", Assert.Single(store.ConnectorToolGrants("Nova")).Tool);
+    }
+
+    /// <summary>With no always-allowed tool, and with connectors off, the row shows no grant list at all.</summary>
+    [Fact]
+    public async Task Grants_NoneOrConnectorsOff_ShowNothing()
+    {
+        await using MudBunitContext ctx = new();
+        using TempDataDir dir = new();
+        IRenderedComponent<AgentConnectorsRow> cut = Render(ctx, dir, "claude", out PersonaStore store);
+        using PersonaStore owned = store;
+
+        Assert.Empty(cut.FindAll(".agent-connectors-grants"));
+        store.SetConnectors("Nova", true);
+        cut.Render();
+
+        Assert.Empty(cut.FindAll(".agent-connectors-grants"));
+    }
+
     /// <summary>Restarting shows the applying line in place of the helper.</summary>
     [Fact]
     public async Task Restarting_ShowsTheApplyingLine()

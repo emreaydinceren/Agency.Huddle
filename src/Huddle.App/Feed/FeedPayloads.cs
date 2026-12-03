@@ -54,6 +54,7 @@ internal static class FeedPayloads
         FeedSourceType.TaskChanged => typeof(TaskChangedPayload),
         FeedSourceType.TaskCommented => typeof(TaskCommentedPayload),
         FeedSourceType.NoteChanged => typeof(NoteChangedPayload),
+        FeedSourceType.AgentConnectorToolGrantChanged => typeof(AgentConnectorToolGrantPayload),
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

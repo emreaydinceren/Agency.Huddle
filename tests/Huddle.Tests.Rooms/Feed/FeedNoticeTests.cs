@@ -43,6 +43,7 @@ public sealed class FeedNoticeTests
         FeedSourceType.SprintProceeded,
         FeedSourceType.TeamArchived,
         FeedSourceType.AgentConnectorsChanged,
+        FeedSourceType.AgentConnectorToolGrantChanged,
         FeedSourceType.AgentBrowserChanged,
         FeedSourceType.MemoryTidied,
         FeedSourceType.JobFollowUpSet,

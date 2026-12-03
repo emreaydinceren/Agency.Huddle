@@ -51,6 +51,7 @@ internal sealed class DotAcpPersonaHost : IPersonaHost
     private readonly SessionPromptSources sources;
     private readonly bool browser;
     private readonly Func<IReadOnlyList<string>>? readDenyFolders;
+    private readonly IConnectorToolGrants? connectorGrants;
 
     /// <summary>Initializes a new instance of the <see cref="DotAcpPersonaHost"/> class.</summary>
     /// <param name="inner">The started ACP host, ready for <c>session/new</c> or <c>session/resume</c>.</param>
@@ -82,6 +83,7 @@ internal sealed class DotAcpPersonaHost : IPersonaHost
     /// <param name="reportedDays">How many days the memory tool keeps a line of <c>reported.md</c> (<c>Team:Memory:Reported:KeepDays</c>); the Memory block names it.</param>
     /// <param name="memoryTidy">Says at each session start whether the Memory Tidy Helper is on, so the Memory block carries its sentence; <see langword="null"/> for off.</param>
     /// <param name="readDenyFolders">Lists the folders a goldfish session may not read, asked at each clean open; <see langword="null"/> for none.</param>
+    /// <param name="connectorGrants">The connector tools the Human always allowed for each Agent, read and written by each session's permission handler; <see langword="null"/> where none can be kept, and the approval card then never offers Always allow.</param>
     public DotAcpPersonaHost(
         DotAcpAgentHost inner,
         AppToolServer toolServer,
@@ -111,8 +113,10 @@ internal sealed class DotAcpPersonaHost : IPersonaHost
         bool browser,
         int reportedDays = MemoryReportedOptions.DefaultKeepDays,
         Func<bool>? memoryTidy = null,
-        Func<IReadOnlyList<string>>? readDenyFolders = null)
+        Func<IReadOnlyList<string>>? readDenyFolders = null,
+        IConnectorToolGrants? connectorGrants = null)
     {
+        this.connectorGrants = connectorGrants;
         ValidateSessionPromptSources(roleBlock, sources, guards);
         (this.sources, this.browser, this.roleBlock, this.reportedDays, this.memoryTidy) = (sources, browser, roleBlock, reportedDays, memoryTidy);
         this.readDenyFolders = readDenyFolders;
@@ -326,7 +330,8 @@ internal sealed class DotAcpPersonaHost : IPersonaHost
             this.loggerFactory.CreateLogger<WorkDirPermissionHandler>(),
             this.guards,
             this.persona.Name,
-            this.workDir);
+            this.workDir,
+            this.connectorGrants);
     }
 
     /// <summary>

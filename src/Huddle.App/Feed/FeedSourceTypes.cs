@@ -58,6 +58,7 @@ internal static class FeedSourceTypes
         FeedSourceType.TaskChanged => "task-changed",
         FeedSourceType.TaskCommented => "task-commented",
         FeedSourceType.NoteChanged => "note-changed",
+        FeedSourceType.AgentConnectorToolGrantChanged => "agent-connector-tool-grant-changed",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

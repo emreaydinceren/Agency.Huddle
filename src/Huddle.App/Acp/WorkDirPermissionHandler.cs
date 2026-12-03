@@ -53,11 +53,13 @@ namespace Agency.Huddle.App.Acp;
 /// <param name="guards">The guards consulted in order; the first reason refuses. <see langword="null"/> leaves every call approved.</param>
 /// <param name="personaName">The Persona this handler answers for, passed to each guard.</param>
 /// <param name="workDir">The Agent's Work Dir, where a relative path in a tool call resolves for the log line; the process's current directory when <see langword="null"/>.</param>
+/// <param name="alwaysAllowed">Reads and writes the connector tools the Human always allowed for this Persona; <see langword="null"/> where none can be kept, and the card then never offers Always allow.</param>
 internal sealed class WorkDirPermissionHandler(
     ILogger<WorkDirPermissionHandler> logger,
     IReadOnlyList<IToolCallGuard>? guards = null,
     string personaName = "",
-    string? workDir = null)
+    string? workDir = null,
+    IConnectorToolGrants? alwaysAllowed = null)
     : IPermissionHandler
 {
     private readonly Lock grantGate = new();
@@ -155,21 +157,27 @@ internal sealed class WorkDirPermissionHandler(
             return Refuse(context.Options);
         }
 
-        if (this.IsGranted(context))
+        if (this.CoveredByEarlierAnswer(context, roomId) is { } covered)
         {
-            this.LogDecision(context, roomId, "allowed by an earlier answer in this session");
-            return Pick(context.Options, PermissionOptionKind.AllowOnce) ?? Refuse(context.Options);
+            return covered;
         }
 
         string outcome = "refused: no answer";
         try
         {
-            ElicitationResult answer = await scope.ElicitAsync(ConnectorApprovalForm.Build(personaName, context), cancellationToken).ConfigureAwait(false);
+            ElicitationResult answer = await scope.ElicitAsync(ConnectorApprovalForm.Build(personaName, context, alwaysAllowed is not null), cancellationToken).ConfigureAwait(false);
             if (ConnectorApprovalForm.IsAllowOnce(answer) && Pick(context.Options, PermissionOptionKind.AllowOnce) is { } allow)
             {
                 this.Grant(context);
                 this.LogDecision(context, roomId, ConnectorApprovalForm.IsSessionGrantable(context.ToolCall) ? "allowed for this session" : "allowed once");
                 return allow;
+            }
+
+            // An always-allow answer to a card that did not offer it (no store, a browser call, no tool name, arguments cut) is not honoured.
+            if (alwaysAllowed is not null && ConnectorApprovalForm.IsAlwaysAllow(answer) && ConnectorApprovalForm.OffersAlwaysAllow(context.ToolCall)
+                && Pick(context.Options, PermissionOptionKind.AllowOnce) is { } allowAlways)
+            {
+                return await this.AlwaysAllowAsync(context, scope, roomId, allowAlways, cancellationToken).ConfigureAwait(false);
             }
 
             outcome = answer is ElicitationAccepted ? "refused by the Human" : "refused: no answer";
@@ -186,6 +194,83 @@ internal sealed class WorkDirPermissionHandler(
 
         this.LogDecision(context, roomId, outcome);
         return Refuse(context.Options);
+    }
+
+    /// <summary>
+    /// Answers a call without a card when an earlier answer covers it: first a tool the Human always allowed for this Persona (read live,
+    /// so a removal on the Agent card takes effect at once), then one allowed for this session. Neither covers a call whose arguments
+    /// cannot all be shown.
+    /// </summary>
+    private PermissionDecision? CoveredByEarlierAnswer(PermissionRequestContext context, string? roomId)
+    {
+        string how;
+        if (this.IsAlwaysAllowed(context))
+        {
+            how = "allowed: always allowed";
+        }
+        else if (this.IsGranted(context))
+        {
+            how = "allowed by an earlier answer in this session";
+        }
+        else
+        {
+            return null;
+        }
+
+        this.LogDecision(context, roomId, how);
+        return Pick(context.Options, PermissionOptionKind.AllowOnce) ?? Refuse(context.Options);
+    }
+
+    /// <summary>
+    /// The Human chose Always allow: asks the second question, and keeps the grant only when it is confirmed. A cancelled, declined,
+    /// unanswered or unreadable second question, or a store that cannot keep the grant, still allows this call, for the rest of the session,
+    /// because the Human did choose to allow it.
+    /// </summary>
+    private async Task<PermissionDecision> AlwaysAllowAsync(PermissionRequestContext context, IElicitationScope scope, string? roomId, SelectedDecision allow, CancellationToken cancellationToken)
+    {
+        ElicitationResult confirm = await scope.ElicitAsync(ConnectorApprovalForm.BuildAlwaysConfirm(personaName, context), cancellationToken).ConfigureAwait(false);
+        if (ConnectorApprovalForm.IsConfirmed(confirm) && this.KeepGrant(context))
+        {
+            this.LogDecision(context, roomId, "always allowed");
+            return allow;
+        }
+
+        this.Grant(context);
+        this.LogDecision(context, roomId, "allowed for this session");
+        return allow;
+    }
+
+    /// <summary>Persists the Human's confirmed always-allow; a store that throws leaves the grant unkept.</summary>
+    private bool KeepGrant(PermissionRequestContext context)
+    {
+        try
+        {
+            return alwaysAllowed?.AlwaysAllow(personaName, context.ToolCall.McpServerName ?? string.Empty, context.ToolCall.ToolName ?? string.Empty) ?? false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Keeping an always-allow for '{PersonaName}' failed; the call is allowed for this session only.", personaName);
+            return false;
+        }
+    }
+
+    /// <summary>Whether the Human always allowed this exact tool for this Persona. A call that may not be granted is never covered; a store that throws means ask.</summary>
+    private bool IsAlwaysAllowed(PermissionRequestContext context)
+    {
+        if (alwaysAllowed is null || !ConnectorApprovalForm.OffersAlwaysAllow(context.ToolCall))
+        {
+            return false;
+        }
+
+        try
+        {
+            return alwaysAllowed.IsAlwaysAllowed(personaName, context.ToolCall.McpServerName ?? string.Empty, context.ToolCall.ToolName ?? string.Empty);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Reading the always-allowed connector tools for '{PersonaName}' failed; the Human is asked.", personaName);
+            return false;
+        }
     }
 
     /// <summary>The grant key of a call, or null when the call may never be granted: not a plain connector call, or no tool name.</summary>
