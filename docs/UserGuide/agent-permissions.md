@@ -52,7 +52,7 @@ An Agent cannot use your claude.ai account connectors (mail, calendar, files) un
 1. Open the Agent and find **Account connectors** under Work mode.
 2. Turn the switch on. Huddle asks first: "Give {Name} access to all your connected accounts?" Choose **Give access**, or **Cancel** to leave it off.
 3. Huddle restarts the Agent to apply the change; it takes effect on the Agent's next Turn. The line under the switch then says "On since" and the date.
-4. Each use of a connector asks you first: a card in the Room names the Agent and the tool, shows what the Agent asked for as plain text (the Agent's words, which Huddle has not checked, and which may come from an email it read), and offers **Allow once** or **Refuse**. There is no "always allow".
+4. Each use of a connector asks you first: a card in the Room names the Agent and the tool, shows what the Agent asked for as plain text (the Agent's words, which Huddle has not checked, and which may come from an email it read), and offers **Allow for this session** or **Refuse**. Allowing covers that one tool for the rest of the session; a new session asks again. There is no "always allow".
 5. If you do not answer within ten minutes, or press Dismiss, or the Turn stops, the call is refused, and so is every further connector call in that Turn.
 6. A Work Mode that never asks before a tool runs (Bypass permissions, Auto) cannot be combined with connectors: the switch stays off and says why.
 

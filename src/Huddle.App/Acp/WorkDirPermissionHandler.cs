@@ -60,6 +60,10 @@ internal sealed class WorkDirPermissionHandler(
     string? workDir = null)
     : IPermissionHandler
 {
+    private readonly Lock grantGate = new();
+
+    private readonly HashSet<(string Session, string Server, string Tool)> grants = [];
+
     /// <summary>The Agent's home configuration directory for the current user, or null when it cannot be resolved.</summary>
     /// <returns>The absolute path to <c>~/.claude</c>, or <see langword="null"/> when the profile directory is unknown.</returns>
     public static string? DefaultProtectedDirectory()
@@ -151,13 +155,20 @@ internal sealed class WorkDirPermissionHandler(
             return Refuse(context.Options);
         }
 
+        if (this.IsGranted(context))
+        {
+            this.LogDecision(context, roomId, "allowed by an earlier answer in this session");
+            return Pick(context.Options, PermissionOptionKind.AllowOnce) ?? Refuse(context.Options);
+        }
+
         string outcome = "refused: no answer";
         try
         {
             ElicitationResult answer = await scope.ElicitAsync(ConnectorApprovalForm.Build(personaName, context), cancellationToken).ConfigureAwait(false);
             if (ConnectorApprovalForm.IsAllowOnce(answer) && Pick(context.Options, PermissionOptionKind.AllowOnce) is { } allow)
             {
-                this.LogDecision(context, roomId, "allowed once");
+                this.Grant(context);
+                this.LogDecision(context, roomId, ConnectorApprovalForm.IsSessionGrantable(context.ToolCall) ? "allowed for this session" : "allowed once");
                 return allow;
             }
 
@@ -175,6 +186,41 @@ internal sealed class WorkDirPermissionHandler(
 
         this.LogDecision(context, roomId, outcome);
         return Refuse(context.Options);
+    }
+
+    /// <summary>The grant key of a call, or null when the call may never be granted: not a plain connector call, or no tool name.</summary>
+    private static (string Session, string Server, string Tool)? GrantKey(PermissionRequestContext context)
+    {
+        ToolCallInfo call = context.ToolCall;
+        return string.IsNullOrWhiteSpace(call.ToolName) || !ConnectorApprovalForm.IsSessionGrantable(call)
+            ? null
+            : (context.SessionId, call.McpServerName ?? string.Empty, call.ToolName);
+    }
+
+    /// <summary>Whether an earlier answer in this session covers the call. A call whose arguments cannot all be shown is never covered.</summary>
+    private bool IsGranted(PermissionRequestContext context)
+    {
+        if (GrantKey(context) is not { } key || !ConnectorApprovalForm.ArgumentsComplete(context.ToolCall.RawInputJson))
+        {
+            return false;
+        }
+
+        lock (this.grantGate)
+        {
+            return this.grants.Contains(key);
+        }
+    }
+
+    /// <summary>Records the Human's allow for the rest of the session, for a connector call that has a tool name.</summary>
+    private void Grant(PermissionRequestContext context)
+    {
+        if (GrantKey(context) is { } key)
+        {
+            lock (this.grantGate)
+            {
+                _ = this.grants.Add(key);
+            }
+        }
     }
 
     /// <summary>
